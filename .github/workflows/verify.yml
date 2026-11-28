@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      store_package:
+        description: 保存通过验证的 Chrome 应用商店 ZIP
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,4 +53,21 @@ jobs:
           "$CHROME_PATH" --headless --dump-dom about:blank >/dev/null
           echo "PUPPETEER_EXECUTABLE_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
       - name: 完整自动化门禁
-        run: xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" deno run -A scripts/verify.js --report local-development/tracking/ci-verification.json
+        env:
+          KEEP_STORE_PACKAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.store_package }}
+        run: |
+          verify_args=(--report local-development/tracking/ci-verification.json)
+          if [[ "$KEEP_STORE_PACKAGE" == "true" ]]; then
+            verify_args+=(--store-zip-output "$RUNNER_TEMP/browser-toolbox-store")
+          fi
+          xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" deno run -A scripts/verify.js "${verify_args[@]}"
+      - name: 保存已验证的商店 ZIP 与 SHA-256
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.store_package }}
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: browser-toolbox-store-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/browser-toolbox-store/*.zip
+            ${{ runner.temp }}/browser-toolbox-store/*.zip.sha256
+          if-no-files-found: error
+          compression-level: 0

@@ -4,7 +4,7 @@
     "description": "扩展名称"
   },
   "extensionDescription": {
-    "message": "使用键盘和鼠标导航网页、执行页面操作并管理标签页。 Navigate pages, run page actions, and manage tabs with keyboard and mouse.",
+    "message": "用鼠标手势、拖拽搜索和全键盘快捷键高效逛网页，内置纯本地 JSON 格式化、文本对比、编解码等工具，免费无广告。",
     "description": "扩展说明"
   },
   "browserToolbox": {
@@ -1769,8 +1769,11 @@
     "description": "文档格式化器格式"
   },
   "documentFormatterMaxAutoBytes": {
-    "message": "自动美化上限（字节）",
+    "message": "自动美化阈值（字节）",
     "description": "文档格式化器大小设置"
+  },
+  "settingsDocumentSizeLimits": {
+    "message": "JSON 自动美化至 {jsonAuto}，上限 {jsonMax}。XML、CSS、JavaScript 和 Java 自动美化至 {otherAuto}，上限 {otherMax}。介于自动阈值和上限之间的文档需要确认。"
   },
   "documentFormatterJsonDefaults": {
     "message": "JSON 默认值",
@@ -2900,6 +2903,21 @@
     "message": "SQL 输出是已转义文本；请使用参数化查询。",
     "description": "工具 SQL 提示"
   },
+  "toolTableMysqlEmpty": {
+    "message": "空字段"
+  },
+  "toolTableMysqlUseNull": {
+    "message": "转为 NULL"
+  },
+  "toolTableMysqlKeepEmpty": {
+    "message": "保留空字符串"
+  },
+  "toolTableMysqlNullHint": {
+    "message": "空字段和缺失的列都会转为 NULL。"
+  },
+  "toolTableMysqlKeepHint": {
+    "message": "空字段保留为空字符串（''），缺失的列仍转为 NULL。"
+  },
   "documentFormatterTitleSuffix": {
     "message": "自动美化",
     "description": "文档格式化器工具栏标题"
@@ -3019,6 +3037,9 @@
   "documentFormatterLargeConfirm": {
     "message": "要格式化这个较大的本地文档吗？",
     "description": "文档格式化器大小确认"
+  },
+  "documentFormatterSizeExceeded": {
+    "message": "{format} 文档大小为 {size}，超过美化上限 {limit}。"
   },
   "documentFormatterBytes": {
     "message": "字节",

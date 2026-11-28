@@ -16,6 +16,7 @@
     <script src="../lib/browser_toolbox/tools/tool_registry.js"></script>
     <script src="../lib/browser_toolbox/tools/tool_registry_validator.js"></script>
     <script src="../lib/browser_toolbox/tools/tool_icons.js"></script>
+    <script src="../lib/browser_toolbox/tools/document_formatters.js"></script>
     <script src="../lib/browser_toolbox/command_invocation.js"></script>
     <script src="../lib/browser_toolbox/message_protocol.js"></script>
     <script src="../lib/browser_toolbox/settings_schema.js"></script>
@@ -683,12 +684,13 @@
             </div>
             <div class="browser-toolbox-grid browser-toolbox-form-grid">
               <label
-                class="browser-toolbox-field"><span data-i18n="documentFormatterMaxAutoBytes">Automatic formatting limit (bytes)</span><input id="document-max-auto-bytes" type="number" min="0" max="10485760" step="1"></label>
+                class="browser-toolbox-field"><span data-i18n="documentFormatterMaxAutoBytes">Automatic formatting threshold (bytes)</span><input id="document-max-auto-bytes" type="number" min="0" max="10485760" step="1" aria-describedby="document-size-limits"></label>
               <label
                 class="browser-toolbox-field"><span data-i18n="documentFormatterJsonDefaults">JSON defaults</span><select id="document-json-sort"><option value="original" data-i18n="documentFormatterKeepOrder">Keep key order</option><option value="ascending" data-i18n="documentFormatterSortAscending">Sort keys ascending</option><option value="descending" data-i18n="documentFormatterSortDescending">Sort keys descending</option></select></label>
               <label
                 class="browser-toolbox-field"><span data-i18n="documentFormatterDefaultCollapseDepth">Default collapse depth</span><input id="document-json-collapse-depth" type="number" min="0" max="96" step="1"></label>
             </div>
+            <p id="document-size-limits" class="browser-toolbox-note"></p>
           </div>
         </section>
 

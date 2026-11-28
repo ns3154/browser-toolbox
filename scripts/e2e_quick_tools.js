@@ -76,6 +76,7 @@ function response(body, contentType) {
 const xmlParagraph = "<p><b>左</b>\n\n        <i>右</i></p>";
 const continuedJavaScript = ['const label = "left\\', '    right";'].join("\n");
 const continuedCss = [".label::before {", '  content: "left\\', '    right";', "}"].join("\n");
+const oversizedJson = JSON.stringify(Array(3).fill("x".repeat(1024 * 1024)));
 
 export async function startFixtureServer() {
   const server = Deno.serve({ hostname: "127.0.0.1", port: 0 }, (request) => {
@@ -88,6 +89,10 @@ export async function startFixtureServer() {
         );
       case "/invalid-json":
         return response('{"missing":', "application/json; charset=utf-8");
+      case "/oversized-json":
+        return response(oversizedJson, "application/json; charset=utf-8");
+      case "/oversized.json":
+        return response(oversizedJson, "text/plain; charset=utf-8");
       case "/xml":
         return response(
           `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE root [<!ELEMENT root ANY>]>\n<!-- keep -->\n<root xmlns:x="urn:test" a="x y">\n  <x:item><![CDATA[a < b]]></x:item>\n  <empty />\n  <value>&amp;  text  </value>\n  <space xml:space="preserve">   </space>\n  <p>你好<b>世界</b>！</p>\n  ${xmlParagraph}\n</root>\n`,
@@ -520,7 +525,15 @@ async function testActionPopup(browser, id, baseUrl) {
 }
 
 async function testCommandCenterTarget(browser, id, baseUrl) {
-  const fixture = await browser.newPage();
+  const fixture = await browser.newPage().catch(async (error) => {
+    // 上个阶段的动作页关闭后，Chrome 偶尔还在回收原生工具栏的 CDP 会话。
+    if (!headless || !error.message.includes("(Target.createTarget): Session with given id not found")) {
+      throw error;
+    }
+    console.log("原生工具栏会话正在关闭，重试创建命令中心测试页。");
+    await sleep(150);
+    return browser.newPage();
+  });
   const pages = [fixture];
   const prefix = `chrome-extension://${id}/pages/command_center.html?tabId=`;
   const worker = await (await browser.waitForTarget((target) =>
@@ -888,6 +901,8 @@ async function testWorkbenchPages(browser, id) {
   await withWorkbench(browser, id, "table.convert", async (page) => {
     await page.click("#tool-restore");
     await page.waitForSelector("#table-preview tbody tr");
+    assert(await page.$eval("#table-mysql-empty", (element) => element.closest("[hidden]") !== null),
+      "空字段选项应只出现在 MySQL 导出中。");
     assert(await textIn(page, "#tool-status") === "", "普通表格不应显示安全提示。");
     await page.click(toolSelector("table-input", "tsv"));
     assert(await textIn(page, toolSelector("table-output", "Delimited")) === "CSV", "TSV 输入应将互转目标变为 CSV。");
@@ -913,9 +928,19 @@ async function testWorkbenchPages(browser, id) {
     );
     await setTextarea(page, "#tool-input", "name\tnote\n恢复\t0");
     await waitText(page, "#tool-output", "('恢复', '0')");
+    await page.waitForSelector("#table-mysql-empty", { visible: true });
+    await setTextarea(page, "#tool-input", 'id\tnote\n1\t""\n2\t\n3');
+    await waitText(page, "#tool-output", "('1', NULL),\n('2', NULL),\n('3', NULL)");
+    await page.select("#table-mysql-empty", "empty");
+    await waitText(page, "#tool-output", "('1', ''),\n('2', ''),\n('3', NULL)");
+    assert((await textIn(page, "#table-conversion-hint")).includes("''"), "空字段提示应说明输出为空字符串。");
+    await page.click("#tool-copy");
+    assert(await lastCopy(page) === await textIn(page, "#tool-output"), "复制应使用选择的 MySQL 空字段规则。");
     await page.click(toolSelector("table-input", "csv"));
     await setTextarea(page, "#tool-input", 'name,note\nAna,"first\nsecond"');
     await page.click(toolSelector("table-output", "Php"));
+    assert(await page.$eval("#table-mysql-empty", (element) => element.closest("[hidden]") !== null),
+      "切换为 PHP 后应隐藏 MySQL 空字段选项。");
     await waitText(page, "#tool-output", "'name' => 'Ana'");
     const php = await textIn(page, "#tool-output");
     assert(php.includes(String.raw`'note' => "first\nsecond"`), "PHP 应以换行转义保留多行单元格。");
@@ -1170,8 +1195,7 @@ async function testToolPages(browser, id) {
   }
 }
 
-async function testDocumentThemes(browser, json) {
-  const id = await extensionId(browser);
+async function testDocumentThemes(browser, json, id) {
   const settings = await browser.newPage();
   const checks = [
     ["bg", "body", "backgroundColor"],
@@ -1240,6 +1264,7 @@ async function testDocumentThemes(browser, json) {
 }
 
 export async function testDocumentFormatter(browser, baseUrl) {
+  const id = await extensionId(browser);
   const json = await browser.newPage();
   try {
     await json.bringToFront();
@@ -1252,7 +1277,7 @@ export async function testDocumentFormatter(browser, baseUrl) {
     assert(await json.$eval(".browser-toolbox-document-output", (element) => element.textContent.includes("<img")), "JSON 输出应以文本节点显示源码。 ");
     assert(await json.$('.browser-toolbox-document-toolbar [data-document-action="repair-mojibake"]'), "JSON 应有专属修复工具栏。 ");
     assert(await json.$eval(".browser-toolbox-document-brand", (element) => /JSON/.test(element.textContent)), "JSON 工具栏应显示格式品牌。 ");
-    await testDocumentThemes(browser, json);
+    await testDocumentThemes(browser, json, id);
     await json.bringToFront();
     const documentToolbar = await json.evaluate(() => {
       const toolbar = document.querySelector(".browser-toolbox-document-toolbar");
@@ -1295,8 +1320,9 @@ export async function testDocumentFormatter(browser, baseUrl) {
     const narrowControls = await json.$$(".browser-toolbox-document-actions button, .browser-toolbox-document-actions select");
     assert(narrowControls.length > 0, "自动美化工具栏应有可操作控件。 ");
     for (const control of narrowControls) {
-      await control.scrollIntoView();
       const reachable = await control.evaluate((element) => {
+        // 明确将控件滚到横向容器中间，避免只滚到边缘时被亚像素裁掉。
+        element.scrollIntoView({ block: "nearest", inline: "center" });
         const rect = element.getBoundingClientRect();
         const centerX = rect.left + rect.width / 2;
         const centerY = rect.top + rect.height / 2;
@@ -1304,6 +1330,7 @@ export async function testDocumentFormatter(browser, baseUrl) {
         return {
           label: element.getAttribute("aria-label") || element.textContent,
           visible: rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth,
+          horizontalBounds: [rect.left, rect.right],
           hit: hit === element || element.contains(hit),
           pageWidth: document.documentElement.scrollWidth,
           viewportWidth: document.documentElement.clientWidth,
@@ -1340,6 +1367,32 @@ export async function testDocumentFormatter(browser, baseUrl) {
       };
       const downloadedText = await downloadText();
       assert(downloadedText.includes("9007199254740993") && downloadedText.includes("<img"), "实际 JSON 下载应保留大整数和原始文本。 ");
+      await json.select(".browser-toolbox-document-toolbar select", "tab");
+      const tabIndented = await textIn(json, ".browser-toolbox-document-output");
+      assert(tabIndented.includes('\n\t"z"'), "Tab 缩进应在 JSON 预览中使用制表符。");
+      assert(await downloadText() === tabIndented, "Tab 缩进的下载内容应与展开的预览完全一致。");
+      // 在扩展内容脚本的隔离环境中读取复制内容，不写入系统剪贴板。
+      const worker = await (await browser.waitForTarget((target) =>
+        target.type() === "service_worker" &&
+        target.url() === `chrome-extension://${id}/background_scripts/main.js`
+      )).worker();
+      const clipboardProbe = (install) => worker.evaluate(async (url, install) => {
+        const [tab] = await chrome.tabs.query({ url });
+        const [{ result }] = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          args: [install],
+          func: (install) => {
+            if (install) navigator.clipboard.writeText = async (value) => {
+              globalThis.browserToolboxTestClipboard = value;
+            };
+            return globalThis.browserToolboxTestClipboard ?? null;
+          },
+        });
+        return result;
+      }, json.url(), install);
+      await clipboardProbe(true);
+      await clickDocumentButton(json, "copy");
+      assert(await clipboardProbe(false) === tabIndented, "Tab 缩进的复制文本应与展开的预览完全一致。");
       await clickDocumentButton(json, "toggle-original");
       const originalText = await textIn(json, ".browser-toolbox-document-output");
       assert(originalText.includes("9007199254740993") && originalText !== downloadedText,
@@ -1426,6 +1479,15 @@ export async function testDocumentFormatter(browser, baseUrl) {
     }), "无效 JSON 的警告应使用主题警告色，原始文档保留自己的样式。");
     await ordinary.click(".browser-toolbox-document-notice-close");
     assert(await ordinary.$(notice) === null, "应能关闭无效 JSON 的警告。");
+    for (const path of ["oversized-json", "oversized.json"]) {
+      await ordinary.goto(`${baseUrl}/${path}`, { waitUntil: "load" });
+      await ordinary.waitForSelector(notice);
+      const warning = await textIn(ordinary, notice);
+      assert(warning.includes("JSON") && warning.includes("2 MiB"), `超限提示应写明 JSON 的实际大小上限：${warning}`);
+      assert(await ordinary.$(".browser-toolbox-document-toolbar") === null, "超限的 JSON 应保留原始页面。");
+      assert(await ordinary.$eval("body > pre", (element) => element.textContent.length) === oversizedJson.length,
+        "超限的 JSON 正文应保持完整。");
+    }
   } finally {
     await ordinary.close();
   }
@@ -1507,6 +1569,21 @@ export async function testSettings(browser, id) {
     assert(await page.$eval("#language", (element) => element.options.length === 6), "统一语言设置应提供五种语言和跟随浏览器。 ");
     await page.click("button[data-section='jsonFormatter']");
     await waitFor(() => page.$eval("[data-panel='jsonFormatter']", (element) => !element.hidden));
+    const sizeLimits = "#document-size-limits";
+    const defaultLimits = await textIn(page, sizeLimits);
+    assert(["2 MiB", "5 MiB", "10 MiB"].every((limit) => defaultLimits.includes(limit)),
+      "设置应展示 JSON 与其他格式的不同实际限制。");
+    const defaultThreshold = await page.$eval("#document-max-auto-bytes", (input) => input.value);
+    await page.$eval("#document-max-auto-bytes", (input, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }, "1048576");
+    assert((await textIn(page, sizeLimits)).split("1 MiB").length === 3,
+      "降低自动阈值应立即更新两个格式组的上限提示。");
+    await page.$eval("#document-max-auto-bytes", (input, value) => {
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }, defaultThreshold);
     await focusTargetPage(browser, page);
     await page.screenshot({ path: "/tmp/browser-toolbox-settings-json.png", fullPage: true });
   } finally {

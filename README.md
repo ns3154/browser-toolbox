@@ -2,9 +2,9 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-Browser Toolbox builds on Vimium v2.4.2 keyboard navigation and adds mouse gestures, super drag,
-wheel and rocker gestures, site rules, browser-startup and new-tab actions, and a set of fully local
-utility tools.
+**Browser Toolbox** combines fast browser control with offline utility tools in one free, ad-free extension: browse and manage tabs with **mouse gestures, super drag, and full keyboard shortcuts**, plus built-in **local tools for JSON formatting, Properties ↔ YAML conversion, text diff, encoding/decoding, timestamps, and UUID/password generation**—with zero telemetry or data uploads.
+
+> Built on Vimium v2.4.2 keyboard navigation, adding mouse gestures, super drag, wheel and rocker controls, site rules, and browser-startup/new-tab actions.
 
 [Install from the Chrome Web Store](https://chromewebstore.google.com/detail/browser-toolbox/alndedffffmbeaejeemaedkopmhaddfi)
 
@@ -12,7 +12,7 @@ Try it on a regular web page. Select some JSON, such as `{"name":"example","item
 then choose **Browser Toolbox → JSON formatter** from the browser's context menu to format it locally.
 When gestures take over the right mouse button, right-click twice quickly in the same spot to open the menu.
 
-The current `manifest.json` version is `0.1.11`. This is the source version; it does not imply a
+The current `manifest.json` version is `0.1.12`. This is the source version; it does not imply a
 Chrome Web Store review or release status.
 
 ## Feature overview

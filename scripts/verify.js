@@ -7,21 +7,22 @@ import { buildInputCanary } from "./build_runtime_canary.js";
 
 const root = path.dirname(path.dirname(path.fromFileUrl(import.meta.url)));
 Deno.chdir(root);
-const skipE2e = Deno.args.includes("--skip-e2e");
-const reportIndex = Deno.args.indexOf("--report");
-if (
-  reportIndex >= 0 && (!Deno.args[reportIndex + 1] || Deno.args[reportIndex + 1].startsWith("--"))
-) {
-  throw new Error("--report 后必须提供 JSON 报告路径");
-}
+let skipE2e = false;
+let reportFile;
+let storeZipOutput;
 for (let index = 0; index < Deno.args.length; index++) {
-  if (Deno.args[index] === "--report") {
-    index++;
+  const arg = Deno.args[index];
+  if (arg === "--skip-e2e") {
+    skipE2e = true;
     continue;
   }
-  if (Deno.args[index] !== "--skip-e2e") throw new Error(`未知参数：${Deno.args[index]}`);
+  if (arg !== "--report" && arg !== "--store-zip-output") throw new Error(`未知参数：${arg}`);
+  const value = Deno.args[++index];
+  if (!value || value.startsWith("--")) throw new Error(`${arg} 后必须提供路径`);
+  if (arg === "--report") reportFile = path.resolve(value);
+  else storeZipOutput = path.resolve(value);
 }
-const reportFile = reportIndex >= 0 ? path.resolve(Deno.args[reportIndex + 1]) : null;
+if (skipE2e && storeZipOutput) throw new Error("保存已验证的商店 ZIP 需要运行浏览器端到端测试");
 if (reportFile) await Deno.mkdir(path.dirname(reportFile), { recursive: true });
 const pageCuaQueue = Deno.env.get("BROWSER_TOOLBOX_PAGE_CUA_LAUNCH_QUEUE") ??
   Deno.env.get("BROWSER_TOOLBOX_CUA_LAUNCH_QUEUE") ?? "";
@@ -649,6 +650,21 @@ try {
   }
   if (findCanary) await Deno.remove(path.dirname(findCanary.extensionPath), { recursive: true });
   if (inputCanary) await Deno.remove(path.dirname(inputCanary.extensionPath), { recursive: true });
+  if (storeZipOutput && !report.stages.some(({ status }) => status === "failed")) {
+    await stage("保留已验证的 Chrome 应用商店 ZIP", async () => {
+      const passed = new Set(report.stages.filter(({ status }) => status === "passed").map(({ name }) => name));
+      if (!passed.has("快捷工具 E2E") || !passed.has("配置同 ID 升级与持久恢复 E2E")) {
+        throw new Error("商店 ZIP 的快捷工具与配置升级检查均须通过");
+      }
+      const store = artifacts.artifacts.find(({ kind }) => kind === "chrome-store");
+      const filename = path.basename(store.file);
+      const output = path.join(storeZipOutput, filename);
+      await Deno.mkdir(storeZipOutput, { recursive: true });
+      await Deno.copyFile(path.join(temporary, store.file), output);
+      await Deno.writeTextFile(`${output}.sha256`, `${store.sha256}  ${filename}\n`);
+      console.log(`商店 ZIP ${filename}，提交 ${artifacts.commit}，SHA-256 ${store.sha256}`);
+    });
+  }
 } finally {
   await Deno.remove(temporary, { recursive: true });
 }

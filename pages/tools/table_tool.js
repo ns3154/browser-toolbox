@@ -77,12 +77,12 @@
     }).join(delimiter)).join("\n");
   }
 
-  function normalizeRows(rows) {
+  function normalizeRows(rows, missingCell = "") {
     let width = 1;
     for (const row of rows) width = Math.max(width, row.length);
     // 行宽不同时，补齐后的单元格可能远多于实际解析到的内容。
     if (rows.length * width > MAX_CELLS) throw tableLimitError();
-    return rows.map((row) => Array.from({ length: width }, (_, index) => row[index] ?? ""));
+    return rows.map((row) => Array.from({ length: width }, (_, index) => row[index] ?? missingCell));
   }
 
   function uniqueNames(values) {
@@ -187,14 +187,17 @@
   }
 
   function sqlValue(value) {
-    return value === "" ? "NULL" : `'${String(value).replaceAll("'", "''").replaceAll("\\", "\\\\")}'`;
+    return value === null ? "NULL" : `'${String(value).replaceAll("'", "''").replaceAll("\\", "\\\\")}'`;
   }
 
-  function toMysql(rows) {
+  function toMysql(rows, { preserveEmptyStrings = false } = {}) {
     if (rows.length < 2) throw inputError("toolTableNoDataRows", "没有数据行可导出。");
-    const padded = normalizeRows(rows);
-    const headers = uniqueNames(padded[0]);
-    const values = padded.slice(1).map((row) => `(${row.map(sqlValue).join(", ")})`);
+    const padded = normalizeRows(rows, null);
+    const headers = uniqueNames(padded[0].map((header) => header ?? ""));
+    const values = padded.slice(1).map((row) => {
+      const fields = row.map((value) => sqlValue(value === "" && !preserveEmptyStrings ? null : value));
+      return `(${fields.join(", ")})`;
+    });
     return `INSERT INTO ${sqlIdentifier("table_name")} (${headers.map(sqlIdentifier).join(", ")})\nVALUES\n${values.join(",\n")};`;
   }
 
@@ -233,13 +236,13 @@
     Php: toPhp,
   };
 
-  function run(input, { mode = "csvToMarkdown", delimiter = ",", includePreview = false } = {}) {
+  function run(input, { mode = "csvToMarkdown", delimiter = ",", includePreview = false, preserveEmptyStrings = false } = {}) {
     const match = /^(csv|tsv)To(Markdown|Csv|Tsv|Json|Xml|Mysql|Php)$/.exec(mode);
     if (!match) throw new Error("未知的表格转换模式。");
     const [, source, target] = match;
     if (source === target.toLowerCase()) throw new Error("未知的表格转换模式。");
     const rows = parseDelimited(input, source === "tsv" ? "\t" : target === "Markdown" ? delimiter : ",");
-    const output = outputs[target](rows);
+    const output = outputs[target](rows, { preserveEmptyStrings });
     if (output.length > MAX_OUTPUT_BYTES || textEncoder.encode(output).byteLength > MAX_OUTPUT_BYTES) {
       throw outputLimitError();
     }

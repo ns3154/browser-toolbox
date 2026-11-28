@@ -207,6 +207,7 @@
   function applySettingsLocale() {
     BrowserToolboxI18n.setLocale(settings.general.language);
     BrowserToolboxI18n.apply(document);
+    renderDocumentLimits();
     applySettingsTheme();
     syncNavigationTooltips();
     const layout = document.querySelector(".browser-toolbox-layout");
@@ -621,9 +622,30 @@
     return settings;
   }
 
+  function renderDocumentLimits() {
+    const input = document.querySelector("#document-max-auto-bytes");
+    const hint = document.querySelector("#document-size-limits");
+    const formatter = globalThis.BrowserToolboxDocumentFormatters;
+    if (!input || !hint || !formatter) return;
+    const json = formatter.documentSizeLimits("json", input.valueAsNumber);
+    const other = formatter.documentSizeLimits("xml", input.valueAsNumber);
+    const locale = BrowserToolboxI18n.locale();
+    const limits = {
+      jsonAuto: json.autoBytes,
+      jsonMax: json.maxBytes,
+      otherAuto: other.autoBytes,
+      otherMax: other.maxBytes,
+    };
+    hint.textContent = message("settingsDocumentSizeLimits").replace(
+      /\{(\w+)\}/g,
+      (_, key) => formatter.formatLimitBytes(limits[key], locale),
+    );
+  }
+
   function writeForm() {
     sectionsApi?.writeForm(settings);
     toolSettingsApi?.writeForm(settings);
+    renderDocumentLimits();
     renderAllBindings();
     renderSiteRules();
   }
@@ -2078,6 +2100,7 @@
       updateMouseInspectorDetail(commandText, patternText);
     });
     document.addEventListener("input", (event) => {
+      if (event.target.id === "document-max-auto-bytes") renderDocumentLimits();
       if (event.target.closest?.("#mouse-bindings")) {
         bindingEditor?.sync();
         renderGestureLabStatus();

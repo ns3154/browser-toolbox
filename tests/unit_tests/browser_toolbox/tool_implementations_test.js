@@ -139,6 +139,12 @@ context("BrowserToolbox local tool implementations", () => {
     }
     assert.isTrue(table.run("name,age\n,0", { mode: "csvToMysql" }).output.includes("(NULL, '0')"));
     assert.equal([], JSON.parse(table.run("name,age", { mode: "csvToJson" }).output));
+    for (const [delimiter, mode] of [[",", "csvToMysql"], ["\t", "tsvToMysql"]]) {
+      const source = `id${delimiter}note\n1${delimiter}""\n2${delimiter}\n3`;
+      const values = (options) => table.run(source, { mode, ...options }).output.split("\nVALUES\n")[1];
+      assert.equal("('1', NULL),\n('2', NULL),\n('3', NULL);", values({}));
+      assert.equal("('1', ''),\n('2', ''),\n('3', NULL);", values({ preserveEmptyStrings: true }));
+    }
   });
 
   should("PHP 导出保留 CSV 与 TSV 字段中的换行和转义字符", () => {

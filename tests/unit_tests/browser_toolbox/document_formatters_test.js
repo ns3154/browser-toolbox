@@ -186,4 +186,28 @@ context("BrowserToolbox document formatters", () => {
     assert.equal(source, result.formatted);
     assert.equal(api().CONFIRM_MAX_BYTES + 1, result.metadata.bytes);
   });
+
+  should("根据格式和用户设置计算自动阈值和硬上限", () => {
+    const mib = 1024 * 1024;
+    const limits = api().documentSizeLimits;
+    assert.equal({ autoBytes: 2 * mib, maxBytes: 2 * mib }, limits("json"));
+    assert.equal({ autoBytes: mib, maxBytes: 2 * mib }, limits("json", mib));
+    assert.equal({ autoBytes: 0, maxBytes: 2 * mib }, limits("json", 0));
+    for (const kind of ["xml", "css", "javascript", "java"]) {
+      assert.equal({ autoBytes: 5 * mib, maxBytes: 10 * mib }, limits(kind, 10 * mib));
+      assert.equal({ autoBytes: mib, maxBytes: 10 * mib }, limits(kind, mib));
+    }
+  });
+
+  should("五种文档格式均按指定的制表符缩进", () => {
+    for (const [kind, source, expected] of [
+      ["json", '{"key":1}', '{\n\t"key": 1\n}'],
+      ["xml", "<root><item/></root>", "<root>\n\t<item/>\n</root>"],
+      ["css", ".item {\ncolor: red;\n}", ".item {\n\tcolor: red;\n}"],
+      ["javascript", "function item() {\nreturn 1;\n}", "function item() {\n\treturn 1;\n}"],
+      ["java", "class Item {\nint value;\n}", "class Item {\n\tint value;\n}"],
+    ]) {
+      assert.equal(expected, api().formatDocument(source, kind, { indent: "\t" }).formatted);
+    }
+  });
 });

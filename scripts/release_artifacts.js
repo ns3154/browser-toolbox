@@ -274,12 +274,13 @@ export async function buildArtifacts({ root = Deno.cwd(), output = path.join(roo
       }
       artifacts.push({ kind: variant.kind, file: variant.file, ...metadata });
     }
-    await writeManifest(staging, manifest, timestamp);
     const runtimeDestination = path.join(output, "browser-toolbox");
     await Deno.remove(runtimeDestination, { recursive: true }).catch((error) => {
       if (!(error instanceof Deno.errors.NotFound)) throw error;
     });
-    await copyFiles(staging, runtimeDestination, runtimeFiles, timestamp);
+    // 验证直接加载商店 ZIP 的解压内容，确保测试与送审使用同一份运行时文件。
+    const storeArtifact = artifacts.find(({ kind }) => kind === "chrome-store");
+    await commandOutput("unzip", ["-q", path.join(output, storeArtifact.file), "-d", runtimeDestination]);
     const sourceStaging = path.join(temporary, "source");
     await copyFiles(root, sourceStaging, files, timestamp);
     const sourceFile = `browser-toolbox-source-${version}.zip`;

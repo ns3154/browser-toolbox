@@ -3,7 +3,7 @@
     "message": "Browser Toolbox"
   },
   "extensionDescription": {
-    "message": "Navega por páginas, ejecuta acciones y gestiona pestañas con el teclado y el ratón."
+    "message": "Gestos de ratón, superarrastre, atajos de teclado y herramientas locales (JSON, diff y códec) en una extensión sin anuncios."
   },
   "browserToolbox": {
     "message": "Browser Toolbox"
@@ -1344,7 +1344,10 @@
     "message": "Java"
   },
   "documentFormatterMaxAutoBytes": {
-    "message": "Límite de formato automático (bytes)"
+    "message": "Umbral de formato automático (bytes)"
+  },
+  "settingsDocumentSizeLimits": {
+    "message": "JSON se formatea automáticamente hasta {jsonAuto} y su límite es {jsonMax}. XML, CSS, JavaScript y Java se formatean automáticamente hasta {otherAuto} y su límite es {otherMax}. Los archivos entre el umbral automático y el límite requieren confirmación."
   },
   "documentFormatterJsonDefaults": {
     "message": "Valores predeterminados de JSON"
@@ -2206,6 +2209,21 @@
   "toolSqlWarning": {
     "message": "La salida SQL es texto escapado; utiliza consultas parametrizadas."
   },
+  "toolTableMysqlEmpty": {
+    "message": "Campos vacíos"
+  },
+  "toolTableMysqlUseNull": {
+    "message": "Usar NULL"
+  },
+  "toolTableMysqlKeepEmpty": {
+    "message": "Conservar cadenas vacías"
+  },
+  "toolTableMysqlNullHint": {
+    "message": "Los campos vacíos y las columnas que faltan se convierten en NULL."
+  },
+  "toolTableMysqlKeepHint": {
+    "message": "Los campos vacíos se conservan como cadenas vacías ('') y las columnas que faltan se convierten en NULL."
+  },
   "documentFormatterTitleSuffix": {
     "message": "Formato automático"
   },
@@ -2295,6 +2313,9 @@
   },
   "documentFormatterLargeConfirm": {
     "message": "¿Formatear este documento local de gran tamaño?"
+  },
+  "documentFormatterSizeExceeded": {
+    "message": "El documento {format} ocupa {size} y supera el límite de formato de {limit}."
   },
   "documentFormatterBytes": {
     "message": "bytes"

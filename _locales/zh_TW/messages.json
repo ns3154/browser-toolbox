@@ -5,7 +5,7 @@
   },
   "extensionDescription": {
     "description": "扩展说明",
-    "message": "使用鍵盤和滑鼠瀏覽網頁、執行頁面操作並管理分頁。"
+    "message": "用滑鼠手勢、拖曳搜尋與全鍵盤快捷鍵高效瀏覽網頁，內建純本機 JSON 格式化、文字比對、編解碼等工具，免費無廣告。"
   },
   "browserToolbox": {
     "description": "产品名称",
@@ -1774,7 +1774,10 @@
   },
   "documentFormatterMaxAutoBytes": {
     "description": "文档格式化器大小设置",
-    "message": "自動美化上限（位元組）"
+    "message": "自動美化門檻（位元組）"
+  },
+  "settingsDocumentSizeLimits": {
+    "message": "JSON 自動美化至 {jsonAuto}，上限 {jsonMax}。XML、CSS、JavaScript 和 Java 自動美化至 {otherAuto}，上限 {otherMax}。介於自動門檻與上限之間的文件需要確認。"
   },
   "documentFormatterJsonDefaults": {
     "description": "文档格式化器 JSON 设置",
@@ -2904,6 +2907,21 @@
     "description": "工具 SQL 提示",
     "message": "SQL 輸出是已跳脫文字；請使用參數化查詢。"
   },
+  "toolTableMysqlEmpty": {
+    "message": "空白欄位"
+  },
+  "toolTableMysqlUseNull": {
+    "message": "轉為 NULL"
+  },
+  "toolTableMysqlKeepEmpty": {
+    "message": "保留空字串"
+  },
+  "toolTableMysqlNullHint": {
+    "message": "空白欄位和缺少的欄都會轉為 NULL。"
+  },
+  "toolTableMysqlKeepHint": {
+    "message": "空白欄位保留為空字串（''），缺少的欄仍轉為 NULL。"
+  },
   "documentFormatterTitleSuffix": {
     "description": "文档格式化器工具栏标题",
     "message": "自動美化"
@@ -3023,6 +3041,9 @@
   "documentFormatterLargeConfirm": {
     "description": "文档格式化器大小确认",
     "message": "要格式化這個較大的本機文件嗎？"
+  },
+  "documentFormatterSizeExceeded": {
+    "message": "{format} 文件大小為 {size}，超過美化上限 {limit}。"
   },
   "documentFormatterBytes": {
     "description": "文档格式化器字节标签",

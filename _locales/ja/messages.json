@@ -3,7 +3,7 @@
     "message": "Browser Toolbox"
   },
   "extensionDescription": {
-    "message": "キーボードとマウスでページを移動し、各種操作やタブ管理を行えます。"
+    "message": "マウスジェスチャー、スーパードラッグ、キーボード操作に加え、JSON整形やテキスト比較などのローカルツールを備えた広告なしの拡張機能です。"
   },
   "browserToolbox": {
     "message": "Browser Toolbox"
@@ -1344,7 +1344,10 @@
     "message": "Java"
   },
   "documentFormatterMaxAutoBytes": {
-    "message": "自動整形の上限（バイト）"
+    "message": "自動整形のしきい値（バイト）"
+  },
+  "settingsDocumentSizeLimits": {
+    "message": "JSON は {jsonAuto} まで自動整形でき、上限は {jsonMax} です。XML、CSS、JavaScript、Java は {otherAuto} まで自動整形でき、上限は {otherMax} です。自動整形のしきい値から上限までのファイルは確認が必要です。"
   },
   "documentFormatterJsonDefaults": {
     "message": "JSON の既定値"
@@ -2206,6 +2209,21 @@
   "toolSqlWarning": {
     "message": "SQL 出力はエスケープ済みテキストです。パラメーター化クエリを使用してください。"
   },
+  "toolTableMysqlEmpty": {
+    "message": "空のフィールド"
+  },
+  "toolTableMysqlUseNull": {
+    "message": "NULL に変換"
+  },
+  "toolTableMysqlKeepEmpty": {
+    "message": "空文字列を保持"
+  },
+  "toolTableMysqlNullHint": {
+    "message": "空のフィールドと欠落した列は NULL になります。"
+  },
+  "toolTableMysqlKeepHint": {
+    "message": "空のフィールドは空文字列（''）のまま保持し、欠落した列は NULL になります。"
+  },
   "documentFormatterTitleSuffix": {
     "message": "自動整形"
   },
@@ -2295,6 +2313,9 @@
   },
   "documentFormatterLargeConfirm": {
     "message": "この大きなローカルドキュメントを整形しますか？"
+  },
+  "documentFormatterSizeExceeded": {
+    "message": "{format} ドキュメントのサイズは {size} で、整形の上限 {limit} を超えています。"
   },
   "documentFormatterBytes": {
     "message": "バイト"

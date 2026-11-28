@@ -12,6 +12,7 @@ import {
   restoreButton,
   resultActions,
   segments,
+  selectControl,
   t,
 } from "./workbench_view.js";
 
@@ -84,11 +85,20 @@ export function mountTable(ctx) {
   });
   const arrow = node("span", "table-toolbar-arrow", "→");
   arrow.setAttribute("aria-hidden", "true");
+  const mysqlEmpty = selectControl(t("toolTableMysqlEmpty"), [
+    ["null", t("toolTableMysqlUseNull")],
+    ["empty", t("toolTableMysqlKeepEmpty")],
+  ], "null", "table-mysql-empty");
+  const mysqlOptions = group(t("toolTableMysqlEmpty"), mysqlEmpty);
+  const hint = node("span", "workbench-toolbar-note", t("toolTableHint"));
+  hint.id = "table-conversion-hint";
+  mysqlEmpty.setAttribute("aria-describedby", hint.id);
   ctx.toolbar.append(
     group(t("toolInput"), source.element),
     arrow,
     group(t("toolOutput"), target.element),
-    node("span", "workbench-toolbar-note", t("toolTableHint")),
+    mysqlOptions,
+    hint,
   );
   const delimited = () => source.value === "csv" ? "Tsv" : "Csv";
   const format = () => target.value === "Delimited" ? delimited() : target.value;
@@ -149,6 +159,12 @@ export function mountTable(ctx) {
     target.buttons.get("Delimited").textContent = delimited().toUpperCase();
     input.detail.textContent = source.value.toUpperCase();
     result.detail.textContent = target.buttons.get(target.value).textContent;
+    mysqlOptions.hidden = format() !== "Mysql";
+    let hintKey = "toolTableHint";
+    if (!mysqlOptions.hidden) {
+      hintKey = mysqlEmpty.value === "empty" ? "toolTableMysqlKeepHint" : "toolTableMysqlNullHint";
+    }
+    hint.textContent = t(hintKey);
   }
 
   function showResult(converted) {
@@ -176,7 +192,11 @@ export function mountTable(ctx) {
       if (value === "") return null;
       return ctx.implementation.run({
         input: value,
-        options: { mode: `${source.value}To${format()}`, includePreview: true },
+        options: {
+          mode: `${source.value}To${format()}`,
+          includePreview: true,
+          preserveEmptyStrings: mysqlEmpty.value === "empty",
+        },
       });
     },
     showResult,
@@ -187,9 +207,14 @@ export function mountTable(ctx) {
     () => outputActions.set(""),
   );
   input.input.addEventListener("input", () => refresh(150));
+  mysqlEmpty.addEventListener("change", () => {
+    updateFormat();
+    refresh();
+  });
   restoreButton(() => {
     source.set("csv");
     target.set("Markdown");
+    mysqlEmpty.value = "null";
     view.set("preview");
     updateView();
     updateFormat();

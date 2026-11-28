@@ -1,8 +1,6 @@
 // 顶层原始文档格式化控制器：普通 HTML、iframe 和受限页面都保持原样。
 (function () {
   const formatter = globalThis.BrowserToolboxDocumentFormatters;
-  const AUTO_MAX_BYTES = formatter.AUTO_MAX_BYTES;
-  const CONFIRM_MAX_BYTES = formatter.CONFIRM_MAX_BYTES;
   const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
   let state = null;
   let initializing = false;
@@ -92,14 +90,14 @@
     return button;
   }
 
-  function showFailureNotice(error) {
+  function showFailureNotice(detail) {
     if (!document.body || document.querySelector(".browser-toolbox-document-notice")) return;
     const notice = createElement("div");
     notice.className = "browser-toolbox-document-notice browser-toolbox-themed";
     notice.setAttribute("role", "alert");
     const text = createElement("span");
-    const detail = String(error?.message || message("documentFormatterKeptOriginal")).slice(0, 240);
-    text.textContent = `${message("documentFormatterKeptOriginal")}: ${detail}`;
+    const reason = detail ? `: ${String(detail).slice(0, 240)}` : "";
+    text.textContent = message("documentFormatterKeptOriginal") + reason;
     const close = createButton(message("close"), () => notice.remove());
     close.className = "browser-toolbox-document-notice-close";
     notice.append(text, close);
@@ -349,8 +347,7 @@
       (state.collapseDepth != null && level >= state.collapseDepth);
   }
 
-  function appendJsonNode(root, node, level, path) {
-    const indent = state.indent === "tab" ? "\t" : " ".repeat(Number(state.indent));
+  function appendJsonNode(root, node, level, path, indent) {
     if (node.kind === "literal" || node.kind === "number" || node.kind === "string") {
       appendToken(root, node.raw, node.kind === "literal" ? "keyword" : node.kind);
       return;
@@ -372,9 +369,9 @@
       if (isObject) {
         appendToken(root, item.key.raw, "key");
         root.append(document.createTextNode(": "));
-        appendJsonNode(root, item.value, level + 1, `${path}.${index}`);
+        appendJsonNode(root, item.value, level + 1, `${path}.${index}`, indent);
       } else {
-        appendJsonNode(root, item, level + 1, `${path}.${index}`);
+        appendJsonNode(root, item, level + 1, `${path}.${index}`, indent);
       }
       if (index < items.length - 1) root.append(document.createTextNode(","));
     });
@@ -393,8 +390,8 @@
       return;
     }
     const options = {
-      indent: state.indent,
-      indentSize: state.indent === "tab" ? 2 : Number(state.indent),
+      indent: state.indent === "tab" ? "\t" : undefined,
+      indentSize: Number(state.indent),
       sortOrder: state.sortOrder,
       collapseDepth: state.collapseDepth,
     };
@@ -411,8 +408,9 @@
         renderMs: (globalThis.performance?.now?.() ?? Date.now()) - started,
       };
       state.output.replaceChildren();
-      if (state.kind === "json" && state.root) appendJsonNode(state.output, state.root, 0, "root");
-      else appendHighlightedText(state.output, fullResult.formatted, state.kind);
+      if (state.kind === "json" && state.root) {
+        appendJsonNode(state.output, state.root, 0, "root", formatter.resolveIndent(options));
+      } else appendHighlightedText(state.output, fullResult.formatted, state.kind);
       renderMetadata(state.metadataPanel, state.metadata, state);
       state.toolbar._originalView.textContent = message("documentFormatterViewOriginal");
       state.toolbar._status.textContent = formatStatus(state.kind, fullResult.metadata);
@@ -504,21 +502,12 @@
     state = null;
   }
 
-  function start(kind, source, settings) {
-    const bytes = formatter.byteLength(source);
-    if (bytes > CONFIRM_MAX_BYTES) return;
-    const configuredAutoMax = Number(settings?.tools?.documentFormatter?.maxAutoBytes);
-    const autoMax = Number.isInteger(configuredAutoMax)
-      ? Math.min(AUTO_MAX_BYTES, Math.max(0, configuredAutoMax))
-      : AUTO_MAX_BYTES;
-    if (bytes > autoMax && !globalThis.confirm?.(message("documentFormatterLargeConfirm"))) {
-      return;
-    }
+  function start(kind, source, documentSettings) {
     let result;
     try {
       result = formatter.formatDocument(source, kind);
     } catch (error) {
-      showFailureNotice(error);
+      showFailureNotice(error.message);
       return;
     }
     if (result.skipped) return;
@@ -528,7 +517,6 @@
     output.className = "browser-toolbox-document-output";
     const toolbar = createToolbar(kind);
     const metadataPanel = createMetadataPanel();
-    const documentSettings = settings?.tools?.documentFormatter;
     state = {
       kind,
       originalSource: source,
@@ -561,7 +549,9 @@
     if (!isTopLevel() || !document.body) return;
     if (state || document.querySelector(".browser-toolbox-document-toolbar")) return;
     // 普通 HTML 文档无需进入设置加载或读取正文，提前返回以消除首屏异步与克隆开销。
-    if (!formatter.detectDocument({ contentType: document.contentType, url: location.href })) return;
+    const detection = { contentType: document.contentType, url: location.href };
+    const kind = formatter.detectDocument(detection);
+    if (!kind) return;
     const settingsClient = globalThis.BrowserToolboxSettingsRuntimeClientInstance;
     if (!settingsClient?.ensureLoaded) return;
     let settings;
@@ -570,20 +560,29 @@
     } catch (_) {
       return;
     }
+    const documentSettings = settings?.tools?.documentFormatter;
     if (
       settings?.tools?.enabled === false ||
       settings?.effectiveModules?.documentFormatter === false ||
-      settings?.tools?.documentFormatter?.enabled === false
+      documentSettings?.enabled === false || documentSettings?.autoFormat?.[kind] === false
     ) return;
     const source = readSource();
-    if (!source || formatter.byteLength(source) > CONFIRM_MAX_BYTES) return;
-    const kind = formatter.detectDocument({
-      contentType: document.contentType,
-      url: location.href,
-      source,
-    });
-    if (!kind || settings?.tools?.documentFormatter?.autoFormat?.[kind] === false) return;
-    start(kind, source, settings);
+    if (!source) return;
+    const bytes = formatter.byteLength(source);
+    const { autoBytes, maxBytes } = formatter.documentSizeLimits(kind, documentSettings?.maxAutoBytes);
+    if (bytes > maxBytes) {
+      const locale = globalThis.BrowserToolboxI18n?.locale?.();
+      const values = {
+        format: formatName(kind),
+        size: formatter.formatLimitBytes(bytes, locale),
+        limit: formatter.formatLimitBytes(maxBytes, locale),
+      };
+      showFailureNotice(message("documentFormatterSizeExceeded").replace(/\{(\w+)\}/g, (_, key) => values[key]));
+      return;
+    }
+    if (!formatter.detectDocument({ ...detection, source })) return;
+    if (bytes > autoBytes && !globalThis.confirm?.(message("documentFormatterLargeConfirm"))) return;
+    start(kind, source, documentSettings);
   }
 
   async function init() {

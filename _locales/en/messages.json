@@ -4,7 +4,7 @@
     "description": "Extension name"
   },
   "extensionDescription": {
-    "message": "Navigate pages, run page actions, and manage tabs with keyboard and mouse. 使用键盘和鼠标导航网页、执行页面操作并管理标签页。",
+    "message": "Mouse gestures, super drag, keyboard shortcuts, and offline tools (JSON formatter, text diff, codec) in one ad-free extension.",
     "description": "Extension description"
   },
   "browserToolbox": {
@@ -1769,8 +1769,11 @@
     "description": "Document formatter format"
   },
   "documentFormatterMaxAutoBytes": {
-    "message": "Automatic formatting limit (bytes)",
+    "message": "Automatic formatting threshold (bytes)",
     "description": "Document formatter size setting"
+  },
+  "settingsDocumentSizeLimits": {
+    "message": "JSON formats automatically up to {jsonAuto}, with a limit of {jsonMax}. XML, CSS, JavaScript, and Java format automatically up to {otherAuto}, with a limit of {otherMax}. Files between the automatic threshold and the limit require confirmation."
   },
   "documentFormatterJsonDefaults": {
     "message": "JSON defaults",
@@ -2900,6 +2903,21 @@
     "message": "SQL output is escaped text; use parameterized queries.",
     "description": "Tool SQL warning"
   },
+  "toolTableMysqlEmpty": {
+    "message": "Empty fields"
+  },
+  "toolTableMysqlUseNull": {
+    "message": "Use NULL"
+  },
+  "toolTableMysqlKeepEmpty": {
+    "message": "Keep empty strings"
+  },
+  "toolTableMysqlNullHint": {
+    "message": "Empty fields and missing columns become NULL."
+  },
+  "toolTableMysqlKeepHint": {
+    "message": "Empty fields stay as empty strings (''), and missing columns become NULL."
+  },
   "documentFormatterTitleSuffix": {
     "message": "Auto-format",
     "description": "Document formatter toolbar title"
@@ -3019,6 +3037,9 @@
   "documentFormatterLargeConfirm": {
     "message": "Format this large local document?",
     "description": "Document formatter size confirmation"
+  },
+  "documentFormatterSizeExceeded": {
+    "message": "The {format} document is {size}, above the {limit} formatting limit."
   },
   "documentFormatterBytes": {
     "message": "bytes",
