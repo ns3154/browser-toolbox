@@ -1035,6 +1035,7 @@ async function isolatedControllerState(options, pageUrl) {
             controller?.guard?.nativeMenuRetryPoint &&
               controller.guard.nativeMenuRetryUntil >= Date.now(),
           ),
+          rockerHeld: controller?.rocker?.held ?? null,
           commandCallCount: globalThis.__browserToolboxE2eCommandCalls?.scrollToTop || 0,
           commandCalls: globalThis.__browserToolboxE2eCommandCalls || {},
           runtime: globalThis.BrowserToolboxRuntimeHostInstance?.getDiagnostics(),
@@ -3895,6 +3896,11 @@ async function testNativeSafety(page, base127, options) {
     false,
     "第二次右键应消费原生菜单候选",
   );
+  assertEqual(
+    nativeMenuRun.afterContextMenu?.rockerHeld,
+    null,
+    "放行原生右键菜单时不应残留摇杆右键按住态",
+  );
   assertEqual(nativeMenuRun.afterMove?.gestureState, null, "原生菜单后的移动不应延迟激活");
   assertEqual(
     nativeMenuRun.afterMove?.gestureOverlayVisible,
@@ -3910,6 +3916,45 @@ async function testNativeSafety(page, base127, options) {
   assertEqual(nativeMenuRun.afterRelease?.guardActive, false, "原生菜单场景应清理 active guard");
   assertEqual(nativeMenuRun.afterRelease?.guardPending, false, "原生菜单场景应清理 delayed guard");
   assertEqual(nativeMenuRun.afterRelease?.commandCallCount, 0, "双击右键菜单不得执行命令");
+
+  // 回归验证：有历史记录的页面中放行原生右键菜单且丢失右键抬起后，下一次左键点击不得误触发摇杆后退。
+  await page.goto(`${base127}/one.html`, { waitUntil: "load" });
+  await page.goto(`${base127}/fixture.html`, { waitUntil: "load" });
+  await sleep(1000);
+  await clearEvents(page);
+  await page.evaluate(() =>
+    document.querySelector("#text-input").scrollIntoView({ block: "center" })
+  );
+  const inputPoint = await centerFor(page, "#text-input");
+  await page.mouse.click(inputPoint.x, inputPoint.y, { button: "right" });
+  await sleep(100);
+  const contextClient = await page.createCDPSession();
+  try {
+    await contextClient.send("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      x: inputPoint.x,
+      y: inputPoint.y,
+      button: "right",
+      buttons: 2,
+      clickCount: 1,
+    });
+    await sleep(120);
+    await page.keyboard.press("Escape");
+  } finally {
+    await contextClient.detach().catch(() => {});
+  }
+  const headingAfterMenu = await centerFor(page, "#heading");
+  await clearEvents(page);
+  await page.mouse.click(headingAfterMenu.x, headingAfterMenu.y, { button: "left" });
+  await sleep(400);
+  const leftClickAfterMenu = (await events(page)).find((event) =>
+    event.type === "mousedown" && event.button === 0
+  );
+  assert(page.url().endsWith("/fixture.html"), "原生右键菜单后的左键点击不得触发摇杆后退");
+  assert(
+    leftClickAfterMenu && !leftClickAfterMenu.defaultPrevented,
+    "原生右键菜单后的左键点击不得被摇杆拦截",
+  );
 
   await resetSettings(options);
   await options.evaluate(async () => {

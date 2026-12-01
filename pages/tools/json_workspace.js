@@ -308,7 +308,12 @@ export function mountJson(ctx) {
     const duplicates = next?.metadata.duplicateKeys;
     ctx.status(
       next
-        ? t(duplicates ? "toolJsonValidDuplicates" : "toolJsonValid", { count: duplicates })
+        ? t(
+          next.metadata.normalizedInput
+            ? (duplicates ? "toolJsonConvertedDuplicates" : "toolJsonConverted")
+            : (duplicates ? "toolJsonValidDuplicates" : "toolJsonValid"),
+          { count: duplicates },
+        )
         : "",
       { ok: Boolean(next) },
     );

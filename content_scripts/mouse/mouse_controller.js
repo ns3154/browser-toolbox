@@ -62,6 +62,7 @@
         if (!this.initialized || this.listeners.length === 0) this.init();
       };
       this.suppressClickUntil = 0;
+      this.skipNextRockerRightDown = false;
       this.listeners = [];
       this.initialized = false;
       this.initializing = false;
@@ -382,6 +383,7 @@
 
     onPointerDown(event) {
       if (!trusted(event) || event.pointerType && event.pointerType !== "mouse") return;
+      this.skipNextRockerRightDown = false;
       if (!this.gesture) {
         // 上一次已完成轨迹可能等待浏览器补发 contextmenu；新的鼠标输入开始时丢弃过期的一次性保护。
         this.guard?.clearPending();
@@ -397,7 +399,10 @@
           NATIVE_MENU_RETRY_DISTANCE_PX,
         )
       ) {
-        // 第一次轻点已经证明用户没有画轨迹；近距离双击右键的第二次输入直接交给浏览器。
+        // 第一次轻点已经证明用户没有画轨迹；近距离双击右键的第二次输入直接交给浏览器，
+        // 同时跳过紧随其后的右键 mousedown 摇杆追踪，避免原生菜单吞掉 mouseup 后残留按住态。
+        this.rocker?.cancel();
+        this.skipNextRockerRightDown = true;
         return;
       }
       if (!isRightGesture) this.guard?.clearNativeMenuRetry();
@@ -455,6 +460,11 @@
 
     onMouseDown(event) {
       if (!trusted(event)) return;
+      if (this.skipNextRockerRightDown && event.button === 2) {
+        // 本次右键已在 pointerdown 阶段放行给原生菜单，不能再写入摇杆按住态。
+        this.skipNextRockerRightDown = false;
+        return;
+      }
       const gestureButton = this.gestureButton();
       if (
         this.gesture?.isActive() &&
@@ -466,7 +476,7 @@
         return;
       }
       if (!this.effective("rocker")) return;
-      const sequence = this.rocker.pointerDown(event.button);
+      const sequence = this.rocker.pointerDown(event.button, event.buttons);
       if (!sequence) return;
       const binding = this.settings.rocker.bindings.find((item) =>
         item.enabled !== false && item.sequence === sequence
@@ -643,7 +653,7 @@
         this.lastDragMatch = null;
         this.overlay.hide();
       }
-      if (this.rocker?.pointerUp(event.button)) {
+      if (this.rocker?.pointerUp(event.button, event.buttons)) {
         event.preventDefault();
         event.stopPropagation();
       }
@@ -652,13 +662,17 @@
 
     onMouseUp(event) {
       this.wheel?.release(event.button);
-      if (!trusted(event) || !this.rocker?.pointerUp(event.button)) return;
+      if (!trusted(event) || !this.rocker?.pointerUp(event.button, event.buttons)) return;
       event.preventDefault();
       event.stopPropagation();
     }
 
     onContextMenu(event) {
-      if (this.gestureButton() === 2 && event.button === 0) return;
+      if (this.gestureButton() === 2 && event.button === 0) {
+        // 键盘呼出原生菜单也会接管后续鼠标焦点，清理未完成的摇杆状态但不拦截菜单本身。
+        if (!event.defaultPrevented) this.rocker?.cancel();
+        return;
+      }
       if (this.guard?.shouldSuppress()) {
         if (
           this.guard.provisional &&
@@ -699,6 +713,8 @@
             event.preventDefault();
             event.stopPropagation();
             this.guard.consume();
+          } else {
+            this.rocker?.cancel();
           }
           this.activateGestureFeedback(event, result);
           this.updateGestureFeedback(result, { x: event.clientX, y: event.clientY });
@@ -706,12 +722,18 @@
           return;
         }
         if (result.state === "NATIVE_CONTEXT_MENU") {
-          // 未越过阈值的菜单进入终态；先保留状态转换，再清理候选，后续移动不能延迟激活。
+          // 未越过阈值的菜单进入终态；原生菜单会消费后续鼠标抬起事件，必须同步清理摇杆状态。
           this.gesture = null;
-          this.cancelAll("native-context-menu", { preserveRocker: this.rocker?.held === 2 });
+          this.cancelAll("native-context-menu");
+          return;
         } else if (result.state === "CANCELLED") {
-          this.cancelAll("timeout", { preserveRocker: this.rocker?.held === 2 });
+          this.cancelAll("timeout");
+          return;
         }
+      }
+      // 凡未被阻止的原生右键菜单都将接管输入，清理摇杆按住态避免下一次左键点击误触发后退。
+      if (!event.defaultPrevented) {
+        this.rocker?.cancel();
       }
     }
 
@@ -788,6 +810,7 @@
       this.lastDragMatch = null;
       this.drag = null;
       this.suppressClickUntil = 0;
+      this.skipNextRockerRightDown = false;
       this.guard?.reset();
       if (!preserveRocker) this.rocker?.cancel();
       this.wheel?.reset();

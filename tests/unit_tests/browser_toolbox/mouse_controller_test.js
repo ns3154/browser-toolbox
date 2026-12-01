@@ -7,9 +7,11 @@ import "../../../content_scripts/mouse/context_menu_guard.js";
 import "../../../content_scripts/mouse/path_sampler.js";
 import "../../../content_scripts/mouse/direction_quantizer.js";
 import "../../../content_scripts/mouse/gesture_session.js";
+import "../../../content_scripts/mouse/rocker_gesture_controller.js";
 
 const ContextMenuGuard = globalThis.BrowserToolboxContextMenuGuard;
 const RealGestureSession = globalThis.BrowserToolboxGestureSession;
+const RealRockerGestureController = globalThis.BrowserToolboxRockerGestureController;
 
 const previousGlobals = new Map([
   ["BrowserToolboxCommandInvocation", globalThis.BrowserToolboxCommandInvocation],
@@ -468,6 +470,165 @@ context("Mouse controller", () => {
           pointerEvent({ clientX: 50, clientY: 60, timeStamp: 2450 }),
         );
         assert.equal(null, controller.guard.nativeMenuRetryPoint);
+      });
+    },
+  );
+
+  should(
+    "not trigger rocker goBack after native context menu passthrough loses right mouseup",
+    async () => {
+      await withControllerHarness(async ({ controller, document }) => {
+        const dispatched = [];
+        controller.rocker = new RealRockerGestureController();
+        controller.settings.effectiveModules.rocker = true;
+        controller.settings.rocker = {
+          enabled: true,
+          bindings: [
+            {
+              id: "rocker-right-left",
+              enabled: true,
+              sequence: "HOLD_RIGHT_THEN_CLICK_LEFT",
+              commandName: "goBack",
+              options: {},
+            },
+          ],
+        };
+        controller.dispatchBinding = (binding, sourceType) => {
+          dispatched.push({ commandName: binding.commandName, sourceType });
+          return Promise.resolve({ ok: true });
+        };
+
+        // 1. 模拟 macOS 首次右键轻点被早拦后，第二次右键放行原生菜单（如搜索框右键粘贴）。
+        document.dispatch(
+          "pointerdown",
+          pointerEvent({ button: 2, buttons: 2, clientX: 80, clientY: 90, timeStamp: 1000 }),
+        );
+        document.dispatch(
+          "mousedown",
+          pointerEvent({ button: 2, buttons: 2, clientX: 80, clientY: 90, timeStamp: 1001 }),
+        );
+        document.dispatch(
+          "contextmenu",
+          pointerEvent({ button: 2, buttons: 2, clientX: 80, clientY: 90, timeStamp: 1002 }),
+        );
+        await controller.onPointerUp(
+          pointerEvent({ button: 2, buttons: 0, clientX: 80, clientY: 90, timeStamp: 1080 }),
+        );
+        document.dispatch(
+          "mouseup",
+          pointerEvent({ button: 2, buttons: 0, clientX: 80, clientY: 90, timeStamp: 1081 }),
+        );
+        assert.isTrue(controller.guard.nativeMenuRetryPoint != null);
+
+        document.dispatch(
+          "pointerdown",
+          pointerEvent({ button: 2, buttons: 2, clientX: 81, clientY: 91, timeStamp: 1180 }),
+        );
+        document.dispatch(
+          "mousedown",
+          pointerEvent({ button: 2, buttons: 2, clientX: 81, clientY: 91, timeStamp: 1181 }),
+        );
+        const secondMenu = pointerEvent({
+          button: 2,
+          buttons: 2,
+          clientX: 81,
+          clientY: 91,
+          timeStamp: 1182,
+        });
+        document.dispatch("contextmenu", secondMenu);
+        assert.isFalse(secondMenu.defaultPrevented);
+        assert.equal(null, controller.rocker.held);
+
+        // 原生菜单消费了右键抬起事件，紧接着左键点击搜索按钮（buttons=1）不得误触发 goBack。
+        const searchDown = pointerEvent({
+          button: 0,
+          buttons: 1,
+          clientX: 260,
+          clientY: 90,
+          timeStamp: 2400,
+        });
+        document.dispatch("pointerdown", searchDown);
+        document.dispatch("mousedown", searchDown);
+        await controller.onPointerUp(
+          pointerEvent({ button: 0, buttons: 0, clientX: 260, clientY: 90, timeStamp: 2450 }),
+        );
+        document.dispatch(
+          "mouseup",
+          pointerEvent({ button: 0, buttons: 0, clientX: 260, clientY: 90, timeStamp: 2451 }),
+        );
+        assert.isFalse(searchDown.defaultPrevented);
+        assert.equal([], dispatched);
+
+        // 2. 关闭右键菜单抑制时，原生菜单放行后同样不得遗留 rocker 按住态。
+        controller.settings.mouse.suppressContextMenuAfterActivation = false;
+        document.dispatch(
+          "pointerdown",
+          pointerEvent({ button: 2, buttons: 2, clientX: 80, clientY: 90, timeStamp: 3000 }),
+        );
+        document.dispatch(
+          "mousedown",
+          pointerEvent({ button: 2, buttons: 2, clientX: 80, clientY: 90, timeStamp: 3001 }),
+        );
+        const nativeMenu = pointerEvent({
+          button: 2,
+          buttons: 2,
+          clientX: 80,
+          clientY: 90,
+          timeStamp: 3002,
+        });
+        document.dispatch("contextmenu", nativeMenu);
+        assert.isFalse(nativeMenu.defaultPrevented);
+        assert.equal(null, controller.rocker.held);
+
+        const secondSearchDown = pointerEvent({
+          button: 0,
+          buttons: 1,
+          clientX: 260,
+          clientY: 90,
+          timeStamp: 3500,
+        });
+        document.dispatch("pointerdown", secondSearchDown);
+        document.dispatch("mousedown", secondSearchDown);
+        await controller.onPointerUp(
+          pointerEvent({ button: 0, buttons: 0, clientX: 260, clientY: 90, timeStamp: 3550 }),
+        );
+        document.dispatch(
+          "mouseup",
+          pointerEvent({ button: 0, buttons: 0, clientX: 260, clientY: 90, timeStamp: 3551 }),
+        );
+        assert.isFalse(secondSearchDown.defaultPrevented);
+        assert.equal([], dispatched);
+
+        // 3. 真正按住右键再点左键（buttons=3）仍应正常触发摇杆后退。
+        controller.settings.mouse.suppressContextMenuAfterActivation = true;
+        document.dispatch(
+          "pointerdown",
+          pointerEvent({ button: 2, buttons: 2, clientX: 120, clientY: 120, timeStamp: 4000 }),
+        );
+        document.dispatch(
+          "mousedown",
+          pointerEvent({ button: 2, buttons: 2, clientX: 120, clientY: 120, timeStamp: 4001 }),
+        );
+        const suppressedMenu = pointerEvent({
+          button: 2,
+          buttons: 2,
+          clientX: 120,
+          clientY: 120,
+          timeStamp: 4002,
+        });
+        document.dispatch("contextmenu", suppressedMenu);
+        assert.isTrue(suppressedMenu.defaultPrevented);
+        const rockerLeftDown = pointerEvent({
+          button: 0,
+          buttons: 3,
+          clientX: 120,
+          clientY: 120,
+          timeStamp: 4050,
+        });
+        document.dispatch("pointerdown", rockerLeftDown);
+        document.dispatch("mousedown", rockerLeftDown);
+        assert.isTrue(rockerLeftDown.defaultPrevented);
+        assert.equal([{ commandName: "goBack", sourceType: "rocker" }], dispatched);
       });
     },
   );

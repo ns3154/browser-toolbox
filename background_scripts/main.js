@@ -1967,7 +1967,10 @@ if (chrome.tabs.onCreated?.addListener) {
 
 if (chrome.tabs.onUpdated?.addListener) {
   chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-    if (!globalThis.BrowserToolboxBrowserStartup.isNewTabUrl(changeInfo?.url)) return;
+    if (!globalThis.BrowserToolboxBrowserStartup.isNewTabUrl(changeInfo?.url)) {
+      if (changeInfo?.url) browserToolboxStartupNavigator.clearStartupSuppression(tabId);
+      return;
+    }
     redirectBrowserToolboxNewTab({ ...tab, id: tabId, url: changeInfo.url }).catch((error) => {
       Utils.debugLog(`新标签页更新导航失败：${error?.message || error}`);
     });
@@ -2007,14 +2010,17 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 // Note that this event is not fired when an incognito profile is started.
 chrome.runtime.onStartup.addListener(async () => {
   Utils.debugLog("chrome.runtime.onStartup");
-  await initializeExtension();
+  browserToolboxStartupNavigator.beginStartup();
   try {
+    await initializeExtension();
     await browserToolboxStartupNavigator.openConfiguredPage(
       browserToolboxSettingsRepository.getSettings(),
     );
   } catch (error) {
     // 启动导航失败时不影响 Vimium 和工具箱的其他后台能力。
     Utils.debugLog(`浏览器启动导航失败：${error?.message || error}`);
+  } finally {
+    browserToolboxStartupNavigator.finishStartup();
   }
 });
 

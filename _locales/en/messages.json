@@ -88,7 +88,7 @@
     "description": "Browser startup URL placeholder"
   },
   "browserStartupNote": {
-    "message": "Opens one website when this Chrome profile starts. You can separately enable it for normal new tabs; existing restored tabs are kept.",
+    "message": "Opens this website when Chrome starts without an existing page. No extra page opens when an external link is opened or previous pages are restored. New tab redirection can be enabled separately.",
     "description": "Browser startup explanation"
   },
   "browserStartupNewTabNote": {
@@ -4620,6 +4620,12 @@
   },
   "toolJsonValidDuplicates": {
     "message": "Valid JSON · Duplicate keys: {count}"
+  },
+  "toolJsonConverted": {
+    "message": "Converted to standard JSON"
+  },
+  "toolJsonConvertedDuplicates": {
+    "message": "Converted to standard JSON · Duplicate keys: {count}"
   },
   "toolJsonErrorPosition": {
     "message": "Invalid JSON · Line {line}, column {column}"

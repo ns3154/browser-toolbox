@@ -47,6 +47,8 @@
       ? (options.sortOrder === "descending" ? "descending" : "ascending")
       : options.sortOrder || (options.sortKeys ? "ascending" : "original");
     const result = formatter.formatJsonDocument(source, {
+      allowUnquotedKeys: true,
+      allowLineContinuations: true,
       indentSize: options.indentSize,
       indent: options.indent,
       sortKeys: options.sortKeys === true,

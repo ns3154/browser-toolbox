@@ -66,7 +66,7 @@
     "message": "https://example.com"
   },
   "browserStartupNote": {
-    "message": "Abre un sitio web cuando se inicia este perfil de Chrome. Puedes activarlo por separado para las pestañas nuevas normales; conserva las pestañas restauradas."
+    "message": "Abre este sitio si Chrome se inicia sin páginas existentes. No se abre otra página al abrir un enlace externo o restaurar páginas anteriores. La redirección de pestañas nuevas se puede activar por separado."
   },
   "browserStartupNewTabNote": {
     "message": "Cuando está activado, las pestañas nuevas de las ventanas normales abren este sitio web. Las ventanas de incógnito conservan la página de nueva pestaña de Chrome."
@@ -3774,6 +3774,12 @@
   },
   "toolJsonValidDuplicates": {
     "message": "JSON válido · Claves duplicadas: {count}"
+  },
+  "toolJsonConverted": {
+    "message": "Convertido a JSON estándar"
+  },
+  "toolJsonConvertedDuplicates": {
+    "message": "Convertido a JSON estándar · Claves duplicadas: {count}"
   },
   "toolJsonErrorPosition": {
     "message": "JSON no válido · Línea {line}, columna {column}"

@@ -37,6 +37,36 @@ context("BrowserToolbox local tool implementations", () => {
     assert.equal('{"a":1}', compactViaLoader.output);
   });
 
+  should("格式化未加引号的对象键和行尾反斜杠，同时保留原始数字与重复键", () => {
+    const source = '{\\\n  a: 9007199254740993,\\\n  嵌套: { $name: "ok", a: 1, "a": 2 }\\\n}';
+    const result = BrowserToolboxJsonTool.run(source);
+    assert.equal("ok", JSON.parse(result.output).嵌套.$name);
+    assert.isTrue(result.output.includes('"a": 9007199254740993'));
+    assert.isTrue(result.output.includes('"嵌套": {'));
+    assert.isTrue(result.output.includes('"$name": "ok"'));
+    assert.equal(1, result.metadata.duplicateKeys);
+    assert.isTrue(result.metadata.normalizedInput);
+    assert.equal(source.length, result.metadata.characters);
+    assert.equal('{"a":2}', BrowserToolboxJsonTool.run('{\\\r\na:2\\\r\n}', {
+      operation: "compact",
+    }).output);
+    assert.isFalse(BrowserToolboxJsonTool.run('{"a":2}').metadata.normalizedInput);
+  });
+
+  should("非标准输入仍需拒绝代码和其他语法错误，严格校验保持不变", () => {
+    for (const source of [
+      '{a: alert(1)}',
+      '{a: 1,}',
+      '{a: 1, 1a: 2}',
+      '{a: "bad\\q"}',
+      '{a: 1\\x}',
+    ]) {
+      assert.throwsError(() => BrowserToolboxJsonTool.run(source));
+    }
+    assert.throwsError(() => BrowserToolboxJsonTool.run('{a:2}', { operation: "validate" }));
+    assert.throwsError(() => BrowserToolboxDocumentFormatters.parseJsonDocument('{a:2}'));
+  });
+
   should("compare text, transform codecs, and convert time values locally", async () => {
     const diff = BrowserToolboxDiffTool.run("same\nold", "same\nnew");
     assert.isTrue(diff.output.includes("- old"));

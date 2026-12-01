@@ -89,6 +89,10 @@ export async function startFixtureServer() {
         );
       case "/invalid-json":
         return response('{"missing":', "application/json; charset=utf-8");
+      case "/startup-dedup":
+        return response("<!doctype html><title>启动去重测试</title>", "text/html; charset=utf-8");
+      case "/startup-existing":
+        return response("<!doctype html><title>外部链接测试</title>", "text/html; charset=utf-8");
       case "/oversized-json":
         return response(oversizedJson, "application/json; charset=utf-8");
       case "/oversized.json":
@@ -825,6 +829,24 @@ async function testWorkbenchPages(browser, id) {
     await page.click("#tool-restore");
     await page.waitForSelector("#json-result-tree [data-json-key='app']");
     assert(await page.$eval(".workbench-breadcrumb a", (link) => link.hash) === "#toolsOverview", "全部工具应指向真实目录。");
+    const nonstandard = '{\\\n  a: 2,\\\n  nested: {flag: true}\\\n}';
+    await setTextarea(page, "#tool-input", nonstandard);
+    await waitText(page, "#tool-output", '"a": 2');
+    await page.waitForSelector("#json-result-tree [data-json-key='flag']");
+    await page.waitForFunction(() => document.querySelector("#tool-status")?.textContent ===
+      globalThis.BrowserToolboxI18n.message("toolJsonConverted"));
+    assert(await page.$eval("#tool-input", (input) => input.value) === nonstandard, "转换后应保留左侧输入原文。");
+    await page.click(toolSelector("json-view", "source"));
+    await page.waitForSelector("#tool-output", { visible: true });
+    const converted = await textIn(page, "#tool-output");
+    assert(JSON.parse(converted).nested.flag === true, "右侧原文应是标准 JSON。");
+    await page.click("#tool-copy");
+    assert(await lastCopy(page) === converted, "复制应取得转换后的标准 JSON。");
+    await setTextarea(page, "#tool-input", '{a: 1, "a": 2}');
+    await page.waitForFunction(() => document.querySelector("#tool-status")?.textContent ===
+      globalThis.BrowserToolboxI18n.message("toolJsonConvertedDuplicates").replace("{count}", "1"));
+    assert((await textIn(page, "#tool-output")).includes('"a": 1'), "转换时不得丢失重复键。");
+    await page.click(toolSelector("json-view", "tree"));
     await setTextarea(page, "#tool-input", '{"z":9007199254740993,"a":"<strong>text</strong>","nested":"{\\"ok\\":true}"}');
     await page.select("#json-sort", "ascending");
     await page.select("#json-indent", "4");
@@ -1192,6 +1214,118 @@ async function testToolPages(browser, id) {
     assert(await invalidToken.$eval("#tool-input", (element) => element.value) === "", "无效令牌不得填充工具输入。 ");
   } finally {
     await invalidToken.close();
+  }
+}
+
+async function testStartupDeduplication(browser, id, baseUrl) {
+  const page = await browser.newPage();
+  const targetUrl = `${baseUrl}/startup-dedup`;
+  try {
+    await page.goto(`chrome-extension://${id}/pages/mouse_options.html#general`);
+    await page.waitForFunction(() => document.querySelector("main")?.dataset.settingsReady === "true", { polling: 50 });
+    for (const candidate of await browser.pages()) {
+      if (candidate !== page && candidate.url() === "about:blank") await candidate.close();
+    }
+    const configured = await page.evaluate(async (url) => {
+      const read = await chrome.runtime.sendMessage({
+        handler: "browserToolbox.configuration", action: "read",
+      });
+      if (!read?.ok) return { phase: "read", result: read };
+      const current = read.value.toolboxSource.value;
+      const saved = await chrome.runtime.sendMessage({
+        handler: "browserToolbox.configuration", action: "commit",
+        input: {
+          baseline: { toolbox: current },
+          toolbox: { ...current, browserStartup: { enabled: true, newTabEnabled: true, url } },
+        },
+      });
+      return { phase: "commit", result: saved };
+    }, targetUrl);
+    assert(configured.result?.ok, `未能保存合成启动设置：${JSON.stringify(configured)}`);
+    const tab = await page.evaluate(async () => {
+      const window = await chrome.windows.getCurrent();
+      return chrome.tabs.create({ windowId: window.id, active: false });
+    });
+    await page.waitForFunction(async (tabId, url) => {
+      const current = await chrome.tabs.get(tabId).catch(() => null);
+      return current?.url === url || current?.pendingUrl === url;
+    }, { polling: 50 }, tab.id, targetUrl);
+    const count = () => page.evaluate(async (url) =>
+      (await chrome.tabs.query({})).filter((item) => item.url === url || item.pendingUrl === url).length,
+    targetUrl);
+    const before = await count();
+    const target = await browser.waitForTarget((item) =>
+      item.type() === "service_worker" && item.url() === `chrome-extension://${id}/background_scripts/main.js`
+    );
+    const worker = await target.worker();
+    // 调用真实后台导航器和标签 API；临时扩展加载不等同于真实浏览器重启事件。
+    const result = await worker.evaluate(async () =>
+      browserToolboxStartupNavigator.openConfiguredPage(browserToolboxSettingsRepository.getSettings())
+    );
+    const after = await count();
+    assert(before === 1 && after === 1 && result.mode === "reused-tab", `两个开关不应重复打开目标页：${JSON.stringify({ before, after, result })}`);
+
+    const disabled = await page.evaluate(async (url) => {
+      const read = await chrome.runtime.sendMessage({
+        handler: "browserToolbox.configuration", action: "read",
+      });
+      const current = read.value.toolboxSource.value;
+      return chrome.runtime.sendMessage({
+        handler: "browserToolbox.configuration", action: "commit",
+        input: {
+          baseline: { toolbox: current },
+          toolbox: { ...current, browserStartup: { enabled: false, newTabEnabled: false, url } },
+        },
+      });
+    }, targetUrl);
+    assert(disabled?.ok, "未能关闭合成设置以隔离后续场景。");
+    const existing = await worker.evaluate(async ({ home, external }) => {
+      for (let attempt = 0; attempt < 100; attempt++) {
+        if (!browserToolboxSettingsRepository.getSettings().browserStartup.newTabEnabled) break;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      if (browserToolboxSettingsRepository.getSettings().browserStartup.newTabEnabled) {
+        throw new Error("后台设置未同步");
+      }
+      const window = await chrome.windows.create({ type: "normal", focused: true, url: external });
+      try {
+        const getNativeTab = async (tabId) => {
+          for (let attempt = 0; attempt < 100; attempt++) {
+            const tab = await chrome.tabs.get(tabId);
+            if (BrowserToolboxBrowserStartup.isNewTabTab(tab)) return tab;
+            await new Promise((resolve) => setTimeout(resolve, 25));
+          }
+          throw new Error("原生新标签网址未就绪");
+        };
+        const created = await chrome.tabs.create({ windowId: window.id, url: "chrome://newtab/", active: false });
+        const native = await getNativeTab(created.id);
+        const navigator = new BrowserToolboxBrowserStartup.BrowserStartupNavigator({
+          windowsApi: {
+            getAll: async () => [{ id: window.id, type: "normal", focused: true, incognito: false }],
+            create: (properties) => chrome.windows.create(properties),
+          },
+        });
+        const settings = { browserStartup: { enabled: true, newTabEnabled: true, url: home } };
+        navigator.beginStartup();
+        const pending = navigator.redirectNewTab(native, settings);
+        const startup = await navigator.openConfiguredPage(settings);
+        const during = await pending;
+        const tabs = await chrome.tabs.query({ windowId: window.id });
+        const laterCreated = await chrome.tabs.create({ windowId: window.id, url: "chrome://newtab/", active: false });
+        const later = await getNativeTab(laterCreated.id);
+        const subsequent = await navigator.redirectNewTab(later, settings);
+        return { startup, during, subsequent, tabs: tabs.map(({ url, pendingUrl }) => ({ url, pendingUrl })) };
+      } finally {
+        await chrome.windows.remove(window.id);
+      }
+    }, { home: targetUrl, external: `${baseUrl}/startup-existing` });
+    assert(existing.startup.reason === "existing-page" && existing.during.reason === "startup-existing-page" &&
+      existing.subsequent.redirected && existing.tabs.some((item) =>
+        item.url === `${baseUrl}/startup-existing` || item.pendingUrl === `${baseUrl}/startup-existing`) &&
+      !existing.tabs.some((item) => item.url === targetUrl || item.pendingUrl === targetUrl),
+    `外部链接优先或后续新标签跳转异常：${JSON.stringify(existing)}`);
+  } finally {
+    await page.close();
   }
 }
 
@@ -1630,6 +1764,7 @@ async function main() {
     await runStage(browser, "七个 V3 工具工作台", () => testWorkbenchPages(browser, id));
     await runStage(browser, "编码转换与无效令牌", () => testToolPages(browser, id));
     await runStage(browser, "文档格式化器", () => testDocumentFormatter(browser, baseUrl));
+    await runStage(browser, "启动页与新标签页去重", () => testStartupDeduplication(browser, id, baseUrl));
     console.log(`快捷工具 E2E 通过：扩展 ${id}，目录、工具页、令牌失败闭环、五种文档格式和无限工具选择。`);
   } finally {
     browser?.off("targetcreated", closeOnboarding);

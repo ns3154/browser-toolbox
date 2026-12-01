@@ -89,7 +89,7 @@
   },
   "browserStartupNote": {
     "description": "瀏覽器啟動說明",
-    "message": "在此 Chrome 設定檔啟動時開啟一個網站。可以另外啟用一般新分頁跳轉；會保留瀏覽器恢復的既有分頁。"
+    "message": "啟動時沒有既有網頁才開啟此網站；如果從外部開啟連結或還原上次網頁，不會額外開啟。新分頁跳轉可另外啟用。"
   },
   "browserStartupNewTabNote": {
     "description": "新分頁跳轉說明",
@@ -4620,6 +4620,12 @@
   },
   "toolJsonValidDuplicates": {
     "message": "JSON 有效 · {count} 個重複鍵"
+  },
+  "toolJsonConverted": {
+    "message": "已轉換為標準 JSON"
+  },
+  "toolJsonConvertedDuplicates": {
+    "message": "已轉換為標準 JSON · {count} 個重複鍵"
   },
   "toolJsonErrorPosition": {
     "message": "JSON 無效 · 第 {line} 行，第 {column} 欄"

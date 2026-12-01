@@ -66,7 +66,7 @@
     "message": "https://example.com"
   },
   "browserStartupNote": {
-    "message": "この Chrome プロファイルの起動時に 1 つのウェブサイトを開きます。通常の新しいタブでも開くかどうかは別に設定でき、復元された既存のタブは保持されます。"
+    "message": "Chrome の起動時に既存のページがない場合、このサイトを開きます。外部リンクを開く場合や前回のページを復元する場合は、追加で開きません。新しいタブの転送は別に設定できます。"
   },
   "browserStartupNewTabNote": {
     "message": "有効にすると、通常のウィンドウで新しいタブを開いたときにこのウェブサイトを開きます。シークレット ウィンドウでは Chrome の標準の新しいタブページが維持されます。"
@@ -3774,6 +3774,12 @@
   },
   "toolJsonValidDuplicates": {
     "message": "有効な JSON · 重複キー {count} 個"
+  },
+  "toolJsonConverted": {
+    "message": "標準 JSON に変換しました"
+  },
+  "toolJsonConvertedDuplicates": {
+    "message": "標準 JSON に変換しました · 重複キー {count} 個"
   },
   "toolJsonErrorPosition": {
     "message": "無効な JSON · {line} 行、{column} 列"

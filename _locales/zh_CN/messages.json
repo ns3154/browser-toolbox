@@ -88,7 +88,7 @@
     "description": "浏览器启动网址占位符"
   },
   "browserStartupNote": {
-    "message": "在此 Chrome 配置文件启动时打开一个网站。可以单独启用普通新标签页跳转；会保留浏览器恢复的已有标签页。",
+    "message": "启动时没有已有网页才打开此网站；如果从外部打开链接或恢复上次网页，不会额外打开。新标签页跳转可单独启用。",
     "description": "浏览器启动说明"
   },
   "browserStartupNewTabNote": {
@@ -4620,6 +4620,12 @@
   },
   "toolJsonValidDuplicates": {
     "message": "JSON 有效 · {count} 个重复键"
+  },
+  "toolJsonConverted": {
+    "message": "已转换为标准 JSON"
+  },
+  "toolJsonConvertedDuplicates": {
+    "message": "已转换为标准 JSON · {count} 个重复键"
   },
   "toolJsonErrorPosition": {
     "message": "JSON 无效 · 第 {line} 行，第 {column} 列"
