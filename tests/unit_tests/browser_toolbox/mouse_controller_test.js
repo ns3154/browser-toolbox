@@ -632,4 +632,166 @@ context("Mouse controller", () => {
       });
     },
   );
+
+  should(
+    "yield image super drag when page handles pointerdown or mousedown, and keep normal image drag working",
+    async () => {
+      await withControllerHarness(async ({ controller }) => {
+        const savedClassifier = globalThis.BrowserToolboxDragContextClassifier;
+        const savedSuperDrag = globalThis.BrowserToolboxSuperDragController;
+        const dispatched = [];
+        try {
+          controller.dispatchBinding = (binding, sourceType, context) => {
+            dispatched.push({
+              commandName: binding.commandName,
+              sourceType,
+              contextType: context.type,
+            });
+          };
+          controller.settings.effectiveModules.superDrag = true;
+          controller.settings.superDrag = {
+            enabled: true,
+            nativeBypassModifier: "Alt",
+            bindings: [
+              {
+                id: "drag-image-download",
+                context: "IMAGE",
+                pattern: ["D", "R"],
+                commandName: "BrowserToolbox.downloadImage",
+                options: {},
+              },
+            ],
+          };
+          globalThis.BrowserToolboxDragContextClassifier = {
+            selectedTextAtTarget: () => "",
+          };
+          globalThis.BrowserToolboxSuperDragController = class FakeSuperDrag {
+            constructor(settings) {
+              this.settings = settings;
+              this.context = null;
+              this.active = false;
+              this.cancelled = false;
+            }
+            pointerDown() {
+              this.context = { type: "IMAGE", imageUrl: "https://example.test/photo.png" };
+              return true;
+            }
+            pointerMove() {
+              this.active = true;
+              return { activated: true, points: [{ x: 0, y: 0 }, { x: 40, y: 40 }], pattern: ["D", "R"] };
+            }
+            pointerUp() {
+              return {
+                active: this.active,
+                context: this.context,
+                pattern: ["D", "R"],
+                binding: this.settings.bindings[0],
+              };
+            }
+            cancel() {
+              this.cancelled = true;
+              this.active = false;
+            }
+          };
+
+          const makeImage = () => {
+            const attrs = new Map();
+            const capturedIds = new Set();
+            const img = {
+              closest: (selector) => selector.includes("img") ? img : null,
+              getAttribute: (name) => attrs.has(name) ? attrs.get(name) : null,
+              setAttribute: (name, value) => attrs.set(name, value),
+              removeAttribute: (name) => attrs.delete(name),
+              setPointerCapture: (id) => capturedIds.add(id),
+              hasPointerCapture: (id) => capturedIds.has(id),
+            };
+            return img;
+          };
+
+          // 1. 页面在 mousedown 阶段 preventDefault（如放大图片拖拽平移）时，应退让并恢复 draggable。
+          const panImage = makeImage();
+          const down1 = pointerEvent({ button: 0, buttons: 1, target: panImage, pointerId: 11 });
+          controller.onPointerDown(down1);
+          assert.isFalse(down1.defaultPrevented);
+          assert.isFalse(down1.propagationStopped);
+          assert.equal("false", panImage.getAttribute("draggable"));
+          controller.onPointerDownBubble(down1);
+
+          const mouseDown1 = pointerEvent({ button: 0, buttons: 1, target: panImage });
+          controller.onMouseDown(mouseDown1);
+          mouseDown1.preventDefault();
+          controller.onMouseDownBubble(mouseDown1);
+          assert.equal(null, controller.drag);
+          assert.equal(null, panImage.getAttribute("draggable"));
+
+          const move1 = pointerEvent({ button: 0, buttons: 1, clientX: 160, clientY: 160, target: panImage });
+          controller.onPointerMove(move1);
+          await controller.onPointerUp(pointerEvent({ button: 0, buttons: 0, target: panImage }));
+          assert.isFalse(move1.defaultPrevented);
+          assert.equal([], dispatched);
+
+          // 2. 页面在 pointerdown 阶段声明指针捕获（即使未 preventDefault）也应退让。
+          const captureImage = makeImage();
+          const down2 = pointerEvent({
+            button: 0,
+            buttons: 1,
+            target: captureImage,
+            pointerId: 12,
+            composedPath: () => [captureImage],
+          });
+          controller.onPointerDown(down2);
+          captureImage.setPointerCapture(12);
+          controller.onPointerDownBubble(down2);
+          assert.equal(null, controller.drag);
+          assert.equal(null, captureImage.getAttribute("draggable"));
+
+          // 3. 页面即使在 mousedown 同时调用 stopPropagation + preventDefault，首次 pointermove 也应退让。
+          const stopImage = makeImage();
+          const down3 = pointerEvent({ button: 0, buttons: 1, target: stopImage, pointerId: 13 });
+          controller.onPointerDown(down3);
+          controller.onPointerDownBubble(down3);
+          const mouseDown3 = pointerEvent({ button: 0, buttons: 1, target: stopImage });
+          controller.onMouseDown(mouseDown3);
+          mouseDown3.preventDefault();
+          mouseDown3.stopPropagation();
+          controller.onPointerMove(
+            pointerEvent({ button: 0, buttons: 1, clientX: 180, clientY: 180, target: stopImage }),
+          );
+          await controller.onPointerUp(pointerEvent({ button: 0, buttons: 0, target: stopImage }));
+          assert.equal(null, controller.drag);
+          assert.equal([], dispatched);
+
+          // 4. 页面未接管的普通图片：冒泡阶段阻止原生图片拖拽，拖完后正常派发下载图片命令。
+          const normalImage = makeImage();
+          const down4 = pointerEvent({ button: 0, buttons: 1, target: normalImage, pointerId: 14 });
+          controller.onPointerDown(down4);
+          controller.onPointerDownBubble(down4);
+          const mouseDown4 = pointerEvent({ button: 0, buttons: 1, target: normalImage });
+          controller.onMouseDown(mouseDown4);
+          controller.onMouseDownBubble(mouseDown4);
+          assert.isTrue(mouseDown4.defaultPrevented);
+          controller.onPointerMove(
+            pointerEvent({ button: 0, buttons: 1, clientX: 160, clientY: 160, target: normalImage }),
+          );
+          await controller.onPointerUp(
+            pointerEvent({ button: 0, buttons: 0, clientX: 160, clientY: 160, target: normalImage }),
+          );
+          assert.equal(null, normalImage.getAttribute("draggable"));
+          assert.equal(
+            [{
+              commandName: "BrowserToolbox.downloadImage",
+              sourceType: "superDrag",
+              contextType: "IMAGE",
+            }],
+            dispatched,
+          );
+        } finally {
+          if (savedClassifier === undefined) delete globalThis.BrowserToolboxDragContextClassifier;
+          else globalThis.BrowserToolboxDragContextClassifier = savedClassifier;
+          if (savedSuperDrag === undefined) delete globalThis.BrowserToolboxSuperDragController;
+          else globalThis.BrowserToolboxSuperDragController = savedSuperDrag;
+        }
+      });
+    },
+  );
 });

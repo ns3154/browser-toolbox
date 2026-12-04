@@ -17,6 +17,18 @@
     "nesw-resize",
     "nwse-resize",
   ]);
+  const panCursors = new Set([
+    "grab",
+    "-webkit-grab",
+    "grabbing",
+    "-webkit-grabbing",
+    "move",
+    "all-scroll",
+  ]);
+  const zoomedImageCursors = new Set([
+    "zoom-out",
+    "-webkit-zoom-out",
+  ]);
   const nativeResizeHandleSize = 16;
 
   function parentElement(element) {
@@ -58,24 +70,103 @@
     return text;
   }
 
-  function isResizeHandle(event, customCursorStyle = null) {
-    const target = eventTarget(event.target, event.composedPath?.());
-    const view = target?.ownerDocument?.defaultView;
-    if (!target || typeof view?.getComputedStyle !== "function") return false;
+  function readNativeCursor(target, view, customCursorStyle = null) {
     const targetStyle = view.getComputedStyle(target);
-    const cursor = targetStyle.cursor.split(",").at(-1).trim();
-    if (resizeCursors.has(cursor)) return true;
+    const rawCursor = typeof targetStyle?.cursor === "string" ? targetStyle.cursor : "";
+    const cursor = rawCursor.split(",").at(-1).trim();
     const cursorSheet = customCursorStyle?.sheet;
-    if (cursorSheet && !cursorSheet.disabled && targetStyle.cursor.includes("url(")) {
+    if (cursorSheet && !cursorSheet.disabled && rawCursor.includes("url(")) {
       try {
-        // 自定义指针会覆盖站点的缩放光标，短暂读取原站点样式后立即恢复。
+        // 自定义指针会覆盖站点原生光标，短暂关闭自定义样式读取原光标后立即恢复。
         cursorSheet.disabled = true;
-        const nativeCursor = view.getComputedStyle(target).cursor.split(",").at(-1).trim();
-        if (resizeCursors.has(nativeCursor)) return true;
+        const nativeRaw = view.getComputedStyle(target)?.cursor;
+        return {
+          targetStyle,
+          cursor: (typeof nativeRaw === "string" ? nativeRaw : "").split(",").at(-1).trim(),
+        };
       } finally {
         cursorSheet.disabled = false;
       }
     }
+    return { targetStyle, cursor };
+  }
+
+  function parseScaleToken(token) {
+    if (typeof token !== "string") return 1;
+    const trimmed = token.trim();
+    if (!trimmed) return 1;
+    const value = trimmed.endsWith("%") ? parseFloat(trimmed) / 100 : parseFloat(trimmed);
+    return Number.isFinite(value) && value > 0 ? Math.abs(value) : 1;
+  }
+
+  function readElementScale(style) {
+    let scaleX = 1;
+    let scaleY = 1;
+    const transform = typeof style?.transform === "string" ? style.transform.trim() : "";
+    if (transform && transform !== "none") {
+      const matrix2d = transform.match(/^matrix\(([^)]+)\)$/);
+      const matrix3d = !matrix2d ? transform.match(/^matrix3d\(([^)]+)\)$/) : null;
+      if (matrix2d) {
+        const values = matrix2d[1].split(",").map((part) => parseFloat(part.trim()));
+        if (values.length >= 4 && values.slice(0, 4).every(Number.isFinite)) {
+          scaleX *= Math.hypot(values[0], values[1]);
+          scaleY *= Math.hypot(values[2], values[3]);
+        }
+      } else if (matrix3d) {
+        const values = matrix3d[1].split(",").map((part) => parseFloat(part.trim()));
+        if (values.length === 16 && values.every(Number.isFinite)) {
+          scaleX *= Math.hypot(values[0], values[1], values[2]);
+          scaleY *= Math.hypot(values[4], values[5], values[6]);
+        }
+      } else {
+        // 测试环境或未计算矩阵的样式字符串，回退解析 scale()/scale3d()/scaleX()/scaleY()。
+        const pattern = /\b(scale3d|scaleX|scaleY|scale)\(([^)]+)\)/g;
+        for (const match of transform.matchAll(pattern)) {
+          const kind = match[1];
+          const args = match[2].split(",").map((part) => parseScaleToken(part));
+          if (kind === "scaleX") scaleX *= args[0] ?? 1;
+          else if (kind === "scaleY") scaleY *= args[0] ?? 1;
+          else if (kind === "scale3d") {
+            scaleX *= args[0] ?? 1;
+            scaleY *= args[1] ?? 1;
+          } else {
+            scaleX *= args[0] ?? 1;
+            scaleY *= args[1] ?? args[0] ?? 1;
+          }
+        }
+      }
+    }
+    const cssScale = typeof style?.scale === "string" ? style.scale.trim() : "";
+    if (cssScale && cssScale !== "none") {
+      const parts = cssScale.split(/\s+/);
+      scaleX *= parseScaleToken(parts[0]);
+      scaleY *= parseScaleToken(parts[1] ?? parts[0]);
+    }
+    const cssZoom = typeof style?.zoom === "string" ? style.zoom.trim() : "";
+    if (cssZoom && cssZoom !== "normal" && cssZoom !== "1") {
+      const zoom = parseScaleToken(cssZoom);
+      scaleX *= zoom;
+      scaleY *= zoom;
+    }
+    return { scaleX, scaleY };
+  }
+
+  function isOverlayContainer(element, style, rect, viewportWidth, viewportHeight) {
+    if (element.matches?.("dialog, [role='dialog'], [aria-modal='true']")) return true;
+    if (style?.position === "fixed" && viewportWidth > 0 && viewportHeight > 0) {
+      if (rect && rect.width > 0 && rect.height > 0) {
+        return rect.width >= viewportWidth * 0.5 && rect.height >= viewportHeight * 0.5;
+      }
+    }
+    return false;
+  }
+
+  function isResizeHandle(event, customCursorStyle = null) {
+    const target = eventTarget(event.target, event.composedPath?.());
+    const view = target?.ownerDocument?.defaultView;
+    if (!target || typeof view?.getComputedStyle !== "function") return false;
+    const { targetStyle, cursor } = readNativeCursor(target, view, customCursorStyle);
+    if (resizeCursors.has(cursor)) return true;
     if (!Number.isFinite(event.clientX) || !Number.isFinite(event.clientY)) return false;
 
     for (let element = target; element; element = parentElement(element)) {
@@ -101,6 +192,107 @@
       // 浏览器原生缩放角标位于滚动容器的底角；容器其他位置仍可拖拽文字、链接和图片。
       if (bottom && side) return true;
     }
+    return false;
+  }
+
+  function isPannableImage(event, customCursorStyle = null) {
+    const target = eventTarget(event.target, event.composedPath?.());
+    const image = closest(target, "img[src], picture img");
+    const doc = image?.ownerDocument;
+    const view = doc?.defaultView;
+    if (!image || typeof view?.getComputedStyle !== "function") return false;
+    const { cursor } = readNativeCursor(target, view, customCursorStyle);
+    // 抓取、移动或放大后的缩小光标均表明图片处于可平移或已放大查看状态。
+    if (panCursors.has(cursor) || zoomedImageCursors.has(cursor)) return true;
+
+    const imgRect = typeof image.getBoundingClientRect === "function"
+      ? image.getBoundingClientRect()
+      : null;
+    const hasImgRect = Boolean(imgRect && imgRect.width > 0 && imgRect.height > 0);
+    const viewportWidth = view.innerWidth || doc.documentElement?.clientWidth || 0;
+    const viewportHeight = view.innerHeight || doc.documentElement?.clientHeight || 0;
+    if (hasImgRect && viewportWidth > 0 && imgRect.width > viewportWidth + 2) {
+      // 图片实际渲染宽度已超过视口，横向拖动用于平移查看而非超级拖拽。
+      return true;
+    }
+
+    const imageMarkedNonDraggable = image.getAttribute?.("draggable") === "false";
+    let totalScaleX = 1;
+    let totalScaleY = 1;
+    let inOverlay = false;
+    let clippedInAncestor = false;
+
+    for (
+      let element = image;
+      element && element !== doc.body && element !== doc.documentElement;
+      element = parentElement(element)
+    ) {
+      const style = view.getComputedStyle(element);
+      const touchAction = (
+        typeof style.touchAction === "string"
+          ? style.touchAction
+          : style.getPropertyValue?.("touch-action") || ""
+      ).trim();
+      if (touchAction === "none") return true;
+      const elementScale = readElementScale(style);
+      totalScaleX *= elementScale.scaleX;
+      totalScaleY *= elementScale.scaleY;
+
+      if (element === image) continue;
+      const rect = typeof element.getBoundingClientRect === "function"
+        ? element.getBoundingClientRect()
+        : null;
+      const hasRect = Boolean(rect && rect.width > 0 && rect.height > 0);
+      const overlay = isOverlayContainer(element, style, rect, viewportWidth, viewportHeight);
+      if (overlay) inOverlay = true;
+      if (!hasImgRect || !hasRect) continue;
+
+      const overflowX = style.overflowX || style.overflow || "";
+      const overflowY = style.overflowY || style.overflow || "";
+      const overflowsWidth = imgRect.width > rect.width + 2;
+      const overflowsHeight = imgRect.height > rect.height + 2;
+      if ((overflowX === "auto" || overflowX === "scroll") && overflowsWidth) {
+        return true;
+      }
+      if (overlay && (overflowsWidth || overflowsHeight)) {
+        return true;
+      }
+      if (
+        (["hidden", "clip", "auto", "scroll"].includes(overflowX) ||
+          ["hidden", "clip", "auto", "scroll"].includes(overflowY)) &&
+        (overflowsWidth || overflowsHeight)
+      ) {
+        clippedInAncestor = true;
+        if (
+          imageMarkedNonDraggable &&
+          (imgRect.width > rect.width + 16 || imgRect.height > rect.height + 16)
+        ) {
+          return true;
+        }
+      }
+    }
+
+    const maxScale = Math.max(totalScaleX, totalScaleY);
+    if (inOverlay) {
+      // 预览弹窗内的图片只要经过缩放或超出容器/视口，左键拖动即交给预览平移。
+      if (maxScale > 1.02 || clippedInAncestor) return true;
+      if (hasImgRect && viewportHeight > 0 && imgRect.height > viewportHeight + 2) return true;
+    } else if (maxScale > 1.15) {
+      // 普通页面阈值略高于常见卡片悬停微放大（1.02~1.1），避免误伤常规图片超级拖拽。
+      return true;
+    }
+    return false;
+  }
+
+  function isNativeDragInteraction(event, contextType, customCursorStyle = null) {
+    if (isResizeHandle(event, customCursorStyle)) return true;
+    const target = eventTarget(event.target, event.composedPath?.());
+    const view = target?.ownerDocument?.defaultView;
+    if (target && typeof view?.getComputedStyle === "function") {
+      const { cursor } = readNativeCursor(target, view, customCursorStyle);
+      if (panCursors.has(cursor)) return true;
+    }
+    if (contextType === "IMAGE" && isPannableImage(event, customCursorStyle)) return true;
     return false;
   }
 
@@ -163,6 +355,8 @@
     safeUrl,
     isProtectedTarget,
     isResizeHandle,
+    isPannableImage,
+    isNativeDragInteraction,
     selectedTextAtTarget,
   });
 })();

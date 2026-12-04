@@ -124,4 +124,109 @@ context("Drag context classifier", () => {
     selection.removeAllRanges();
     assert.equal("", textAtTarget(selection, selected));
   });
+
+  should("detect zoomed or pannable images while keeping normal images draggable", () => {
+    const dom = new jsdom.JSDOM(`
+      <img id="normal" src="https://example.com/normal.png">
+      <img id="zoom-in" src="https://example.com/thumb.png" style="cursor: zoom-in">
+      <img id="zoom-out" src="https://example.com/full.png" style="cursor: zoom-out">
+      <img id="grab-img" src="https://example.com/grab.png" style="cursor: grab">
+      <img id="hover-img" src="https://example.com/hover.png" style="transform: scale(1.08)">
+      <img id="rotated-img" src="https://example.com/rot.png" style="transform: matrix(0, 1, -1, 0, 0, 0)">
+      <img id="scaled-img" src="https://example.com/scaled.png" style="transform: matrix(0, 1.5, -1.5, 0, 0, 0)">
+      <img id="css-scale-img" src="https://example.com/css-scale.png" style="scale: 1.4">
+      <img id="wide-img" src="https://example.com/wide.png">
+      <img id="tall-article-img" src="https://example.com/tall.png">
+      <div id="touch-wrap" style="touch-action: none">
+        <img id="touch-img" src="https://example.com/touch.png">
+      </div>
+      <div id="scroll-strip" style="overflow-x: auto">
+        <img id="strip-thumb" src="https://example.com/strip-thumb.png">
+        <img id="strip-zoomed" src="https://example.com/strip-zoomed.png">
+      </div>
+      <div id="dialog-modal" role="dialog">
+        <img id="modal-unzoomed" src="https://example.com/modal-1x.png">
+        <img id="modal-slight-zoom" src="https://example.com/modal-zoom.png" style="transform: scale(1.08)">
+        <img id="modal-overflow" src="https://example.com/modal-overflow.png">
+      </div>
+      <div id="clip-box" style="overflow: hidden">
+        <img id="clip-pannable" src="https://example.com/clip.png" draggable="false">
+      </div>
+      <a id="grab-link" href="https://example.com/card" style="cursor: move">Card</a>
+    `);
+    const doc = dom.window.document;
+    Object.defineProperty(dom.window, "innerWidth", { value: 1200, configurable: true });
+    Object.defineProperty(dom.window, "innerHeight", { value: 800, configurable: true });
+
+    const setRect = (selector, width, height) => {
+      doc.querySelector(selector).getBoundingClientRect = () => ({
+        left: 0,
+        top: 0,
+        right: width,
+        bottom: height,
+        width,
+        height,
+      });
+    };
+    setRect("#normal", 300, 200);
+    setRect("#zoom-in", 300, 200);
+    setRect("#hover-img", 320, 216);
+    setRect("#rotated-img", 300, 200);
+    setRect("#wide-img", 1600, 900);
+    setRect("#tall-article-img", 800, 2400);
+    setRect("#scroll-strip", 600, 300);
+    setRect("#strip-thumb", 180, 120);
+    setRect("#strip-zoomed", 900, 600);
+    setRect("#dialog-modal", 1000, 700);
+    setRect("#modal-unzoomed", 600, 400);
+    setRect("#modal-slight-zoom", 648, 432);
+    setRect("#modal-overflow", 1100, 750);
+    setRect("#clip-box", 500, 400);
+    setRect("#clip-pannable", 700, 500);
+
+    const isNative = BrowserToolboxDragContextClassifier.isNativeDragInteraction;
+    // jsdom 的 cssstyle 不会解析 touch-action，针对 #touch-wrap 模拟真实浏览器的计算样式。
+    const touchWrap = doc.querySelector("#touch-wrap");
+    const baseGetComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+    dom.window.getComputedStyle = (element) => {
+      if (element === touchWrap) {
+        return Object.assign(Object.create(baseGetComputedStyle(element)), { touchAction: "none" });
+      }
+      return baseGetComputedStyle(element);
+    };
+    // 常规图片、可点击放大的缩略图、普通悬停微放大、纯旋转、横向缩略图条与纵向长图仍允许超级拖拽。
+    assert.isFalse(isNative({ target: doc.querySelector("#normal") }, "IMAGE"));
+    assert.isFalse(isNative({ target: doc.querySelector("#zoom-in") }, "IMAGE"));
+    assert.isFalse(isNative({ target: doc.querySelector("#hover-img") }, "IMAGE"));
+    assert.isFalse(isNative({ target: doc.querySelector("#rotated-img") }, "IMAGE"));
+    assert.isFalse(isNative({ target: doc.querySelector("#tall-article-img") }, "IMAGE"));
+    assert.isFalse(isNative({ target: doc.querySelector("#strip-thumb") }, "IMAGE"));
+    assert.isFalse(isNative({ target: doc.querySelector("#modal-unzoomed") }, "IMAGE"));
+
+    // 已放大或可平移的图片与抓取/移动光标应退让给页面原生平移交互。
+    assert.isTrue(isNative({ target: doc.querySelector("#zoom-out") }, "IMAGE"));
+    assert.isTrue(isNative({ target: doc.querySelector("#grab-img") }, "IMAGE"));
+    assert.isTrue(isNative({ target: doc.querySelector("#scaled-img") }, "IMAGE"));
+    assert.isTrue(isNative({ target: doc.querySelector("#css-scale-img") }, "IMAGE"));
+    assert.isTrue(isNative({ target: doc.querySelector("#wide-img") }, "IMAGE"));
+    assert.isTrue(isNative({ target: doc.querySelector("#touch-img") }, "IMAGE"));
+    assert.isTrue(isNative({ target: doc.querySelector("#strip-zoomed") }, "IMAGE"));
+    assert.isTrue(isNative({ target: doc.querySelector("#modal-slight-zoom") }, "IMAGE"));
+    assert.isTrue(isNative({ target: doc.querySelector("#modal-overflow") }, "IMAGE"));
+    assert.isTrue(isNative({ target: doc.querySelector("#clip-pannable") }, "IMAGE"));
+    assert.isTrue(isNative({ target: doc.querySelector("#grab-link") }, "LINK"));
+
+    // 自定义指针覆盖时应临时读取站点原生光标并立即恢复自定义样式。
+    const customCursorImg = doc.querySelector("#zoom-out");
+    const customSheet = { disabled: false };
+    const originalGetComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+    dom.window.getComputedStyle = (element) => {
+      if (element === customCursorImg && !customSheet.disabled) {
+        return { cursor: "url(custom.png) 0 0, auto" };
+      }
+      return originalGetComputedStyle(element);
+    };
+    assert.isTrue(isNative({ target: customCursorImg }, "IMAGE", { sheet: customSheet }));
+    assert.isFalse(customSheet.disabled);
+  });
 });

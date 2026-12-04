@@ -29,6 +29,7 @@
 
     pointerDown(event, selectedText, dataTransfer, customCursorStyle = null) {
       if (!this.settings.enabled || event.button !== 0) return false;
+      if (event.defaultPrevented) return false;
       if (this.hasBypassModifier(event)) return false;
       const context = classifier.classify(
         event.target,
@@ -37,7 +38,11 @@
         event.composedPath?.(),
       );
       if (context.type === "UNSUPPORTED_NATIVE_DRAG") return false;
-      if (classifier.isResizeHandle(event, customCursorStyle)) return false;
+      if (
+        classifier.isNativeDragInteraction
+          ? classifier.isNativeDragInteraction(event, context.type, customCursorStyle)
+          : classifier.isResizeHandle(event, customCursorStyle)
+      ) return false;
       this.context = context;
       this.session = new Session({
         activationDistancePx: this.settings.activationDistancePx || 10,

@@ -127,4 +127,38 @@ context("Super drag controller", () => {
     );
     controller.cancel();
   });
+
+  should("yield zoomed or pannable images and default-prevented pointerdown to the page", () => {
+    const dom = new jsdom.JSDOM(`
+      <img id="normal" src="https://example.com/normal.png" style="cursor: zoom-in">
+      <img id="grab" src="https://example.com/grab.png" style="cursor: grab">
+      <img id="zoomed" src="https://example.com/zoomed.png" style="transform: scale(1.6)">
+      <div style="touch-action: none"><img id="touch" src="https://example.com/touch.png"></div>
+    `);
+    const doc = dom.window.document;
+    const touchWrap = doc.querySelector("#touch").parentElement;
+    const baseGetComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+    dom.window.getComputedStyle = (element) => {
+      if (element === touchWrap) {
+        return Object.assign(Object.create(baseGetComputedStyle(element)), { touchAction: "none" });
+      }
+      return baseGetComputedStyle(element);
+    };
+    const controller = new BrowserToolboxSuperDragController({
+      enabled: true,
+      bindings: [{ context: "IMAGE", pattern: ["D", "R"], commandName: "BrowserToolbox.downloadImage" }],
+    });
+    const base = { button: 0, clientX: 50, clientY: 50 };
+    assert.isFalse(controller.pointerDown({ ...base, target: doc.querySelector("#grab") }, ""));
+    assert.isFalse(controller.pointerDown({ ...base, target: doc.querySelector("#zoomed") }, ""));
+    assert.isFalse(controller.pointerDown({ ...base, target: doc.querySelector("#touch") }, ""));
+    assert.isFalse(
+      controller.pointerDown(
+        { ...base, target: doc.querySelector("#normal"), defaultPrevented: true },
+        "",
+      ),
+    );
+    assert.isTrue(controller.pointerDown({ ...base, target: doc.querySelector("#normal") }, ""));
+    controller.cancel();
+  });
 });

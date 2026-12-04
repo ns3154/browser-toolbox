@@ -54,6 +54,8 @@
       this.gestureTimeoutId = null;
       this.lastGestureMatch = null;
       this.lastDragMatch = null;
+      this.pendingDragPointerDown = null;
+      this.pendingDragMouseDown = null;
       this.captureElement = null;
       this.capturePointerId = null;
       this.renderFrameId = null;
@@ -336,6 +338,18 @@
       const capture = { capture: true, passive: false };
       this.listen("pointerdown", (event) => this.onPointerDown(event), capture);
       this.listen("mousedown", (event) => this.onMouseDown(event), capture);
+      const bubbleTarget = this.document.defaultView?.addEventListener
+        ? this.document.defaultView
+        : this.document;
+      const bubble = { capture: false, passive: false };
+      const onPointerDownBubble = (event) => this.onPointerDownBubble(event);
+      const onMouseDownBubble = (event) => this.onMouseDownBubble(event);
+      bubbleTarget.addEventListener("pointerdown", onPointerDownBubble, bubble);
+      bubbleTarget.addEventListener("mousedown", onMouseDownBubble, bubble);
+      this.listeners.push(() => {
+        bubbleTarget.removeEventListener("pointerdown", onPointerDownBubble, bubble);
+        bubbleTarget.removeEventListener("mousedown", onMouseDownBubble, bubble);
+      });
       this.listen("pointermove", (event) => this.onPointerMove(event), capture);
       this.listen("pointerup", (event) => this.onPointerUp(event), capture);
       this.listen("mouseup", (event) => this.onMouseUp(event), capture);
@@ -444,22 +458,61 @@
           event.composedPath?.(),
         );
         this.lastDragMatch = null;
+        this.pendingDragPointerDown = null;
+        this.pendingDragMouseDown = null;
         this.drag = new globalThis.BrowserToolboxSuperDragController(this.settings.superDrag);
         if (!this.drag.pointerDown(event, selection, event.dataTransfer, this.cursor?.style)) {
           this.drag = null;
         } else {
+          // 捕获阶段只进入超级拖拽候选态并保留事件传播，让页面自带的放大图片平移处理器优先声明接管。
+          this.pendingDragPointerDown = event;
           this.suppressNativeDrag(event.target, this.drag.context?.type);
-          if (this.drag.context?.type === "IMAGE") {
-            // Chrome 图片原生拖拽会在首个移动前触发失焦；图片已由超级拖拽接管，阻止默认拖拽。
-            event.preventDefault();
-            event.stopPropagation();
-          }
         }
+      }
+    }
+
+    pageClaimedPointer(event) {
+      if (!event) return false;
+      if (event.defaultPrevented) return true;
+      if (!Number.isInteger(event.pointerId)) return false;
+      const path = typeof event.composedPath === "function" ? event.composedPath() : [event.target];
+      return path.some((node) =>
+        node !== this.captureElement &&
+        typeof node?.hasPointerCapture === "function" &&
+        node.hasPointerCapture(event.pointerId)
+      );
+    }
+
+    cancelSuperDrag() {
+      this.drag?.cancel();
+      this.restoreNativeDrag();
+      this.drag = null;
+      this.lastDragMatch = null;
+      this.pendingDragPointerDown = null;
+      this.pendingDragMouseDown = null;
+      if (!this.gesture) this.overlay?.hide();
+    }
+
+    onPointerDownBubble(event) {
+      if (!trusted(event) || event.button !== 0 || !this.drag || this.drag.active) return;
+      if (this.pendingDragPointerDown !== event) return;
+      this.pendingDragPointerDown = null;
+      if (this.pageClaimedPointer(event)) {
+        // 页面在 pointerdown 阶段声明了自定义拖动或指针捕获，放弃超级拖拽候选态。
+        this.cancelSuperDrag();
       }
     }
 
     onMouseDown(event) {
       if (!trusted(event)) return;
+      if (this.drag && !this.drag.active && event.button === 0) {
+        if (this.pageClaimedPointer(this.pendingDragPointerDown)) {
+          this.cancelSuperDrag();
+        } else {
+          this.pendingDragPointerDown = null;
+          this.pendingDragMouseDown = event;
+        }
+      }
       if (this.skipNextRockerRightDown && event.button === 2) {
         // 本次右键已在 pointerdown 阶段放行给原生菜单，不能再写入摇杆按住态。
         this.skipNextRockerRightDown = false;
@@ -490,6 +543,21 @@
         pageContext({ pointer: { x: event.clientX, y: event.clientY } }),
       );
       this.cancelAll("rocker", { preserveRocker: true });
+    }
+
+    onMouseDownBubble(event) {
+      if (!trusted(event) || event.button !== 0 || !this.drag || this.drag.active) return;
+      if (this.pendingDragMouseDown !== event) return;
+      this.pendingDragMouseDown = null;
+      if (event.defaultPrevented) {
+        // 页面在 mousedown 阶段阻止默认行为（如放大图片拖拽平移），立即退让给页面。
+        this.cancelSuperDrag();
+        return;
+      }
+      if (this.drag.context?.type === "IMAGE") {
+        // 页面未接管该图片的 mousedown；冒泡阶段再阻止默认行为，避免 Chrome 启动原生图片拖拽或选区。
+        event.preventDefault();
+      }
     }
 
     onPointerMove(event) {
@@ -531,6 +599,17 @@
           this.bridge?.update(result.pattern.at(-1));
           // 高频指针事件合帧渲染，避免同帧重复绘制与强制回流。
           this.scheduleGestureRender(result, { x: event.clientX, y: event.clientY });
+        }
+      }
+      if (this.drag) {
+        if (
+          this.pageClaimedPointer(this.pendingDragPointerDown) ||
+          this.pendingDragMouseDown?.defaultPrevented
+        ) {
+          this.cancelSuperDrag();
+        } else {
+          this.pendingDragPointerDown = null;
+          this.pendingDragMouseDown = null;
         }
       }
       if (this.drag) {
@@ -635,23 +714,32 @@
         }
       }
       if (this.drag && event.button === 0) {
-        const cancelled = this.drag.active &&
-          this.overlay?.isCancelPoint({ x: event.clientX, y: event.clientY }) === true;
-        let result = null;
-        if (cancelled) this.drag.cancel();
-        else result = this.drag.pointerUp(event.timeStamp || Date.now());
-        if (cancelled || result?.active) {
-          event.preventDefault();
-          event.stopPropagation();
-          this.suppressClickUntil = Date.now() + 500;
-          if (result?.binding) {
-            this.dispatchBinding(result.binding, "superDrag", pageContext(result.context));
+        if (
+          this.pageClaimedPointer(this.pendingDragPointerDown) ||
+          this.pendingDragMouseDown?.defaultPrevented
+        ) {
+          this.cancelSuperDrag();
+        } else {
+          this.pendingDragPointerDown = null;
+          this.pendingDragMouseDown = null;
+          const cancelled = this.drag.active &&
+            this.overlay?.isCancelPoint({ x: event.clientX, y: event.clientY }) === true;
+          let result = null;
+          if (cancelled) this.drag.cancel();
+          else result = this.drag.pointerUp(event.timeStamp || Date.now());
+          if (cancelled || result?.active) {
+            event.preventDefault();
+            event.stopPropagation();
+            this.suppressClickUntil = Date.now() + 500;
+            if (result?.binding) {
+              this.dispatchBinding(result.binding, "superDrag", pageContext(result.context));
+            }
           }
+          this.restoreNativeDrag();
+          this.drag = null;
+          this.lastDragMatch = null;
+          this.overlay.hide();
         }
-        this.restoreNativeDrag();
-        this.drag = null;
-        this.lastDragMatch = null;
-        this.overlay.hide();
       }
       if (this.rocker?.pointerUp(event.button, event.buttons)) {
         event.preventDefault();
@@ -808,6 +896,8 @@
       this.gestureRequestId = null;
       this.lastGestureMatch = null;
       this.lastDragMatch = null;
+      this.pendingDragPointerDown = null;
+      this.pendingDragMouseDown = null;
       this.drag = null;
       this.suppressClickUntil = 0;
       this.skipNextRockerRightDown = false;
