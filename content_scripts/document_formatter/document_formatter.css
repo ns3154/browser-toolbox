@@ -228,7 +228,8 @@ body.browser-toolbox-document-formatted *::after {
   white-space: pre;
 }
 
-.browser-toolbox-json-toggle {
+.browser-toolbox-json-toggle,
+.browser-toolbox-code-toggle {
   display: inline;
   margin: 0;
   padding: 0 2px;
@@ -241,7 +242,8 @@ body.browser-toolbox-document-formatted *::after {
   vertical-align: baseline;
 }
 
-.browser-toolbox-json-toggle::before {
+.browser-toolbox-json-toggle::before,
+.browser-toolbox-code-toggle::before {
   display: inline-block;
   width: 0;
   height: 0;
@@ -254,12 +256,15 @@ body.browser-toolbox-document-formatted *::after {
   transition: transform 120ms ease;
 }
 
-.browser-toolbox-json-toggle[aria-expanded="false"]::before {
+.browser-toolbox-json-toggle[aria-expanded="false"]::before,
+.browser-toolbox-code-toggle[aria-expanded="false"]::before {
   transform: rotate(0deg);
 }
 
 .browser-toolbox-json-toggle:hover,
-.browser-toolbox-json-toggle:focus-visible {
+.browser-toolbox-json-toggle:focus-visible,
+.browser-toolbox-code-toggle:hover,
+.browser-toolbox-code-toggle:focus-visible {
   background: var(--bt-accent-soft);
   outline: 2px solid var(--bt-accent);
   outline-offset: 1px;

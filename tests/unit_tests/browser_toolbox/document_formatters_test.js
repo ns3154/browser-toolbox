@@ -146,21 +146,154 @@ context("BrowserToolbox document formatters", () => {
   should("indent CSS, JavaScript, and Java without rewriting string contents", () => {
     const css = api().formatCodeDocument('.a{content:"}";color:red}', "css");
     assert.isTrue(css.formatted.includes('content:"}";'));
+    assert.isTrue(css.metadata.unminified);
+    assert.equal('.a {\n  content:"}";\n  color:red\n}', css.formatted);
     const javascript = api().formatCodeDocument('function f(){const x="}";return x}', "javascript");
     assert.isTrue(javascript.formatted.includes('const x="}";'));
+    assert.isTrue(javascript.metadata.unminified);
+    assert.equal('function f() {\n  const x="}";\n  return x\n}', javascript.formatted);
     const java = api().formatCodeDocument('class A{String value="}";}', "java");
     assert.isTrue(java.formatted.includes('String value="}";'));
+    assert.isTrue(java.metadata.unminified);
+    assert.equal('class A {\n  String value="}";\n}', java.formatted);
     const complexJavaScript = api().formatCodeDocument(
       'const re=/[{}]/g; const text=`${re}`;',
       "javascript",
     );
-    assert.equal(true, complexJavaScript.metadata.conservative);
+    assert.equal(false, complexJavaScript.metadata.conservative);
+    assert.equal(true, complexJavaScript.metadata.unminified);
+    assert.equal('const re=/[{}]/g;\nconst text=`${re}`;', complexJavaScript.formatted);
     assert.equal('class A { String text = """{ }"""; }', api().formatCodeDocument(
       'class A { String text = """{ }"""; }',
       "java",
     ).formatted);
     assert.equal("css", api().adapterFor("css").id);
     assert.equal("java", api().adapterFor("java").id);
+  });
+
+  should("自动解压压缩后的 CSS、JavaScript 与 Java，同时保护字面量、正则、模板与控制流语义", () => {
+    // 1. 压缩 CSS（含版权注释、后代选择器、data URI 分号与大括号、@media 嵌套、空规则）
+    const minifiedCss =
+      '/*! MIT */\nbody .card{margin:0;padding:4px 8px;background:url(data:image/svg+xml;base64,PHN2Zz57fTwvc3ZnPg==)}.empty{}@media(max-width:600px){.a .b{display:flex;gap:8px}}';
+    const cssResult = api().formatCodeDocument(minifiedCss, "css", { indentSize: 2 });
+    assert.isTrue(cssResult.metadata.unminified);
+    assert.equal(
+      [
+        "/*! MIT */",
+        "body .card {",
+        "  margin:0;",
+        "  padding:4px 8px;",
+        "  background:url(data:image/svg+xml;base64,PHN2Zz57fTwvc3ZnPg==)",
+        "}",
+        ".empty {}",
+        "@media(max-width:600px) {",
+        "  .a .b {",
+        "    display:flex;",
+        "    gap:8px",
+        "  }",
+        "}",
+      ].join("\n"),
+      cssResult.formatted,
+    );
+
+    // 2. 压缩 JS（含正则、if 后正则、除法、模板嵌套对象、for 头部分号、Terser 逗号语句、else/catch 与 IIFE）
+    const minifiedJs =
+      '!function(e){"use strict";if(e)/[{}();]/g.test(e);var n=e/2+ +e;for(let i=0;i<3;i++){const s=`v:${{k:"}"}}`;e.push(s)}try{a=1,b=2}catch(err){console.error(err)}finally{done()}}([]);';
+    const jsResult = api().formatCodeDocument(minifiedJs, "javascript", { indentSize: 2 });
+    assert.isTrue(jsResult.metadata.unminified);
+    assert.isTrue(jsResult.formatted.includes("if(e)/[{}();]/g.test(e);"));
+    assert.isTrue(jsResult.formatted.includes("var n=e/2+ +e;"));
+    assert.isTrue(jsResult.formatted.includes("for(let i=0; i<3; i++) {"));
+    assert.isTrue(jsResult.formatted.includes('const s=`v:${{k:"}"}}`;'));
+    assert.isTrue(jsResult.formatted.includes("    a=1,\n    b=2"));
+    assert.isTrue(jsResult.formatted.includes("} catch(err) {"));
+    assert.isTrue(jsResult.formatted.includes("} finally {"));
+    assert.isTrue(jsResult.formatted.endsWith("}([]);"));
+    // 确认解压后可再次通过词法与括号结构校验。
+    assert.isTrue(api().validateCodeSource(jsResult.formatted, "javascript"));
+
+    // 3. 含多行版权头 + 单行超长压缩体的真实 bundle 结构也能识别并自动解压。
+    const bundleJs = [
+      "/*",
+      " * License line 1",
+      " * License line 2",
+      " * License line 3",
+      " */",
+      `function init(){${"a();".repeat(60)}return 1}`,
+    ].join("\n");
+    const bundleResult = api().formatCodeDocument(bundleJs, "javascript");
+    assert.isTrue(bundleResult.metadata.unminified);
+    assert.isTrue(bundleResult.metadata.lines > 60);
+
+    // 4. 压缩 Java（含 for 循环、嵌套类与字符串）支持按指定缩进（含 Tab）自动解压。
+    const minifiedJava =
+      'public class Demo{public static void main(String[] args){for(int i=0;i<3;i++){System.out.println("{;}");}if(true){run();}else{stop();}}}';
+    const javaResult = api().formatCodeDocument(minifiedJava, "java", { indent: "\t" });
+    assert.isTrue(javaResult.metadata.unminified);
+    assert.equal(
+      [
+        "public class Demo {",
+        "\tpublic static void main(String[] args) {",
+        "\t\tfor(int i=0; i<3; i++) {",
+        '\t\t\tSystem.out.println("{;}");',
+        "\t\t}",
+        "\t\tif(true) {",
+        "\t\t\trun();",
+        "\t\t} else {",
+        "\t\t\tstop();",
+        "\t\t}",
+        "\t}",
+        "}",
+      ].join("\n"),
+      javaResult.formatted,
+    );
+
+    // 5. 未压缩的常规多行源码不触发解压，只按缩进整理并保留正则与跨行模板字面量。
+    const regularJs = [
+      "function demo() {",
+      "const re = /{/g;",
+      "const tpl = `line1",
+      "    keep-indent`;",
+      "return [re, tpl];",
+      "}",
+    ].join("\n");
+    const regularResult = api().formatCodeDocument(regularJs, "javascript", { indentSize: 2 });
+    assert.isFalse(regularResult.metadata.unminified);
+    assert.equal(
+      [
+        "function demo() {",
+        "  const re = /{/g;",
+        "  const tpl = `line1",
+        "    keep-indent`;",
+        "  return [re, tpl];",
+        "}",
+      ].join("\n"),
+      regularResult.formatted,
+    );
+
+    // 6. 为格式化后的 CSS、JavaScript、Java 与 XML 生成嵌套折叠树，忽略单行空块与字面量内大括号。
+    assert.equal(2, cssResult.foldNodes.length);
+    assert.equal("code.0", cssResult.foldNodes[0].id);
+    assert.equal("{", cssResult.formatted.slice(cssResult.foldNodes[0].openStart, cssResult.foldNodes[0].openEnd));
+    assert.equal("}", cssResult.formatted.slice(cssResult.foldNodes[0].closeStart, cssResult.foldNodes[0].closeEnd));
+    assert.equal(1, cssResult.foldNodes[1].children.length);
+    assert.equal("code.1.0", cssResult.foldNodes[1].children[0].id);
+
+    assert.equal(1, jsResult.foldNodes.length);
+    assert.isTrue(jsResult.foldNodes[0].children.length >= 4);
+    assert.equal(1, javaResult.foldNodes.length);
+    assert.equal(1, javaResult.foldNodes[0].children.length);
+    assert.equal(3, javaResult.foldNodes[0].children[0].children.length);
+
+    const xmlFold = api().formatXmlDocument(
+      '<?xml version="1.0"?><root><item id="1"><title>Hi</title><empty/></item></root>',
+    );
+    assert.equal(1, xmlFold.foldNodes.length);
+    assert.equal("<root>", xmlFold.foldNodes[0].openText);
+    assert.equal("</root>", xmlFold.foldNodes[0].closeText);
+    assert.equal(1, xmlFold.foldNodes[0].children.length);
+    assert.equal('<item id="1">', xmlFold.foldNodes[0].children[0].openText);
+    assert.equal(0, xmlFold.foldNodes[0].children[0].children.length);
   });
 
   should("保留 JavaScript 和 CSS 跨行字符串内的空格与原始行尾", () => {

@@ -167,18 +167,21 @@
       actions.append(
         createButton(message("documentFormatterUndoRepair"), () => undoRepair(), "undo-repair"),
       );
-      actions.append(createButton(message("documentFormatterCollapse"), () => {
-        state?.collapsedPaths.clear();
-        state?.expandedPaths.clear();
-        render({ collapseDepth: 1 });
-      }, "collapse"));
-      actions.append(createButton(message("documentFormatterExpand"), () => {
-        state?.collapsedPaths.clear();
-        state?.expandedPaths.clear();
-        render({ collapseDepth: null });
-      }, "expand"));
       toolbar._sort = sort;
     }
+    const collapseButton = createButton(message("documentFormatterCollapse"), () => {
+      if (!state) return;
+      state.collapsedPaths.clear();
+      state.expandedPaths.clear();
+      render({ showingOriginal: false, collapseDepth: defaultCollapseDepth(state) });
+    }, "collapse");
+    const expandButton = createButton(message("documentFormatterExpand"), () => {
+      if (!state) return;
+      state.collapsedPaths.clear();
+      state.expandedPaths.clear();
+      render({ showingOriginal: false, collapseDepth: null });
+    }, "expand");
+    actions.append(collapseButton, expandButton);
     actions.append(createButton(message("documentFormatterCopy"), () => copyOutput(), "copy"));
     actions.append(
       createButton(message("documentFormatterDownload"), () => downloadOutput(), "download"),
@@ -198,9 +201,18 @@
     );
     toolbar._status = status;
     toolbar._indent = indent;
+    toolbar._collapse = collapseButton;
+    toolbar._expand = expandButton;
     toolbar._originalView = originalView;
     toolbar._actions = actions;
     return toolbar;
+  }
+
+  function defaultCollapseDepth(currentState) {
+    if (!currentState || currentState.kind === "json") return 1;
+    const nodes = currentState.foldNodes || [];
+    // 若外层仅有单一根容器（如 XML 根元素、Java 类或 JS IIFE）且内部含子块，保留外层展开、折叠子块。
+    return nodes.length === 1 && nodes[0].children?.length > 0 ? 1 : 0;
   }
 
   function createMetadataPanel() {
@@ -307,16 +319,18 @@
     root.append(document.createTextNode(indent.repeat(level)));
   }
 
-  function appendToggle(root, text, path, expanded) {
+  function appendToggle(root, text, path, expanded, variant = "json") {
     const button = createElement("button");
     button.type = "button";
-    button.className = "browser-toolbox-json-toggle";
+    button.className = variant === "json"
+      ? "browser-toolbox-json-toggle"
+      : "browser-toolbox-code-toggle";
     button.textContent = text;
     button.setAttribute("aria-expanded", String(expanded));
-    button.setAttribute(
-      "aria-label",
-      expanded ? message("documentFormatterCollapseNode") : message("documentFormatterExpandNode"),
-    );
+    const labelKey = variant === "json"
+      ? (expanded ? "documentFormatterCollapseNode" : "documentFormatterExpandNode")
+      : (expanded ? "documentFormatterCollapse" : "documentFormatterExpand");
+    button.setAttribute("aria-label", message(labelKey));
     button.title = button.getAttribute("aria-label");
     button.addEventListener("click", () => {
       if (expanded) {
@@ -329,6 +343,31 @@
       render();
     });
     root.append(button);
+  }
+
+  function appendFoldableText(root, text, start, end, nodes, kind) {
+    let cursor = start;
+    for (const node of nodes) {
+      if (node.openStart > cursor) {
+        appendHighlightedText(root, text.slice(cursor, node.openStart), kind);
+      }
+      const collapsed = shouldCollapse(node.id, node.level);
+      appendToggle(
+        root,
+        collapsed ? `${node.openText}…${node.closeText}` : node.openText,
+        node.id,
+        !collapsed,
+        "code",
+      );
+      if (!collapsed) {
+        appendFoldableText(root, text, node.openEnd, node.closeStart, node.children || [], kind);
+        root.append(document.createTextNode(node.closeText));
+      }
+      cursor = node.closeEnd;
+    }
+    if (end > cursor) {
+      appendHighlightedText(root, text.slice(cursor, end), kind);
+    }
   }
 
   function orderedEntries(node) {
@@ -380,6 +419,13 @@
     root.append(document.createTextNode(close));
   }
 
+  function updateFoldToolbarVisibility() {
+    if (!state?.toolbar) return;
+    const hasFoldable = state.kind === "json" || (state.foldNodes?.length || 0) > 0;
+    if (state.toolbar._collapse) state.toolbar._collapse.hidden = !hasFoldable;
+    if (state.toolbar._expand) state.toolbar._expand.hidden = !hasFoldable;
+  }
+
   function render(overrides = {}) {
     if (!state) return;
     Object.assign(state, overrides);
@@ -387,6 +433,7 @@
       state.output.replaceChildren(document.createTextNode(state.originalSource));
       state.toolbar._originalView.textContent = message("documentFormatterRestoreView");
       state.toolbar._status.textContent = message("documentFormatterShowingOriginal");
+      updateFoldToolbarVisibility();
       return;
     }
     const options = {
@@ -395,28 +442,52 @@
       sortOrder: state.sortOrder,
       collapseDepth: state.collapseDepth,
     };
+    const cacheKey = `${state.indent}|${state.sortOrder}|${state.repairApplied}`;
     try {
       const started = globalThis.performance?.now?.() ?? Date.now();
-      const fullResult = formatter.formatDocument(state.workingSource, state.kind, {
-        ...options,
-        collapseDepth: null,
-      });
-      state.formatted = fullResult.formatted;
-      state.root = fullResult.root || null;
+      let fullMetadata = state.baseMetadata;
+      if (state.formatCacheKey !== cacheKey || state.formatCacheSource !== state.workingSource) {
+        const fullResult = formatter.formatDocument(state.workingSource, state.kind, {
+          ...options,
+          collapseDepth: null,
+        });
+        state.formatted = fullResult.formatted;
+        state.root = fullResult.root || null;
+        state.foldNodes = fullResult.foldNodes || [];
+        state.baseMetadata = fullResult.metadata;
+        state.formatCacheKey = cacheKey;
+        state.formatCacheSource = state.workingSource;
+        fullMetadata = fullResult.metadata;
+      }
       state.metadata = {
-        ...fullResult.metadata,
+        ...fullMetadata,
         renderMs: (globalThis.performance?.now?.() ?? Date.now()) - started,
       };
       state.output.replaceChildren();
       if (state.kind === "json" && state.root) {
         appendJsonNode(state.output, state.root, 0, "root", formatter.resolveIndent(options));
-      } else appendHighlightedText(state.output, fullResult.formatted, state.kind);
+      } else if (state.foldNodes?.length > 0 && !fullMetadata?.conservative) {
+        appendFoldableText(
+          state.output,
+          state.formatted,
+          0,
+          state.formatted.length,
+          state.foldNodes,
+          state.kind,
+        );
+      } else {
+        appendHighlightedText(state.output, state.formatted, state.kind);
+      }
+      updateFoldToolbarVisibility();
       renderMetadata(state.metadataPanel, state.metadata, state);
       state.toolbar._originalView.textContent = message("documentFormatterViewOriginal");
-      state.toolbar._status.textContent = formatStatus(state.kind, fullResult.metadata);
+      state.toolbar._status.textContent = formatStatus(state.kind, fullMetadata);
     } catch (error) {
       state.formatted = state.workingSource;
+      state.foldNodes = [];
+      state.formatCacheKey = "";
       state.output.replaceChildren(document.createTextNode(state.workingSource));
+      updateFoldToolbarVisibility();
       state.toolbar._status.textContent = `${
         message("documentFormatterKeptOriginal")
       }: ${error.message}`;
@@ -524,12 +595,16 @@
       workingSource: source,
       formatted: result.formatted,
       root: result.root || null,
+      foldNodes: result.foldNodes || [],
+      baseMetadata: result.metadata,
+      formatCacheKey: "",
+      formatCacheSource: null,
       output,
       toolbar,
       metadataPanel,
       indent: "2",
       sortOrder: documentSettings?.json?.defaultSort || "original",
-      collapseDepth: documentSettings?.json?.defaultCollapseDepth ?? null,
+      collapseDepth: kind === "json" ? (documentSettings?.json?.defaultCollapseDepth ?? null) : null,
       collapsedPaths: new Set(),
       expandedPaths: new Set(),
       repairApplied: false,

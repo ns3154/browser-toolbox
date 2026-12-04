@@ -1580,9 +1580,56 @@ export async function testDocumentFormatter(browser, baseUrl) {
         assert(output.includes("<p>你好<b>世界</b>！</p>"), "XML 混合正文中不应插入缩进。");
         assert(output.includes(xmlParagraph), "XML 应保留正文标签之间的两个换行和八个空格。");
       }
+      if (path === "css") {
+        const output = await textIn(page, ".browser-toolbox-document-output");
+        assert(output.split("\n").length >= 4, "压缩 CSS 应自动解压为多行缩进格式。");
+        assert(
+          output.includes('background:url("data:image/svg+xml,<svg>{}</svg>")'),
+          "压缩 CSS 自动解压后应保留 data URI 原文。",
+        );
+      }
+      if (path === "javascript") {
+        const output = await textIn(page, ".browser-toolbox-document-output");
+        assert(output.split("\n").length >= 4, "压缩 JavaScript 应自动解压为多行缩进格式。");
+        assert(
+          output.includes("const re=/[{}]/g;") && output.includes("return `${re}`;"),
+          "压缩 JavaScript 自动解压后应保留正则与模板字面量。",
+        );
+      }
+      if (path === "java") {
+        const output = await textIn(page, ".browser-toolbox-document-output");
+        assert(output.split("\n").length >= 3, "压缩 Java 应自动解压为多行缩进格式。");
+        assert(output.includes('String value="}";'), "压缩 Java 自动解压后应保留字符串原文。");
+      }
       if (expectedSource) {
         assert(await textIn(page, ".browser-toolbox-document-output") === expectedSource,
           `${label} 跨行字符串的续行和空格应原样保留。`);
+        assert(await page.$(".browser-toolbox-code-toggle") === null,
+          `${label} 保守模式不应插入折叠按钮。`);
+      } else {
+        const beforeFold = await textIn(page, ".browser-toolbox-document-output");
+        assert(await page.$(".browser-toolbox-code-toggle") !== null, `${label} 应显示代码块折叠控件。`);
+        await page.click(".browser-toolbox-code-toggle");
+        const afterSingleFold = await textIn(page, ".browser-toolbox-document-output");
+        assert(
+          afterSingleFold.includes("…") && afterSingleFold.length < beforeFold.length,
+          `${label} 点击节点折叠按钮后应折叠内容。`,
+        );
+        await page.click(".browser-toolbox-code-toggle");
+        assert(
+          await textIn(page, ".browser-toolbox-document-output") === beforeFold,
+          `${label} 再次点击折叠按钮应恢复展开。`,
+        );
+        await page.click('[data-document-action="collapse"]');
+        assert(
+          (await textIn(page, ".browser-toolbox-document-output")).includes("…"),
+          `${label} 工具栏折叠按钮应折叠代码块。`,
+        );
+        await page.click('[data-document-action="expand"]');
+        assert(
+          await textIn(page, ".browser-toolbox-document-output") === beforeFold,
+          `${label} 工具栏展开按钮应恢复完整展开。`,
+        );
       }
       assert(await page.$(".browser-toolbox-json-toggle") === null, `${label} 不应显示 JSON 专属折叠树。 `);
       assert(await page.$('[aria-label="Sort JSON keys"]') === null, `${label} 不应显示 JSON 排序控件。 `);
