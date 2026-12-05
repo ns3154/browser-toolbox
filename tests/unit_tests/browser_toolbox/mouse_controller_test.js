@@ -66,7 +66,8 @@ globalThis.BrowserToolboxCommandInvocation = {
 globalThis.BrowserToolboxMessageProtocol = { validate: () => false };
 globalThis.BrowserToolboxSettingsRepositoryInstance = null;
 globalThis.BrowserToolboxSettingsRuntimeClientInstance = runtimeSettings;
-globalThis.BrowserToolboxGestureRecognizer = { find: () => ({ exact: null }), format: () => "" };
+const testRecognizer = { find: () => ({ exact: null }), format: () => "" };
+globalThis.BrowserToolboxGestureRecognizer = testRecognizer;
 globalThis.vimiumDomTestsAreRunning = true;
 await import("../../../content_scripts/mouse/mouse_controller.js");
 const MouseController = globalThis.BrowserToolboxMouseController;
@@ -794,4 +795,79 @@ context("Mouse controller", () => {
       });
     },
   );
+
+  should("扩展更新成孤儿脚本（chrome.runtime.id 失效）时自动卸载并放行原生右键", async () => {
+    await withControllerHarness(async ({ controller, document: doc }) => {
+      const hadId = Object.hasOwn(globalThis.chrome.runtime, "id");
+      const savedId = globalThis.chrome.runtime.id;
+      try {
+        globalThis.chrome.runtime.id = undefined;
+        assert.isFalse(controller.isExtensionContextValid());
+        const down = pointerEvent({ button: 2, buttons: 2, clientX: 20, clientY: 20 });
+        controller.onPointerDown(down);
+        assert.isFalse(controller.initialized);
+        assert.equal(0, controller.listeners.length);
+        assert.equal(null, controller.gesture);
+        assert.isFalse(down.defaultPrevented);
+        const menu = pointerEvent({ button: 2, buttons: 0, clientX: 20, clientY: 20 });
+        doc.dispatch("contextmenu", menu);
+        assert.isFalse(menu.defaultPrevented);
+      } finally {
+        if (hadId) globalThis.chrome.runtime.id = savedId;
+        else delete globalThis.chrome.runtime.id;
+      }
+    });
+  });
+
+  should("手势抬手阶段优先通过 bridge.ensureReadyForDispatch 自愈并执行命令", async () => {
+    await withControllerHarness(async ({ controller }) => {
+      let ensureCalled = 0;
+      const dispatched = [];
+      const binding = { id: "g-left", pattern: ["L"], commandName: "goBack", options: {} };
+      controller.settings.mouse.bindings = [binding];
+      controller.dispatchBinding = (matchedBinding, sourceType) => {
+        dispatched.push({ commandName: matchedBinding.commandName, sourceType });
+        return Promise.resolve({ ok: true, code: "OK" });
+      };
+      const savedFind = testRecognizer.find;
+      const savedBridge = globalThis.BrowserToolboxFrameGestureBridge;
+      const savedSession = globalThis.BrowserToolboxGestureSession;
+      try {
+        globalThis.BrowserToolboxGestureSession = RealGestureSession;
+        testRecognizer.find = (pattern) => ({
+          pattern,
+          exact: pattern.join("") === "L" ? binding : null,
+        });
+        globalThis.BrowserToolboxFrameGestureBridge = class RecoveringBridge {
+          start() {}
+          update() {}
+          waitUntilReady() {
+            return Promise.resolve(false);
+          }
+          ensureReadyForDispatch() {
+            ensureCalled += 1;
+            return Promise.resolve(true);
+          }
+          cancel() {}
+          finish() {}
+        };
+
+        controller.onPointerDown(
+          pointerEvent({ button: 2, buttons: 2, clientX: 200, clientY: 120, timeStamp: 100 }),
+        );
+        controller.onPointerMove(
+          pointerEvent({ button: 2, buttons: 2, clientX: 120, clientY: 120, timeStamp: 130 }),
+        );
+        await controller.onPointerUp(
+          pointerEvent({ button: 2, buttons: 0, clientX: 120, clientY: 120, timeStamp: 160 }),
+        );
+        assert.equal(1, ensureCalled);
+        assert.equal([{ commandName: "goBack", sourceType: "mouseGesture" }], dispatched);
+      } finally {
+        testRecognizer.find = savedFind;
+        globalThis.BrowserToolboxFrameGestureBridge = savedBridge;
+        globalThis.BrowserToolboxGestureSession = savedSession;
+      }
+    });
+  });
 });

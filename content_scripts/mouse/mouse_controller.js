@@ -148,8 +148,25 @@
       return this.settings;
     }
 
+    isExtensionContextValid() {
+      const runtime = globalThis.chrome?.runtime;
+      if (!runtime) return true;
+      if (typeof runtime.id === "string" && runtime.id.length > 0) return true;
+      // 单元测试的 chrome.runtime 桩默认不含 id 属性；仅在真实运行态或测试显式置空 id 时视为失联。
+      if (globalThis.isUnitTests && !Object.hasOwn(runtime, "id")) return true;
+      return false;
+    }
+
+    teardownIfContextInvalidated() {
+      if (this.isExtensionContextValid()) return false;
+      // 扩展更新、禁用或卸载后旧内容脚本已成孤儿：立即卸载全部监听器，避免继续画轨迹却无法执行或误吞右键。
+      this.destroy();
+      return true;
+    }
+
     effective(moduleName) {
-      return globalThis.BrowserToolboxRuntimeHostInstance?.maintenancePaused !== true &&
+      return this.isExtensionContextValid() &&
+        globalThis.BrowserToolboxRuntimeHostInstance?.maintenancePaused !== true &&
         this.settings?.effectiveModules?.[moduleName] !== false &&
         this.settings?.general?.enabled !== false;
     }
@@ -396,6 +413,7 @@
     }
 
     onPointerDown(event) {
+      if (this.teardownIfContextInvalidated()) return;
       if (!trusted(event) || event.pointerType && event.pointerType !== "mouse") return;
       this.skipNextRockerRightDown = false;
       if (!this.gesture) {
@@ -504,6 +522,7 @@
     }
 
     onMouseDown(event) {
+      if (this.teardownIfContextInvalidated()) return;
       if (!trusted(event)) return;
       if (this.drag && !this.drag.active && event.button === 0) {
         if (this.pageClaimedPointer(this.pendingDragPointerDown)) {
@@ -561,6 +580,7 @@
     }
 
     onPointerMove(event) {
+      if (this.teardownIfContextInvalidated()) return;
       if (!trusted(event)) return;
       if (this.gesture) {
         const rawEvents = typeof event.getCoalescedEvents === "function"
@@ -628,6 +648,7 @@
     }
 
     async onPointerUp(event) {
+      if (this.teardownIfContextInvalidated()) return;
       if (!trusted(event)) return;
       this.wheel?.release(event.button);
       let completionPromise = null;
@@ -682,22 +703,40 @@
           const pointerPoint = { x: event.clientX, y: event.clientY };
           completionPromise = (async () => {
             const settings = await this.waitForSettings();
+            if (this.teardownIfContextInvalidated()) {
+              bridge?.cancel();
+              return;
+            }
             const mouseEnabled = this.effective("mouse");
-            const bridgeReady = bridge?.waitUntilReady
+            const bridgeReady = bridge?.ensureReadyForDispatch
+              ? mouseEnabled && await bridge.ensureReadyForDispatch()
+              : bridge?.waitUntilReady
               ? mouseEnabled && await bridge.waitUntilReady()
               : mouseEnabled;
             const match = mouseEnabled
               ? recognizer.find(result.pattern, settings?.mouse?.bindings || [])
               : { exact: null };
             if (bridgeReady && match.exact) {
-              await this.dispatchBinding(
+              const dispatchResult = await this.dispatchBinding(
                 match.exact,
                 "mouseGesture",
                 pageContext({ pointer: pointerPoint }),
                 gestureRequestId,
               );
+              if (
+                dispatchResult?.code === invocationApi.ERROR_CODES.EXTENSION_CONTEXT_LOST ||
+                !this.isExtensionContextValid()
+              ) {
+                bridge?.cancel();
+                this.destroy();
+                return;
+              }
             } else if (!bridgeReady) {
               bridge?.cancel();
+              if (!this.isExtensionContextValid()) {
+                this.destroy();
+                return;
+              }
             } else if (!this.gesture && this.showCommandHud()) {
               this.overlay.setHud(
                 globalThis.BrowserToolboxI18n?.message("gestureUnrecognized") ||
@@ -756,6 +795,7 @@
     }
 
     onContextMenu(event) {
+      if (this.teardownIfContextInvalidated()) return;
       if (this.gestureButton() === 2 && event.button === 0) {
         // 键盘呼出原生菜单也会接管后续鼠标焦点，清理未完成的摇杆状态但不拦截菜单本身。
         if (!event.defaultPrevented) this.rocker?.cancel();
@@ -854,6 +894,7 @@
     }
 
     onWheel(event) {
+      if (this.teardownIfContextInvalidated()) return;
       if (!trusted(event) || !this.effective("wheel")) return;
       const result = this.wheel.handle({
         buttons: event.buttons,
@@ -877,6 +918,7 @@
     }
 
     onKeyDown(event) {
+      if (this.teardownIfContextInvalidated()) return;
       if (event.key === "Escape" && (this.gesture?.isActive() || this.drag?.active)) {
         event.preventDefault();
         this.cancelAll("escape");
@@ -935,6 +977,7 @@
       try {
         return await chrome.runtime.sendMessage({ handler: "browserToolbox.invoke", invocation });
       } catch (_) {
+        if (!this.isExtensionContextValid()) this.destroy();
         return invocationApi.createResult(false, invocationApi.ERROR_CODES.EXTENSION_CONTEXT_LOST);
       }
     }

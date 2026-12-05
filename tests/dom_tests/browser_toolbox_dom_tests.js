@@ -136,6 +136,11 @@ context("BrowserToolbox DOM integration", () => {
     overlay.show();
     overlay.draw([{ x: 10, y: 10 }, { x: 40, y: 10 }, { x: 40, y: 40 }]);
     assert.isTrue(overlay.host != null);
+    // 模拟 SPA 页面脚本意外移除宿主节点，再次显示时应自动重挂回 documentElement。
+    overlay.host.remove();
+    assert.isFalse(overlay.host.isConnected);
+    overlay.show();
+    assert.isTrue(overlay.host.isConnected);
     overlay.hide();
     overlay.destroy();
     assert.isTrue(overlay.host == null);

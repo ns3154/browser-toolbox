@@ -75,7 +75,15 @@
     }
 
     ensure() {
-      if (this.host || !this.document?.documentElement) return;
+      if (!this.document?.documentElement) return;
+      if (this.host) {
+        // SPA 页面脚本若移除顶层宿主节点，下次绘制前自动重挂，避免轨迹层永久隐身。
+        if (this.host.isConnected === false) {
+          this.document.documentElement.appendChild(this.host);
+          this.cancelRect = null;
+        }
+        return;
+      }
       this.host = this.document.createElement("div");
       this.host.className = "browser-toolbox-gesture-host";
       this.host.style.display = "none";
