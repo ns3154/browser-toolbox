@@ -49,13 +49,22 @@ export function createFirefoxManifest(source) {
   const manifest = structuredClone(source);
   manifest.permissions = manifest.permissions.filter((permission) => permission !== "favicon")
     .concat(["clipboardRead", "clipboardWrite"]);
+  delete manifest.minimum_chrome_version;
   delete manifest.background.service_worker;
   manifest.background.scripts = ["background_scripts/main.js"];
   manifest.action.default_area = "navbar";
+  if (Array.isArray(manifest.web_accessible_resources)) {
+    manifest.web_accessible_resources = manifest.web_accessible_resources.map((entry) => ({
+      ...entry,
+      resources: Array.isArray(entry.resources)
+        ? entry.resources.filter((resource) => resource !== "_favicon/*")
+        : entry.resources,
+    }));
+  }
   manifest.browser_specific_settings = {
     gecko: {
-      // 保留既有 Firefox 兼容标识；产物生成不代表已经取得 Firefox 发布验收。
-      id: "{d7742d87-e61d-4b78-b8a1-b469842139fa}",
+      // 浏览器工具箱独立 Firefox 扩展标识，与上游 Vimium 标识隔离，避免 AMO 冲突。
+      id: "browser-toolbox@ns3154.github.io",
       strict_min_version: "112.0",
       data_collection_permissions: { required: ["none"] },
     },

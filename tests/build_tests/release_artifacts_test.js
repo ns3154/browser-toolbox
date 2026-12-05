@@ -55,7 +55,8 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
   try {
     const files = {
       "manifest.json":
-        '{\n// 源码允许注释，商店包必须是标准 JSON\n"manifest_version":3,"version":"0.1.5","name":"__MSG_extensionName__","permissions":["storage","favicon"],"background":{"service_worker":"background_scripts/main.js","type":"module"},"action":{"default_icon":"icons/icon.svg"}}',
+        '{\n// 源码允许注释，商店包必须是标准 JSON\n"manifest_version":3,"version":"0.1.5","name":"__MSG_extensionName__","minimum_chrome_version":"117.0","permissions":["storage","favicon"],"background":{"service_worker":"background_scripts/main.js","type":"module"},"action":{"default_icon":"icons/icon.svg"},"web_accessible_resources":[{"resources":["pages/vomnibar_page.html","_favicon/*"],"matches":["<all_urls>"]}]}',
+      "pages/vomnibar_page.html": "<!doctype html>\n",
       "LICENSE": "GPL-3.0-or-later",
       "LICENSES/MIT-Vimium.txt": "MIT",
       "LICENSES/MIT-shoulda.txt": "MIT",
@@ -123,6 +124,20 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
           assert(
             !manifest.background.service_worker && manifest.background.scripts.length === 1,
             "Firefox manifest 未转换",
+          );
+          assert(
+            manifest.browser_specific_settings?.gecko?.id === "browser-toolbox@ns3154.github.io",
+            "Firefox manifest 未使用独立 Gecko ID",
+          );
+          assert(
+            manifest.minimum_chrome_version === undefined,
+            "Firefox manifest 不应包含 minimum_chrome_version",
+          );
+          assert(
+            !(manifest.web_accessible_resources || []).some((entry) =>
+              (entry.resources || []).includes("_favicon/*")
+            ),
+            "Firefox manifest 不应包含 _favicon/*",
           );
         }
       }
