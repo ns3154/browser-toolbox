@@ -2,10 +2,18 @@
 (function () {
   const formatter = globalThis.BrowserToolboxDocumentFormatters;
   const HTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
+  // 超过此字符数时跳过逐词法 token 着色，改用轻量文本/折叠渲染以避免超大文档产生海量 span。
+  const LIGHT_HIGHLIGHT_MAX_CHARS = 200000;
+  // 页内搜索高亮 DOM 节点上限，避免单字符搜索在超大文档中创建过多 mark 元素。
+  const MAX_SEARCH_HIGHLIGHTS = 2000;
   let state = null;
   let initializing = false;
 
-  const message = (key) => globalThis.BrowserToolboxI18n?.message(key) || key;
+  const message = (key, values = null) => {
+    const text = globalThis.BrowserToolboxI18n?.message(key) || key;
+    if (!values) return text;
+    return text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? "");
+  };
 
   function formatName(kind) {
     return { json: "JSON", xml: "XML", css: "CSS", javascript: "JavaScript", java: "Java" }[kind] ||
@@ -19,11 +27,14 @@
     return `${kilobytes < 10 ? kilobytes.toFixed(1) : Math.round(kilobytes)} KB`;
   }
 
-  function formatStatus(kind, metadata) {
+  function formatStatus(kind, metadata, currentState = null) {
     const prefix = kind === "json"
       ? message("documentFormatterAutoFormatted")
       : `${formatName(kind)} ${message("documentFormatterTitleSuffix")}`;
     let status = `${prefix} · ${formatByteSize(metadata?.bytes)}`;
+    if (currentState?.lightRender) {
+      status += ` · ${message("documentFormatterLightRender")}`;
+    }
     if (kind !== "json") return status;
     status += ` · ${metadata?.keys || 0} ${message("documentFormatterKeyCount")}`;
     if (metadata?.duplicateKeys > 0) {
@@ -131,6 +142,60 @@
     actions.className = "browser-toolbox-document-actions";
     toolbar.append(actions);
 
+    const searchGroup = createElement("div");
+    searchGroup.className = "browser-toolbox-document-search";
+    const searchInput = createElement("input");
+    searchInput.type = "search";
+    searchInput.className = "browser-toolbox-document-search-input";
+    searchInput.dataset.documentAction = "search-input";
+    searchInput.placeholder = message("documentFormatterSearchPlaceholder");
+    searchInput.setAttribute("aria-label", message("documentFormatterSearchPlaceholder"));
+    const searchCount = createElement("span");
+    searchCount.className = "browser-toolbox-document-search-count";
+    searchCount.dataset.documentSearchCount = "true";
+    searchCount.setAttribute("aria-live", "polite");
+    const searchPrev = createButton("↑", () => stepSearch(-1), "search-prev");
+    searchPrev.setAttribute("aria-label", message("documentFormatterSearchPrev"));
+    searchPrev.title = message("documentFormatterSearchPrev");
+    searchPrev.disabled = true;
+    const searchNext = createButton("↓", () => stepSearch(1), "search-next");
+    searchNext.setAttribute("aria-label", message("documentFormatterSearchNext"));
+    searchNext.title = message("documentFormatterSearchNext");
+    searchNext.disabled = true;
+    let searchTimer = null;
+    searchInput.addEventListener("input", () => {
+      if (searchTimer != null) globalThis.clearTimeout(searchTimer);
+      searchTimer = globalThis.setTimeout(() => {
+        searchTimer = null;
+        applySearchQuery(searchInput.value);
+      }, 120);
+    });
+    searchInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (searchTimer != null) {
+          globalThis.clearTimeout(searchTimer);
+          searchTimer = null;
+          applySearchQuery(searchInput.value);
+        } else {
+          stepSearch(event.shiftKey ? -1 : 1);
+        }
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (searchTimer != null) {
+          globalThis.clearTimeout(searchTimer);
+          searchTimer = null;
+        }
+        searchInput.value = "";
+        applySearchQuery("");
+        searchInput.blur();
+      }
+    });
+    searchGroup.append(searchInput, searchCount, searchPrev, searchNext);
+    actions.append(searchGroup);
+
     const indent = createElement("select");
     indent.setAttribute("aria-label", message("documentFormatterIndent"));
     for (const value of ["2", "4", "8", "tab"]) {
@@ -181,7 +246,29 @@
       state.expandedPaths.clear();
       render({ showingOriginal: false, collapseDepth: null });
     }, "expand");
-    actions.append(collapseButton, expandButton);
+    const collapseLevel = createElement("select");
+    collapseLevel.dataset.documentAction = "collapse-depth";
+    collapseLevel.setAttribute("aria-label", message("documentFormatterCollapseLevelAria"));
+    const expandAllOption = createElement("option");
+    expandAllOption.value = "";
+    expandAllOption.textContent = message("documentFormatterExpandAllLevels");
+    collapseLevel.append(expandAllOption);
+    for (const level of [1, 2, 3]) {
+      const option = createElement("option");
+      option.value = String(level);
+      option.textContent = message("documentFormatterCollapseLevelOption", { level });
+      collapseLevel.append(option);
+    }
+    collapseLevel.addEventListener("change", () => {
+      if (!state) return;
+      state.collapsedPaths.clear();
+      state.expandedPaths.clear();
+      const depth = collapseLevel.value === ""
+        ? null
+        : defaultCollapseDepth(state) + (Number(collapseLevel.value) - 1);
+      render({ showingOriginal: false, collapseDepth: depth });
+    });
+    actions.append(collapseButton, expandButton, collapseLevel);
     actions.append(createButton(message("documentFormatterCopy"), () => copyOutput(), "copy"));
     actions.append(
       createButton(message("documentFormatterDownload"), () => downloadOutput(), "download"),
@@ -203,6 +290,11 @@
     toolbar._indent = indent;
     toolbar._collapse = collapseButton;
     toolbar._expand = expandButton;
+    toolbar._collapseLevel = collapseLevel;
+    toolbar._searchInput = searchInput;
+    toolbar._searchCount = searchCount;
+    toolbar._searchPrev = searchPrev;
+    toolbar._searchNext = searchNext;
     toolbar._originalView = originalView;
     toolbar._actions = actions;
     return toolbar;
@@ -288,15 +380,21 @@
     root.append(span);
   }
 
-  function appendHighlightedText(root, text, kind) {
+  function appendHighlightedText(root, text, kind, lightRender = false) {
+    const source = String(text);
+    if (!source) return;
+    if (lightRender) {
+      root.append(document.createTextNode(source));
+      return;
+    }
     const fragment = document.createDocumentFragment();
     const pattern = kind === "css"
       ? /(\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|#[0-9a-f]{3,8}\b|\b\d+(?:\.\d+)?\b)/gi
       : /(\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\b|\b(?:true|false|null|class|interface|enum|record|public|private|protected|static|final|return|const|let|var|function|import|package|new|if|else|for|while)\b)/g;
     let last = 0;
-    for (const match of String(text).matchAll(pattern)) {
+    for (const match of source.matchAll(pattern)) {
       if (match.index > last) {
-        fragment.append(document.createTextNode(text.slice(last, match.index)));
+        fragment.append(document.createTextNode(source.slice(last, match.index)));
       }
       const token = match[0];
       const tokenKind = token.startsWith("/")
@@ -309,8 +407,8 @@
       appendToken(fragment, token, tokenKind);
       last = match.index + token.length;
     }
-    if (last < String(text).length) {
-      fragment.append(document.createTextNode(String(text).slice(last)));
+    if (last < source.length) {
+      fragment.append(document.createTextNode(source.slice(last)));
     }
     root.append(fragment);
   }
@@ -325,6 +423,7 @@
     button.className = variant === "json"
       ? "browser-toolbox-json-toggle"
       : "browser-toolbox-code-toggle";
+    button.dataset.foldPath = path;
     button.textContent = text;
     button.setAttribute("aria-expanded", String(expanded));
     const labelKey = variant === "json"
@@ -332,24 +431,14 @@
       : (expanded ? "documentFormatterCollapse" : "documentFormatterExpand");
     button.setAttribute("aria-label", message(labelKey));
     button.title = button.getAttribute("aria-label");
-    button.addEventListener("click", () => {
-      if (expanded) {
-        state.collapsedPaths.add(path);
-        state.expandedPaths.delete(path);
-      } else {
-        state.collapsedPaths.delete(path);
-        state.expandedPaths.add(path);
-      }
-      render();
-    });
     root.append(button);
   }
 
-  function appendFoldableText(root, text, start, end, nodes, kind) {
+  function appendFoldableText(root, text, start, end, nodes, kind, lightRender = false) {
     let cursor = start;
     for (const node of nodes) {
       if (node.openStart > cursor) {
-        appendHighlightedText(root, text.slice(cursor, node.openStart), kind);
+        appendHighlightedText(root, text.slice(cursor, node.openStart), kind, lightRender);
       }
       const collapsed = shouldCollapse(node.id, node.level);
       appendToggle(
@@ -360,13 +449,21 @@
         "code",
       );
       if (!collapsed) {
-        appendFoldableText(root, text, node.openEnd, node.closeStart, node.children || [], kind);
+        appendFoldableText(
+          root,
+          text,
+          node.openEnd,
+          node.closeStart,
+          node.children || [],
+          kind,
+          lightRender,
+        );
         root.append(document.createTextNode(node.closeText));
       }
       cursor = node.closeEnd;
     }
     if (end > cursor) {
-      appendHighlightedText(root, text.slice(cursor, end), kind);
+      appendHighlightedText(root, text.slice(cursor, end), kind, lightRender);
     }
   }
 
@@ -381,9 +478,203 @@
   }
 
   function shouldCollapse(path, level) {
+    if (state.searchExpandedPaths?.has(path) && !state.searchManualCollapsed?.has(path)) return false;
     if (state.expandedPaths.has(path)) return false;
     return state.collapsedPaths.has(path) ||
       (state.collapseDepth != null && level >= state.collapseDepth);
+  }
+
+  function collectJsonSearchExpandedPaths(node, path, lowerQuery, expanded) {
+    if (!node) return false;
+    if (node.kind === "literal" || node.kind === "number" || node.kind === "string") {
+      return String(node.raw ?? "").toLowerCase().includes(lowerQuery);
+    }
+    let matched = false;
+    if (node.kind === "object") {
+      const items = orderedEntries(node);
+      items.forEach((entry, index) => {
+        const keyMatched = String(entry.key?.raw ?? "").toLowerCase().includes(lowerQuery);
+        const valueMatched = collectJsonSearchExpandedPaths(
+          entry.value,
+          `${path}.${index}`,
+          lowerQuery,
+          expanded,
+        );
+        if (keyMatched || valueMatched) matched = true;
+      });
+    } else if (node.kind === "array") {
+      node.items.forEach((item, index) => {
+        if (collectJsonSearchExpandedPaths(item, `${path}.${index}`, lowerQuery, expanded)) {
+          matched = true;
+        }
+      });
+    }
+    if (matched) expanded.add(path);
+    return matched;
+  }
+
+  function collectFoldNodeSearchExpandedPaths(text, nodes, lowerQuery, expanded) {
+    const lowerText = text.toLowerCase();
+    const matches = [];
+    let from = 0;
+    while (from < lowerText.length) {
+      const pos = lowerText.indexOf(lowerQuery, from);
+      if (pos < 0) break;
+      matches.push([pos, pos + lowerQuery.length]);
+      from = pos + Math.max(1, lowerQuery.length);
+    }
+    if (matches.length === 0) return;
+    // 二分判断区间 [start, end) 内是否存在搜索命中，避免大文档下 O(N*M) 遍历。
+    const hasMatchInRange = (start, end) => {
+      let low = 0;
+      let high = matches.length - 1;
+      while (low <= high) {
+        const mid = (low + high) >> 1;
+        const [mStart, mEnd] = matches[mid];
+        if (mEnd <= start) low = mid + 1;
+        else if (mStart >= end) high = mid - 1;
+        else return true;
+      }
+      return false;
+    };
+    const visit = (list) => {
+      let any = false;
+      for (const node of list) {
+        const childMatched = node.children?.length ? visit(node.children) : false;
+        const bodyMatched = childMatched || hasMatchInRange(node.openEnd, node.closeStart);
+        if (bodyMatched) {
+          expanded.add(node.id);
+          any = true;
+        }
+      }
+      return any;
+    };
+    visit(nodes);
+  }
+
+  function computeSearchExpandedPaths(currentState) {
+    const expanded = new Set();
+    const query = (currentState?.searchQuery || "").trim();
+    if (!query || currentState.showingOriginal) return expanded;
+    const lowerQuery = query.toLowerCase();
+    if (currentState.kind === "json" && currentState.root) {
+      collectJsonSearchExpandedPaths(currentState.root, "root", lowerQuery, expanded);
+    } else if (currentState.foldNodes?.length > 0 && !currentState.baseMetadata?.conservative) {
+      collectFoldNodeSearchExpandedPaths(
+        currentState.formatted || "",
+        currentState.foldNodes,
+        lowerQuery,
+        expanded,
+      );
+    }
+    return expanded;
+  }
+
+  function updateSearchControls() {
+    if (!state?.toolbar) return;
+    const query = (state.searchQuery || "").trim();
+    const total = state.searchTotalMatches || 0;
+    const marks = state.searchMatches || [];
+    if (!query) {
+      state.toolbar._searchCount.textContent = "";
+      state.toolbar._searchPrev.disabled = true;
+      state.toolbar._searchNext.disabled = true;
+      return;
+    }
+    if (total === 0) {
+      state.toolbar._searchCount.textContent = message("documentFormatterSearchNoMatch");
+      state.toolbar._searchPrev.disabled = true;
+      state.toolbar._searchNext.disabled = true;
+      return;
+    }
+    const active = marks.length > 0 ? Math.min(state.searchIndex + 1, marks.length) : 0;
+    const suffix = total > marks.length ? `+` : "";
+    state.toolbar._searchCount.textContent = `${active}/${marks.length}${suffix}`;
+    state.toolbar._searchPrev.disabled = marks.length === 0;
+    state.toolbar._searchNext.disabled = marks.length === 0;
+  }
+
+  function setActiveSearchMatch(index, scroll = true) {
+    if (!state) return;
+    const marks = state.searchMatches || [];
+    if (marks.length === 0) {
+      state.searchIndex = -1;
+      updateSearchControls();
+      return;
+    }
+    const normalized = ((index % marks.length) + marks.length) % marks.length;
+    if (state.searchIndex >= 0 && state.searchIndex < marks.length) {
+      marks[state.searchIndex].classList.remove("browser-toolbox-search-match-active");
+    }
+    state.searchIndex = normalized;
+    const target = marks[normalized];
+    target.classList.add("browser-toolbox-search-match-active");
+    if (scroll) {
+      target.scrollIntoView?.({ block: "center", inline: "nearest" });
+    }
+    updateSearchControls();
+  }
+
+  function applySearchHighlights(container, query) {
+    const marks = [];
+    let totalMatches = 0;
+    const trimmed = (query || "").trim();
+    if (!trimmed || !container) return { marks, totalMatches };
+    const lowerQuery = trimmed.toLowerCase();
+    const textNodes = [];
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    let current;
+    while ((current = walker.nextNode())) {
+      if (current.nodeValue && current.nodeValue.toLowerCase().includes(lowerQuery)) {
+        textNodes.push(current);
+      }
+    }
+    for (const textNode of textNodes) {
+      const value = textNode.nodeValue;
+      const lowerValue = value.toLowerCase();
+      let cursor = 0;
+      let pos = lowerValue.indexOf(lowerQuery, cursor);
+      if (pos < 0) continue;
+      if (marks.length >= MAX_SEARCH_HIGHLIGHTS) {
+        while (pos >= 0) {
+          totalMatches++;
+          pos = lowerValue.indexOf(lowerQuery, pos + lowerQuery.length);
+        }
+        continue;
+      }
+      const fragment = document.createDocumentFragment();
+      while (pos >= 0) {
+        totalMatches++;
+        if (marks.length < MAX_SEARCH_HIGHLIGHTS) {
+          if (pos > cursor) fragment.append(document.createTextNode(value.slice(cursor, pos)));
+          const mark = createElement("mark");
+          mark.className = "browser-toolbox-search-match";
+          mark.textContent = value.slice(pos, pos + trimmed.length);
+          fragment.append(mark);
+          marks.push(mark);
+          cursor = pos + trimmed.length;
+        }
+        pos = lowerValue.indexOf(lowerQuery, pos + lowerQuery.length);
+      }
+      if (cursor < value.length) {
+        fragment.append(document.createTextNode(value.slice(cursor)));
+      }
+      textNode.parentNode?.replaceChild(fragment, textNode);
+    }
+    return { marks, totalMatches };
+  }
+
+  function applySearchQuery(query) {
+    if (!state) return;
+    state.searchQuery = String(query || "");
+    state.searchManualCollapsed?.clear();
+    state.searchIndex = 0;
+    render({ _scrollSearch: true });
+  }
+
+  function stepSearch(delta) {
+    if (!state || !state.searchMatches?.length) return;
+    setActiveSearchMatch((state.searchIndex ?? 0) + delta, true);
   }
 
   function appendJsonNode(root, node, level, path, indent) {
@@ -424,13 +715,33 @@
     const hasFoldable = state.kind === "json" || (state.foldNodes?.length || 0) > 0;
     if (state.toolbar._collapse) state.toolbar._collapse.hidden = !hasFoldable;
     if (state.toolbar._expand) state.toolbar._expand.hidden = !hasFoldable;
+    if (state.toolbar._collapseLevel) {
+      state.toolbar._collapseLevel.hidden = !hasFoldable;
+      if (state.collapseDepth == null) {
+        state.toolbar._collapseLevel.value = "";
+      } else {
+        const relativeLevel = state.collapseDepth - defaultCollapseDepth(state) + 1;
+        state.toolbar._collapseLevel.value = ["1", "2", "3"].includes(String(relativeLevel))
+          ? String(relativeLevel)
+          : "";
+      }
+    }
   }
 
   function render(overrides = {}) {
     if (!state) return;
-    Object.assign(state, overrides);
+    const scrollSearch = overrides._scrollSearch === true;
+    const { _scrollSearch: _, ...restOverrides } = overrides;
+    Object.assign(state, restOverrides);
     if (state.showingOriginal) {
+      state.lightRender = false;
+      state.searchExpandedPaths = new Set();
       state.output.replaceChildren(document.createTextNode(state.originalSource));
+      const { marks, totalMatches } = applySearchHighlights(state.output, state.searchQuery);
+      state.searchMatches = marks;
+      state.searchTotalMatches = totalMatches;
+      if (marks.length > 0) setActiveSearchMatch(state.searchIndex || 0, scrollSearch);
+      else updateSearchControls();
       state.toolbar._originalView.textContent = message("documentFormatterRestoreView");
       state.toolbar._status.textContent = message("documentFormatterShowingOriginal");
       updateFoldToolbarVisibility();
@@ -459,35 +770,49 @@
         state.formatCacheSource = state.workingSource;
         fullMetadata = fullResult.metadata;
       }
-      state.metadata = {
-        ...fullMetadata,
-        renderMs: (globalThis.performance?.now?.() ?? Date.now()) - started,
-      };
-      state.output.replaceChildren();
+      state.lightRender = state.kind !== "json" &&
+        (state.formatted?.length || 0) > LIGHT_HIGHLIGHT_MAX_CHARS;
+      state.searchExpandedPaths = computeSearchExpandedPaths(state);
+      const fragment = document.createDocumentFragment();
       if (state.kind === "json" && state.root) {
-        appendJsonNode(state.output, state.root, 0, "root", formatter.resolveIndent(options));
+        appendJsonNode(fragment, state.root, 0, "root", formatter.resolveIndent(options));
       } else if (state.foldNodes?.length > 0 && !fullMetadata?.conservative) {
         appendFoldableText(
-          state.output,
+          fragment,
           state.formatted,
           0,
           state.formatted.length,
           state.foldNodes,
           state.kind,
+          state.lightRender,
         );
       } else {
-        appendHighlightedText(state.output, state.formatted, state.kind);
+        appendHighlightedText(fragment, state.formatted, state.kind, state.lightRender);
       }
+      state.output.replaceChildren(fragment);
+      const { marks, totalMatches } = applySearchHighlights(state.output, state.searchQuery);
+      state.searchMatches = marks;
+      state.searchTotalMatches = totalMatches;
+      if (marks.length > 0) setActiveSearchMatch(state.searchIndex || 0, scrollSearch);
+      else updateSearchControls();
+      state.metadata = {
+        ...fullMetadata,
+        renderMs: (globalThis.performance?.now?.() ?? Date.now()) - started,
+      };
       updateFoldToolbarVisibility();
       renderMetadata(state.metadataPanel, state.metadata, state);
       state.toolbar._originalView.textContent = message("documentFormatterViewOriginal");
-      state.toolbar._status.textContent = formatStatus(state.kind, fullMetadata);
+      state.toolbar._status.textContent = formatStatus(state.kind, fullMetadata, state);
     } catch (error) {
       state.formatted = state.workingSource;
       state.foldNodes = [];
       state.formatCacheKey = "";
+      state.lightRender = false;
+      state.searchMatches = [];
+      state.searchTotalMatches = 0;
       state.output.replaceChildren(document.createTextNode(state.workingSource));
       updateFoldToolbarVisibility();
+      updateSearchControls();
       state.toolbar._status.textContent = `${
         message("documentFormatterKeptOriginal")
       }: ${error.message}`;
@@ -586,6 +911,25 @@
     if (!body) return;
     const output = createElement("pre");
     output.className = "browser-toolbox-document-output";
+    // 折叠切换改用单一事件委托，避免大文档中为数千个节点分别绑定监听器。
+    output.addEventListener("click", (event) => {
+      if (!state) return;
+      const button = event.target?.closest?.("button[data-fold-path]");
+      if (!button || !output.contains(button)) return;
+      const path = button.dataset.foldPath;
+      const expanded = button.getAttribute("aria-expanded") === "true";
+      if (expanded) {
+        state.collapsedPaths.add(path);
+        state.expandedPaths.delete(path);
+        // 若当前搜索自动展开了该节点，用户手动点击折叠时解除本次搜索强制展开。
+        if (state.searchExpandedPaths?.has(path)) state.searchManualCollapsed.add(path);
+      } else {
+        state.collapsedPaths.delete(path);
+        state.searchManualCollapsed.delete(path);
+        state.expandedPaths.add(path);
+      }
+      render();
+    });
     const toolbar = createToolbar(kind);
     const metadataPanel = createMetadataPanel();
     state = {
@@ -607,6 +951,13 @@
       collapseDepth: kind === "json" ? (documentSettings?.json?.defaultCollapseDepth ?? null) : null,
       collapsedPaths: new Set(),
       expandedPaths: new Set(),
+      searchQuery: "",
+      searchExpandedPaths: new Set(),
+      searchManualCollapsed: new Set(),
+      searchMatches: [],
+      searchTotalMatches: 0,
+      searchIndex: 0,
+      lightRender: false,
       repairApplied: false,
       showingOriginal: false,
       metadata: result.metadata,

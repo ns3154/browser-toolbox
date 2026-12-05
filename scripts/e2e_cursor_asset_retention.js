@@ -1128,7 +1128,7 @@ try {
     );
   });
 
-  await check("配置冲突期间可准备图片草稿，但保存仍受保护", async () => {
+  await check("配置冲突期间保存图片草稿时归档冲突观察、保留外部配置和原图片", async () => {
     await seed();
     await page.evaluate(() =>
       chrome.storage.sync.set({ keyMappings: "map synthetic-conflict scrollUp" })
@@ -1149,22 +1149,19 @@ try {
     await reviewOriginalCursor();
     await page.$eval("#local-cursor-use", (element) => element.click());
     await save();
-    assert(
-      await page.$eval("#settings-error", (element) => Boolean(element.textContent)),
-      "冲突期间保存没有被阻止",
-    );
-    assert(
-      await page.$eval("#dirty-status", (element) => Boolean(element.textContent)),
-      "冲突后草稿丢失",
-    );
-    const current = await currentCursor();
-    assert(current.id === originalId && current.value === dataUrl, "冲突期间覆盖了原配置或图片");
     const state = await page.evaluate(async () => ({
       keys: await chrome.storage.local.getKeys(),
       sync: await chrome.storage.sync.get("keyMappings"),
+      local: await chrome.storage.local.get(null),
+      error: document.querySelector("#settings-error")?.textContent || "",
     }));
-    assert(records.every((key) => state.keys.includes(key)), "冲突观察被删除");
-    assert(state.sync.keyMappings === "map synthetic-conflict scrollUp", "外部配置被覆盖");
+    assert(!state.error, `冲突归并保存失败：${state.error}`);
+    assert(state.local[originalId] === dataUrl, "冲突归并保存删除或篡改了原始指针图片");
+    assert(state.sync.keyMappings === "map synthetic-conflict scrollUp", "未修改的外部键盘配置被覆盖");
+    const archived = state.keys.filter((key) =>
+      key.startsWith("browserToolboxKeyboardTransition:m2-archive:")
+    );
+    assert(archived.length >= records.length, "冲突观察未被归档保留");
   });
   if (report.pageErrors.length) throw new Error(`设置页错误：${report.pageErrors.join("; ")}`);
   report.status = report.checks.every((entry) => entry.status === "passed") ? "passed" : "failed";

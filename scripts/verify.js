@@ -45,15 +45,23 @@ const headedOnlyScripts = new Set([
 ]);
 class HeadedTestSkipped extends Error {}
 
+// 仅匹配明确的 Puppeteer/CDP 瞬时通道断开错误，绝不掩盖业务断言或性能预算失败。
+const transientCdpErrorPattern =
+  /FrameManager\.#onClientDisconnect|Navigating frame was detached|Protocol error \([^)]+\): (?:Target|Session) closed/;
+
+let currentStageMeta = null;
+
 async function stage(name, action) {
   console.log(`\n验证阶段：${name}`);
   const start = performance.now();
+  currentStageMeta = {};
   try {
     await action();
     report.stages.push({
       name,
       status: "passed",
       durationMs: Math.round(performance.now() - start),
+      ...currentStageMeta,
     });
   } catch (error) {
     if (error instanceof HeadedTestSkipped) {
@@ -66,23 +74,37 @@ async function stage(name, action) {
       name,
       status: "failed",
       durationMs: Math.round(performance.now() - start),
+      ...currentStageMeta,
       error: error.message,
     });
+  } finally {
+    currentStageMeta = null;
   }
 }
 
-async function run(args, env = {}, timeoutMs = 600000) {
-  const headedScript = args.find((argument) => headedOnlyScripts.has(argument));
-  if (headedScript && Deno.env.get("BROWSER_TOOLBOX_ALLOW_HEADED_TESTS") !== "true") {
-    throw new HeadedTestSkipped(`按用户要求不启动有头专项：${headedScript}`);
-  }
+async function runOnce(args, env = {}, timeoutMs = 600000, captureStderr = false) {
   const child = new Deno.Command(Deno.execPath(), {
     args,
     cwd: root,
     env: { PUPPETEER_EXECUTABLE_PATH: executable, ...env },
     stdout: "inherit",
-    stderr: "inherit",
+    stderr: captureStderr ? "piped" : "inherit",
   }).spawn();
+  let stderrTail = "";
+  const drainStderr = captureStderr
+    ? (async () => {
+      const reader = child.stderr.getReader();
+      const decoder = new TextDecoder();
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          await Deno.stderr.write(value);
+          stderrTail = (stderrTail + decoder.decode(value, { stream: true })).slice(-8192);
+        }
+      } catch (_) { /* 子进程退出时关闭管道。 */ }
+    })()
+    : Promise.resolve();
   let timedOut = false;
   let forceTimer;
   const timer = setTimeout(() => {
@@ -100,8 +122,31 @@ async function run(args, env = {}, timeoutMs = 600000) {
     clearTimeout(timer);
     clearTimeout(forceTimer);
   });
+  await drainStderr;
   if (timedOut) throw new Error(`阶段超过 ${timeoutMs / 1000} 秒，已停止子进程：${args.join(" ")}`);
-  if (!status.success) throw new Error(`deno ${args.join(" ")} 退出码 ${status.code}`);
+  return { status, stderrTail };
+}
+
+async function run(args, env = {}, timeoutMs = 600000) {
+  const headedScript = args.find((argument) => headedOnlyScripts.has(argument));
+  if (headedScript && Deno.env.get("BROWSER_TOOLBOX_ALLOW_HEADED_TESTS") !== "true") {
+    throw new HeadedTestSkipped(`按用户要求不启动有头专项：${headedScript}`);
+  }
+  const isE2eScript = args.some((argument) => /^scripts\/e2e_.*\.js$/.test(argument));
+  for (let attempt = 0; attempt < (isE2eScript ? 2 : 1); attempt++) {
+    const { status, stderrTail } = await runOnce(args, env, timeoutMs, isE2eScript);
+    if (status.success) return;
+    const matched = isE2eScript && attempt === 0 && transientCdpErrorPattern.exec(stderrTail);
+    if (matched) {
+      console.warn(`检测到瞬时 CDP 断开（${matched[0]}），自动重试一次：${args.join(" ")}`);
+      if (currentStageMeta) {
+        currentStageMeta.retries = 1;
+        currentStageMeta.retryReason = matched[0];
+      }
+      continue;
+    }
+    throw new Error(`deno ${args.join(" ")} 退出码 ${status.code}`);
+  }
 }
 
 await stage("浏览器环境", async () => {

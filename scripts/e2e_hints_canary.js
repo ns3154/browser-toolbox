@@ -196,16 +196,35 @@ async function run(name, extensionPath, plan) {
       })
     );
     assert(config.ok, "合成设置写入失败");
+    let syntheticClipboardText = null;
     page = await browser.newPage();
+    await page.evaluateOnNewDocument(() => {
+      if (location.pathname !== "/pages/hud_page.html" || !navigator.clipboard) return;
+      // 在扩展 HUD 隔离环境内截获剪贴板写入并保留策略与焦点校验，不覆盖宿主系统剪贴板。
+      Clipboard.prototype.writeText = async function (...args) {
+        const policy = document.permissionsPolicy || document.featurePolicy;
+        if (policy && !policy.allowsFeature("clipboard-write")) {
+          throw new DOMException(
+            "The Clipboard API has been blocked because of a permissions policy applied to the current document.",
+            "NotAllowedError",
+          );
+        }
+        if (!document.hasFocus()) {
+          throw new DOMException("Document is not focused.", "NotAllowedError");
+        }
+        console.log("HINTS_SYNTHETIC_CLIPBOARD " + JSON.stringify({ text: String(args[0] ?? "") }));
+      };
+    });
+    page.on("console", (message) => {
+      const value = message.text();
+      if (value.startsWith("HINTS_SYNTHETIC_CLIPBOARD ")) {
+        syntheticClipboardText = JSON.parse(value.slice(26)).text;
+      }
+    });
     await page.goto(url);
     page.on("pageerror", (error) => {
       report.pageErrors ||= [];
       report.pageErrors.push({ name, message: error.message });
-    });
-    await page._client().send("Browser.setPermission", {
-      permission: { name: "clipboard-read" },
-      setting: "granted",
-      origin: new URL(url).origin,
     });
     inspect = async (operation = "state", input = {}, allFrames = false) =>
       withoutActivation(options.mainFrame(), async ({ url, operation, input, allFrames }) => {
@@ -925,11 +944,8 @@ async function run(name, extensionPath, plan) {
               state.hintActive || state.actionPending || state.pendingCopies || state.pendingClipboard
             )) return false;
             try {
-              // 仅保留是否匹配，绝不把系统剪贴板原文写入报告。
-              copyStep.clipboardMatchesExpected = await page.evaluate(
-                async (expected) => (await navigator.clipboard.readText()) === expected,
-                expected,
-              );
+              // 从本轮隔离内存探针比对复制结果，不读写宿主系统剪贴板。
+              copyStep.clipboardMatchesExpected = syntheticClipboardText === expected;
               return copyStep.clipboardMatchesExpected;
             } catch (error) {
               copyStep.readErrorName = error.name;

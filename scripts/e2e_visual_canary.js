@@ -129,6 +129,7 @@ async function run(name, extensionPath, plan) {
       })
     );
     assert(configured.ok, "合成配置提交失败");
+    let syntheticClipboardText = null;
     page = await browser.newPage();
     await page.evaluateOnNewDocument(() => {
       if (location.pathname !== "/pages/hud_page.html" || !navigator.clipboard) return;
@@ -156,11 +157,22 @@ async function run(name, extensionPath, plan) {
         }
         return post.call(this, message, ...rest);
       };
-      const write = Clipboard.prototype.writeText;
+      // 在扩展 HUD 隔离环境内截获剪贴板写入并复核权限策略与真实焦点，避免覆盖宿主系统剪贴板。
       Clipboard.prototype.writeText = async function (...args) {
-        note("writeStart", { alpha: args[0] === "alpha" });
+        const text = String(args[0] ?? "");
+        note("writeStart", { alpha: text === "alpha" });
         try {
-          await write.apply(this, args);
+          const policy = document.permissionsPolicy || document.featurePolicy;
+          if (policy && !policy.allowsFeature("clipboard-write")) {
+            throw new DOMException(
+              "The Clipboard API has been blocked because of a permissions policy applied to the current document.",
+              "NotAllowedError",
+            );
+          }
+          if (!document.hasFocus()) {
+            throw new DOMException("Document is not focused.", "NotAllowedError");
+          }
+          console.log("PHASE4_SYNTHETIC_CLIPBOARD " + JSON.stringify({ text }));
           note("writeSuccess");
         } catch (error) {
           note("writeError", { name: error.name });
@@ -171,15 +183,12 @@ async function run(name, extensionPath, plan) {
     page.on("console", (message) => {
       const value = message.text();
       if (value.startsWith("PHASE4_HUD ")) (metadata.hudEvents ||= []).push(JSON.parse(value.slice(11)));
+      if (value.startsWith("PHASE4_SYNTHETIC_CLIPBOARD ")) {
+        syntheticClipboardText = JSON.parse(value.slice(27)).text;
+      }
     });
     await page.goto(url);
-    // 仅授权合成父页读取测试结果，不改变执行复制的扩展 iframe 写入权限。
-    await page._client().send("Browser.setPermission", {
-      permission: { name: "clipboard-read" },
-      setting: "granted",
-      origin: new URL(url).origin,
-    });
-    metadata.clipboardReaderPermission = "synthetic-parent-read-only";
+    metadata.clipboardReaderPermission = "isolated-in-memory-probe";
     await page.bringToFront();
     page.on("pageerror", (error) => {
       report.pageErrors ||= [];
@@ -390,20 +399,8 @@ async function run(name, extensionPath, plan) {
       return state;
     }
     async function clipboardMatches(expected) {
-      // 只在已发起本轮合成复制后比较布尔值，不读取或记录用户先前的剪贴板内容。
-      const probe = await page.evaluate(async (expected) => {
-        globalThis.focus();
-        try {
-          return {
-            matches: await navigator.clipboard.readText() === expected,
-            focused: document.hasFocus(),
-          };
-        } catch (error) {
-          return { matches: false, focused: document.hasFocus(), error: error.name };
-        } finally {
-          globalThis.focus();
-        }
-      }, expected);
+      // 从本轮隔离内存探针比对复制结果，不读写宿主系统剪贴板。
+      const probe = { matches: syntheticClipboardText === expected, isolated: true };
       metadata.clipboardProbe = probe;
       return probe.matches;
     }

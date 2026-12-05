@@ -2633,13 +2633,32 @@ body.browser-toolbox-settings-page {
   gap: 10px;
 }
 
+.browser-toolbox-settings-page .browser-toolbox-panel[data-panel="backupAbout"] .browser-toolbox-actions button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-panel[data-panel="backupAbout"] select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .browser-toolbox-settings-page .browser-toolbox-panel[data-panel="backupAbout"] .browser-toolbox-actions label {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  max-width: 100%;
   color: var(--toolbox-text);
   font-size: 13.5px;
   font-weight: 600;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-panel[data-panel="backupAbout"] .browser-toolbox-actions input[type="file"] {
+  max-width: 100%;
+  min-width: 0;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-panel[data-panel="backupAbout"] h3 {

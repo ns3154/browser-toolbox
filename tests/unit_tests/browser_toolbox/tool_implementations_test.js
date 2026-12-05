@@ -53,12 +53,42 @@ context("BrowserToolbox local tool implementations", () => {
     assert.isFalse(BrowserToolboxJsonTool.run('{"a":2}').metadata.normalizedInput);
   });
 
+  should("支持单引号字符串、尾逗号与行块注释，同时保护字符串内注释符与严格校验", () => {
+    const source = [
+      "// 顶部行注释",
+      "{",
+      "  /* 块注释 */",
+      "  'single-key': 'hello \"world\" \\'ok\\' \\u4e2d',",
+      "  url: 'https://example.test/a/*keep*/b', // 行尾注释",
+      "  list: [1, 2, /* 尾逗号前注释 */ ],",
+      "}",
+      "/* 尾部注释 */",
+    ].join("\n");
+    const result = BrowserToolboxJsonTool.run(source);
+    const parsed = JSON.parse(result.output);
+    assert.equal('hello "world" \'ok\' 中', parsed["single-key"]);
+    assert.equal("https://example.test/a/*keep*/b", parsed.url);
+    assert.equal([1, 2], parsed.list);
+    assert.isTrue(result.metadata.normalizedInput);
+    assert.equal('{"a":1}', BrowserToolboxJsonTool.run("{a: 1,}", { operation: "compact" }).output);
+    // 严格校验与直接 parseJsonDocument 仍须拒绝单引号、尾逗号和注释。
+    for (const relaxed of ["{'a': 1}", '{"a": 1,}', '{"a": [1,]}', '// note\n{"a": 1}', '/* note */{"a": 1}']) {
+      assert.throwsError(() => BrowserToolboxJsonTool.run(relaxed, { operation: "validate" }));
+      assert.throwsError(() => BrowserToolboxDocumentFormatters.parseJsonDocument(relaxed));
+    }
+  });
+
   should("非标准输入仍需拒绝代码和其他语法错误，严格校验保持不变", () => {
     for (const source of [
       '{a: alert(1)}',
-      '{a: 1,}',
+      '{a: 1,,}',
+      '[,1]',
+      '[1,,]',
+      '/* 未闭合注释 {"a": 1}',
       '{a: 1, 1a: 2}',
       '{a: "bad\\q"}',
+      "{a: 'bad\\q'}",
+      "{a: 'unterminated}",
       '{a: 1\\x}',
     ]) {
       assert.throwsError(() => BrowserToolboxJsonTool.run(source));

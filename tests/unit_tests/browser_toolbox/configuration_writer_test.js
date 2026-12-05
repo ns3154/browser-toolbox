@@ -665,6 +665,160 @@ context("配置持久提交、配额与冲突", () => {
     assert.equal(asset, (await h.create().readImportBackup(entry.key)).cursorAsset.value);
   });
 
+  should("按备份 ID 一键恢复配置和本机指针资源，并在恢复前自动留存新备份", async () => {
+    const h = harness();
+    const writer = h.create();
+    const initial = await writer.read();
+    const assetId = "browserToolboxCursor-12345678";
+    const asset = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB";
+    h.storage.local.values[assetId] = asset;
+    const toolbox = clone(initial.toolboxSource.value);
+    toolbox.cursor = { enabled: true, localAssetId: assetId, hotspotX: 4, hotspotY: 6 };
+    const before = await writer.commit({
+      legacyPatch: { scrollStepSize: 77, keyMappings: "map a scrollDown" },
+      toolbox,
+    });
+    const replaced = clone(before.toolboxSource.value);
+    replaced.cursor = { enabled: false, localAssetId: null, hotspotX: 0, hotspotY: 0 };
+    await writer.importConfiguration({
+      legacyPatch: { scrollStepSize: 120, keyMappings: "map b scrollUp" },
+      toolbox: replaced,
+      baseline: { keyboard: before.keyboard, toolbox: before.toolboxSource.value },
+    });
+    const [backup] = await writer.listImportBackups();
+    assert.equal("valid", backup.status);
+    assert.isTrue(typeof backup.backupDigest === "string" && backup.backupDigest.length === 64);
+
+    // 模拟原指针键已从 local 删除，恢复应分配新指针键并完整写回原 PNG。
+    delete h.storage.local.values[assetId];
+    await rejects(
+      writer.restoreImportBackup(backup.key, { expectedBackupDigest: "0".repeat(64) }),
+      "CONFIGURATION_EXTERNAL_CONFLICT",
+    );
+    const restored = await writer.restoreImportBackup(backup.key, {
+      expectedBackupDigest: backup.backupDigest,
+    });
+    assert.isTrue(restored.cursorAssetRestored && !restored.cursorAssetSkipped);
+    assert.equal(77, restored.snapshot.keyboard.scrollStepSize);
+    assert.equal("map a scrollDown", restored.snapshot.keyboard.keyMappings);
+    const restoredAssetId = restored.snapshot.toolboxSource.value.cursor.localAssetId;
+    assert.isTrue(restoredAssetId && restoredAssetId !== assetId);
+    assert.equal(asset, h.storage.local.values[restoredAssetId]);
+    // 恢复前应自动新增一份备份保存 120 的现场，便于反悔回退。
+    const afterBackups = await writer.listImportBackups();
+    assert.equal(2, afterBackups.length);
+    const quota = await writer.getImportBackupQuota();
+    assert.equal(2, quota.importBackupCount);
+    assert.isTrue(quota.ownedBytes > 0 && quota.limitBytes === 4 * 1024 * 1024);
+  });
+
+  should("备份恢复对缺失指针、损坏指针、不可表达字段和待决事务实施严格阻断", async () => {
+    // 1. 缺失指针默认阻断，显式 allowMissingCursor 时关闭自定义指针恢复其余配置。
+    {
+      const h = harness();
+      const writer = h.create();
+      const initial = await writer.read();
+      const toolbox = clone(initial.toolboxSource.value);
+      toolbox.cursor = { enabled: true, localAssetId: "browserToolboxCursor-missing1", hotspotX: 0, hotspotY: 0 };
+      const before = await writer.commit({ legacyPatch: { scrollStepSize: 73 }, toolbox });
+      await writer.importConfiguration({
+        legacyPatch: { scrollStepSize: 99 },
+        baseline: { keyboard: before.keyboard },
+      });
+      const [backup] = await writer.listImportBackups();
+      await rejects(
+        writer.restoreImportBackup(backup.key, { expectedBackupDigest: backup.backupDigest }),
+        "CONFIGURATION_CURSOR_ASSET_MISSING",
+      );
+      const restored = await writer.restoreImportBackup(backup.key, {
+        expectedBackupDigest: backup.backupDigest,
+        allowMissingCursor: true,
+      });
+      assert.isTrue(restored.cursorAssetSkipped && !restored.cursorAssetRestored);
+      assert.equal(73, restored.snapshot.keyboard.scrollStepSize);
+      assert.isFalse(restored.snapshot.toolboxSource.value.cursor.enabled);
+      assert.equal(null, restored.snapshot.toolboxSource.value.cursor.localAssetId);
+    }
+    // 2. 损坏指针与不可表达字段拒绝自动恢复。
+    {
+      const h = harness();
+      const writer = h.create();
+      const initial = await writer.read();
+      const id = "browserToolboxCursor-bad00001";
+      h.storage.local.values[id] = "data:image/png;base64,bm90LWEtcG5n";
+      const toolbox = clone(initial.toolboxSource.value);
+      toolbox.cursor = { enabled: true, localAssetId: id, hotspotX: 0, hotspotY: 0 };
+      const before = await writer.commit({ toolbox });
+      await writer.importConfiguration({
+        legacyPatch: { scrollStepSize: 88 },
+        baseline: { keyboard: before.keyboard },
+      });
+      const [backup] = await writer.listImportBackups();
+      await rejects(
+        writer.restoreImportBackup(backup.key, { expectedBackupDigest: backup.backupDigest }),
+        "INVALID_CURSOR_ASSET",
+      );
+      h.storage.local.values[ROLLBACK_JOURNAL_KEY] = { formatVersion: 999 };
+      await rejects(
+        writer.restoreImportBackup(backup.key, { expectedBackupDigest: backup.backupDigest }),
+        "CONFIGURATION_TRANSITION_PENDING",
+      );
+    }
+  });
+
+  should("经确认的备份删除与按份数清理准确释放配额且不触碰损坏项或其他键", async () => {
+    const h = harness();
+    const writer = h.create();
+    let current = await writer.read();
+    for (let step = 1; step <= 7; step++) {
+      current = await writer.importConfiguration({
+        legacyPatch: { scrollStepSize: 60 + step },
+        baseline: { keyboard: current.keyboard },
+      });
+    }
+    const invalidKey = `${config.IMPORT_BACKUP_PREFIX}00000000-0000-4000-8000-000000000001`;
+    h.storage.local.values[invalidKey] = { broken: true };
+    const beforeList = await writer.listImportBackups();
+    assert.equal(8, beforeList.length);
+    const validList = beforeList.filter((item) => item.status === "valid");
+    assert.equal(7, validList.length);
+
+    // 批量清理保留最近 5 份：只删最旧的 2 份有效备份，不静默删除损坏项。
+    await rejects(writer.pruneImportBackups({ keepCount: 0 }), "INVALID_CONFIGURATION");
+    const expectedOldestTwo = validList.slice(5).map((item) => item.key);
+    const pruned = await writer.pruneImportBackups({
+      keepCount: 5,
+      expectedKeys: expectedOldestTwo,
+    });
+    assert.equal(2, pruned.deletedKeys.length);
+    assert.equal(5, pruned.remainingCount);
+    assert.isTrue(pruned.freedBytes > 0);
+    assert.isTrue(Object.hasOwn(h.storage.local.values, invalidKey));
+
+    // 删除有效备份必须提供正确摘要；删除损坏项必须显式 confirmInvalid。
+    const target = validList[0];
+    await rejects(writer.deleteImportBackup(target.key), "CONFIGURATION_EXTERNAL_CONFLICT");
+    const deletedValid = await writer.deleteImportBackup(target.key, {
+      expectedBackupDigest: target.backupDigest,
+    });
+    assert.equal(target.key, deletedValid.deletedKey);
+    assert.isFalse(Object.hasOwn(h.storage.local.values, target.key));
+
+    await rejects(writer.deleteImportBackup(invalidKey), "INVALID_CONFIGURATION_RECOVERY");
+    const deletedInvalid = await writer.deleteImportBackup(invalidKey, { confirmInvalid: true });
+    assert.equal(invalidKey, deletedInvalid.deletedKey);
+    assert.isFalse(Object.hasOwn(h.storage.local.values, invalidKey));
+    assert.equal(4, (await writer.getImportBackupQuota()).importBackupCount);
+
+    // 非导入备份键和待决事务期间均拒绝删除。
+    await rejects(writer.deleteImportBackup(config.KEYS.backup), "INVALID_CONFIGURATION_RECOVERY");
+    h.storage.local.values[ROLLBACK_JOURNAL_KEY] = { formatVersion: 999 };
+    await rejects(
+      writer.deleteImportBackup(validList[1].key, { expectedBackupDigest: validList[1].backupDigest }),
+      "CONFIGURATION_TRANSITION_PENDING",
+    );
+  });
+
   should("导入备份期间旧来源变化时停止提交并保留备份及外部值", async () => {
     const h = harness();
     const writer = h.create();

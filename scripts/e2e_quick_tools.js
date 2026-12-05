@@ -77,6 +77,10 @@ const xmlParagraph = "<p><b>左</b>\n\n        <i>右</i></p>";
 const continuedJavaScript = ['const label = "left\\', '    right";'].join("\n");
 const continuedCss = [".label::before {", '  content: "left\\', '    right";', "}"].join("\n");
 const oversizedJson = JSON.stringify(Array(3).fill("x".repeat(1024 * 1024)));
+const largeJs = Array.from(
+  { length: 4500 },
+  (_, index) => `function item${index}() { return "payload_${index}_value_padding_text_12345"; }`,
+).join("\n");
 
 export async function startFixtureServer() {
   const server = Deno.serve({ hostname: "127.0.0.1", port: 0 }, (request) => {
@@ -112,6 +116,8 @@ export async function startFixtureServer() {
         return response(continuedJavaScript, "application/javascript; charset=utf-8");
       case "/java":
         return response('public record Demo(String text){String value="}";}', "text/x-java-source; charset=utf-8");
+      case "/large-js":
+        return response(largeJs, "application/javascript; charset=utf-8");
       case "/html":
         return response(
           "<!doctype html><html><body><h1>ordinary page</h1><pre>{\"not\":\"a formatter target\"}</pre></body></html>",
@@ -842,6 +848,14 @@ async function testWorkbenchPages(browser, id) {
     assert(JSON.parse(converted).nested.flag === true, "右侧原文应是标准 JSON。");
     await page.click("#tool-copy");
     assert(await lastCopy(page) === converted, "复制应取得转换后的标准 JSON。");
+    const json5Like = "// 顶部注释\n{\n  /* 块注释 */\n  'singleKey': 'value \"quoted\"',\n  items: [1, 2,],\n}";
+    await setTextarea(page, "#tool-input", json5Like);
+    await waitText(page, "#tool-output", '"singleKey": "value \\"quoted\\""');
+    const json5Converted = JSON.parse(await textIn(page, "#tool-output"));
+    assert(
+      json5Converted.singleKey === 'value "quoted"' && json5Converted.items.length === 2,
+      "JSON 工作台应支持单引号、尾逗号与注释并输出标准 JSON。",
+    );
     await setTextarea(page, "#tool-input", '{a: 1, "a": 2}');
     await page.waitForFunction(() => document.querySelector("#tool-status")?.textContent ===
       globalThis.BrowserToolboxI18n.message("toolJsonConvertedDuplicates").replace("{count}", "1"));
@@ -1625,6 +1639,42 @@ export async function testDocumentFormatter(browser, baseUrl) {
           (await textIn(page, ".browser-toolbox-document-output")).includes("…"),
           `${label} 工具栏折叠按钮应折叠代码块。`,
         );
+        // 测试折叠层级选择与页内搜索自动展开被折叠的匹配块。
+        if (path === "javascript") {
+          const searchInput = '[data-document-action="search-input"]';
+          await page.$eval(searchInput, (input) => {
+            input.value = "return";
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+          });
+          await waitFor(async () => (await page.$$(".browser-toolbox-search-match")).length >= 1);
+          assert(
+            (await textIn(page, ".browser-toolbox-document-output")).includes("return `${re}`;"),
+            "搜索折叠块内的关键词应自动展开对应代码块并高亮。",
+          );
+          assert(
+            await page.$(".browser-toolbox-search-match-active") !== null,
+            "搜索命中时应高亮当前活动匹配项。",
+          );
+          await page.$eval(searchInput, (input) => {
+            input.value = "";
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+          });
+          await waitFor(async () => (await page.$$(".browser-toolbox-search-match")).length === 0);
+          assert(
+            (await textIn(page, ".browser-toolbox-document-output")).includes("…"),
+            "清空搜索后应恢复原先的折叠状态。",
+          );
+        }
+        await page.select('[data-document-action="collapse-depth"]', "");
+        assert(
+          await textIn(page, ".browser-toolbox-document-output") === beforeFold,
+          `${label} 折叠层级选择“全部展开”应恢复完整展开。`,
+        );
+        await page.select('[data-document-action="collapse-depth"]', "1");
+        assert(
+          (await textIn(page, ".browser-toolbox-document-output")).includes("…"),
+          `${label} 折叠层级选择第 1 层应折叠块。`,
+        );
         await page.click('[data-document-action="expand"]');
         assert(
           await textIn(page, ".browser-toolbox-document-output") === beforeFold,
@@ -1638,6 +1688,30 @@ export async function testDocumentFormatter(browser, baseUrl) {
     } finally {
       await page.close();
     }
+  }
+
+  const largePage = await browser.newPage();
+  try {
+    await largePage.bringToFront();
+    await largePage.goto(`${baseUrl}/large-js`, { waitUntil: "load" });
+    await largePage.waitForSelector(".browser-toolbox-document-toolbar", { timeout: 10000 });
+    const largeStatus = await textIn(largePage, ".browser-toolbox-document-status");
+    assert(largeStatus.includes("JavaScript"), `大文件应正常识别为 JavaScript：${largeStatus}`);
+    assert(
+      await largePage.$$eval(".browser-toolbox-token-keyword", (items) => items.length) === 0,
+      "超过轻量阈值的文档应跳过逐词法 span 着色以保障大文档渲染性能。",
+    );
+    await largePage.$eval('[data-document-action="search-input"]', (input) => {
+      input.value = "payload_4499";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await waitFor(async () => (await largePage.$$(".browser-toolbox-search-match")).length === 1);
+    assert(
+      (await textIn(largePage, "[data-document-search-count]")) === "1/1",
+      "大文档轻量渲染下页内搜索应精准定位匹配项。",
+    );
+  } finally {
+    await largePage.close();
   }
 
   const ordinary = await browser.newPage();

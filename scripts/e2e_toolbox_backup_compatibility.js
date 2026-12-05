@@ -710,6 +710,129 @@ try {
     assert(equal(state.sync, syncBefore), "后台中断改变了业务设置");
     assert(state.sync.scrollStepSize !== 96, "中断前的导入意外生效");
   });
+  await check("设置页一键恢复备份、删除单条备份、配额显示与越权拒绝", async () => {
+    const ops = await browser.newPage();
+    try {
+      await ops.goto(`chrome-extension://${id}/pages/mouse_options.html#backupAbout`);
+      await ops.waitForSelector('main[data-settings-ready="true"]', { timeout: 15000 });
+      await ops.waitForFunction(
+        () =>
+          document.querySelector("#import-backup-quota")?.textContent?.includes("MiB") &&
+          !document.querySelector("#import-backup-restore")?.disabled &&
+          !document.querySelector("#import-backup-delete")?.disabled,
+        { polling: 50, timeout: 15000 },
+      );
+      // 验证非工具箱设置页（如 options.html）无权调用一键恢复与备份删除。
+      const denied = await (async () => {
+        const other = await browser.newPage();
+        try {
+          await other.goto(`chrome-extension://${id}/pages/options.html`);
+          return await other.evaluate(async () => {
+            const restore = await chrome.runtime.sendMessage({
+              handler: "browserToolbox.configuration",
+              action: "restore-import-backup",
+              input: { key: "browserToolboxConfigurationImportBackup:00000000-0000-4000-8000-000000000000" },
+            });
+            const del = await chrome.runtime.sendMessage({
+              handler: "browserToolbox.configuration",
+              action: "delete-import-backup",
+              input: { key: "browserToolboxConfigurationImportBackup:00000000-0000-4000-8000-000000000000" },
+            });
+            const prune = await chrome.runtime.sendMessage({
+              handler: "browserToolbox.configuration",
+              action: "prune-import-backups",
+              input: { keepCount: 5 },
+            });
+            return { restore, del, prune };
+          });
+        } finally {
+          await other.close();
+        }
+      })();
+      assert(
+        denied.restore.code === "PERMISSION_DENIED" &&
+          denied.del.code === "PERMISSION_DENIED" &&
+          denied.prune.code === "PERMISSION_DENIED",
+        `非工具箱设置页应被拒绝备份恢复与清理：${JSON.stringify(denied)}`,
+      );
+
+      // 构造一份干净可恢复的备份，执行一键恢复并核对配置回滚与新备份留存。
+      const setup = await ops.evaluate(async () => {
+        const client = BrowserToolboxConfigurationClientInstance;
+        const current = await client.request("read");
+        const cleanToolbox = structuredClone(current.toolboxSource.value);
+        cleanToolbox.cursor = { enabled: false, localAssetId: null, hotspotX: 0, hotspotY: 0 };
+        const base = await client.request("commit", {
+          legacyPatch: { scrollStepSize: 64, exclusionRules: [] },
+          toolbox: cleanToolbox,
+        });
+        await client.request("import", {
+          legacyPatch: { scrollStepSize: 108 },
+          baseline: { keyboard: base.keyboard },
+        });
+        const list = await client.request("list-import-backups");
+        return { key: list[0].key, countBefore: list.length };
+      });
+      await ops.click("#import-backup-refresh");
+      await ops.waitForFunction(
+        (key) =>
+          !document.querySelector("#import-backup-refresh").disabled &&
+          [...document.querySelector("#import-backup-select").options].some((opt) =>
+            opt.value === key
+          ),
+        { polling: 50, timeout: 15000 },
+        setup.key,
+      );
+      await ops.select("#import-backup-select", setup.key);
+      const acceptDialogs = (dialog) => void dialog.accept();
+      ops.on("dialog", acceptDialogs);
+      try {
+        await ops.click("#import-backup-restore");
+        await ops.waitForFunction(
+          () =>
+            document.querySelector("#import-backup-status").textContent ===
+              BrowserToolboxI18n.message("importBackupRestored"),
+          { polling: 50, timeout: 15000 },
+        );
+        const afterRestore = await ops.evaluate(async () => {
+          const client = BrowserToolboxConfigurationClientInstance;
+          const current = await client.request("read");
+          const list = await client.request("list-import-backups");
+          return { scrollStepSize: current.keyboard.scrollStepSize, countAfter: list.length };
+        });
+        assert(afterRestore.scrollStepSize === 64, "一键恢复未将配置恢复到目标备份值");
+        assert(
+          afterRestore.countAfter === setup.countBefore + 1,
+          "一键恢复前应自动为当前配置新增备份",
+        );
+
+        // 删除刚恢复的旧备份并核对列表减少与状态提示。
+        await ops.select("#import-backup-select", setup.key);
+        await ops.click("#import-backup-delete");
+        await ops.waitForFunction(
+          (key) =>
+            !document.querySelector("#import-backup-refresh").disabled &&
+            ![...document.querySelector("#import-backup-select").options].some((opt) =>
+              opt.value === key
+            ),
+          { polling: 50, timeout: 15000 },
+          setup.key,
+        );
+        const afterDelete = await ops.evaluate(() => ({
+          status: document.querySelector("#import-backup-status").textContent,
+          quota: document.querySelector("#import-backup-quota").textContent,
+        }));
+        assert(
+          afterDelete.status.length > 0 && afterDelete.quota.includes("MiB"),
+          "删除备份后应更新释放提示与配额摘要",
+        );
+      } finally {
+        ops.off("dialog", acceptDialogs);
+      }
+    } finally {
+      await ops.close();
+    }
+  });
   assert(
     report.pageErrors.length === 0 && report.consoleErrors.length === 0,
     "设置页出现 JavaScript 或控制台错误",

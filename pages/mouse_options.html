@@ -775,7 +775,8 @@
               class="browser-toolbox-actions"><button id="restore-defaults" type="button" data-i18n="restoreDefaults">Restore defaults</button><button id="export-settings" type="button" data-i18n="exportSettings">Export settings</button><label><span data-i18n="importSettings">Import settings</span><input id="import-settings" type="file" accept="application/json,.json"></label></div>
             <h3 data-i18n="beforeImportBackups">Local backups before import</h3>
             <p class="browser-toolbox-note"
-              data-i18n="beforeImportBackupsNote">Before each import, saved settings and any available local pointer image are kept on this device. You can add a backup image to the draft or export it separately. Settings exports do not include images. Previous pointer images use local storage; safe cleanup is not yet available.</p>
+              data-i18n="beforeImportBackupsNote">Before each import or restore, saved settings and any available local pointer image are kept on this device. You can review differences, restore a backup directly, export it, or delete older backups after confirmation. Backups are never deleted automatically when the 4 MiB quota is reached.</p>
+            <p id="import-backup-quota" class="browser-toolbox-note" aria-live="polite"></p>
             <label class="browser-toolbox-field" for="import-backup-select">
               <span data-i18n="beforeImportBackupSelect">Choose a backup</span>
               <select id="import-backup-select"></select>
@@ -785,12 +786,18 @@
                 data-i18n="refreshBackupList">Refresh backups</button>
               <button id="import-backup-preview" type="button" data-i18n="previewImportBackup"
                 disabled>Review restore differences</button>
+              <button id="import-backup-restore" type="button" class="primary"
+                data-i18n="restoreSelectedBackup" disabled>Restore selected backup</button>
               <button id="import-backup-export" type="button" data-i18n="exportSelectedBackup"
                 disabled>Export selected backup</button>
               <button id="import-backup-export-cursor" type="button" data-i18n="exportBackupCursor"
                 disabled>Export pointer image</button>
               <button id="import-backup-use-cursor" type="button" data-i18n="useBackupCursor"
                 disabled>Use backup pointer image</button>
+              <button id="import-backup-delete" type="button" data-i18n="deleteSelectedBackup"
+                disabled>Delete selected backup</button>
+              <button id="import-backup-prune" type="button" data-i18n="pruneOldBackups"
+                disabled>Clean old backups (keep latest 5)</button>
             </div>
             <p id="import-backup-status" class="browser-toolbox-note" role="status"
               aria-live="polite"></p>

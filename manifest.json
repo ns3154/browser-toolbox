@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__", // 正式对外产品名由本地化消息提供；运行时技术标识统一为 BrowserToolbox。
-  "version": "0.1.14",
+  "version": "0.1.15",
   "description": "__MSG_extensionDescription__",
   "default_locale": "en",
   "icons": {
@@ -53,8 +53,6 @@
         "lib/browser_toolbox/tools/tool_contract.js",
         "lib/browser_toolbox/tools/tool_registry.js",
         "lib/browser_toolbox/tools/tool_registry_validator.js",
-        "lib/browser_toolbox/tools/document_formatters.js",
-        "content_scripts/document_formatter/document_formatter.js",
         "lib/browser_toolbox/command_invocation.js",
         "lib/browser_toolbox/command_definitions.js",
         "lib/browser_toolbox/message_protocol.js",
@@ -114,12 +112,23 @@
       ],
       "css": [
         "content_scripts/vimium.css",
-        "pages/theme_tokens.css",
-        "content_scripts/document_formatter/document_formatter.css"
+        "pages/theme_tokens.css"
       ],
       "run_at": "document_start",
       "all_frames": true,
       "match_about_blank": true
+    },
+    {
+      // 原始文档自动美化只在顶层非 HTML 文档的 DOM 解析完成后按需加载完整解析器与样式，避免在普通网页和子 iframe 中编译 100+ KB 格式化代码。
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content_scripts/document_formatter/document_formatter_loader.js"
+      ],
+      "run_at": "document_end",
+      "all_frames": false,
+      "match_about_blank": false
     },
     {
       "matches": [

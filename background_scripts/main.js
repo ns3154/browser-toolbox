@@ -1249,13 +1249,26 @@ const sendRequestHandlers = {
       return { ok: false, code: "PERMISSION_DENIED" };
     }
     if (
-      ["import", "list-import-backups", "export-import-backup", "preview-import-restore"]
+      [
+        "import",
+        "list-import-backups",
+        "import-backup-quota",
+        "export-import-backup",
+        "preview-import-restore",
+      ]
         .includes(action) &&
       !["pages/mouse_options.html", "pages/options.html"]
         .some((page) => senderUrl === chrome.runtime.getURL(page))
     ) return { ok: false, code: "PERMISSION_DENIED" };
     if (
-      ["export-import-cursor", "list-local-cursors", "read-local-cursor"].includes(action) &&
+      [
+        "export-import-cursor",
+        "restore-import-backup",
+        "delete-import-backup",
+        "prune-import-backups",
+        "list-local-cursors",
+        "read-local-cursor",
+      ].includes(action) &&
       senderUrl !== chrome.runtime.getURL("pages/mouse_options.html")
     ) return { ok: false, code: "PERMISSION_DENIED" };
     if (
@@ -1294,7 +1307,23 @@ const sendRequestHandlers = {
       } else if (action === "commit") value = await writer.commit(input);
       else if (action === "import") value = await writer.importConfiguration(input);
       else if (action === "list-import-backups") value = await writer.listImportBackups();
-      else if (action === "export-import-backup") {
+      else if (action === "import-backup-quota") value = await writer.getImportBackupQuota();
+      else if (action === "restore-import-backup") {
+        value = await writer.restoreImportBackup(input.key, {
+          expectedBackupDigest: input.expectedBackupDigest ?? null,
+          allowMissingCursor: input.allowMissingCursor === true,
+        });
+      } else if (action === "delete-import-backup") {
+        value = await writer.deleteImportBackup(input.key, {
+          expectedBackupDigest: input.expectedBackupDigest ?? null,
+          confirmInvalid: input.confirmInvalid === true,
+        });
+      } else if (action === "prune-import-backups") {
+        value = await writer.pruneImportBackups({
+          keepCount: input.keepCount,
+          expectedKeys: input.expectedKeys ?? null,
+        });
+      } else if (action === "export-import-backup") {
         value = await writer.exportImportBackup(input.key);
       } else if (action === "export-import-cursor") {
         value = await writer.exportImportBackupCursor(input.key);
@@ -1327,6 +1356,24 @@ const sendRequestHandlers = {
   },
   "browserToolbox.runtimeMaintenance"(request, sender) {
     return browserToolboxRuntimeMaintenance.run(request.action, sender);
+  },
+  async "browserToolbox.loadDocumentFormatter"(_request, sender) {
+    if (sender?.id !== chrome.runtime.id) return { ok: false };
+    if (typeof sender?.tab?.id !== "number" || sender.frameId !== 0) return { ok: false };
+    if (!chrome.scripting?.executeScript) return { ok: false };
+    const target = { tabId: sender.tab.id, frameIds: [0] };
+    await chrome.scripting.insertCSS({
+      target,
+      files: ["content_scripts/document_formatter/document_formatter.css"],
+    });
+    await chrome.scripting.executeScript({
+      target,
+      files: [
+        "lib/browser_toolbox/tools/document_formatters.js",
+        "content_scripts/document_formatter/document_formatter.js",
+      ],
+    });
+    return { ok: true };
   },
   async "browserToolbox.gestureStart"(request, sender) {
     if (browserToolboxPausedRuntimeTabs.has(sender.tab?.id)) return { accepted: false };

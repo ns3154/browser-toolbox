@@ -3996,8 +3996,8 @@
     "description": "导入前本机备份"
   },
   "beforeImportBackupsNote": {
-    "message": "每次匯入前會在本機儲存目前設定和存在的指標圖片。可將備份圖片放入草稿，也可單獨匯出；設定檔案不含圖片。舊圖片會佔用本機儲存空間，目前版本尚無安全清理功能。",
-    "description": "导入前本机备份"
+    "message": "每次匯入或還原前，目前儲存的設定及可用的本機指標圖片都會保留在此裝置。你可以檢視差異、直接一鍵還原、匯出備份，或在確認後刪除舊備份；達 4 MiB 配額上限時不會自動刪除任何備份。",
+    "description": "匯入前備份說明"
   },
   "refreshBackupList": {
     "message": "重新整理備份",
@@ -4950,5 +4950,93 @@
   },
   "actionScopeSiteDisabled": {
     "message": "此站點已停用"
+  },
+  "documentFormatterLightRender": {
+    "message": "輕量算繪",
+    "description": "大文件略過逐詞法著色時的狀態提示"
+  },
+  "documentFormatterSearchPlaceholder": {
+    "message": "搜尋文件…",
+    "description": "文件美化頁內搜尋框預留文字"
+  },
+  "documentFormatterSearchPrev": {
+    "message": "上一個符合項目",
+    "description": "跳至上一個搜尋符合項目"
+  },
+  "documentFormatterSearchNext": {
+    "message": "下一個符合項目",
+    "description": "跳至下一個搜尋符合項目"
+  },
+  "documentFormatterSearchNoMatch": {
+    "message": "0/0",
+    "description": "找不到符合項目時的計數文案"
+  },
+  "documentFormatterCollapseLevelAria": {
+    "message": "折疊層級",
+    "description": "折疊層級下拉選單無障礙名稱"
+  },
+  "documentFormatterExpandAllLevels": {
+    "message": "全部展開",
+    "description": "展開全部折疊層級選項"
+  },
+  "documentFormatterCollapseLevelOption": {
+    "message": "折疊至第 {level} 層",
+    "description": "依層級折疊文件程式碼區塊選項"
+  },
+  "restoreSelectedBackup": {
+    "message": "還原所選備份",
+    "description": "一鍵還原所選匯入前備份按鈕"
+  },
+  "deleteSelectedBackup": {
+    "message": "刪除所選備份",
+    "description": "經確認刪除單筆匯入前備份按鈕"
+  },
+  "pruneOldBackups": {
+    "message": "清理舊備份（僅保留最近 5 份）",
+    "description": "經確認批次清理舊備份按鈕"
+  },
+  "importBackupQuotaSummary": {
+    "message": "備份空間佔用：{used} / {limit}（共 {count} 份）",
+    "description": "本機備份空間佔用摘要"
+  },
+  "importBackupRestoreConfirm": {
+    "message": "確定還原所選備份？套用前會先將目前儲存的設定另存為新備份。",
+    "description": "一鍵還原備份確認提示"
+  },
+  "importBackupRestoreMissingCursorConfirm": {
+    "message": "此備份參照的指標圖片遺失，是否停用自訂指標並繼續還原其餘設定？",
+    "description": "備份缺少指標圖片時的附加確認提示"
+  },
+  "importBackupRestoreInvalidCursor": {
+    "message": "此備份中的指標圖片未通過安全檢查，無法自動還原；你仍可單獨匯出原始位元組。",
+    "description": "備份指標圖片無效提示"
+  },
+  "importBackupRestored": {
+    "message": "已還原所選備份，還原前的設定已另存為新備份。",
+    "description": "還原成功提示"
+  },
+  "importBackupRestoredWithCursor": {
+    "message": "已還原所選備份與本機指標圖片，還原前的設定已另存為新備份。",
+    "description": "還原含指標圖片成功提示"
+  },
+  "importBackupRestoredWithoutCursor": {
+    "message": "已還原所選備份（因指標圖片遺失已停用自訂指標），還原前的設定已另存為新備份。",
+    "description": "略過遺失指標還原成功提示"
+  },
+  "importBackupDeleteConfirm": {
+    "message": "確定永久刪除所選本機備份？這會釋放備份空間，不會影響目前使用中的設定。",
+    "description": "刪除單筆備份確認提示"
+  },
+  "importBackupDeleted": {
+    "message": "已刪除所選備份（釋放 {size}）。",
+    "description": "刪除單筆備份成功提示"
+  },
+  "importBackupPruneConfirm": {
+    "message": "確定刪除較舊的 {deleteCount} 份有效備份，僅保留最新的 {keepCount} 份？",
+    "description": "批次清理舊備份確認提示"
+  },
+  "importBackupPruned": {
+    "message": "已清理 {count} 份舊備份（釋放 {size}）。",
+    "description": "批次清理舊備份成功提示"
   }
 }

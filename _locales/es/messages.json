@@ -3150,8 +3150,8 @@
     "description": "导入前本机备份"
   },
   "beforeImportBackupsNote": {
-    "message": "Antes de importar se guardan en este dispositivo los ajustes y la imagen local del puntero si está disponible. Puedes añadir la imagen de una copia al borrador o exportarla por separado. Los archivos de ajustes no incluyen imágenes. Las imágenes anteriores ocupan almacenamiento local; aún no hay una limpieza segura.",
-    "description": "导入前本机备份"
+    "message": "Antes de cada importación o restauración, la configuración guardada y cualquier imagen de puntero local disponible se conservan en este dispositivo. Puedes revisar diferencias, restaurar una copia directamente, exportarla o eliminar copias antiguas tras confirmar. Nunca se eliminan copias automáticamente al alcanzar el límite de 4 MiB.",
+    "description": "Descripción de copias de seguridad previas a importación"
   },
   "refreshBackupList": {
     "message": "Actualizar copias",
@@ -4104,5 +4104,93 @@
   },
   "actionScopeSiteDisabled": {
     "message": "Inactivo aquí"
+  },
+  "documentFormatterLightRender": {
+    "message": "Render ligero",
+    "description": "Estado cuando se omite el resaltado por tokens en documentos grandes"
+  },
+  "documentFormatterSearchPlaceholder": {
+    "message": "Buscar en documento…",
+    "description": "Marcador de posición del buscador del formateador"
+  },
+  "documentFormatterSearchPrev": {
+    "message": "Coincidencia anterior",
+    "description": "Ir a la coincidencia anterior"
+  },
+  "documentFormatterSearchNext": {
+    "message": "Siguiente coincidencia",
+    "description": "Ir a la siguiente coincidencia"
+  },
+  "documentFormatterSearchNoMatch": {
+    "message": "0/0",
+    "description": "Contador cuando no hay coincidencias"
+  },
+  "documentFormatterCollapseLevelAria": {
+    "message": "Nivel de plegado",
+    "description": "Etiqueta accesible del selector de nivel de plegado"
+  },
+  "documentFormatterExpandAllLevels": {
+    "message": "Expandir todo",
+    "description": "Opción para expandir todos los niveles"
+  },
+  "documentFormatterCollapseLevelOption": {
+    "message": "Plegar nivel {level}",
+    "description": "Opción para plegar bloques a partir de un nivel"
+  },
+  "restoreSelectedBackup": {
+    "message": "Restaurar copia seleccionada",
+    "description": "Botón para restaurar directamente la copia seleccionada"
+  },
+  "deleteSelectedBackup": {
+    "message": "Eliminar copia seleccionada",
+    "description": "Botón para eliminar una copia tras confirmación"
+  },
+  "pruneOldBackups": {
+    "message": "Limpiar copias antiguas (conservar 5 recientes)",
+    "description": "Botón para conservar solo las 5 copias válidas más recientes"
+  },
+  "importBackupQuotaSummary": {
+    "message": "Espacio de copias usado: {used} / {limit} ({count} copia(s))",
+    "description": "Resumen de uso de cuota de copias"
+  },
+  "importBackupRestoreConfirm": {
+    "message": "¿Restaurar esta copia? La configuración actual se guardará primero en una nueva copia antes de aplicar los cambios.",
+    "description": "Confirmación antes de restaurar una copia"
+  },
+  "importBackupRestoreMissingCursorConfirm": {
+    "message": "Falta la imagen de puntero referenciada por esta copia. ¿Continuar restaurando la configuración con el puntero personalizado desactivado?",
+    "description": "Confirmación adicional si falta la imagen de puntero"
+  },
+  "importBackupRestoreInvalidCursor": {
+    "message": "La imagen de puntero de esta copia no superó la comprobación de seguridad y no puede restaurarse automáticamente. Aún puedes exportar sus bytes originales.",
+    "description": "Aviso de imagen de puntero no válida"
+  },
+  "importBackupRestored": {
+    "message": "Copia restaurada. La configuración anterior se guardó en una nueva copia.",
+    "description": "Estado tras restaurar copia"
+  },
+  "importBackupRestoredWithCursor": {
+    "message": "Copia e imagen de puntero local restauradas. La configuración anterior se guardó en una nueva copia.",
+    "description": "Estado tras restaurar copia con imagen"
+  },
+  "importBackupRestoredWithoutCursor": {
+    "message": "Copia restaurada con el puntero personalizado desactivado porque faltaba la imagen. La configuración anterior se guardó en una nueva copia.",
+    "description": "Estado tras restaurar copia sin imagen faltante"
+  },
+  "importBackupDeleteConfirm": {
+    "message": "¿Eliminar permanentemente la copia local seleccionada? Esto libera espacio y no afecta a tu configuración activa.",
+    "description": "Confirmación antes de eliminar una copia"
+  },
+  "importBackupDeleted": {
+    "message": "Copia seleccionada eliminada ({size} liberados).",
+    "description": "Estado tras eliminar una copia"
+  },
+  "importBackupPruneConfirm": {
+    "message": "¿Eliminar {deleteCount} copia(s) válida(s) más antigua(s) y conservar las {keepCount} más recientes?",
+    "description": "Confirmación antes de limpiar copias antiguas"
+  },
+  "importBackupPruned": {
+    "message": "Se eliminaron {count} copia(s) antigua(s) ({size} liberados).",
+    "description": "Estado tras limpiar copias antiguas"
   }
 }

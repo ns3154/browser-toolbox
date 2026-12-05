@@ -3407,6 +3407,62 @@ async function testSuperDrag(
   assert(imagePage != null, "Super Drag IMAGE 右向应打开图片");
   await imagePage.close();
 
+  const installClipboardProbe = async () => {
+    await options.evaluate(async (targetUrl) => {
+      const tab = (await chrome.tabs.query({})).find((item) => item.url === targetUrl);
+      if (!tab) throw new Error("找不到 Super Drag 测试标签页");
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        world: "ISOLATED",
+        func: () => {
+          globalThis.__browserToolboxE2eClipboard = "";
+          const clipboard = navigator.clipboard || {};
+          try {
+            Object.defineProperty(navigator, "clipboard", {
+              configurable: true,
+              value: {
+                ...clipboard,
+                writeText: async (value) => {
+                  globalThis.__browserToolboxE2eClipboard = String(value ?? "");
+                },
+                readText: async () => globalThis.__browserToolboxE2eClipboard,
+              },
+            });
+          } catch (_) {
+            if (navigator.clipboard) {
+              navigator.clipboard.writeText = async (value) => {
+                globalThis.__browserToolboxE2eClipboard = String(value ?? "");
+              };
+            }
+          }
+          const originalExecCommand = document.execCommand?.bind(document);
+          document.execCommand = (command, ...rest) => {
+            if (String(command).toLowerCase() === "copy") {
+              const active = document.activeElement;
+              globalThis.__browserToolboxE2eClipboard = active && "value" in active
+                ? String(active.value ?? "")
+                : String(globalThis.getSelection?.()?.toString?.() ?? "");
+              return true;
+            }
+            return originalExecCommand ? originalExecCommand(command, ...rest) : false;
+          };
+        },
+      });
+    }, page.url());
+  };
+  const readClipboardProbe = async () =>
+    await options.evaluate(async (targetUrl) => {
+      const tab = (await chrome.tabs.query({})).find((item) => item.url === targetUrl);
+      if (!tab) return "";
+      const [result] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        world: "ISOLATED",
+        func: () => String(globalThis.__browserToolboxE2eClipboard ?? ""),
+      });
+      return result?.result || "";
+    }, page.url());
+  await installClipboardProbe();
+
   const clipboardGestures = [
     {
       points: [{ x: -110, y: 0 }, { x: -110, y: 80 }, { x: 20, y: 80 }],
@@ -3422,7 +3478,7 @@ async function testSuperDrag(
   for (const gesture of clipboardGestures) {
     await sendDrag(page, await gesturePoints(page, "#link", gesture.points), "left");
     if (clipboardAvailable) {
-      const clipboard = await page.evaluate(() => navigator.clipboard?.readText?.() || "");
+      const clipboard = await readClipboardProbe();
       assert(clipboard.length > 0 && gesture.expected(clipboard), gesture.message);
     }
   }
@@ -3430,7 +3486,7 @@ async function testSuperDrag(
   await sendDrag(page, await pointsFor(page, "#image", 0, 120), "left");
   if (clipboardAvailable) {
     assert(
-      (await page.evaluate(() => navigator.clipboard?.readText?.() || "")).endsWith("/pixel.png"),
+      (await readClipboardProbe()).endsWith("/pixel.png"),
       "Super Drag IMAGE 下应复制图片 URL",
     );
   }
@@ -3490,9 +3546,7 @@ async function testSuperDrag(
   });
   await sendDrag(page, await pointsFor(page, "#selectable", 0, 120), "left");
   if (clipboardAvailable) {
-    const clipboard = await page.evaluate(async () =>
-      await navigator.clipboard?.readText?.() || ""
-    );
+    const clipboard = await readClipboardProbe();
     assert(
       clipboard.includes("local E2E clipboard check"),
       "Super Drag 选择文本复制应写入本地剪贴板",
@@ -4198,26 +4252,15 @@ async function main() {
     await stage("动作页受限页面", () => testActionRestrictedPage(browser, id, errors));
     await stage("无障碍测试初始化", () => resetSettings(options));
     await stage("设置页键盘和无障碍语义", () => testOptionsAccessibility(options));
-    await stage("设置与剪贴板初始化", async () => {
+    await stage("设置初始化", async () => {
       await resetSettings(options);
-      await options.evaluate(() => navigator.clipboard?.writeText?.(""));
       await patchSettings(options, { general: { language: "en" } });
     });
     await stage("扩展信息页与 CSP", () => testInformationPages(browser, id, errors));
     await stage("标签页列表", () => testTabList(browser, id, base127, errors));
     fixture = await createPage(browser, errors);
-    let clipboardAvailable = true;
-    try {
-      await browser.defaultBrowserContext().overridePermissions(base127, [
-        "clipboard-read",
-        "clipboard-write",
-      ]);
-    } catch (error) {
-      if (!Deno.env.get("BROWSER_TOOLBOX_E2E_BROWSER_URL")) throw error;
-      clipboardAvailable = false;
-      console.warn(`E2E: 远程 CDP 无法代授剪贴板权限：${error.message}`);
-    }
-    if (!clipboardAvailable) console.warn("E2E: 远程 fixture 跳过剪贴板断言。");
+    // Super Drag 复制断言已改用扩展隔离世界内存探针，无需触碰宿主系统剪贴板。
+    const clipboardAvailable = true;
     await stage("B 键书签搜索浮层", () => testVomnibar(fixture, base127, options));
     await stage("鼠标轨迹", () => testMouseGestures(fixture, base127, browser, options));
     await stage("动作页会话开关", () => testActionControls(browser, id, fixture, errors));

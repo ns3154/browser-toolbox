@@ -83,8 +83,6 @@ const requiredOrder = [
   "lib/browser_toolbox/tools/tool_contract.js",
   "lib/browser_toolbox/tools/tool_registry.js",
   "lib/browser_toolbox/tools/tool_registry_validator.js",
-  "lib/browser_toolbox/tools/document_formatters.js",
-  "content_scripts/document_formatter/document_formatter.js",
   "lib/browser_toolbox/command_invocation.js",
   "lib/browser_toolbox/message_protocol.js",
   "lib/browser_toolbox/settings_schema.js",
@@ -104,6 +102,33 @@ for (const file of requiredOrder) {
   const current = contentScripts.indexOf(file);
   if (current < 0 || current <= previous) errors.push(`内容脚本加载顺序缺失或错误: ${file}`);
   previous = current;
+}
+
+// 原始文档美化器必须以轻量顶层引导脚本在 document_end 按需加载，避免污染普通网页和 iframe 的启动编译预算。
+const formatterEntry = (manifest.content_scripts || []).find((entry) =>
+  (entry.js || []).includes("content_scripts/document_formatter/document_formatter_loader.js")
+);
+if (!formatterEntry) {
+  errors.push("缺少顶层文档美化器按需引导内容脚本配置");
+} else {
+  if (formatterEntry.all_frames !== false) {
+    errors.push("文档美化器引导脚本必须仅在顶层运行（all_frames: false）");
+  }
+  if (formatterEntry.run_at !== "document_end") {
+    errors.push("文档美化器引导脚本必须延迟至 document_end 运行");
+  }
+}
+const backgroundMainSource = await Deno.readTextFile("background_scripts/main.js");
+const lazyCoreIdx = backgroundMainSource.indexOf(
+  '"lib/browser_toolbox/tools/document_formatters.js"',
+  backgroundMainSource.indexOf("browserToolbox.loadDocumentFormatter"),
+);
+const lazyCtrlIdx = backgroundMainSource.indexOf(
+  '"content_scripts/document_formatter/document_formatter.js"',
+  backgroundMainSource.indexOf("browserToolbox.loadDocumentFormatter"),
+);
+if (lazyCoreIdx < 0 || lazyCtrlIdx < 0 || lazyCoreIdx >= lazyCtrlIdx) {
+  errors.push("后台按需注入文档美化器的脚本加载顺序缺失或错误");
 }
 
 const pageDependencyOrder = [

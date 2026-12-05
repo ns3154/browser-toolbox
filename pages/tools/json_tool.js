@@ -49,6 +49,9 @@
     const result = formatter.formatJsonDocument(source, {
       allowUnquotedKeys: true,
       allowLineContinuations: true,
+      allowSingleQuotedStrings: true,
+      allowTrailingCommas: true,
+      allowComments: true,
       indentSize: options.indentSize,
       indent: options.indent,
       sortKeys: options.sortKeys === true,

@@ -32,8 +32,10 @@
   let pendingCursorAsset = null;
   let cursorResetRequested = false;
   let operationInProgress = false;
+  const IMPORT_BACKUP_PRUNE_KEEP = 5;
   let importBackupBusy = false;
   let importBackupRefreshPending = false;
+  let cachedImportBackups = [];
   const directionMessageKeys = Object.freeze({
     U: "gestureDirectionUp",
     D: "gestureDirectionDown",
@@ -784,18 +786,44 @@
     URL.revokeObjectURL(url);
   }
 
+  function formatBackupBytes(bytes) {
+    const value = Math.max(0, Number(bytes) || 0);
+    if (value < 1024) return `${value} B`;
+    if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+    return `${(value / (1024 * 1024)).toFixed(2)} MiB`;
+  }
+
+  function renderImportBackupQuota(quota) {
+    const node = document.querySelector("#import-backup-quota");
+    if (!node) return;
+    if (!quota) {
+      node.textContent = "";
+      return;
+    }
+    node.textContent = message("importBackupQuotaSummary")
+      .replace("{used}", formatBackupBytes(quota.ownedBytes))
+      .replace("{limit}", formatBackupBytes(quota.limitBytes))
+      .replace("{count}", String(quota.importBackupCount));
+  }
+
   function setImportBackupBusy(busy) {
     importBackupBusy = busy;
     const select = document.querySelector("#import-backup-select");
     const selected = select.selectedOptions[0];
-    const valid = !busy && Boolean(select.value) && selected && !selected.disabled;
+    const hasSelection = !busy && Boolean(select.value) && Boolean(selected) && !selected.disabled;
+    const valid = hasSelection && selected.dataset.backupStatus === "valid";
+    const validCount = cachedImportBackups.filter((item) => item.status === "valid").length;
     document.querySelector("#import-backup-refresh").disabled = busy;
     document.querySelector("#import-backup-preview").disabled = !valid;
+    document.querySelector("#import-backup-restore").disabled = !valid;
     document.querySelector("#import-backup-export").disabled = !valid;
     document.querySelector("#import-backup-export-cursor").disabled = !valid ||
       selected.dataset.cursorAssetPresent !== "true";
     document.querySelector("#import-backup-use-cursor").disabled = !valid ||
       selected.dataset.cursorAssetPresent !== "true";
+    document.querySelector("#import-backup-delete").disabled = !hasSelection;
+    document.querySelector("#import-backup-prune").disabled = busy ||
+      validCount <= IMPORT_BACKUP_PRUNE_KEEP;
     select.disabled = busy;
   }
 
@@ -807,7 +835,7 @@
     }
   }
 
-  async function refreshImportBackups() {
+  async function refreshImportBackups({ preserveStatus = false } = {}) {
     if (importBackupBusy) {
       importBackupRefreshPending = true;
       return;
@@ -816,11 +844,15 @@
     const status = document.querySelector("#import-backup-status");
     const selected = select.value;
     setImportBackupBusy(true);
-    status.textContent = "";
+    if (!preserveStatus) status.textContent = "";
     try {
-      const items = await globalThis.BrowserToolboxConfigurationClientInstance.request(
-        "list-import-backups",
-      );
+      const client = globalThis.BrowserToolboxConfigurationClientInstance;
+      const [items, quota] = await Promise.all([
+        client.request("list-import-backups"),
+        client.request("import-backup-quota").catch(() => null),
+      ]);
+      cachedImportBackups = items;
+      renderImportBackupQuota(quota);
       select.replaceChildren();
       if (!items.length) {
         const option = document.createElement("option");
@@ -831,11 +863,13 @@
       for (const item of items) {
         const option = document.createElement("option");
         option.value = item.key;
-        option.disabled = item.status !== "valid";
+        option.dataset.backupStatus = item.status;
+        option.dataset.backupDigest = item.backupDigest || "";
         option.dataset.cursorAssetPresent = String(item.cursorAssetPresent === true);
         const date = item.status === "valid" ? new Date(item.createdAt) : null;
         option.textContent = item.status === "valid"
           ? `${date.toLocaleString()}.${String(date.getMilliseconds()).padStart(3, "0")}` +
+            (item.bytes ? ` (${formatBackupBytes(item.bytes)})` : "") +
             (item.cursorAssetMissing
               ? ` · ${message("importBackupAssetMissing")}`
               : item.cursorAssetInvalid
@@ -849,8 +883,15 @@
         [...select.options].some((option) => option.value === selected && !option.disabled)
       ) {
         select.value = selected;
+      } else {
+        const firstValid = [...select.options].find((option) =>
+          option.dataset.backupStatus === "valid"
+        );
+        if (firstValid) select.value = firstValid.value;
       }
     } catch (_) {
+      cachedImportBackups = [];
+      renderImportBackupQuota(null);
       select.replaceChildren();
       status.textContent = message("configurationUnavailable");
     } finally {
@@ -1034,6 +1075,150 @@
         document.querySelector("#local-cursor-status").textContent = message("localCursorDraft");
       }
     }
+  }
+
+  async function restoreImportBackup() {
+    const select = document.querySelector("#import-backup-select");
+    const status = document.querySelector("#import-backup-status");
+    const selected = select.selectedOptions[0];
+    if (
+      !select.value || !selected || selected.dataset.backupStatus !== "valid" ||
+      importBackupBusy || operationInProgress
+    ) return;
+    if (draft?.isDirty) {
+      status.textContent = message("configurationSaveFirst");
+      return;
+    }
+    const key = select.value;
+    const expectedBackupDigest = selected.dataset.backupDigest || null;
+    setOperationBusy(true);
+    setImportBackupBusy(true);
+    status.textContent = "";
+    let restored = false;
+    try {
+      const client = globalThis.BrowserToolboxConfigurationClientInstance;
+      const preview = await client.request("preview-import-restore", { key });
+      if (preview.legacyLimitations?.length) {
+        status.textContent = `${message("importBackupUnsupported")}: ${
+          preview.legacyLimitations.join(", ")
+        }`;
+        return;
+      }
+      if (preview.cursorStatus === "invalid") {
+        status.textContent = message("importBackupRestoreInvalidCursor");
+        return;
+      }
+      const allowMissingCursor = preview.cursorStatus === "missing";
+      const fields = preview.keyboardFields.length
+        ? preview.keyboardFields.join(", ")
+        : message("none");
+      const confirmLines = [
+        message("importBackupRestoreConfirm"),
+        `${message("importBackupPreviewKeyboard")}: ${fields}`,
+        message(preview.toolboxChanged ? "importBackupToolboxChanged" : "importBackupToolboxSame"),
+        allowMissingCursor ? message("importBackupRestoreMissingCursorConfirm") : "",
+      ].filter(Boolean);
+      if (!globalThis.confirm?.(confirmLines.join("\n"))) return;
+      const result = await client.request("restore-import-backup", {
+        key,
+        expectedBackupDigest,
+        allowMissingCursor,
+      });
+      if (settings && result.snapshot) {
+        vimiumSettings.source()._settings = schema.clone(result.snapshot.keyboard);
+        vimiumSettings.source().configurationRevision = result.snapshot.revision;
+        repository.settings = schema.clone(result.snapshot.toolboxSource.value);
+        repository.storageArea = result.snapshot.toolboxSource.area;
+        const captured = settingsService.capture({ saveBaseline: true });
+        settings = captured.settings;
+        pendingCursorAsset = null;
+        cursorResetRequested = false;
+        markSettingsSaved(settings);
+        writeForm();
+        applySettingsLocale();
+        await loadCursorPreview();
+      }
+      renderImportBackupQuota(result.quota);
+      status.textContent = message(
+        result.cursorAssetSkipped
+          ? "importBackupRestoredWithoutCursor"
+          : result.cursorAssetRestored
+          ? "importBackupRestoredWithCursor"
+          : "importBackupRestored",
+      );
+      restored = true;
+    } catch (failure) {
+      status.textContent = formatSettingsError(failure);
+    } finally {
+      finishImportBackupOperation();
+      setOperationBusy(false);
+    }
+    if (restored) await refreshImportBackups({ preserveStatus: true });
+  }
+
+  async function deleteImportBackup() {
+    const select = document.querySelector("#import-backup-select");
+    const status = document.querySelector("#import-backup-status");
+    const selected = select.selectedOptions[0];
+    if (!select.value || !selected || importBackupBusy || operationInProgress) return;
+    const key = select.value;
+    const isValid = selected.dataset.backupStatus === "valid";
+    const expectedBackupDigest = isValid ? (selected.dataset.backupDigest || null) : null;
+    if (!globalThis.confirm?.(message("importBackupDeleteConfirm"))) return;
+    setImportBackupBusy(true);
+    status.textContent = "";
+    let deleted = false;
+    try {
+      const result = await globalThis.BrowserToolboxConfigurationClientInstance.request(
+        "delete-import-backup",
+        isValid ? { key, expectedBackupDigest } : { key, confirmInvalid: true },
+      );
+      renderImportBackupQuota(result.quota);
+      status.textContent = message("importBackupDeleted").replace(
+        "{size}",
+        formatBackupBytes(result.freedBytes),
+      );
+      deleted = true;
+    } catch (failure) {
+      status.textContent = formatSettingsError(failure);
+    } finally {
+      finishImportBackupOperation();
+    }
+    if (deleted) await refreshImportBackups({ preserveStatus: true });
+  }
+
+  async function pruneOldImportBackups() {
+    const status = document.querySelector("#import-backup-status");
+    if (importBackupBusy || operationInProgress) return;
+    const validItems = cachedImportBackups.filter((item) => item.status === "valid");
+    const toDelete = validItems.slice(IMPORT_BACKUP_PRUNE_KEEP);
+    if (!toDelete.length) return;
+    const confirmText = message("importBackupPruneConfirm")
+      .replace("{deleteCount}", String(toDelete.length))
+      .replace("{keepCount}", String(IMPORT_BACKUP_PRUNE_KEEP));
+    if (!globalThis.confirm?.(confirmText)) return;
+    setImportBackupBusy(true);
+    status.textContent = "";
+    let pruned = false;
+    try {
+      const result = await globalThis.BrowserToolboxConfigurationClientInstance.request(
+        "prune-import-backups",
+        {
+          keepCount: IMPORT_BACKUP_PRUNE_KEEP,
+          expectedKeys: toDelete.map((item) => item.key),
+        },
+      );
+      renderImportBackupQuota(result.quota);
+      status.textContent = message("importBackupPruned")
+        .replace("{count}", String(result.deletedKeys.length))
+        .replace("{size}", formatBackupBytes(result.freedBytes));
+      pruned = true;
+    } catch (failure) {
+      status.textContent = formatSettingsError(failure);
+    } finally {
+      finishImportBackupOperation();
+    }
+    if (pruned) await refreshImportBackups({ preserveStatus: true });
   }
 
   function renderImportSummary(summary, { ignored = [], preserved = [] } = {}) {
@@ -1970,6 +2155,9 @@
       useImportBackupCursor,
     );
     document.querySelector("#import-backup-preview").addEventListener("click", previewImportBackup);
+    document.querySelector("#import-backup-restore").addEventListener("click", restoreImportBackup);
+    document.querySelector("#import-backup-delete").addEventListener("click", deleteImportBackup);
+    document.querySelector("#import-backup-prune").addEventListener("click", pruneOldImportBackups);
     document.querySelector("#import-backup-select").addEventListener(
       "change",
       () => setImportBackupBusy(false),

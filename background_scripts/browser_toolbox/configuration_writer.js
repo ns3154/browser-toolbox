@@ -2627,7 +2627,7 @@
           try {
             backup = await this.inspectImportBackup(values[key]);
           } catch (_) {
-            result.push({ key, status: "invalid" });
+            result.push({ key, status: "invalid", bytes: itemBytes(key, values[key]) });
             continue;
           }
           if (!equal((await this.storage.local.get(key))[key], backup)) {
@@ -2638,6 +2638,8 @@
             status: "valid",
             createdAt: backup.createdAt,
             revision: backup.snapshot.revision,
+            backupDigest: backup.backupDigest,
+            bytes: itemBytes(key, backup),
             cursorAssetPresent: backup.cursorAsset?.present === true,
             cursorAssetMissing: backup.cursorAsset?.present === false,
             cursorAssetInvalid: backup.cursorAsset?.present === true &&
@@ -2648,6 +2650,277 @@
         return result.sort((a, b) =>
           (b.createdAt || "").localeCompare(a.createdAt || "") || a.key.localeCompare(b.key)
         );
+      });
+    }
+
+    async readImportBackupQuotaInternal() {
+      const values = await this.storage.local.get(null);
+      let ownedBytes = 0;
+      let importBackupBytes = 0;
+      let importBackupCount = 0;
+      for (const [name, value] of Object.entries(values)) {
+        const size = itemBytes(name, value);
+        if (importBackupKeyPattern.test(name)) {
+          importBackupBytes += size;
+          importBackupCount++;
+        }
+        if (
+          name.startsWith(CHUNK_PREFIX) || name.startsWith(ROLLBACK_BACKUP_PREFIX) ||
+          name.startsWith(IMPORT_BACKUP_PREFIX) || name.startsWith(TRANSITION_RECORD_PREFIX) ||
+          name.startsWith(M2_CONFLICT_CAPTURE_PREFIX) ||
+          name.startsWith(M2_CONFLICT_ARCHIVE_PREFIX) ||
+          [KEYS.state, KEYS.index, KEYS.backup, KEYS.legacyBackup, KEYS.frequency].includes(name)
+        ) {
+          ownedBytes += size;
+        }
+      }
+      return {
+        ownedBytes,
+        importBackupBytes,
+        importBackupCount,
+        limitBytes: MAX_BACKUP_BYTES,
+        remainingBytes: Math.max(0, MAX_BACKUP_BYTES - ownedBytes),
+      };
+    }
+
+    getImportBackupQuota() {
+      return this.enqueue(() => this.readImportBackupQuotaInternal());
+    }
+
+    // 在单队列中按备份 ID 完整恢复配置与本机指针资源；写入前先对当前配置落盘新备份，避免恢复不可逆。
+    restoreImportBackup(key, options = {}) {
+      if (typeof key !== "string" || !importBackupKeyPattern.test(key) || !record(options)) {
+        return Promise.reject(error("INVALID_CONFIGURATION_RECOVERY"));
+      }
+      const expectedBackupDigest = options.expectedBackupDigest ?? null;
+      if (expectedBackupDigest !== null && !/^[a-f0-9]{64}$/.test(expectedBackupDigest)) {
+        return Promise.reject(error("INVALID_CONFIGURATION_RECOVERY"));
+      }
+      const allowMissingCursor = options.allowMissingCursor === true;
+      return this.enqueue(async () => {
+        const assertNoTransition = async () => {
+          const records = await this.storage.local.get([
+            ROLLBACK_JOURNAL_KEY,
+            SYNC_PUBLISH_JOURNAL_KEY,
+          ]);
+          if (
+            Object.hasOwn(records, ROLLBACK_JOURNAL_KEY) ||
+            Object.hasOwn(records, SYNC_PUBLISH_JOURNAL_KEY)
+          ) throw error("CONFIGURATION_TRANSITION_PENDING");
+        };
+        await assertNoTransition();
+        await this.readInternal();
+        const previous = await this.recover();
+        if (previous.state?.code) {
+          throw error(previous.state.code, { conflicts: previous.state.conflicts || [] });
+        }
+        if (previous.transitionPending) throw error("CONFIGURATION_TRANSITION_PENDING");
+        if (previous.conflictPending) {
+          throw error("CONFIGURATION_EXTERNAL_CONFLICT", { conflicts: ["keyboard", "toolbox"] });
+        }
+        const backup = await this.inspectImportBackup((await this.storage.local.get(key))[key]);
+        if (expectedBackupDigest !== null && backup.backupDigest !== expectedBackupDigest) {
+          throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+        }
+        assertLegacyProjectionCompatible(backup.snapshot.keyboard);
+        const restoredToolbox = clone(backup.snapshot.toolbox);
+        let cursorAssetRestored = false;
+        let cursorAssetSkipped = false;
+        if (backup.cursorAsset) {
+          if (!backup.cursorAsset.present) {
+            if (!allowMissingCursor) throw error("CONFIGURATION_CURSOR_ASSET_MISSING");
+            restoredToolbox.cursor = {
+              ...restoredToolbox.cursor,
+              enabled: false,
+              localAssetId: null,
+            };
+            cursorAssetSkipped = true;
+          } else {
+            const validator = globalThis.BrowserToolboxCursorAsset?.isSafeAsset;
+            if (typeof validator !== "function" || !validator(backup.cursorAsset.value)) {
+              throw error("INVALID_CURSOR_ASSET");
+            }
+            const existing = await this.storage.local.get(backup.cursorAsset.id);
+            if (
+              Object.hasOwn(existing, backup.cursorAsset.id) &&
+              existing[backup.cursorAsset.id] === backup.cursorAsset.value
+            ) {
+              restoredToolbox.cursor.localAssetId = backup.cursorAsset.id;
+              cursorAssetRestored = true;
+            } else {
+              const targetAssetId = `browserToolboxCursor-${crypto.randomUUID()}`;
+              if (Object.hasOwn(await this.storage.local.get(targetAssetId), targetAssetId)) {
+                throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+              }
+              const localLimit = this.storage.local.QUOTA_BYTES || 10 * 1024 * 1024;
+              const currentLocalBytes = typeof this.storage.local.getBytesInUse === "function"
+                ? await this.storage.local.getBytesInUse(null)
+                : Object.entries(await this.storage.local.get(null)).reduce(
+                  (sum, [name, value]) => sum + itemBytes(name, value),
+                  0,
+                );
+              const requiredBytes = currentLocalBytes +
+                itemBytes(targetAssetId, backup.cursorAsset.value);
+              if (requiredBytes > localLimit) {
+                throw error("CONFIGURATION_LOCAL_QUOTA", {
+                  requiredBytes,
+                  limitBytes: localLimit,
+                });
+              }
+              await this.storage.local.set({ [targetAssetId]: backup.cursorAsset.value });
+              const written = await this.storage.local.get(targetAssetId);
+              if (written[targetAssetId] !== backup.cursorAsset.value) {
+                throw error("CONFIGURATION_READBACK_FAILED");
+              }
+              restoredToolbox.cursor.localAssetId = targetAssetId;
+              cursorAssetRestored = true;
+            }
+          }
+        }
+        await assertNoTransition();
+        if (!equal((await this.storage.local.get(key))[key], backup)) {
+          throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+        }
+        const snapshot = await this.commitQueued({
+          legacyPatch: clone(backup.snapshot.keyboard),
+          toolbox: restoredToolbox,
+        }, true);
+        return {
+          snapshot,
+          restoredFromKey: key,
+          backupDigest: backup.backupDigest,
+          cursorAssetRestored,
+          cursorAssetSkipped,
+          quota: await this.readImportBackupQuotaInternal(),
+        };
+      });
+    }
+
+    // 经用户明确确认后，仅删除单条导入前备份记录，绝不触碰基线、事务日志、冲突观察或本机指针资源。
+    deleteImportBackup(key, options = {}) {
+      if (typeof key !== "string" || !importBackupKeyPattern.test(key) || !record(options)) {
+        return Promise.reject(error("INVALID_CONFIGURATION_RECOVERY"));
+      }
+      const expectedBackupDigest = options.expectedBackupDigest ?? null;
+      if (expectedBackupDigest !== null && !/^[a-f0-9]{64}$/.test(expectedBackupDigest)) {
+        return Promise.reject(error("INVALID_CONFIGURATION_RECOVERY"));
+      }
+      const confirmInvalid = options.confirmInvalid === true;
+      return this.enqueue(async () => {
+        const journals = await this.storage.local.get([
+          ROLLBACK_JOURNAL_KEY,
+          SYNC_PUBLISH_JOURNAL_KEY,
+        ]);
+        if (
+          Object.hasOwn(journals, ROLLBACK_JOURNAL_KEY) ||
+          Object.hasOwn(journals, SYNC_PUBLISH_JOURNAL_KEY)
+        ) throw error("CONFIGURATION_TRANSITION_PENDING");
+        const stored = await this.storage.local.get(key);
+        if (!Object.hasOwn(stored, key)) throw error("INVALID_CONFIGURATION_RECOVERY");
+        const rawValue = stored[key];
+        let valid = false;
+        let backup = null;
+        try {
+          backup = await this.inspectImportBackup(rawValue);
+          valid = true;
+        } catch (_) {
+          valid = false;
+        }
+        if (valid) {
+          if (expectedBackupDigest === null || backup.backupDigest !== expectedBackupDigest) {
+            throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+          }
+          if (!equal((await this.storage.local.get(key))[key], backup)) {
+            throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+          }
+        } else if (!confirmInvalid) {
+          throw error("INVALID_CONFIGURATION_RECOVERY");
+        }
+        const freedBytes = itemBytes(key, rawValue);
+        await this.storage.local.remove(key);
+        const verify = await this.storage.local.get(key);
+        if (Object.hasOwn(verify, key)) throw error("CONFIGURATION_READBACK_FAILED");
+        return {
+          deletedKey: key,
+          freedBytes,
+          quota: await this.readImportBackupQuotaInternal(),
+        };
+      });
+    }
+
+    // 经用户确认按保留份数清理较旧的有效导入前备份；至少保留 1 份最新有效备份，不静默清理损坏项。
+    pruneImportBackups(options = {}) {
+      if (!record(options)) return Promise.reject(error("INVALID_CONFIGURATION_RECOVERY"));
+      const keepCount = options.keepCount;
+      if (!Number.isSafeInteger(keepCount) || keepCount < 1 || keepCount > 50) {
+        return Promise.reject(error("INVALID_CONFIGURATION"));
+      }
+      const expectedKeys = options.expectedKeys ?? null;
+      if (
+        expectedKeys !== null &&
+        (!Array.isArray(expectedKeys) ||
+          expectedKeys.some((item) => typeof item !== "string" || !importBackupKeyPattern.test(item)))
+      ) {
+        return Promise.reject(error("INVALID_CONFIGURATION_RECOVERY"));
+      }
+      return this.enqueue(async () => {
+        const journals = await this.storage.local.get([
+          ROLLBACK_JOURNAL_KEY,
+          SYNC_PUBLISH_JOURNAL_KEY,
+        ]);
+        if (
+          Object.hasOwn(journals, ROLLBACK_JOURNAL_KEY) ||
+          Object.hasOwn(journals, SYNC_PUBLISH_JOURNAL_KEY)
+        ) throw error("CONFIGURATION_TRANSITION_PENDING");
+        const values = await this.storage.local.get(null);
+        const validEntries = [];
+        for (const key of Object.keys(values).filter((name) => importBackupKeyPattern.test(name))) {
+          try {
+            const backup = await this.inspectImportBackup(values[key]);
+            validEntries.push({
+              key,
+              createdAt: backup.createdAt,
+              backup,
+              bytes: itemBytes(key, backup),
+            });
+          } catch (_) {
+            // 损坏备份不在批量保留策略中静默删除，需单独人工确认处理。
+          }
+        }
+        validEntries.sort((a, b) =>
+          (b.createdAt || "").localeCompare(a.createdAt || "") || a.key.localeCompare(b.key)
+        );
+        const toDelete = validEntries.slice(keepCount);
+        const deleteKeys = toDelete.map((item) => item.key);
+        if (expectedKeys !== null && !equal([...expectedKeys].sort(), [...deleteKeys].sort())) {
+          throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+        }
+        if (deleteKeys.length === 0) {
+          return {
+            deletedKeys: [],
+            freedBytes: 0,
+            remainingCount: validEntries.length,
+            quota: await this.readImportBackupQuotaInternal(),
+          };
+        }
+        const recheck = await this.storage.local.get(deleteKeys);
+        for (const item of toDelete) {
+          if (!equal(recheck[item.key], item.backup)) {
+            throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+          }
+        }
+        const freedBytes = toDelete.reduce((sum, item) => sum + item.bytes, 0);
+        await this.storage.local.remove(deleteKeys);
+        const verify = await this.storage.local.get(deleteKeys);
+        if (deleteKeys.some((key) => Object.hasOwn(verify, key))) {
+          throw error("CONFIGURATION_READBACK_FAILED");
+        }
+        return {
+          deletedKeys: deleteKeys,
+          freedBytes,
+          remainingCount: validEntries.length - deleteKeys.length,
+          quota: await this.readImportBackupQuotaInternal(),
+        };
       });
     }
 

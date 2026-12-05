@@ -3150,8 +3150,8 @@
     "description": "导入前本机备份"
   },
   "beforeImportBackupsNote": {
-    "message": "インポート前に、保存済みの設定と、存在する場合はローカルポインター画像をこの端末に保存します。バックアップ画像は下書きに追加するか、別途書き出せます。設定ファイルには画像が含まれません。以前の画像はローカル領域に残り、安全な削除機能はまだありません。",
-    "description": "导入前本机备份"
+    "message": "インポートや復元の前に、保存済み設定と利用可能なローカルポインター画像はこの端末に保存されます。差分の確認、ワンクリック復元、エクスポート、確認後の古いバックアップ削除が可能です。4 MiB の上限に達しても自動削除されません。",
+    "description": "インポート前バックアップの説明"
   },
   "refreshBackupList": {
     "message": "バックアップを更新",
@@ -4104,5 +4104,93 @@
   },
   "actionScopeSiteDisabled": {
     "message": "サイト無効"
+  },
+  "documentFormatterLightRender": {
+    "message": "軽量描画",
+    "description": "大容量ドキュメントで構文ハイライトを省略した際の状態表示"
+  },
+  "documentFormatterSearchPlaceholder": {
+    "message": "ドキュメント内を検索…",
+    "description": "ドキュメント整形ビューの検索入力プレースホルダー"
+  },
+  "documentFormatterSearchPrev": {
+    "message": "前の一致",
+    "description": "前の検索一致へ移動"
+  },
+  "documentFormatterSearchNext": {
+    "message": "次の一致",
+    "description": "次の検索一致へ移動"
+  },
+  "documentFormatterSearchNoMatch": {
+    "message": "0/0",
+    "description": "一致する結果がない場合の件数表示"
+  },
+  "documentFormatterCollapseLevelAria": {
+    "message": "折りたたみ階層",
+    "description": "折りたたみ階層セレクターのアクセシビリティ名"
+  },
+  "documentFormatterExpandAllLevels": {
+    "message": "すべて展開",
+    "description": "すべての階層を展開する選択肢"
+  },
+  "documentFormatterCollapseLevelOption": {
+    "message": "第 {level} 階層まで折りたたむ",
+    "description": "指定した階層でコードを折りたたむ選択肢"
+  },
+  "restoreSelectedBackup": {
+    "message": "選択したバックアップを復元",
+    "description": "選択したバックアップを復元するボタン"
+  },
+  "deleteSelectedBackup": {
+    "message": "選択したバックアップを削除",
+    "description": "選択したバックアップを削除するボタン"
+  },
+  "pruneOldBackups": {
+    "message": "古いバックアップを整理（最新 5 件を保持）",
+    "description": "古い有効バックアップを整理するボタン"
+  },
+  "importBackupQuotaSummary": {
+    "message": "バックアップ使用容量：{used} / {limit}（{count} 件）",
+    "description": "ローカルバックアップ容量の概要"
+  },
+  "importBackupRestoreConfirm": {
+    "message": "このバックアップを復元しますか？適用前に現在の設定が新しいバックアップとして保存されます。",
+    "description": "バックアップ復元確認メッセージ"
+  },
+  "importBackupRestoreMissingCursorConfirm": {
+    "message": "このバックアップが参照するポインター画像が見つかりません。カスタムポインターを無効にして残りの設定を復元しますか？",
+    "description": "ポインター画像欠損時の追加確認"
+  },
+  "importBackupRestoreInvalidCursor": {
+    "message": "このバックアップのポインター画像は安全検証に通らなかったため自動復元できません。元のバイト列は個別にエクスポートできます。",
+    "description": "無効なポインター画像のエラー"
+  },
+  "importBackupRestored": {
+    "message": "バックアップを復元しました。復元前の設定は新しいバックアップとして保存されました。",
+    "description": "バックアップ復元完了"
+  },
+  "importBackupRestoredWithCursor": {
+    "message": "バックアップとローカルポインター画像を復元しました。復元前の設定は新しいバックアップとして保存されました。",
+    "description": "ポインター画像付き復元完了"
+  },
+  "importBackupRestoredWithoutCursor": {
+    "message": "ポインター画像が欠損していたためカスタムポインターを無効にして復元しました。復元前の設定は新しいバックアップとして保存されました。",
+    "description": "欠損ポインターを除外して復元完了"
+  },
+  "importBackupDeleteConfirm": {
+    "message": "選択したローカルバックアップを完全に削除しますか？バックアップ容量が解放され、現在の有効な設定には影響しません。",
+    "description": "単一バックアップ削除の確認"
+  },
+  "importBackupDeleted": {
+    "message": "選択したバックアップを削除しました（{size} 解放）。",
+    "description": "単一バックアップ削除完了"
+  },
+  "importBackupPruneConfirm": {
+    "message": "古い有効なバックアップ {deleteCount} 件を削除し、最新の {keepCount} 件を保持しますか？",
+    "description": "古いバックアップ整理の確認"
+  },
+  "importBackupPruned": {
+    "message": "古いバックアップ {count} 件を削除しました（{size} 解放）。",
+    "description": "古いバックアップ整理完了"
   }
 }

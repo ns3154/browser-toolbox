@@ -52,6 +52,21 @@ try {
     target.type() === "service_worker" && target.url().endsWith("/background_scripts/main.js")
   );
   const worker = await workerTarget.worker();
+  // 等待 Service Worker 扩展运行时注入 chrome.tabs / chrome.scripting，避免冷启瞬间 ReferenceError。
+  let workerReady = false;
+  for (let attempt = 0; attempt < 50 && !workerReady; attempt++) {
+    try {
+      workerReady = await worker.evaluate(() =>
+        typeof chrome !== "undefined" &&
+        typeof chrome?.tabs?.query === "function" &&
+        typeof chrome?.scripting?.executeScript === "function"
+      );
+    } catch (_) {
+      workerReady = false;
+    }
+    if (!workerReady) await delay(100);
+  }
+  assert(workerReady, "扩展 Service Worker 未就绪");
   const page = await browser.newPage();
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));

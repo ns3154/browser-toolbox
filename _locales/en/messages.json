@@ -3996,8 +3996,8 @@
     "description": "导入前本机备份"
   },
   "beforeImportBackupsNote": {
-    "message": "Before each import, saved settings and any available local pointer image are kept on this device. You can add a backup image to the draft or export it separately. Settings exports do not include images. Previous pointer images use local storage; safe cleanup is not yet available.",
-    "description": "导入前本机备份"
+    "message": "Before each import or restore, saved settings and any available local pointer image are kept on this device. You can review differences, restore a backup directly, export it, or delete older backups after confirmation. Backups are never deleted automatically when the 4 MiB quota is reached.",
+    "description": "Updated explanation for before-import backups"
   },
   "refreshBackupList": {
     "message": "Refresh backups",
@@ -4950,5 +4950,93 @@
   },
   "actionScopeSiteDisabled": {
     "message": "Disabled on site"
+  },
+  "documentFormatterLightRender": {
+    "message": "Light render",
+    "description": "Status badge when syntax span highlighting is skipped for large documents"
+  },
+  "documentFormatterSearchPlaceholder": {
+    "message": "Search document...",
+    "description": "Placeholder for in-document formatter search input"
+  },
+  "documentFormatterSearchPrev": {
+    "message": "Previous match",
+    "description": "Button to jump to previous search match"
+  },
+  "documentFormatterSearchNext": {
+    "message": "Next match",
+    "description": "Button to jump to next search match"
+  },
+  "documentFormatterSearchNoMatch": {
+    "message": "0/0",
+    "description": "Counter text when no search matches are found"
+  },
+  "documentFormatterCollapseLevelAria": {
+    "message": "Collapse level",
+    "description": "Aria label for collapse depth selector"
+  },
+  "documentFormatterExpandAllLevels": {
+    "message": "Expand all",
+    "description": "Option to expand all folding levels"
+  },
+  "documentFormatterCollapseLevelOption": {
+    "message": "Level {level}",
+    "description": "Option to collapse document blocks starting at a given nesting level"
+  },
+  "restoreSelectedBackup": {
+    "message": "Restore selected backup",
+    "description": "Button to restore selected import backup directly"
+  },
+  "deleteSelectedBackup": {
+    "message": "Delete selected backup",
+    "description": "Button to delete selected import backup after confirmation"
+  },
+  "pruneOldBackups": {
+    "message": "Clean old backups (keep latest 5)",
+    "description": "Button to prune older valid import backups while keeping the newest 5"
+  },
+  "importBackupQuotaSummary": {
+    "message": "Backup storage used: {used} / {limit} ({count} backup(s))",
+    "description": "Summary of local backup storage quota usage"
+  },
+  "importBackupRestoreConfirm": {
+    "message": "Restore this backup? Current saved settings will be backed up first before applying.",
+    "description": "Confirmation prompt before restoring a backup"
+  },
+  "importBackupRestoreMissingCursorConfirm": {
+    "message": "The pointer image referenced by this backup is missing. Continue restoring settings with custom pointer disabled?",
+    "description": "Additional confirmation when backup cursor image is missing"
+  },
+  "importBackupRestoreInvalidCursor": {
+    "message": "The pointer image saved in this backup failed safety checks and cannot be restored automatically. You can still export its raw bytes.",
+    "description": "Status when backup cursor image is invalid"
+  },
+  "importBackupRestored": {
+    "message": "Backup restored. Previous settings were saved as a new backup.",
+    "description": "Status after restoring a backup without cursor asset"
+  },
+  "importBackupRestoredWithCursor": {
+    "message": "Backup and local pointer image restored. Previous settings were saved as a new backup.",
+    "description": "Status after restoring a backup with cursor asset"
+  },
+  "importBackupRestoredWithoutCursor": {
+    "message": "Backup restored with custom pointer disabled because its image was missing. Previous settings were saved as a new backup.",
+    "description": "Status after restoring a backup when cursor image was missing"
+  },
+  "importBackupDeleteConfirm": {
+    "message": "Permanently delete the selected local backup? This frees backup quota and does not affect your current active settings.",
+    "description": "Confirmation prompt before deleting a single backup"
+  },
+  "importBackupDeleted": {
+    "message": "Selected backup deleted (freed {size}).",
+    "description": "Status after deleting a single backup"
+  },
+  "importBackupPruneConfirm": {
+    "message": "Delete {deleteCount} older backup(s) and keep the {keepCount} newest valid backups?",
+    "description": "Confirmation prompt before pruning older backups"
+  },
+  "importBackupPruned": {
+    "message": "Deleted {count} older backup(s) (freed {size}).",
+    "description": "Status after pruning older backups"
   }
 }
