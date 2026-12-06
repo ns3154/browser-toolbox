@@ -6,14 +6,14 @@
 
 > Built on Vimium v2.4.2 keyboard navigation, adding mouse gestures, super drag, wheel and rocker controls, site rules, and browser-startup/new-tab actions.
 
-[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/browser-toolbox/alndedffffmbeaejeemaedkopmhaddfi)
+[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/browser-toolbox/alndedffffmbeaejeemaedkopmhaddfi) | [Install from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/biplcbjlkbfkfddbgcfebjinggapjaon)
 
 Try it on a regular web page. Select some JSON, such as `{"name":"example","items":[1,2]}`,
 then choose **Browser Toolbox → JSON formatter** from the browser's context menu to format it locally.
 When gestures take over the right mouse button, right-click twice quickly in the same spot to open the menu.
 
 The current `manifest.json` version is `0.1.15`. This is the source version; it does not imply a
-Chrome Web Store review or release status.
+Chrome Web Store or Microsoft Edge Add-ons review or release status.
 
 ## Feature overview
 

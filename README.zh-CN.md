@@ -6,11 +6,11 @@
 
 > 基于 Vimium v2.4.2 的键盘导航能力扩展，补充了鼠标手势、超级拖拽、滚轮与摇杆、站点规则、浏览器启动与新标签页动作。
 
-[从 Chrome 应用商店安装](https://chromewebstore.google.com/detail/browser-toolbox/alndedffffmbeaejeemaedkopmhaddfi)
+[从 Chrome 应用商店安装](https://chromewebstore.google.com/detail/browser-toolbox/alndedffffmbeaejeemaedkopmhaddfi) | [从 Microsoft Edge 加载项安装](https://microsoftedge.microsoft.com/addons/detail/biplcbjlkbfkfddbgcfebjinggapjaon)
 
 安装后，在普通网页上选中一段 JSON（例如 `{"name":"示例","items":[1,2]}`），打开浏览器右键菜单，选择“浏览器工具箱 → JSON 格式化”，即可在本地查看排版后的结果。启用右键手势接管时，在原位快速点两次右键即可打开菜单。
 
-当前 `manifest.json` 版本为 `0.1.15`。它是源码版本号，不代表 Chrome Web Store 审核或发布状态。
+当前 `manifest.json` 版本为 `0.1.15`。它是源码版本号，不代表 Chrome Web Store 或 Microsoft Edge 加载项的审核或发布状态。
 
 ## 功能总览
 
