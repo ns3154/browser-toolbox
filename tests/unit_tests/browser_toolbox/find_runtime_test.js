@@ -4,6 +4,7 @@ import "../test_helper.js";
 import "../../../lib/handler_stack.js";
 import "../../../content_scripts/mode.js";
 import "../../../lib/browser_toolbox/find_history.js";
+import "../../../lib/find_mode_history.js";
 import "../../../content_scripts/browser_toolbox/find_runtime.js";
 
 const { parse, Controller, FindMode } = BrowserToolboxFindRuntime;
@@ -52,8 +53,9 @@ function historyApi(stored = {}) {
     extension: { inIncognitoContext: false },
     storage: {
       session: {
-        get: async (key) =>
-          Object.hasOwn(values, key) ? { [key]: structuredClone(values[key]) } : {},
+        get: async (keys) => Object.fromEntries(
+          [keys].flat().filter((key) => Object.hasOwn(values, key)).map((key) => [key, structuredClone(values[key])]),
+        ),
         async set(items) {
           writes.push(structuredClone(items));
           Object.assign(values, structuredClone(items));
@@ -75,6 +77,28 @@ function historyApi(stored = {}) {
   };
   return { api, values, writes, listeners };
 }
+context("默认键盘的无痕查找历史", () => {
+  should("新标签只在私有历史缺省时复制普通历史", async () => {
+    stub(chrome, "extension", { inIncognitoContext: true });
+    for (const privateList of [undefined, [], ["amber"]]) {
+      const h = historyApi({ findModeRawQueryList: ["普通"] });
+      if (privateList !== undefined) h.values.findModeRawQueryListIncognito = privateList;
+      const history = Object.assign(Object.create(FindModeHistory), { storage: h.api.storage.session });
+      try {
+        await history.init();
+        const expected = privateList ?? ["普通"];
+        assert.equal(expected, history.rawQueryList);
+        assert.equal(expected, h.values.findModeRawQueryListIncognito);
+        assert.equal(privateList === undefined ? 1 : 0, h.writes.length);
+        await history.saveQuery("无痕新增");
+        assert.equal(["普通"], h.values.findModeRawQueryList);
+      } finally {
+        history.destroy();
+      }
+    }
+  });
+});
+
 context("独立 session 查找历史", () => {
   should("预读的显式空列表不再串行读取，后续 session 更新仍生效", async () => {
     const h = historyApi({ findModeRawQueryList: ["不得回退"] });

@@ -200,7 +200,7 @@ context("BrowserToolbox local tool implementations", () => {
     const { parseInput, run } = BrowserToolboxTimeTool;
     for (const [input, expected] of [
       ["1.001", 1001], ["1073741824.001", 1073741824001], ["-1.001", -1001],
-      ["-0.0009", 0], ["+1.9999999", 1999],
+      ["-0.0009", -1], ["+1.9999999", 1999],
     ]) {
       assert.equal(expected, parseInput(input, "seconds").milliseconds);
       assert.equal(new Date(expected).toISOString(), run(input, { mode: "unixSecondsToIso" }).output);
@@ -219,7 +219,44 @@ context("BrowserToolbox local tool implementations", () => {
       ["seconds", "-0.0000001", "116444735999999999"],
       ["milliseconds", "-0.00019", "116444735999999999"],
       ["milliseconds", "1770000000123.4567", "134144736001234567"],
-    ]) assert.equal(ticks, parseInput(input, mode).filetime);
+    ]) {
+      const parsed = parseInput(input, mode);
+      assert.equal(ticks, parsed.filetime);
+      assert.equal(parseInput(ticks, "filetime").milliseconds, parsed.milliseconds);
+    }
+    for (const [mode, input] of [["unixSecondsToIso", "-0.0000001"], ["unixMillisecondsToIso", "-0.0001"]]) {
+      assert.equal("1969-12-31T23:59:59.999Z", BrowserToolboxTimeTool.run(input, { mode }).output);
+    }
+  });
+
+  should("ISO 秒的小数按 100 纳秒换算，支持时区偏移及纪元前的瞬间", () => {
+    const { parseInput } = BrowserToolboxTimeTool;
+    for (const [input, seconds] of [
+      ["1970-01-01T00:00:01.0000001Z", "1.0000001"],
+      ["1970-01-01T05:30:01.123456789+05:30", "1.1234567"],
+      ["1969-12-31T23:59:59.9999999Z", "-0.0000001"],
+      ["1969-12-31T23:00:00.0001-0100", "0.0001"],
+      ["1969-12-31T24:00:00.0000000Z", "0"],
+    ]) {
+      const actual = parseInput(input);
+      const expected = parseInput(seconds, "seconds");
+      assert.equal(expected.filetime, actual.filetime);
+      assert.equal(expected.milliseconds, actual.milliseconds);
+    }
+    assert.throwsError(() => parseInput("1969-12-31T24:00:00.0000001Z"));
+  });
+
+  should("XML 保留字段回车并拒绝 XML 1.0 无法表示的字符", () => {
+    for (const mode of ["csvToXml", "tsvToXml"]) {
+      const { output } = BrowserToolboxTableTool.run('field\n"甲\r\n乙\r😀&"', { mode });
+      assert.isTrue(output.includes("<field>甲&#13;\n乙&#13;😀&amp;</field>"));
+      for (const invalid of ["\u0000", "\u000B", "\uD800", "\uFFFE"]) {
+        let code;
+        try { BrowserToolboxTableTool.run("field\none" + invalid, { mode }); }
+        catch (error) { code = error.messageKey; }
+        assert.equal("toolTableInvalidXmlCharacter", code);
+      }
+    }
   });
 
   should("保留 JSON 语法错误的实际行列号", () => {

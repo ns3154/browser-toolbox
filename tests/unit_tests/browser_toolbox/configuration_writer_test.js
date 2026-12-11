@@ -691,6 +691,13 @@ context("配置持久提交、配额与冲突", () => {
 
     // 模拟原指针键已从 local 删除，恢复应分配新指针键并完整写回原 PNG。
     delete h.storage.local.values[assetId];
+    const quotaKey = config.ROLLBACK_BACKUP_PREFIX + crypto.randomUUID();
+    h.storage.local.values[quotaKey] = "x".repeat(config.MAX_BACKUP_BYTES);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await rejects(writer.restoreImportBackup(backup.key), "CONFIGURATION_BACKUP_QUOTA");
+      assert.equal([], Object.keys(h.storage.local.values).filter((key) => key.startsWith("browserToolboxCursor-")));
+    }
+    delete h.storage.local.values[quotaKey];
     await rejects(
       writer.restoreImportBackup(backup.key, { expectedBackupDigest: "0".repeat(64) }),
       "CONFIGURATION_EXTERNAL_CONFLICT",

@@ -4765,6 +4765,9 @@
   "toolTableNoDataRows": {
     "message": "沒有資料列可匯出。"
   },
+  "toolTableInvalidXmlCharacter": {
+    "message": "欄位含有 XML 1.0 無法表示的字元。"
+  },
   "toolTableLimit": {
     "message": "表格行數或儲存格數超過本機上限。"
   },

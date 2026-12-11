@@ -155,7 +155,8 @@
       if (!Number.isFinite(number) || Math.abs(number) > 8640000000) {
         throw new Error("Unix 时间戳无效或超出范围。");
       }
-      const milliseconds = Number(scaledTimestamp(value, 3));
+      const filetime = FILETIME_EPOCH + BigInt(scaledTimestamp(value, 7));
+      const milliseconds = Number(filetimeToUnixUnits(filetime, 10000n));
       const date = new Date(milliseconds);
       if (Number.isNaN(date.getTime())) throw new Error("Unix 时间戳无效。");
       return { output: date.toISOString(), metadata: { mode, milliseconds } };
@@ -165,7 +166,7 @@
       if (!Number.isFinite(number) || Math.abs(number) > 8640000000000) {
         throw new Error("Unix 毫秒时间戳无效或超出范围。");
       }
-      const milliseconds = Number(scaledTimestamp(value, 0));
+      const milliseconds = Number(filetimeToUnixUnits(unixMillisecondsToFiletime(value), 10000n));
       const date = new Date(milliseconds);
       if (Number.isNaN(date.getTime())) throw new Error("Unix 时间戳无效。");
       return { output: date.toISOString(), metadata: { mode, milliseconds } };
@@ -252,7 +253,7 @@
       if (!Number.isFinite(Number(value))) throw new Error("时间无效或超出范围。");
       const ticks = BigInt(scaledTimestamp(value, kind === "seconds" ? 7 : 4));
       filetime = FILETIME_EPOCH + ticks;
-      milliseconds = Number(ticks / 10000n);
+      milliseconds = Number(filetimeToUnixUnits(filetime, 10000n));
     } else if (kind === "iso") {
       // Date.parse 会归一化部分无效月日，先验明日历日期。
       const parts = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/i.exec(value);
@@ -261,7 +262,13 @@
       const date = new Date(0);
       date.setUTCFullYear(year, month - 1, day);
       if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) throw new Error("ISO 日期无效。");
-      milliseconds = parseIso(value);
+      // Date 处理时区和整毫秒，秒的小数第 4 至 7 位单独换算成 FILETIME 刻度。
+      const time = /[T ](\d{2}):\d{2}:\d{2}\.(\d+)(?:Z|[+-]\d{2}:?\d{2})$/i.exec(value);
+      const fraction = time?.[2] || "";
+      if (time?.[1] === "24" && /[1-9]/.test(fraction)) throw new Error("ISO 日期无效。");
+      milliseconds = parseIso(fraction.length > 3 ? value.replace("." + fraction, "." + fraction.slice(0, 3)) : value);
+      const ticks = BigInt(fraction.slice(3, 7).padEnd(4, "0"));
+      filetime = FILETIME_EPOCH + BigInt(milliseconds) * 10000n + ticks;
     } else if (kind === "local") {
       milliseconds = parseLocalDate(value);
     }

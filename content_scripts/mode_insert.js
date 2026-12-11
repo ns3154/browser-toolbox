@@ -26,7 +26,7 @@ class InsertMode extends Mode {
       if (changes.passNextKeyKeys == null) return;
       this.passNextKeyKeys = changes.passNextKeyKeys.newValue;
     };
-    chrome.storage.onChanged.addListener(storageListener);
+    Utils.sessionChangeEvents().addListener(storageListener);
 
     const handleKeyEvent = (event) => {
       if (!this.isActive(event)) {
@@ -67,7 +67,7 @@ class InsertMode extends Mode {
     };
 
     super.init(Object.assign(defaults, options));
-    this.onExit(() => chrome.storage.onChanged.removeListener(storageListener));
+    this.onExit(() => Utils.sessionChangeEvents().removeListener(storageListener));
 
     // Only for tests. This gives us a hook to test the status of the permanently-installed
     // instance.

@@ -171,6 +171,51 @@ context("BrowserToolbox document formatters", () => {
     assert.equal("java", api().adapterFor("java").id);
   });
 
+  should("CSS 转义的标点、十六进制终止空格和括号不被拆分", () => {
+    for (const selector of [".card\\ \n.child", ".cell\\3b \n.child", ".cell\\3b\n.child"]) {
+      const source = selector + "{color:red}";
+      assert.equal(source, api().formatCodeDocument(source, "css").formatted);
+    }
+    for (const selector of [".card\\;active", ".box\\}end", ".cell\\3b active", ".this\\:hover"]) {
+      const result = api().formatCodeDocument(selector + "{color:red}.other{color:blue}", "css");
+      assert.isTrue(result.formatted.startsWith(selector + " {"));
+    }
+  });
+
+  should("CSS 在逗号和左括号后保留完整的数据 URL", () => {
+    const url = "url(data:image/gif;base64,R0lGODlhAQABAAAAACw=)";
+    for (const value of ["linear-gradient(white,black)," + url, "image-set(" + url + " 1x)"]) {
+      const { formatted } = api().formatCodeDocument(".icon{background-image:" + value + ";}", "css");
+      assert.isTrue(formatted.includes(value));
+    }
+  });
+
+  should("CSS 展开和逐行缩进都保留名称中的非 ASCII 空格", () => {
+    for (const space of ["\u00a0", "\u2003"]) {
+      const compact = ".price" + space + "tag{color:red;}";
+      assert.isTrue(api().formatCodeDocument(compact, "css").formatted.startsWith(".price" + space + "tag {"));
+      const lines = [".price" + space, "{", "--key: red;", "}", space + "tag", "{", "color: blue;", "}"];
+      const { formatted } = api().formatCodeDocument(lines.join("\n"), "css");
+      assert.equal([lines[0], lines[4]], [formatted.split("\n")[0], formatted.split("\n")[4]]);
+    }
+  });
+
+  should("JS 默认导出识别正则和对象后的除法，语句块后仍可写正则", async () => {
+    for (const [source, expected] of [
+      ["export default /[(]/;", true],
+      ["export default { valueOf() { return 10; } } / 2;", 5],
+      ["export default (null ?? false) ? 1 : {valueOf(){return 10;}} / 2;", 5],
+      ["let n=0; switch(1){case 1:{} /[)]/.test(')') && n++;}export default n;", 1],
+      ["const n={valueOf(){return 8;}}/2/2; export default n;", 2],
+      ["const o={default:8}; export default o.default / 2;", 4],
+      ["let n=false; if (true) {} /[)]/.test(')') && (n=true); export default n;", true],
+    ]) {
+      const { formatted } = api().formatCodeDocument(source, "javascript");
+      const module = await import("data:text/javascript," + encodeURIComponent(formatted));
+      assert.equal(expected, module.default instanceof RegExp ? module.default.test("(") : module.default);
+    }
+  });
+
   should("JS 展开保留自动分号插入、后缀运算及四种行结束符的含义", async () => {
     for (const newline of ["\n", "\r", "\u2028", "\u2029"]) {
       for (const [body, expected] of [

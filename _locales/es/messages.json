@@ -3919,6 +3919,9 @@
   "toolTableNoDataRows": {
     "message": "No hay filas de datos para exportar."
   },
+  "toolTableInvalidXmlCharacter": {
+    "message": "Un campo contiene un carácter que XML 1.0 no puede representar."
+  },
   "toolTableLimit": {
     "message": "La tabla supera el límite local de filas o celdas."
   },

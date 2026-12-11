@@ -1,4 +1,5 @@
 // 审计技术标识迁移边界：旧标识只能出现在兼容迁移、兼容 fixture/测试和历史记录中。
+import { isSourceFile } from "./release_artifacts.js";
 
 const LEGACY_MARKERS = Object.freeze([
   /openkeymouse/i,
@@ -28,8 +29,8 @@ function isAllowed(file) {
 
 async function collectFiles(directory, result = []) {
   for await (const entry of Deno.readDir(directory)) {
-    if ([".git", "dist", "node_modules", "local-development"].includes(entry.name)) continue;
     const path = directory === "." ? entry.name : `${directory}/${entry.name}`;
+    if (!isSourceFile(path)) continue;
     if (entry.isDirectory) await collectFiles(path, result);
     else if (entry.isFile) result.push(path);
   }

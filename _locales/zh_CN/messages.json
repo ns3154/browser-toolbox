@@ -4765,6 +4765,9 @@
   "toolTableNoDataRows": {
     "message": "没有数据行可导出。"
   },
+  "toolTableInvalidXmlCharacter": {
+    "message": "字段含有 XML 1.0 无法表示的字符。"
+  },
   "toolTableLimit": {
     "message": "表格的行数或单元格数超过本地上限。"
   },

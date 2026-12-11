@@ -810,6 +810,13 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
 
     const pinCenter = await openCenter();
     await setTextarea(pinCenter, "#command-center-search", "togglePinTab");
+    const initialPinLabel = await pinCenter.$eval(pin + " .title", (node) => node.textContent);
+    await worker.evaluate((id) => chrome.tabs.update(id, { pinned: true }), tabId);
+    await pinCenter.waitForFunction((selector, label) =>
+      document.querySelector(selector + " .title")?.textContent !== label, {}, pin, initialPinLabel);
+    await worker.evaluate((id) => chrome.tabs.update(id, { pinned: false }), tabId);
+    await pinCenter.waitForFunction((selector, label) =>
+      document.querySelector(selector + " .title")?.textContent === label, {}, pin, initialPinLabel);
     await pinCenter.waitForFunction(() => innerHeight < 250);
     await setTextarea(pinCenter, "#command-center-search", "");
     await pinCenter.waitForFunction(() => innerHeight > 350);
@@ -875,6 +882,15 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
     pages.push(await listTarget.page());
     console.log("命令中心复制、固定原网页，目标关闭后提示无目标。");
 
+    const noSource = await browser.newPage();
+    pages.push(noSource);
+    for (const query of ["?tabId=" + tabId, ""]) {
+      await noSource.goto(`chrome-extension://${id}/pages/command_center.html${query}`);
+      await noSource.waitForSelector('[data-entry-id="setting:tools"]');
+      assert(!await noSource.$("#command-center-status.is-error"), "来源标签缺失时仍可使用全局入口。");
+    }
+    await noSource.close();
+
     const firstUrl = `${baseUrl}/html?tab=first`;
     const lastUrl = `${baseUrl}/html?tab=last`;
     const sourceWindow = await worker.evaluate((urls) => chrome.windows.create({ url: urls }), [firstUrl, lastUrl]);
@@ -938,14 +954,24 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
     ]) {
       const center = await openCenter(source);
       const selector = `[data-entry-id="command:${command}"]`;
-      await center.waitForSelector(selector);
-      await center.click(selector);
+      const clickRangeCommand = async () => {
+        // 长列表在子框架内滚动。等目标行确实能接收指针，再发送真实点击。
+        await center.$eval(selector, (row) => row.scrollIntoView({ block: "center", behavior: "instant" }));
+        await center.waitForFunction((selector) => {
+          const row = document.querySelector(selector);
+          if (!row) return false;
+          const box = row.getBoundingClientRect();
+          return document.hasFocus() && row.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+        }, {}, selector);
+        await center.locator(selector).click();
+      };
+      await clickRangeCommand();
       await center.waitForSelector("#command-center-accept", { visible: true });
       assert(await center.$eval("#command-center-prompt", (node) => node.textContent.includes("3")),
         "范围预览应只计算这一侧的三个普通标签。");
       await source.keyboard.press("Escape");
       await center.waitForFunction(() => !document.querySelector("#command-center-results").hidden && innerHeight > 350);
-      await center.click(selector);
+      await clickRangeCommand();
       await center.waitForSelector("#command-center-accept", { visible: true });
       if (command === "closeTabsOnRight") {
         const extra = await worker.evaluate((windowId, url) => chrome.tabs.create({ windowId, url, active: false }),
@@ -1463,6 +1489,7 @@ async function testWorkbenchPages(browser, id) {
     assert(JSON.stringify(allValues) === JSON.stringify(visibleValues), "复制全部的六个值应与主钟及编码栏逐项一致。");
     for (const [mode, input, expected] of [
       ["seconds", "1.0000001", "116444736010000001"], ["milliseconds", "-0.0001", "116444735999999999"],
+      ["auto", "1970-01-01T00:00:01.0000001Z", "116444736010000001"],
     ]) {
       await page.click(toolSelector("time-parse", mode));
       await setTextarea(page, "#time-input", input);
@@ -1470,6 +1497,10 @@ async function testWorkbenchPages(browser, id) {
       await page.click(ny + ' [data-col="11"]');
       await waitText(page, result("filetime"), String(BigInt(expected) - 36000000000n));
     }
+    await page.click(toolSelector("time-parse", "auto"));
+    await setTextarea(page, "#time-input", "9999-12-31T23:00:00.0000001Z");
+    await page.click(ny + ' [data-col="13"]');
+    await waitText(page, result("filetime"), "2650467744000000001");
     await page.click(toolSelector("time-parse", "filetime"));
     await setTextarea(page, "#time-input", "116444735999999999");
     await waitText(page, result("iso"), "1969-12-31T23:59:59.999Z");

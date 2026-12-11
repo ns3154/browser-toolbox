@@ -24,8 +24,8 @@ class NormalMode extends KeyHandlerMode {
         this.setKeyMapping(changes.normalModeKeyStateMapping.newValue);
       }
     };
-    chrome.storage.onChanged.addListener(storageListener);
-    this.onExit(() => chrome.storage.onChanged.removeListener(storageListener));
+    Utils.sessionChangeEvents().addListener(storageListener);
+    this.onExit(() => Utils.sessionChangeEvents().removeListener(storageListener));
   }
 
   commandHandler({ command: registryEntry, count }) {

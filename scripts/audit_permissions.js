@@ -1,5 +1,6 @@
 // Manifest 权限和扩展页面安全审计。该脚本只读仓库文件，不访问网络、不修改文件。
 import JSON5 from "npm:json5";
+import { isSourceFile } from "./release_artifacts.js";
 
 const manifest = JSON5.parse(await Deno.readTextFile("manifest.json"));
 const forbiddenPermissions = new Set([
@@ -171,11 +172,8 @@ for (const file of pageDependencyOrder) {
 const sourceFiles = [];
 async function collectSourceFiles(directory) {
   for await (const entry of Deno.readDir(directory)) {
-    if (
-      entry.name === ".git" || entry.name === "dist" || entry.name === "node_modules" ||
-      entry.name === "local-development"
-    ) continue;
-    const file = `${directory}/${entry.name}`;
+    const file = directory === "." ? entry.name : `${directory}/${entry.name}`;
+    if (!isSourceFile(file)) continue;
     if (entry.isDirectory) {
       await collectSourceFiles(file);
     } else if (entry.name.endsWith(".js") || entry.name.endsWith(".html")) {
@@ -187,7 +185,7 @@ await collectSourceFiles(".");
 const forbiddenRemoteScript = /<script[^>]+src=["']https?:\/\//i;
 const forbiddenDynamicCode = /(^|[^$A-Za-z0-9_])eval\s*\(|new\s+Function\s*\(/;
 const inlineScript = /<script\b(?![^>]*\bsrc\s*=)[^>]*>[\s\S]*?<\/script>/i;
-const packagedMarkdownLink = /\b(?:href|src)\s*=\s*["'][^"']+\.md(?:[?#][^"']*)?["']/i;
+const packagedMarkdownLink = /\b(?:href|src)\s*=\s*["'](?![a-z][a-z\d+.-]*:|\/\/)[^"']+\.md(?:[?#][^"']*)?["']/i;
 for (const file of sourceFiles) {
   const text = await Deno.readTextFile(file);
   if (forbiddenRemoteScript.test(text)) errors.push(`发现远程脚本: ${file}`);

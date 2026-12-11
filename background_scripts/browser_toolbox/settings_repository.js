@@ -137,8 +137,10 @@
         }
       };
       chrome.storage.onChanged.addListener(listener);
+      this.storage.session?.browserToolboxChanges?.addListener(listener);
       globalThis.BrowserToolboxDocumentResources?.add(() => {
         chrome.storage.onChanged.removeListener(listener);
+        this.storage.session?.browserToolboxChanges?.removeListener(listener);
         this.listenerInstalled = false;
       });
     }

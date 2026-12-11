@@ -3919,6 +3919,9 @@
   "toolTableNoDataRows": {
     "message": "エクスポートするデータ行がありません。"
   },
+  "toolTableInvalidXmlCharacter": {
+    "message": "フィールドに XML 1.0 で表現できない文字が含まれています。"
+  },
   "toolTableLimit": {
     "message": "表の行数またはセル数がローカル上限を超えています。"
   },

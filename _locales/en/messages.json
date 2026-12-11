@@ -4765,6 +4765,9 @@
   "toolTableNoDataRows": {
     "message": "There are no data rows to export."
   },
+  "toolTableInvalidXmlCharacter": {
+    "message": "A field contains a character that XML 1.0 cannot represent."
+  },
   "toolTableLimit": {
     "message": "The table exceeds the local row or cell limit."
   },

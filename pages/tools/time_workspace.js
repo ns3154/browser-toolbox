@@ -79,8 +79,12 @@ function shiftedInput(parsed, hours, auto) {
       text = parsed.kind === "filetime" ? String(ticks) : time.formatUnixTimestamp(ticks, parsed.kind);
       break;
     }
-    case "iso":
-      return new Date(next).toISOString();
+    case "iso": {
+      // 加减整小时不会改变最后四位刻度。负 FILETIME 的余数也要落在同一毫秒内。
+      const ticks = (BigInt(parsed.filetime) % 10000n + 10000n) % 10000n;
+      const fraction = String(ticks).padStart(4, "0").replace(/0+$/, "");
+      return new Date(next).toISOString().replace("Z", fraction + "Z");
+    }
     case "local": {
       const wall = time.formatLocalDate(next, next % 1000 !== 0);
       // 夏令时回拨会让同一个墙钟时间出现两次。只有在本地串丢失这一小时的信息时才加时区。
@@ -211,7 +215,7 @@ export function mountTime(ctx) {
     if ((parsed.kind === "iso" || parsed.kind === "local") && /^[+-]\d{6}-/.test(text)) {
       // 日期输入限四位年份；越界时继续保存实际瞬间，使用显式毫秒单位。
       parseModes.set("milliseconds");
-      text = String(parsed.milliseconds + hours * 3600000);
+      text = shiftedInput({ ...parsed, kind: "milliseconds" }, hours, false);
     }
     // 超过十位的秒或十三位的毫秒只能靠显式单位消歧，继续按原单位拨时。
     if (

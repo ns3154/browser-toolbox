@@ -14,6 +14,7 @@ Deno.test("运行时和源码归档排除本机资料、凭据与开发脚本", 
   for (
     const file of [
       "local-development/tracking/report.md",
+      "graphify-out/graph.html",
       "lib/local-development/data.json",
       "dist/archive.zip",
       ".git/config",
@@ -43,6 +44,7 @@ Deno.test("运行时和源码归档排除本机资料、凭据与开发脚本", 
       "LICENSES/MIT-Vimium.txt",
       "vendor/yaml.js",
       "pages/tools/index.html",
+      "lib/graphify-out/runtime.js",
     ]
   ) {
     assert(isRuntimeFile(file), `运行时文件被误排除：${file}`);
@@ -71,6 +73,7 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
       "build_scripts/build.js": "// 构建脚本\n",
       "README.md": "源码说明",
       "local-development/secret-note.md": "禁止归档",
+      "graphify-out/graph.html": "仅供本机使用的图谱预览",
       "node_modules/cache/data.txt": "禁止归档",
     };
     for (const [file, content] of Object.entries(files)) {
@@ -102,7 +105,7 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
       const zip = path.join(firstOutput, artifact.file);
       const entries = (await commandOutput("unzip", ["-Z1", zip])).split("\n");
       assert(
-        !entries.some((file) => /local-development|node_modules/.test(file)),
+        !entries.some((file) => /local-development|node_modules|^graphify-out\//.test(file)),
         "本机目录进入产物",
       );
       const manifestText = await commandOutput("unzip", ["-p", zip, "manifest.json"]);
@@ -131,6 +134,10 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
             manifest.browser_specific_settings?.gecko?.id === "browser-toolbox@ns3154.github.io",
             "Firefox manifest 未使用独立 Gecko ID",
           );
+          const gecko = manifest.browser_specific_settings.gecko;
+          assert(gecko.strict_min_version === "128.0" &&
+            JSON.stringify(gecko.data_collection_permissions.required) === '["none"]',
+            "Firefox 的最低版本须兼容零数据收集声明");
           assert(
             manifest.minimum_chrome_version === undefined,
             "Firefox manifest 不应包含 minimum_chrome_version",

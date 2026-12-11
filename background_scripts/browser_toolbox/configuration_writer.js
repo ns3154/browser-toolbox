@@ -653,7 +653,11 @@
           const allowed = step.area === "sync"
             ? allowedSync.has(key)
             : key === KEYS.toolbox || key === KEYS.index ||
-              key.startsWith(`${CHUNK_PREFIX}${state.operationId}:`);
+              key.startsWith(`${CHUNK_PREFIX}${state.operationId}:`) ||
+              (key === `browserToolboxCursor-${state.operationId}` &&
+                key === state.afterSnapshot?.toolbox?.cursor?.localAssetId &&
+                images.before?.present === false && images.after?.present === true &&
+                globalThis.BrowserToolboxCursorAsset?.isSafeAsset(images.after.value));
           if (
             !allowed || typeof images.before?.present !== "boolean" ||
             typeof images.after?.present !== "boolean"
@@ -1928,6 +1932,7 @@
         localOnly = false,
         beforeSnapshot = null,
         preferIncoming = false,
+        restoredCursor = null,
       } = {},
     ) {
       const { nextKeyboard, nextToolbox } = this.planCommit(input, source, {
@@ -1936,7 +1941,7 @@
       });
       const revision = (previous.state?.committedIndex?.revision || previous.index?.revision || 0) +
         1;
-      const operationId = crypto.randomUUID();
+      const operationId = restoredCursor?.operationId ?? crypto.randomUUID();
       const afterSnapshot = this.snapshot({
         keyboard: nextKeyboard,
         toolbox: nextToolbox,
@@ -1966,6 +1971,12 @@
         nextKeyboard,
         this.defaults(),
       );
+      if (restoredCursor) {
+        const key = `browserToolboxCursor-${operationId}`;
+        if (Object.hasOwn(await this.storage.local.get(key), key)) throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+        // 图片与引用它的设置共用事务，配额不足时零写入，中断后按同一前像恢复。
+        addStep("local", {}, { [key]: restoredCursor.value });
+      }
       const rawKeyboard = Object.fromEntries(
         Object.entries(source.raw.syncKeyboard).filter(([key]) =>
           this.keyboardKeys.includes(key) || key === "settingsVersion"
@@ -2143,7 +2154,7 @@
       return this.view(this.lastSnapshot);
     }
 
-    async commitQueued(input, backupBeforeImport = false) {
+    async commitQueued(input, backupBeforeImport = false, restoredCursor = null) {
       await this.readInternal();
       const previous = await this.recover();
       if (previous.state?.code) {
@@ -2171,6 +2182,7 @@
         // 仅覆盖用户相对于页面基线修改过的字段，未改字段沿用本次重读的来源。
         return await this.commitInternal(input, source, previous, {
           backupBeforeImport,
+          restoredCursor,
           preferIncoming: explicitEdits,
           beforeSnapshot: previous.conflictPending ? committed : null,
         });
@@ -2724,6 +2736,7 @@
         }
         assertLegacyProjectionCompatible(backup.snapshot.keyboard);
         const restoredToolbox = clone(backup.snapshot.toolbox);
+        let restoredCursor = null;
         let cursorAssetRestored = false;
         let cursorAssetSkipped = false;
         if (backup.cursorAsset) {
@@ -2748,31 +2761,8 @@
               restoredToolbox.cursor.localAssetId = backup.cursorAsset.id;
               cursorAssetRestored = true;
             } else {
-              const targetAssetId = `browserToolboxCursor-${crypto.randomUUID()}`;
-              if (Object.hasOwn(await this.storage.local.get(targetAssetId), targetAssetId)) {
-                throw error("CONFIGURATION_EXTERNAL_CONFLICT");
-              }
-              const localLimit = this.storage.local.QUOTA_BYTES || 10 * 1024 * 1024;
-              const currentLocalBytes = typeof this.storage.local.getBytesInUse === "function"
-                ? await this.storage.local.getBytesInUse(null)
-                : Object.entries(await this.storage.local.get(null)).reduce(
-                  (sum, [name, value]) => sum + itemBytes(name, value),
-                  0,
-                );
-              const requiredBytes = currentLocalBytes +
-                itemBytes(targetAssetId, backup.cursorAsset.value);
-              if (requiredBytes > localLimit) {
-                throw error("CONFIGURATION_LOCAL_QUOTA", {
-                  requiredBytes,
-                  limitBytes: localLimit,
-                });
-              }
-              await this.storage.local.set({ [targetAssetId]: backup.cursorAsset.value });
-              const written = await this.storage.local.get(targetAssetId);
-              if (written[targetAssetId] !== backup.cursorAsset.value) {
-                throw error("CONFIGURATION_READBACK_FAILED");
-              }
-              restoredToolbox.cursor.localAssetId = targetAssetId;
+              restoredCursor = { operationId: crypto.randomUUID(), value: backup.cursorAsset.value };
+              restoredToolbox.cursor.localAssetId = `browserToolboxCursor-${restoredCursor.operationId}`;
               cursorAssetRestored = true;
             }
           }
@@ -2784,7 +2774,7 @@
         const snapshot = await this.commitQueued({
           legacyPatch: clone(backup.snapshot.keyboard),
           toolbox: restoredToolbox,
-        }, true);
+        }, true, restoredCursor);
         return {
           snapshot,
           restoredFromKey: key,

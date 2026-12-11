@@ -45,6 +45,7 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
   const input = byId("search"), list = byId("results"), status = byId("status");
   const confirm = byId("confirm"), accept = byId("accept");
   let target, entries = [], filtered = [], index = 0, generation = 0;
+  let commands, tabState;
   let pending, busy = false, composing = false, enabled = false, visible = false;
   const send = (action, data = {}) =>
     chrome.runtime.sendMessage({
@@ -79,7 +80,7 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
     status.textContent = message;
   }
 
-  function render() {
+  function render(selectedId) {
     if (!visible) return;
     filtered = api.searchEntries(
       enabled ? entries : entries.filter((item) => item.kind !== "tool"),
@@ -125,7 +126,7 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
     });
     list.append(items);
     index = 0;
-    select(0);
+    select(Math.max(0, filtered.findIndex((entry) => entry.id === selectedId)));
     onLayout();
   }
 
@@ -144,7 +145,7 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
       accept.disabled = tabIds?.length === 0;
       (accept.disabled ? byId("cancel") : accept).focus({ preventScroll: true });
     } else {
-      select(index);
+      render(filtered[index]?.id);
       showStatus(`${filtered.length} ${msg("commandCenterResultCount")}`);
       input.focus({ preventScroll: true });
     }
@@ -183,6 +184,7 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
         const result = await send("execute", {
           commandName: entry.kind === "tool" ? "BrowserToolbox.openTool" : entry.commandName,
           toolId: entry.toolId,
+          desiredTabState: entry.desiredTabState,
           confirmedTabIds: confirmed ? pending?.tabIds : undefined,
         });
         if (revision !== generation) return;
@@ -204,9 +206,10 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
   }
 
   function reset() {
+    chrome.tabs.onUpdated.removeListener(onTabUpdated);
     generation++;
     visible = busy = composing = false;
-    pending = target = null;
+    pending = target = commands = tabState = null;
     entries = filtered = [];
     index = 0;
     input.value = "";
@@ -226,6 +229,20 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
     dismiss(restore);
   }
 
+  function updateEntries() {
+    const selectedId = filtered[index]?.id;
+    entries = api.createEntries({
+      commands, tabState, tools: tools.list({ source: "command" }), settings: settingsEntries(), localize: msg,
+    });
+    if (!pending) render(selectedId);
+  }
+
+  function onTabUpdated(tabId, changes, tab) {
+    if (tabId !== target?.tabId || !commands || !("pinned" in changes || "mutedInfo" in changes)) return;
+    tabState = { pinned: tab.pinned, muted: tab.mutedInfo?.muted === true };
+    updateEntries();
+  }
+
   async function open(source) {
     reset();
     visible = true;
@@ -242,16 +259,19 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
       i18n.apply(document);
       if (!result?.ok) return fail(result?.code);
       target = result.target;
+      commands = result.commands;
+      tabState = result.tabState;
       enabled = result.toolsEnabled;
       byId("context").textContent = result.title || msg("commandCenterNoTarget");
-      entries = api.createEntries({
-        commands: result.commands,
-        tabState: result.tabState,
-        tools: tools.list({ source: "command" }),
-        settings: settingsEntries(),
-        localize: msg,
-      });
-      render();
+      if (target) {
+        chrome.tabs.onUpdated.addListener(onTabUpdated);
+        // 补读后台返回快照到挂上监听之间的变化。等待读取时到达的新事件优先。
+        const initialState = tabState;
+        const tab = await chrome.tabs.get(target.tabId).catch(() => null);
+        if (revision !== generation) return;
+        if (tab && tabState === initialState) tabState = { pinned: tab.pinned, muted: tab.mutedInfo?.muted === true };
+      }
+      updateEntries();
       // 从子页切到已缓存的 iframe 时，浏览器可能晚一拍才把焦点交给其文档。
       if (document.activeElement === document.body) input.focus({ preventScroll: true });
     } catch (_) {

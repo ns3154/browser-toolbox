@@ -29,7 +29,8 @@ export function isRuntimeFile(file) {
 
 export function isSourceFile(file) {
   const parts = file.split("/");
-  return !parts.some((part) => forbiddenDirectories.has(part) || part === ".DS_Store") &&
+  return parts[0] !== "graphify-out" &&
+    !parts.some((part) => forbiddenDirectories.has(part) || part === ".DS_Store") &&
     !secretFilePattern.test(parts.at(-1));
 }
 
@@ -65,7 +66,8 @@ export function createFirefoxManifest(source) {
     gecko: {
       // 浏览器工具箱独立 Firefox 扩展标识，与上游 Vimium 标识隔离，避免 AMO 冲突。
       id: "browser-toolbox@ns3154.github.io",
-      strict_min_version: "112.0",
+      // 从 128 起，无法识别隐私声明字段的 Firefox 仍可安装扩展。
+      strict_min_version: "128.0",
       data_collection_permissions: { required: ["none"] },
     },
   };

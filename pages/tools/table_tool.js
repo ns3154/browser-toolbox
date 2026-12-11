@@ -159,8 +159,14 @@
   }
 
   function xmlEscape(value) {
-    return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+    const text = String(value);
+    if (/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u.test(text)) {
+      throw inputError("toolTableInvalidXmlCharacter", "字段含有 XML 1.0 无法表示的字符。");
+    }
+    // XML 解析器会归一化原样写入的回车，字符引用可保留 CR 与 CRLF。
+    return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;")
+      .replaceAll("\r", "&#13;");
   }
 
   function toXml(rows) {

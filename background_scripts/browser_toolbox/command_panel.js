@@ -120,6 +120,7 @@ export async function handleCommandPanel(
     commandPanelDocumentId: current?.documentId,
     commandCenterTabId: centerTabId,
     commandPanelTabIds: request.confirmedTabIds,
+    commandPanelDesiredState: typeof request.desiredTabState === "boolean" ? request.desiredTabState : undefined,
   }, async () => {
     if (!current || !sameDocument) return;
     const fresh = await readTarget(tabId, frameId);

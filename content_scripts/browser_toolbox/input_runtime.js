@@ -82,10 +82,10 @@
           this.sequence.configure(changes.normalModeKeyStateMapping.newValue);
         }
       };
-      chrome.storage.onChanged.addListener(change);
+      Utils.sessionChangeEvents().addListener(change);
       this.onExit(() => {
         this.mappingRevision++;
-        chrome.storage.onChanged.removeListener(change);
+        Utils.sessionChangeEvents().removeListener(change);
       });
       this.leaveOnEscape = options.exitOnEscape;
     }
@@ -217,10 +217,10 @@
           this.passNextKeyKeys = changes.passNextKeyKeys.newValue || [];
         }
       };
-      chrome.storage.onChanged.addListener(change);
+      Utils.sessionChangeEvents().addListener(change);
       this.onExit(() => {
         this.passNextKeyRevision++;
-        chrome.storage.onChanged.removeListener(change);
+        Utils.sessionChangeEvents().removeListener(change);
       });
       if (this.permanent) {
         InsertMode.permanentInstance = this;
@@ -292,7 +292,7 @@
           }
         }
       };
-      api.storage.onChanged.addListener(this.listener);
+      Utils.sessionChangeEvents(api).addListener(this.listener);
       resources.add(() => this.destroy(), "subscription");
     }
     loadIntoCache() {
@@ -354,7 +354,7 @@
       if (this.closed) return;
       this.closed = true;
       this.invalidate();
-      this.api.storage.onChanged.removeListener(this.listener);
+      Utils.sessionChangeEvents(this.api).removeListener(this.listener);
       this.listeners.clear();
       this.sharedListeners.clear();
     }
@@ -399,8 +399,8 @@
             if (changes[key]) this.inputSettings[key] = changes[key].newValue;
           }
         };
-        chrome.storage.onChanged.addListener(change);
-        resources.add(() => chrome.storage.onChanged.removeListener(change));
+        Utils.sessionChangeEvents().addListener(change);
+        resources.add(() => Utils.sessionChangeEvents().removeListener(change));
       });
       let findReady;
       if (this.plan?.moduleImplementations.find === "browser-toolbox") {

@@ -1,3 +1,4 @@
+import { clearLegacyFirefoxSession } from "./browser_toolbox/firefox_session.js";
 import "../lib/utils.js";
 import "../lib/browser_toolbox/configuration_client.js";
 import "../lib/settings.js";
@@ -64,7 +65,7 @@ import * as TabOperations from "./tab_operations.js";
 
 // Allow Vimium's content scripts to access chrome.storage.session. Otherwise,
 // chrome.storage.session will be null in content scripts.
-chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_AND_UNTRUSTED_CONTEXTS" });
+chrome.storage.session.setAccessLevel?.({ accessLevel: "TRUSTED_AND_UNTRUSTED_CONTEXTS" });
 
 // This is exported for use by "marks.js".
 globalThis.tabLoadedHandlers = {}; // tabId -> function()
@@ -143,7 +144,7 @@ if (!globalThis.isUnitTests) {
 async function toggleMuteTab({ tab, registryEntry }, sender) {
   const { all, other } = registryEntry.options;
   let targets = [tab];
-  let muted = !tab.mutedInfo.muted;
+  let muted = sender?.commandPanelDesiredState ?? !tab.mutedInfo.muted;
   let message = muted ? "Muted tab." : "Unmuted tab.";
   if (all != null || other != null) {
     const tabs = (await chrome.tabs.query({})).filter((item) => other == null || item.id !== tab.id);
@@ -329,8 +330,9 @@ const BackgroundCommands = {
   restoreTab: createRepeatCommand(async (request) => {
     await chrome.sessions.restore(null);
   }),
-  async togglePinTab(request) {
-    await forCountTabs(request, (tab) => chrome.tabs.update(tab.id, { pinned: !tab.pinned }));
+  async togglePinTab(request, sender) {
+    await forCountTabs(request, (tab) =>
+      chrome.tabs.update(tab.id, { pinned: sender?.commandPanelDesiredState ?? !tab.pinned }));
   },
   toggleMuteTab,
   moveTabLeft: moveTab,
@@ -1951,42 +1953,35 @@ function majorVersionHasIncreased(previousVersion) {
 }
 
 async function injectContentScriptsAndCSSIntoExistingTabs() {
-  const manifest = chrome.runtime.getManifest();
-  const contentScriptConfig = manifest.content_scripts[0];
-  const contentScripts = contentScriptConfig.js;
-  const cssFiles = contentScriptConfig.css;
-
-  // The scripting.executeScript and scripting.insertCSS APIs can fail if we don't have permissions
-  // to run scripts in a given tab. Examples are: chrome:// URLs, file:// pages (if the user hasn't
-  // granted Vimium access to file URLs), and probably incognito tabs (unconfirmed). Calling these
-  // APIs on such tabs results in an error getting logged on the background page. To avoid this
-  // noise, we swallow the failures. We could instead try to determine if the tab is scriptable by
-  // checking its URL scheme before calling these APIs, but that approach has some nuance to it.
-  // This is simpler.
-  const swallowError = (_) => {};
-
-  const tabs = await chrome.tabs.query({ status: "complete" });
-  for (const tab of tabs) {
-    const target = { tabId: tab.id, allFrames: true };
-
-    // Inject all of our content javascripts.
-    chrome.scripting.executeScript({
-      files: contentScripts,
-      target: target,
-    }).catch(swallowError);
-
-    // Inject our extension's CSS.
-    chrome.scripting.insertCSS({
-      files: cssFiles,
-      target: target,
-    }).catch(swallowError);
-
-    // Inject the user's link hint CSS.
-    chrome.scripting.insertCSS({
-      css: Settings.get("userDefinedLinkHintCss"),
-      target: target,
-    }).catch(swallowError);
-  }
+  const [primary, formatter, directory] = chrome.runtime.getManifest().content_scripts;
+  const customCss = Settings.get("userDefinedLinkHintCss");
+  const tabs = await chrome.tabs.query({});
+  await Promise.allSettled(tabs.filter((tab) => /^(?:https?|file|ftp):/.test(tab.url || "") && !tab.discarded)
+    .map(async (tab) => {
+      // 先在隔离世界识别文档，再按 documentId 注入。后来导航的新文档由清单接管。
+      const frames = await chrome.scripting.executeScript({
+        target: { tabId: tab.id, allFrames: true },
+        func: () => !globalThis.BrowserToolboxDocumentResources &&
+          !location.protocol.endsWith("-extension:"),
+      });
+      const missing = frames.filter((frame) => frame.result === true);
+      if (!missing.length) return;
+      const target = { tabId: tab.id, documentIds: missing.map((frame) => frame.documentId) };
+      const styles = [chrome.scripting.insertCSS({ target, files: primary.css })];
+      if (customCss) styles.push(chrome.scripting.insertCSS({ target, css: customCss }));
+      if (directory?.css && tab.url.startsWith("file:") && new URL(tab.url).pathname.endsWith("/")) {
+        const root = missing.find((frame) => frame.frameId === 0);
+        if (root) styles.push(chrome.scripting.insertCSS({
+          target: { tabId: tab.id, documentIds: [root.documentId] }, files: directory.css,
+        }));
+      }
+      await Promise.allSettled(styles);
+      await chrome.scripting.executeScript({ target, files: primary.js });
+      const root = missing.find((frame) => frame.frameId === 0);
+      if (root && formatter?.js) await chrome.scripting.executeScript({
+        target: { tabId: tab.id, documentIds: [root.documentId] }, files: formatter.js,
+      });
+    }));
 }
 
 let browserToolboxInitializationPromise = null;
@@ -2080,6 +2075,7 @@ chrome.runtime.onInstalled.addListener(async (details) => {
 
   // NOTE(philc): In my testing, when the onInstalled event occurs, the onStartup event does not
   // also occur, so we need to initialize Vimium here.
+  if (bgUtils.isFirefox()) await clearLegacyFirefoxSession(chrome.storage.local);
   await initializeExtension();
 
   // 仅首次安装展示可操作的入门指引，更新和浏览器重启不打断用户。
@@ -2092,8 +2088,8 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     // I believe this is because Firefox does this already. See https://stackoverflow.com/a/37132144
     // for commentary.
     !bgUtils.isFirefox() &&
-    (["chrome_update", "shared_module_update"].includes(details.reason));
-  if (shouldInjectContentScripts) injectContentScriptsAndCSSIntoExistingTabs();
+    (["install", "update", "chrome_update", "shared_module_update"].includes(details.reason));
+  if (shouldInjectContentScripts) await injectContentScriptsAndCSSIntoExistingTabs();
 });
 
 // Note that this event is not fired when an incognito profile is started.
