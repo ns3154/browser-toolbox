@@ -27,6 +27,7 @@ import "./settings_sections.js";
     filtered: [],
     selectedIndex: 0,
     tab: null,
+    toolsEnabled: false,
   };
 
   function message(key) {
@@ -103,7 +104,8 @@ import "./settings_sections.js";
     if (!root || !status) return;
     root.replaceChildren();
     const query = document.querySelector("#command-center-search")?.value || "";
-    state.filtered = commandCenterApi.searchEntries(state.entries, query);
+    const entries = state.toolsEnabled ? state.entries : state.entries.filter((entry) => entry.kind !== "tool");
+    state.filtered = commandCenterApi.searchEntries(entries, query);
     state.selectedIndex = Math.min(state.selectedIndex, Math.max(0, state.filtered.length - 1));
     if (state.filtered.length === 0) {
       const empty = document.createElement("p");
@@ -193,12 +195,12 @@ import "./settings_sections.js";
       const options = entry.kind === "tool"
         ? { toolId: entry.toolId, source: "command" }
         : {};
-      const invocation = invocationApi.createInvocation(
-        entry.kind === "tool" ? "BrowserToolbox.openTool" : entry.commandName,
-        options,
-        { type: "ui" },
-        context,
-      );
+      const commandName = entry.kind === "tool" ? "BrowserToolbox.openTool" : entry.commandName;
+      const source = { type: "ui" };
+      // 范围命令用第二版协议保留“未指定次数”，其余命令沿用现有调用路径。
+      const invocation = entry.nullableCount
+        ? invocationApi.createV2(commandName, options, source, context, null)
+        : invocationApi.createInvocation(commandName, options, source, context);
       const result = await chrome.runtime.sendMessage({ handler: "browserToolbox.invoke", invocation });
       if (result?.code === invocationApi.ERROR_CODES.NO_ACTIVE_TAB) {
         setTarget(null);
@@ -242,18 +244,27 @@ import "./settings_sections.js";
     });
   }
 
+  async function toolsEnabled() {
+    const settings = await chrome.runtime.sendMessage({ handler: "browserToolbox.effectiveSettings" });
+    return settings?.tools?.enabled === true;
+  }
+
   async function init() {
     await i18n?.applyStoredLocale?.(document);
     await globalThis.BrowserToolboxTheme?.applyStoredTheme?.(document);
     globalThis.BrowserToolboxTheme?.watchTheme?.(document);
     i18n?.apply?.(document);
     setTarget(await findTargetTab());
-    const commands = await chrome.runtime.sendMessage({ handler: "browserToolbox.commandRegistry" });
+    const [commands, enabled] = await Promise.all([
+      chrome.runtime.sendMessage({ handler: "browserToolbox.commandRegistry" }),
+      toolsEnabled(),
+    ]);
     if (!Array.isArray(commands)) throw new Error(message("commandCenterLoadFailed"));
+    state.toolsEnabled = enabled;
     const { GROUPS, SECTIONS } = globalThis.BrowserToolboxSettingsSections;
     state.entries = commandCenterApi.createEntries({
       commands,
-      tools: toolRegistry?.list?.({ source: "command" }) || [],
+      tools: toolRegistry.list({ source: "command" }),
       settings: SECTIONS.map(({ id, labelKey, group, searchKeys }) => {
         const shortcut = settingShortcuts[id];
         const groupKey = GROUPS.find((entry) => entry.id === group).labelKey;
@@ -268,6 +279,12 @@ import "./settings_sections.js";
       localize: message,
     });
     installEvents();
+    window.addEventListener("focus", async () => {
+      const enabled = await toolsEnabled().catch(() => false);
+      if (enabled === state.toolsEnabled) return;
+      state.toolsEnabled = enabled;
+      render();
+    });
     render();
     document.querySelector("#command-center-search")?.focus();
   }

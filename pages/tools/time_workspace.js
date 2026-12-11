@@ -73,14 +73,12 @@ function shiftedInput(parsed, hours, auto) {
   let text;
   switch (parsed.kind) {
     case "seconds":
-      text = String(next / 1000);
-      break;
     case "milliseconds":
-      text = String(next);
+    case "filetime": {
+      const ticks = BigInt(parsed.filetime) + BigInt(hours) * 36000000000n;
+      text = parsed.kind === "filetime" ? String(ticks) : time.formatUnixTimestamp(ticks, parsed.kind);
       break;
-    case "filetime":
-      text = String(BigInt(parsed.filetime) + BigInt(hours) * 36000000000n);
-      break;
+    }
     case "iso":
       return new Date(next).toISOString();
     case "local": {

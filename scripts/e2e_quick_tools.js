@@ -112,6 +112,9 @@ export async function startFixtureServer() {
         return response('const re=/[{}]/g;function run(){return `${re}`;}', "application/javascript; charset=utf-8");
       case "/price.js":
         return response("export function price(){return\n42;}export function total(){const n=41\nreturn n+1;}", "application/javascript; charset=utf-8");
+      case "/label.js":
+        return response(["export function label() {", "const text = `A  ", "B`;", "return text;", "}"].join("\n"),
+          "application/javascript; charset=utf-8");
       case "/css-continued":
         return response(continuedCss, "text/css; charset=utf-8");
       case "/javascript-continued":
@@ -682,6 +685,26 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
     }), movedTabId, sourceWindow.id);
     if (!pinned.target || pinned.others !== 0) navigation.push("固定标签作用到了其它窗口");
     assert(navigation.length === 0, `命令中心的标签操作应跟随原网页：${navigation.join("；")}`);
+    const urls = ["pin", "left1", "left2", "left3", "source", "right1", "right2", "right3"]
+      .map((name) => `${baseUrl}/html?range=${name}`);
+    const rangeWindow = await worker.evaluate((urls) => chrome.windows.create({ url: urls }), urls);
+    windows.push(rangeWindow.id);
+    const source = await (await browser.waitForTarget((target) => target.url() === urls[4])).page();
+    await source.waitForFunction(() => document.documentElement.hasAttribute("data-bt-theme"));
+    await worker.evaluate((id) => chrome.tabs.update(id, { pinned: true }), rangeWindow.tabs[0].id);
+    for (const [command, remaining] of [
+      ["closeTabsOnRight", urls.slice(0, 5)], ["closeTabsOnLeft", [urls[0], urls[4]]],
+    ]) {
+      const center = await openCenter(source);
+      const selector = `[data-entry-id="command:${command}"]`;
+      await center.waitForSelector(selector);
+      center.once("dialog", (dialog) => dialog.accept());
+      await center.click(selector);
+      await waitFor(() => center.isClosed());
+      const actual = await worker.evaluate(async (windowId) =>
+        (await chrome.tabs.query({ windowId })).map((tab) => tab.url), rangeWindow.id);
+      assert(JSON.stringify(actual) === JSON.stringify(remaining), `${command} 应关闭该侧全部普通标签，保留固定标签和另一侧。`);
+    }
     console.log("命令中心跳过自身标签，移动到其它窗口的原网页仍可固定，K 保持可用。");
   } finally {
     await Promise.allSettled(windows.map((windowId) =>
@@ -1182,6 +1205,15 @@ async function testWorkbenchPages(browser, id) {
     const allValues = (await lastCopy(page)).split("\n").map((line) => line.split("\t")[1]);
     const visibleValues = await page.$$eval("[data-time-result] code", (els) => els.map((el) => el.textContent));
     assert(JSON.stringify(allValues) === JSON.stringify(visibleValues), "复制全部的六个值应与主钟及编码栏逐项一致。");
+    for (const [mode, input, expected] of [
+      ["seconds", "1.0000001", "116444736010000001"], ["milliseconds", "-0.0001", "116444735999999999"],
+    ]) {
+      await page.click(toolSelector("time-parse", mode));
+      await setTextarea(page, "#time-input", input);
+      await waitText(page, result("filetime"), expected);
+      await page.click(ny + ' [data-col="11"]');
+      await waitText(page, result("filetime"), String(BigInt(expected) - 36000000000n));
+    }
     await page.click(toolSelector("time-parse", "filetime"));
     await setTextarea(page, "#time-input", "116444735999999999");
     await waitText(page, result("iso"), "1969-12-31T23:59:59.999Z");
@@ -1699,6 +1731,12 @@ export async function testDocumentFormatter(browser, baseUrl) {
         // 只加载本测试服务器提供的固定样例，验证下载后依旧能解析且返回相同的值。
         const module = await import("data:text/javascript," + encodeURIComponent(downloaded));
         assert(module.price() === undefined && module.total() === 42, "下载后的 JS 改变了语句边界。");
+        await js.goto(baseUrl + "/label.js");
+        await js.waitForSelector(".browser-toolbox-document-output");
+        const label = await downloadText(js, /^label\.js\.formatted\.txt$/);
+        assert(label === await textIn(js, ".browser-toolbox-document-output"), "跨行模板的下载应与预览一致。");
+        const sample = await import("data:text/javascript," + encodeURIComponent(label));
+        assert(sample.label() === "A  \nB", "下载后的模板字符串应保留换行前的两个空格。");
       } finally {
         await js.close();
       }
@@ -1974,6 +2012,33 @@ export async function testSettings(browser, id) {
     assert(counts.directory === counts.expectedDirectory && counts.openLinks === counts.expectedDirectory, "工具总览应由注册表生成完整工具目录。 ");
     await focusTargetPage(browser, page);
     await page.screenshot({ path: "/tmp/browser-toolbox-settings-tools-overview.png", fullPage: true });
+    const center = await browser.newPage();
+    try {
+      for (const enabled of [false, true]) {
+        await page.bringToFront();
+        await page.click("#tools-enabled");
+        await page.click("#save-settings");
+        await page.waitForFunction((enabled) => document.querySelector("#save-settings").disabled &&
+          document.querySelector("#save-status").textContent === BrowserToolboxI18n.message("saved") &&
+          BrowserToolboxSettingsRepositoryInstance.getSettings().tools.enabled === enabled, {}, enabled);
+        if (!enabled) await center.goto(`chrome-extension://${id}/pages/command_center.html`);
+        await center.bringToFront();
+        await center.waitForSelector('[data-entry-id="setting:tools"]');
+        await center.waitForFunction((enabled) =>
+          Boolean(document.querySelector('[data-entry-id="tool:json.format"]')) === enabled, {}, enabled);
+        if (!enabled) {
+          const rejected = await center.evaluate(() => chrome.runtime.sendMessage({
+            handler: "browserToolbox.invoke",
+            invocation: BrowserToolboxCommandInvocation.createInvocation("BrowserToolbox.openTool",
+              { toolId: "json.format", source: "command" }, { type: "ui" }, {}),
+          }));
+          assert(rejected?.code === "PERMISSION_DENIED", "已打开的旧入口也不能启动停用的工具。");
+        }
+      }
+    } finally {
+      await center.close();
+      await page.bringToFront();
+    }
     await page.click("button[data-section='general']");
     await waitFor(() => page.$eval("#language", (element) => !element.closest("[hidden]")));
     assert(await page.$eval("#language", (element) => element.options.length === 6), "统一语言设置应提供五种语言和跟随浏览器。 ");

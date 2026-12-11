@@ -212,6 +212,16 @@ context("BrowserToolbox local tool implementations", () => {
     assert.equal("116444735999989999", run("-1.0001", { mode: "unixMillisecondsToFiletime" }).output);
   });
 
+  should("时间工作台直接从 Unix 秒或毫秒保留正负 100 纳秒刻度", () => {
+    const { parseInput } = BrowserToolboxTimeTool;
+    for (const [mode, input, ticks] of [
+      ["seconds", "1.0000001", "116444736010000001"],
+      ["seconds", "-0.0000001", "116444735999999999"],
+      ["milliseconds", "-0.00019", "116444735999999999"],
+      ["milliseconds", "1770000000123.4567", "134144736001234567"],
+    ]) assert.equal(ticks, parseInput(input, mode).filetime);
+  });
+
   should("保留 JSON 语法错误的实际行列号", () => {
     let position;
     try {

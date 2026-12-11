@@ -23,6 +23,21 @@ context("Site rule matcher", () => {
     assert.isFalse(result.superDrag);
   });
 
+  should("子路径可重新启用工具箱，同时继承各模块的显式选择", () => {
+    const matcher = BrowserToolboxSiteRuleMatcher;
+    const defaults = { enabled: true, keyboard: true, mouse: true, superDrag: false };
+    const rules = [
+      { pattern: "https://example.org/*", enabled: false, modules: { mouse: false } },
+      { pattern: "https://example.org/work/*", enabled: true },
+      { pattern: "https://example.org/private/*", modules: { keyboard: true } },
+    ];
+    const allowed = { ...defaults, mouse: false };
+    assert.equal(allowed, matcher.resolve(rules, "https://example.org/work/a", defaults));
+    assert.equal(allowed, matcher.explain(rules, "https://example.org/work/a", defaults).effective);
+    assert.equal({ ...allowed, keyboard: false, enabled: false },
+      matcher.resolve(rules, "https://example.org/private/a", defaults));
+  });
+
   should("reject malformed patterns without throwing", () => {
     assert.isFalse(BrowserToolboxSiteRuleMatcher.matches({ pattern: "[" }, "https://example.com/"));
     assert.equal(null, BrowserToolboxSiteRuleMatcher.compile(""));

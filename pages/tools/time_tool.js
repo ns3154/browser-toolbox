@@ -116,6 +116,14 @@
     return delta / ticksPerUnit - (delta % ticksPerUnit < 0n ? 1n : 0n);
   }
 
+  function formatUnixTimestamp(filetime, kind) {
+    const ticks = BigInt(filetime) - FILETIME_EPOCH;
+    const places = kind === "seconds" ? 7 : 4;
+    const digits = (ticks < 0n ? -ticks : ticks).toString().padStart(places + 1, "0");
+    const fraction = digits.slice(-places).replace(/0+$/, "");
+    return (ticks < 0n ? "-" : "") + digits.slice(0, -places) + (fraction ? "." + fraction : "");
+  }
+
   function parseIso(value) {
     const text = String(value).trim();
     if (!text) throw new Error("ISO 日期无效。");
@@ -241,7 +249,10 @@
       filetime = BigInt(value);
       milliseconds = Number(filetimeToUnixUnits(filetime, 10000n));
     } else if ((kind === "seconds" || kind === "milliseconds") && decimalTimestamp.test(value)) {
-      milliseconds = Number(scaledTimestamp(value, kind === "seconds" ? 3 : 0));
+      if (!Number.isFinite(Number(value))) throw new Error("时间无效或超出范围。");
+      const ticks = BigInt(scaledTimestamp(value, kind === "seconds" ? 7 : 4));
+      filetime = FILETIME_EPOCH + ticks;
+      milliseconds = Number(ticks / 10000n);
     } else if (kind === "iso") {
       // Date.parse 会归一化部分无效月日，先验明日历日期。
       const parts = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/i.exec(value);
@@ -268,5 +279,6 @@
     parseInput,
     formatLocalDate,
     formatTimeZone,
+    formatUnixTimestamp,
   });
 })();

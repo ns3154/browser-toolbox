@@ -19,11 +19,32 @@ context("marks", () => {
     chrome.storage.local.clear();
   });
 
-  should("record the vimium secret in the mark's info", async () => {
-    await createMark({ markName: "a" });
-    const key = marks.getLocationKey("a");
-    const savedMark = (await chrome.storage.local.get(key))[key];
-    assert.equal("secret", savedMark.vimiumSecret);
+  should("同一浏览器会话并发设置的标记在后台重启后仍使用原标签", async () => {
+    const tab = { id: 2, url: "http://example.com" };
+    await Promise.all(["A", "B"].map((markName) => createMark({ markName }, tab)));
+    await chrome.storage.session.set({ vimiumSecret: "新后台" });
+    stub(chrome.tabs, "get", () => tab);
+    stub(chrome.tabs, "query", () => [{ ...tab, id: 1 }]);
+    const focused = [];
+    stub(chrome.tabs, "update", (id) => { focused.push(id); return tab; });
+    for (const markName of ["A", "B"]) await marks.goto({ markName });
+    assert.equal([2, 2], focused);
+    await chrome.storage.session.clear();
+    await marks.goto({ markName: "A" });
+    assert.equal([2, 2, 1], focused);
+  });
+
+  should("旧格式标记只在原会话使用保存的标签 ID", async () => {
+    const mark = { vimiumSecret: "secret", tabId: 2, url: "http://example.com", scrollX: 0, scrollY: 0 };
+    await chrome.storage.local.set({ [marks.getLocationKey("A")]: mark });
+    stub(chrome.tabs, "get", () => ({ id: 2, url: mark.url }));
+    stub(chrome.tabs, "query", () => [{ id: 1, url: mark.url }]);
+    const focused = [];
+    stub(chrome.tabs, "update", (id) => { focused.push(id); return { id }; });
+    await marks.goto({ markName: "A" });
+    await chrome.storage.session.clear();
+    await marks.goto({ markName: "A" });
+    assert.equal([2, 1], focused);
   });
 
   should("goto a mark when its tab exists", async () => {

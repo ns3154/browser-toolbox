@@ -4139,6 +4139,16 @@ async function testSiteRule(page, options, base127) {
     ["pointermove", "contextmenu"].includes(event.type) && event.defaultPrevented
   );
   assert(!prevented, "站点规则关闭鼠标模块后不应阻止页面输入");
+  await patchSettings(options, { siteRules: [
+    { id: "site-off", pattern: base127 + "/*", enabled: false, modules: {} },
+    { id: "page-on", pattern: base127 + "/fixture.html*", enabled: true, modules: {} },
+  ] });
+  await page.reload({ waitUntil: "load" });
+  await page.bringToFront();
+  await page.evaluate(() => { window.focus(); scrollTo(0, 0); });
+  await waitFor(() => page.evaluate(() => document.documentElement.hasAttribute("data-bt-theme") && scrollY === 0));
+  await page.keyboard.press("j");
+  await waitFor(() => page.evaluate(() => scrollY > 0));
   await patchSettings(options, { siteRules: [] });
   await page.reload({ waitUntil: "load" });
 }
@@ -4429,17 +4439,41 @@ async function testGesturePortRaces(browser, id, page, options, base127) {
   }
 }
 
-async function testServiceWorkerRestart(browser, id, page, options) {
+async function testServiceWorkerRestart(browser, id, page, options, base127) {
   console.log("E2E: Service Worker 重启");
-  assert(await closeServiceWorker(browser, id), "应存在 BrowserToolbox Service Worker");
-  await waitFor(() =>
-    browser.targets().some((target) =>
-      target.type() === "service_worker" &&
-      target.url().startsWith(`chrome-extension://${id}/`) &&
-      (target.url().includes("/background_scripts/main.js") ||
-        target.url().endsWith("/service_worker.js"))
-    )
-  );
+  const duplicate = await browser.newPage();
+  const marked = await browser.newPage();
+  try {
+    const url = base127 + "/fixture.html?duplicate-mark";
+    await duplicate.goto(url);
+    await marked.goto(url);
+    await marked.waitForFunction(() => document.documentElement.hasAttribute("data-bt-theme"));
+    const pressMark = async (tab, key) => {
+      await tab.bringToFront();
+      await tab.keyboard.press(key);
+      await tab.keyboard.down("Shift");
+      await tab.keyboard.press("KeyA");
+      await tab.keyboard.up("Shift");
+    };
+    await pressMark(marked, "m");
+    const saved = await waitFor(() => options.evaluate(async () =>
+      (await chrome.storage.local.get("vimiumGlobalMark|A"))["vimiumGlobalMark|A"]?.tabId));
+    assert(await options.evaluate(async (id) => (await chrome.tabs.get(id)).active, saved),
+      "应在当前选中的第二张同网址标签上创建标记");
+    await page.bringToFront();
+    const readEpoch = () => options.evaluate(async () => {
+      const settings = await chrome.runtime.sendMessage({ handler: "browserToolbox.effectiveSettings" });
+      return settings.runtimeRevision.split(".")[0];
+    });
+    const oldEpoch = await readEpoch();
+    assert(await closeServiceWorker(browser, id), "应存在 BrowserToolbox Service Worker");
+    // 读取快照唤醒后台，用新一轮启动的标识确认已重启，调试目标本身可能被复用。
+    await waitFor(async () => await readEpoch().catch(() => oldEpoch) !== oldEpoch);
+    await pressMark(page, "`");
+    await waitFor(() => options.evaluate(async (saved) => (await chrome.tabs.get(saved)).active, saved));
+  } finally {
+    await Promise.all([duplicate.close(), marked.close()]);
+  }
 
   await page.bringToFront();
   await page.evaluate(() => scrollTo(0, 1200));
@@ -4608,7 +4642,7 @@ async function main() {
     console.log("E2E: 设置闭环完成");
     await stage(
       "Service Worker 重启",
-      () => testServiceWorkerRestart(browser, id, fixture, options),
+      () => testServiceWorkerRestart(browser, id, fixture, options, base127),
     );
     await stage("设计文档 fixtures", () => testDesignFixtures(fixture, options, base127));
     assert(errors.length === 0, `E2E 页面错误：${errors.join("；")}`);

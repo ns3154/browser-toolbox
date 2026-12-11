@@ -328,6 +328,17 @@ context("BrowserToolbox document formatters", () => {
     }
   });
 
+  should("重新缩进代码时保留跨行模板首行和续行的空白", async () => {
+    for (const newline of ["\n", "\r\n"]) {
+      const literal = ["`A  \t", "  ", " B`"].join(newline);
+      const source = ["export function label() {", "const text = " + literal + ";", "return text;", "}"].join(newline);
+      const { formatted } = api().formatCodeDocument(source, "javascript");
+      assert.isTrue(formatted.includes("  const text = " + literal + ";"));
+      const module = await import("data:text/javascript," + encodeURIComponent(formatted));
+      assert.equal("A  \t\n  \n B", module.label());
+    }
+  });
+
   should("keep oversized documents unchanged and expose byte budgets", () => {
     const source = "x".repeat(api().CONFIRM_MAX_BYTES + 1);
     const result = api().formatDocument(source, "css");

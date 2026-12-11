@@ -560,6 +560,7 @@ async function browserToolboxMarkAction(request, sender) {
   if (!browserToolboxMarksService) {
     browserToolboxMarksService = new BrowserToolboxMarksService({
       api: chrome,
+      store: marks.globalStorage,
       authority: browserToolboxDocumentAuthority,
       ledger: browserToolboxDispatcher.requestLedger,
       allowsPlan: (version) => BrowserToolboxRuntimePlans.allowed.some((plan) =>

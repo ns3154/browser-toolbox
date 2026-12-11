@@ -1,9 +1,11 @@
 import * as TabOperations from "./tab_operations.js";
+import "../lib/browser_toolbox/marks_compat_storage.js";
 
-// This returns the key which is used for storing mark locations in chrome.storage.sync.
-// Exported for tests.
+export const globalStorage = new BrowserToolboxMarksCompatStorage.GlobalStorage(chrome);
+
+// 兼容旧版全局标记的本地存储键，测试也用它读取已保存的位置。
 export function getLocationKey(markName) {
-  return `vimiumGlobalMark|${markName}`;
+  return globalStorage.key(markName);
 }
 
 // Get the part of a URL we use for matching here (that is, everything up to the first anchor).
@@ -11,35 +13,18 @@ function getBaseUrl(url) {
   return url.split("#")[0];
 }
 
-// Create a global mark. We record vimiumSecret with the mark so that we can tell later, when the
-// mark is used, whether this is the original Vimium session or a subsequent session. This affects
-// whether or not tabId can be considered valid.
+// 保存标记时记录浏览器会话，供跳转时判断原标签 ID 是否仍有效。
 export async function create(req, sender) {
-  const items = await chrome.storage.session.get("vimiumSecret");
-  const markInfo = {
-    vimiumSecret: items.vimiumSecret,
-    markName: req.markName,
-    url: getBaseUrl(sender.tab.url),
-    tabId: sender.tab.id,
-    scrollX: req.scrollX,
-    scrollY: req.scrollY,
-  };
+  const markInfo = await globalStorage.prepare(req.markName, sender.tab, req);
 
   if ((markInfo.scrollX != null) && (markInfo.scrollY != null)) {
-    saveMark(markInfo);
+    await globalStorage.write(req.markName, markInfo);
   } else {
     // The front-end frame hasn't provided the scroll position (because it's not the top frame
     // within its tab). We need to ask the top frame what its scroll position is.
-    chrome.tabs.sendMessage(sender.tab.id, { handler: "getScrollPosition" }, (response) => {
-      saveMark(Object.assign(markInfo, { scrollX: response.scrollX, scrollY: response.scrollY }));
-    });
+    const position = await chrome.tabs.sendMessage(sender.tab.id, { handler: "getScrollPosition" }, { frameId: 0 });
+    await globalStorage.write(req.markName, { ...markInfo, scrollX: position.scrollX, scrollY: position.scrollY });
   }
-}
-
-function saveMark(markInfo) {
-  const item = {};
-  item[getLocationKey(markInfo.markName)] = markInfo;
-  chrome.storage.local.set(item);
 }
 
 // Goto a global mark. We try to find the original tab. If we can't find that, then we try to find
@@ -47,13 +32,10 @@ function saveMark(markInfo) {
 // we create a new one. Whichever of those we do, we then set the scroll position to the original
 // scroll position.
 export async function goto(req) {
-  const vimiumSecret = (await chrome.storage.session.get("vimiumSecret"))["vimiumSecret"];
   const key = getLocationKey(req.markName);
   const items = await chrome.storage.local.get(key);
   const markInfo = items[key];
-  if (markInfo.vimiumSecret !== vimiumSecret) {
-    // This is a different Vimium instantiation, so markInfo.tabId is definitely out of date.
-    Utils.debugLog("marks: vimiumSecret is incorrect.");
+  if (!await globalStorage.sameSession(markInfo)) {
     await focusOrLaunch(markInfo, req);
   } else {
     // Check whether markInfo.tabId still exists. According to

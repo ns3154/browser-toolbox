@@ -33,6 +33,12 @@
           "Unknown tool or source.",
         );
       }
+      const settings = await globalThis.BrowserToolboxSettingsRepositoryInstance.ensureLoaded(
+        globalThis.BrowserToolboxCommandRegistry,
+      );
+      if (settings.tools.enabled === false) {
+        return invocationApi.createResult(false, invocationApi.ERROR_CODES.PERMISSION_DENIED);
+      }
       const tab = options.tab;
       const created = await this.tabs.create({
         url,
