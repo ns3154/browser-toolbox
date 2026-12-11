@@ -17,7 +17,7 @@ export function probeDocument(message, sender, sendResponse) {
   if (
     message?.name !== "BrowserToolboxProbeUiDocument" || sender?.id !== chrome.runtime.id ||
     chrome.extension?.inIncognitoContext !== true || document.prerendering ||
-    !["hud", "vomnibar", "help_dialog"].some((name) =>
+    !["hud", "vomnibar", "help_dialog", "command_panel"].some((name) =>
       location.href.split(/[?#]/)[0] === chrome.runtime.getURL(`pages/${name}_page.html`)
     )
   ) return false;

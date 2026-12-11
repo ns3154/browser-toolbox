@@ -923,17 +923,53 @@
   "commandCenterNoTarget": {
     "message": "No hay ninguna página seleccionada"
   },
+  "commandCenterSearchMode": {
+    "message": "Buscar comandos"
+  },
+  "commandCenterCurrentPage": {
+    "message": "Página"
+  },
+  "commandCenterBulk": {
+    "message": "En grupo"
+  },
+  "commandCenterPin": {
+    "message": "Fijar pestaña actual"
+  },
+  "commandCenterPinHint": {
+    "message": "Mantén esta pestaña a la izquierda de la ventana"
+  },
+  "commandCenterUnpin": {
+    "message": "Dejar de fijar la pestaña actual"
+  },
+  "commandCenterUnpinHint": {
+    "message": "Devuelve esta pestaña a las pestañas normales"
+  },
+  "commandCenterMute": {
+    "message": "Silenciar pestaña actual"
+  },
+  "commandCenterMuteHint": {
+    "message": "Desactiva el sonido de esta pestaña"
+  },
+  "commandCenterUnmute": {
+    "message": "Activar el sonido de la pestaña actual"
+  },
+  "commandCenterUnmuteHint": {
+    "message": "Restaura el sonido de esta pestaña"
+  },
+  "commandCenterRangeHint": {
+    "message": "Revisa cuántas pestañas se cerrarán"
+  },
   "commandCenterSearchLabel": {
     "message": "Buscar"
   },
   "commandCenterSearchHint": {
-    "message": "Buscar comandos, herramientas o ajustes…"
+    "message": "Escribe un comando, herramienta o ajuste"
   },
   "commandCenterResults": {
     "message": "Resultados del centro de comandos"
   },
   "commandCenterKeyboardHint": {
-    "message": "Usa ↑ y ↓ para elegir, Intro para ejecutar y Escape para cerrar."
+    "message": "↑ ↓ Elegir · Intro Ejecutar · Esc Cerrar"
   },
   "commandCenterCommands": {
     "message": "Comandos"
@@ -959,8 +995,29 @@
   "commandCenterExecuteFailed": {
     "message": "No se pudo ejecutar la entrada seleccionada."
   },
+  "commandCenterTargetChanged": {
+    "message": "La página de origen cambió o se cerró. Vuelve a abrir el panel."
+  },
+  "commandCenterScopeChanged": {
+    "message": "El conjunto de pestañas cambió. Revisa y confirma de nuevo."
+  },
+  "commandCenterRun": {
+    "message": "Ejecutar"
+  },
+  "commandCenterOpenTool": {
+    "message": "Abrir herramienta"
+  },
+  "commandCenterConfirmLeft": {
+    "message": "¿Cerrar las pestañas sin fijar de la izquierda ({count})?"
+  },
+  "commandCenterConfirmRight": {
+    "message": "¿Cerrar las pestañas sin fijar de la derecha ({count})?"
+  },
+  "commandCenterConfirmOther": {
+    "message": "¿Cerrar las demás pestañas sin fijar ({count})?"
+  },
   "commandCenterDangerousConfirm": {
-    "message": "Esta acción puede cerrar una pestaña o ventana. ¿Continuar?"
+    "message": "¿Ejecutar «{command}»?"
   },
   "commandCenterMouseSettings": {
     "message": "Ajustes del ratón y los gestos"

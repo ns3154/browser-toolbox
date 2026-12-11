@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// 面板只保留打开时的标签和文档身份。预览与执行都在后台重新读取浏览器状态。
+const rangeDirections = new Map([
+  ["closeTabsOnLeft", "before"],
+  ["closeTabsOnRight", "after"],
+  ["closeOtherTabs", "both"],
+]);
+
+const independentCommands = new Set([
+  "BrowserToolbox.newWindow",
+  "BrowserToolbox.showTabList",
+  "BrowserToolbox.openSettings",
+]);
+
+const pageDependentBackgroundCommands = new Set([
+  "nextFrame",
+  "BrowserToolbox.toggleKeyboard",
+  "BrowserToolbox.toggleMouseGestures",
+  "BrowserToolbox.toggleSuperDrag",
+]);
+
+async function readTarget(tabId, frameId) {
+  if (!Number.isInteger(tabId)) return null;
+  const [tab, frame] = await Promise.all([
+    chrome.tabs.get(tabId).catch(() => null),
+    chrome.webNavigation.getFrame({ tabId, frameId }).catch(() => null),
+  ]);
+  if (
+    !tab || frameId !== 0 && !frame ||
+    frame?.documentLifecycle && frame.documentLifecycle !== "active"
+  ) return null;
+  return { tab, frameId, documentId: frame?.documentId, url: frame?.url || tab.url };
+}
+
+export async function handleCommandPanel(
+  request,
+  sender,
+  { component, commands, settings, range, dispatch },
+) {
+  const path = sender.url?.split(/[?#]/, 1)[0];
+  const embedded = path === chrome.runtime.getURL("pages/command_panel_page.html");
+  const owned = path === chrome.runtime.getURL("pages/command_center.html") && !sender.frameId;
+  if (
+    !(owned || embedded && sender.tab && (component?.component === "commandPanel" ||
+          path.startsWith("moz-extension://") && sender.frameId > 0))
+  ) return { ok: false, code: "PERMISSION_DENIED" };
+
+  const target = request.target || {};
+  const tabId = embedded ? sender.tab.id : target.tabId;
+  const frameId = embedded ? target.frameId ?? 0 : 0;
+  const current = await readTarget(tabId, frameId);
+  const tab = current?.tab;
+  const sameDocument = current &&
+    (!target.documentId || current.documentId === target.documentId) &&
+    (!target.url || target.url === current.url) && (!target.tabUrl || target.tabUrl === tab.url);
+  const stale = { ok: false, code: "NO_ACTIVE_TAB" };
+  if (request.action === "open") {
+    if (target.documentId && !sameDocument) return stale;
+    const pageCommands = current &&
+      (embedded ||
+        await chrome.tabs.sendMessage(tab.id, { handler: "getFocusStatus" }, { frameId }).then((
+          result,
+        ) => result != null).catch(() => false));
+    return {
+      ok: true,
+      target: current
+        ? { tabId, frameId, documentId: current.documentId, url: current.url, tabUrl: tab.url }
+        : null,
+      title: tab?.title || tab?.url,
+      tabState: tab ? { pinned: tab.pinned, muted: tab.mutedInfo?.muted === true } : null,
+      toolsEnabled: await settings(tab?.url),
+      commands: commands().filter((entry) =>
+        pageCommands ||
+        entry.execution === "background" && !pageDependentBackgroundCommands.has(entry.name)
+      ),
+    };
+  }
+  if (request.action === "toolsEnabled") return { ok: true, enabled: await settings(tab?.url) };
+  if (!["preview", "execute"].includes(request.action)) {
+    return { ok: false, code: "INVALID_OPTIONS" };
+  }
+  const { commandName, toolId } = request;
+  const descriptor = globalThis.BrowserToolboxCommandRegistry.getCommand(commandName);
+  if (
+    !descriptor?.supportedInputs?.includes("ui") || descriptor.requiredContext?.length ||
+    commandName === "BrowserToolbox.openCommandCenter"
+  ) return { ok: false, code: "INVALID_OPTIONS" };
+  if (
+    !sameDocument && !independentCommands.has(commandName) &&
+    !(commandName === "BrowserToolbox.openTool" && !target.tabId && !embedded)
+  ) return stale;
+  const centerTabId = owned && sender.tab?.id !== tabId ? sender.tab?.id : undefined;
+  if (request.action === "preview") {
+    const direction = rangeDirections.get(commandName);
+    return direction
+      ? { ok: true, tabIds: await range(direction, { tab, commandCenterTabId: centerTabId }) }
+      : { ok: false, code: "INVALID_OPTIONS" };
+  }
+  if (rangeDirections.has(commandName) && !Array.isArray(request.confirmedTabIds)) {
+    return { ok: false, code: "CONFIRMATION_REQUIRED" };
+  }
+  const api = globalThis.BrowserToolboxCommandInvocation;
+  const context = {
+    tabId: tab?.id,
+    pageUrl: tab?.url || "",
+    topFrame: frameId === 0,
+    sourceFrameId: frameId,
+  };
+  const options = commandName === "BrowserToolbox.openTool" ? { toolId, source: "command" } : {};
+  const invocation = descriptor.countPolicy?.nullable
+    ? api.createV2(commandName, options, { type: "ui" }, context, null)
+    : api.createInvocation(commandName, options, { type: "ui" }, context);
+  // 将真实来源交给原有执行器，页面命令不能投递进面板 iframe。
+  return dispatch(invocation, {
+    ...sender,
+    url: current?.url,
+    tab,
+    frameId,
+    documentId: current?.documentId,
+    commandPanelDocumentId: current?.documentId,
+    commandCenterTabId: centerTabId,
+    commandPanelTabIds: request.confirmedTabIds,
+  }, async () => {
+    if (!current || !sameDocument) return;
+    const fresh = await readTarget(tabId, frameId);
+    if (
+      !fresh || fresh.documentId !== current.documentId || fresh.url !== current.url ||
+      fresh.tab.url !== tab.url
+    ) throw Object.assign(new Error("NO_ACTIVE_TAB"), { code: "NO_ACTIVE_TAB" });
+  });
+}

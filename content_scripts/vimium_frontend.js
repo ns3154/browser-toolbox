@@ -237,6 +237,7 @@ function cleanupCompatRuntime() {
   FindMode.restoreDefaultSelectionHighlight({ isTrusted: true });
   HUD.destroy();
   UIComponent.destroyAll();
+  commandPanel = null;
   Vomnibar.vomnibarUI = null;
   HelpDialog.helpUI = null;
   HelpDialog.hiding = null;
@@ -322,7 +323,63 @@ function focusThisFrame(request) {
 let recentlyFocusedElement = null;
 globalThis.lastFocusedInput = () => recentlyFocusedElement;
 
+// 组件随运行时一起销毁。每次打开用新的交互编号，迟到的关闭消息不能打断下次搜索。
+let commandPanel;
+function commandPanelAvailableHeight() {
+  const top = Math.min(88, Math.max(24, window.innerHeight * 0.08)) + 8;
+  return Math.max(1, window.innerHeight - top - 12);
+}
+async function showCommandPanel({ sourceFrameId, sourceDocumentId }) {
+  if (!DomUtils.isTopFrame() || BrowserToolboxRuntimeHostInstance.state !== "active") return { ok: false };
+  if (!commandPanel || commandPanel.disposed) {
+    const panel = commandPanel = new UIComponent();
+    await panel.load("pages/command_panel_page.html", "browser-toolbox-command-frame", async ({ data }) => {
+      if (data?.interactionId !== panel.interactionId) return;
+      if (data.name === "reopenCommandPanel" && panel.closing) {
+        await panel.closing;
+        if (!panel.disposed && !panel.showing && panel.interactionId === data.interactionId) {
+          await showCommandPanel(panel.source);
+        }
+        return;
+      }
+      if (data.name === "commandPanelSize" && Number.isFinite(data.height)) {
+        if (!panel.showing) return;
+        panel.iframeElement.style.setProperty("--bt-command-height", `${Math.min(432, Math.max(1, data.height))}px`);
+        panel.iframeElement.classList.remove("browser-toolbox-command-loading");
+        return;
+      }
+      if (data.name !== "dismissCommandPanel") return;
+      const restore = data.restore && document.hasFocus();
+      const element = panel.previousElement;
+      panel.previousElement = null;
+      panel.closing = panel.hide(restore, data.interactionId).then(() => {
+        if (restore && !panel.showing && panel.interactionId === data.interactionId &&
+            element?.isConnected && document.hasFocus()) element.focus({ preventScroll: true });
+      });
+      await panel.closing;
+    });
+    panel.iframeElement?.setAttribute("title", BrowserToolboxI18n.message("command_BrowserToolbox_openCommandCenter"));
+    panel.resources?.listen(window, "resize", () => {
+      if (panel.showing) panel.postMessage({ name: "commandPanelViewport", interactionId: panel.interactionId,
+        availableHeight: commandPanelAvailableHeight() });
+    });
+  }
+  const panel = commandPanel;
+  if (panel.closing) await panel.closing;
+  if (panel.disposed) return { ok: false };
+  panel.closing = null;
+  panel.source = { sourceFrameId, sourceDocumentId };
+  panel.iframeElement?.classList.add("browser-toolbox-command-loading");
+  panel.previousElement = sourceFrameId === 0 ? document.activeElement : null;
+  const shown = await panel.show({
+    name: "activate", interactionId: crypto.randomUUID(), sourceFrameId, sourceDocumentId,
+    availableHeight: commandPanelAvailableHeight(),
+  }, { sourceFrameId, focus: true });
+  return { ok: shown === true };
+}
+
 const messageHandlers = {
+  "browserToolbox.showCommandPanel": showCommandPanel,
   "browserToolbox.runtimeDiagnostics"() {
     return globalThis.BrowserToolboxRuntimeHostInstance?.getDiagnostics();
   },

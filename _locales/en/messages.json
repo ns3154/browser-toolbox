@@ -1199,12 +1199,48 @@
     "message": "No page selected",
     "description": "Command center target state"
   },
+  "commandCenterSearchMode": {
+    "message": "Search commands"
+  },
+  "commandCenterCurrentPage": {
+    "message": "Page"
+  },
+  "commandCenterBulk": {
+    "message": "Multiple"
+  },
+  "commandCenterPin": {
+    "message": "Pin current tab"
+  },
+  "commandCenterPinHint": {
+    "message": "Keep this tab at the left of the window"
+  },
+  "commandCenterUnpin": {
+    "message": "Unpin current tab"
+  },
+  "commandCenterUnpinHint": {
+    "message": "Move this tab back to the regular tabs"
+  },
+  "commandCenterMute": {
+    "message": "Mute current tab"
+  },
+  "commandCenterMuteHint": {
+    "message": "Turn off sound for this tab"
+  },
+  "commandCenterUnmute": {
+    "message": "Unmute current tab"
+  },
+  "commandCenterUnmuteHint": {
+    "message": "Restore sound for this tab"
+  },
+  "commandCenterRangeHint": {
+    "message": "Review how many tabs will close"
+  },
   "commandCenterSearchLabel": {
     "message": "Search",
     "description": "Command center search label"
   },
   "commandCenterSearchHint": {
-    "message": "Search commands, tools, or settings…",
+    "message": "Type a command, tool, or setting",
     "description": "Command center search hint"
   },
   "commandCenterResults": {
@@ -1212,7 +1248,7 @@
     "description": "Command center result label"
   },
   "commandCenterKeyboardHint": {
-    "message": "Use ↑ and ↓ to choose, Enter to run, and Escape to close.",
+    "message": "↑ ↓ Choose · Enter Run · Esc Close",
     "description": "Command center keyboard hint"
   },
   "commandCenterCommands": {
@@ -1247,8 +1283,29 @@
     "message": "The selected entry could not be run.",
     "description": "Command center execution error"
   },
+  "commandCenterTargetChanged": {
+    "message": "The source page changed or closed. Reopen the command panel."
+  },
+  "commandCenterScopeChanged": {
+    "message": "The set of tabs changed. Review and confirm again."
+  },
+  "commandCenterRun": {
+    "message": "Run command"
+  },
+  "commandCenterOpenTool": {
+    "message": "Open tool"
+  },
+  "commandCenterConfirmLeft": {
+    "message": "Close {count} unpinned tab(s) on the left?"
+  },
+  "commandCenterConfirmRight": {
+    "message": "Close {count} unpinned tab(s) on the right?"
+  },
+  "commandCenterConfirmOther": {
+    "message": "Close {count} other unpinned tab(s)?"
+  },
   "commandCenterDangerousConfirm": {
-    "message": "This action may close a tab or window. Continue?",
+    "message": "Run “{command}”?",
     "description": "Command center confirmation"
   },
   "commandCenterMouseSettings": {

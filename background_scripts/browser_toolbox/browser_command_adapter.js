@@ -81,7 +81,6 @@ import * as userSearchEngines from "../user_search_engines.js";
         ![
           "BrowserToolbox.newWindow",
           "BrowserToolbox.openSettings",
-          "BrowserToolbox.openCommandCenter",
           "BrowserToolbox.openTool",
           "BrowserToolbox.showTabList",
         ].includes(
@@ -115,12 +114,13 @@ import * as userSearchEngines from "../user_search_engines.js";
           await chrome.tabs.create({ url: chrome.runtime.getURL("pages/mouse_options.html"), windowId: tab?.windowId });
           return invocationApi.createResult(true);
         case "BrowserToolbox.openCommandCenter": {
-          const tabQuery = tab?.id == null ? "" : `?tabId=${encodeURIComponent(tab.id)}`;
-          await chrome.tabs.create({
-            url: chrome.runtime.getURL(`pages/command_center.html${tabQuery}`),
-            windowId: tab?.windowId,
-          });
-          return invocationApi.createResult(true);
+          const opened = await chrome.tabs.sendMessage(tab.id, {
+            handler: "browserToolbox.showCommandPanel",
+            sourceFrameId: sender?.frameId ?? 0,
+            sourceDocumentId: sender?.documentId,
+          }, { frameId: 0 }).catch(() => null);
+          return invocationApi.createResult(opened?.ok === true,
+            opened?.ok ? "OK" : invocationApi.ERROR_CODES.UNSUPPORTED_PAGE);
         }
         case "BrowserToolbox.openTool": {
           const toolId = invocation.options?.toolId;
@@ -277,15 +277,18 @@ import * as userSearchEngines from "../user_search_engines.js";
           count: invocation.count,
           tab,
           tabId: tab.id,
-          commandCenterTabId: this.isCommandCenterInvocation(invocation, sender)
-            ? sender.tab?.id
-            : undefined,
+          commandCenterTabId: sender?.commandCenterTabId ??
+            (this.isCommandCenterInvocation(invocation, sender) ? sender.tab?.id : undefined),
           registryEntry,
           url: invocation.context?.linkUrl,
           executionGuard,
+          confirmedTabIds: sender?.commandPanelTabIds,
         }, sender || {});
         return invocationApi.createResult(true);
       } catch (error) {
+        if (error.code === "TAB_RANGE_CHANGED") {
+          return invocationApi.createResult(false, error.code, undefined, { tabIds: error.tabIds });
+        }
         return invocationApi.createResult(
           false,
           invocation.protocolVersion === 2

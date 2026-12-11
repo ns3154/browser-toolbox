@@ -5,6 +5,7 @@
   const COMPONENTS = Object.freeze({
     hud: "pages/hud_page.html",
     vomnibar: "pages/vomnibar_page.html",
+    commandPanel: "pages/command_panel_page.html",
     help: "pages/help_dialog_page.html",
   });
   const OWNED_PAGES = [

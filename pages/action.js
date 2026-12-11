@@ -143,18 +143,11 @@ export const ActionPage = {
     // 工具和命令中心在浏览器受限页面也可打开，不依赖内容脚本是否已注入。
     document.querySelector("#browser-toolbox-open-command-center")?.addEventListener(
       "click",
-      async () => {
-        const invocation = BrowserToolboxCommandInvocation.createInvocation(
-          "BrowserToolbox.openCommandCenter",
-          {},
-          { type: "ui" },
-          { tabId: activeTab?.id, pageUrl: activeTab?.url || "", topFrame: true },
-        );
-        try {
-          await chrome.runtime.sendMessage({ handler: "browserToolbox.invoke", invocation });
-        } finally {
-          globalThis.close();
-        }
+      () => {
+        const url = new URL(chrome.runtime.getURL("pages/command_center.html"));
+        url.searchParams.set("popup", "1");
+        if (activeTab?.id != null) url.searchParams.set("tabId", activeTab.id);
+        location.assign(url);
       },
     );
     document.querySelector("#browser-toolbox-all-tools")?.addEventListener("click", async () => {

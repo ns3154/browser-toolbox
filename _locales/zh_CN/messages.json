@@ -1199,12 +1199,48 @@
     "message": "未选择页面",
     "description": "命令中心目标状态"
   },
+  "commandCenterSearchMode": {
+    "message": "搜索命令"
+  },
+  "commandCenterCurrentPage": {
+    "message": "当前页"
+  },
+  "commandCenterBulk": {
+    "message": "批量"
+  },
+  "commandCenterPin": {
+    "message": "固定当前标签页"
+  },
+  "commandCenterPinHint": {
+    "message": "将这个标签固定在窗口左侧"
+  },
+  "commandCenterUnpin": {
+    "message": "取消固定当前标签页"
+  },
+  "commandCenterUnpinHint": {
+    "message": "将这个标签移回普通标签页"
+  },
+  "commandCenterMute": {
+    "message": "静音当前标签页"
+  },
+  "commandCenterMuteHint": {
+    "message": "关闭这个标签页的声音"
+  },
+  "commandCenterUnmute": {
+    "message": "取消静音当前标签页"
+  },
+  "commandCenterUnmuteHint": {
+    "message": "恢复这个标签页的声音"
+  },
+  "commandCenterRangeHint": {
+    "message": "执行前确认关闭数量"
+  },
   "commandCenterSearchLabel": {
     "message": "搜索",
     "description": "命令中心搜索标签"
   },
   "commandCenterSearchHint": {
-    "message": "搜索命令、工具或设置……",
+    "message": "输入命令、工具或设置名称",
     "description": "命令中心搜索提示"
   },
   "commandCenterResults": {
@@ -1212,7 +1248,7 @@
     "description": "命令中心结果标签"
   },
   "commandCenterKeyboardHint": {
-    "message": "使用 ↑ 和 ↓ 选择，回车执行，Escape 关闭。",
+    "message": "↑ ↓ 选择 · Enter 执行 · Esc 关闭",
     "description": "命令中心键盘提示"
   },
   "commandCenterCommands": {
@@ -1247,8 +1283,29 @@
     "message": "无法执行所选入口。",
     "description": "命令中心执行错误"
   },
+  "commandCenterTargetChanged": {
+    "message": "来源页面已更改或关闭，请重新打开命令面板。"
+  },
+  "commandCenterScopeChanged": {
+    "message": "标签范围已变化，请重新确认。"
+  },
+  "commandCenterRun": {
+    "message": "执行"
+  },
+  "commandCenterOpenTool": {
+    "message": "打开工具"
+  },
+  "commandCenterConfirmLeft": {
+    "message": "关闭左侧 {count} 个未固定标签页？"
+  },
+  "commandCenterConfirmRight": {
+    "message": "关闭右侧 {count} 个未固定标签页？"
+  },
+  "commandCenterConfirmOther": {
+    "message": "关闭其他 {count} 个未固定标签页？"
+  },
   "commandCenterDangerousConfirm": {
-    "message": "此操作可能关闭标签页或窗口，继续吗？",
+    "message": "执行「{command}」？",
     "description": "命令中心确认提示"
   },
   "commandCenterMouseSettings": {

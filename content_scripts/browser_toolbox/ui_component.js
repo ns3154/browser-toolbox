@@ -4,6 +4,7 @@
   const pages = Object.freeze({
     "pages/hud_page.html": "hud",
     "pages/vomnibar_page.html": "vomnibar",
+    "pages/command_panel_page.html": "commandPanel",
     "pages/help_dialog_page.html": "help",
   });
   class Component {
@@ -177,6 +178,8 @@
       Utils.assertType({ focus: "boolean", sourceFrameId: "number" }, options);
       const revision = ++this.revision;
       const interactionEpoch = this.controller.host.interactionEpoch;
+      // 快速重开时，先等上一轮归焦完成，防止旧请求夺走搜索框焦点。
+      if (this.refocusing) await this.refocusing;
       // 焦点归还对象在显示前捕获，不能在关闭时用可复用的 frameId 重新选择文档。
       const source = options.focus && options.sourceFrameId != null
         ? this.controller.send(BrowserToolboxMessageProtocol.envelope("ui", "captureFocus", {
@@ -212,20 +215,23 @@
       this.showing = false;
       this.focusOptions = {};
       this.setIframeVisible(false);
+      let refocusing;
       if (options.focus) {
         this.iframeElement.blur();
         if (refocus && this.controller.valid()) {
           if (options.sourceFrameId != null) {
-            this.controller.send(BrowserToolboxMessageProtocol.envelope("ui", "restoreFocus", {
+            refocusing = this.controller.send(BrowserToolboxMessageProtocol.envelope("ui", "restoreFocus", {
               target: options.sourceIdentity,
             }, this.ownerIdentity)).catch(() => {});
-          } else this.controller.focus.focus({ forceFocusThisFrame: true });
+          } else refocusing = this.controller.focus.focus({ forceFocusThisFrame: true });
         }
       }
+      this.refocusing = refocusing;
       await this.postMessage({
         name: "hidden",
         ...(this.interactionId ? { interactionId: this.interactionId } : {}),
       });
+      await refocusing;
       return true;
     }
     async postMessage(data) {

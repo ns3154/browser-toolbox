@@ -1203,13 +1203,49 @@
     "description": "命令中心目标状态",
     "message": "未選擇頁面"
   },
+  "commandCenterSearchMode": {
+    "message": "搜尋指令"
+  },
+  "commandCenterCurrentPage": {
+    "message": "目前頁面"
+  },
+  "commandCenterBulk": {
+    "message": "批次"
+  },
+  "commandCenterPin": {
+    "message": "固定目前分頁"
+  },
+  "commandCenterPinHint": {
+    "message": "將這個分頁固定在視窗左側"
+  },
+  "commandCenterUnpin": {
+    "message": "取消固定目前分頁"
+  },
+  "commandCenterUnpinHint": {
+    "message": "將這個分頁移回一般分頁"
+  },
+  "commandCenterMute": {
+    "message": "將目前分頁靜音"
+  },
+  "commandCenterMuteHint": {
+    "message": "關閉這個分頁的聲音"
+  },
+  "commandCenterUnmute": {
+    "message": "取消目前分頁靜音"
+  },
+  "commandCenterUnmuteHint": {
+    "message": "恢復這個分頁的聲音"
+  },
+  "commandCenterRangeHint": {
+    "message": "執行前確認要關閉的分頁數量"
+  },
   "commandCenterSearchLabel": {
     "description": "命令中心搜索标签",
     "message": "搜尋"
   },
   "commandCenterSearchHint": {
     "description": "命令中心搜索提示",
-    "message": "搜尋命令、工具或設定……"
+    "message": "輸入指令、工具或設定名稱"
   },
   "commandCenterResults": {
     "description": "命令中心结果标签",
@@ -1217,7 +1253,7 @@
   },
   "commandCenterKeyboardHint": {
     "description": "命令中心键盘提示",
-    "message": "使用 ↑ 和 ↓ 選擇，回車執行，Escape 關閉。"
+    "message": "↑ ↓ 選擇 · Enter 執行 · Esc 關閉"
   },
   "commandCenterCommands": {
     "description": "命令中心分类",
@@ -1251,9 +1287,30 @@
     "description": "命令中心执行错误",
     "message": "無法執行所選入口。"
   },
+  "commandCenterTargetChanged": {
+    "message": "來源頁面已變更或關閉，請重新開啟命令面板。"
+  },
+  "commandCenterScopeChanged": {
+    "message": "分頁範圍已變更，請重新確認。"
+  },
+  "commandCenterRun": {
+    "message": "執行"
+  },
+  "commandCenterOpenTool": {
+    "message": "開啟工具"
+  },
+  "commandCenterConfirmLeft": {
+    "message": "關閉左側 {count} 個未固定分頁？"
+  },
+  "commandCenterConfirmRight": {
+    "message": "關閉右側 {count} 個未固定分頁？"
+  },
+  "commandCenterConfirmOther": {
+    "message": "關閉其他 {count} 個未固定分頁？"
+  },
   "commandCenterDangerousConfirm": {
     "description": "命令中心确认提示",
-    "message": "此操作可能關閉分頁或窗口，繼續嗎？"
+    "message": "執行「{command}」？"
   },
   "commandCenterMouseSettings": {
     "description": "命令中心设置入口",

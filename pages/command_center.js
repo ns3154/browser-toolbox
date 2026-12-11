@@ -1,300 +1,301 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// 同一套交互供页内浮层、工具栏弹窗和已打开的旧地址使用。
+import "../lib/i18n.js";
+import "../lib/browser_toolbox/theme.js";
+import "../lib/browser_toolbox/value_utils.js";
+import "../lib/browser_toolbox/tools/tool_contract.js";
+import "../lib/browser_toolbox/tools/tool_registry.js";
+import "../lib/browser_toolbox/tools/tool_registry_validator.js";
 import "../lib/browser_toolbox/command_invocation.js";
+import "../lib/browser_toolbox/command_center.js";
 import "./settings_sections.js";
 
-// 命令中心只通过 Runtime 命令协议执行操作，不直接执行页面脚本或读取页面内容。
-(function () {
-  const commandCenterApi = globalThis.BrowserToolboxCommandCenter;
-  const invocationApi = globalThis.BrowserToolboxCommandInvocation;
-  const toolRegistry = globalThis.BrowserToolboxToolRegistry;
-  const i18n = globalThis.BrowserToolboxI18n;
-  const settingShortcuts = {
-    mouse: {
-      titleKey: "commandCenterMouseSettings",
-      descriptionKey: "commandCenterMouseSettingsDescription",
-    },
-    siteRules: {
-      titleKey: "commandCenterSiteRules",
-      descriptionKey: "commandCenterSiteRulesDescription",
-    },
-    toolsOverview: {
-      id: "tools",
-      titleKey: "commandCenterToolSettings",
-      descriptionKey: "commandCenterToolSettingsDescription",
-    },
-  };
-  const state = {
-    entries: [],
-    filtered: [],
-    selectedIndex: 0,
-    tab: null,
-    toolsEnabled: false,
-  };
+const api = globalThis.BrowserToolboxCommandCenter;
+const tools = globalThis.BrowserToolboxToolRegistry;
+const i18n = globalThis.BrowserToolboxI18n;
+const msg = (key) => i18n.message(key);
+const shortcutKeys = {
+  mouse: ["commandCenterMouseSettings", "commandCenterMouseSettingsDescription"],
+  siteRules: ["commandCenterSiteRules", "commandCenterSiteRulesDescription"],
+  toolsOverview: ["commandCenterToolSettings", "commandCenterToolSettingsDescription"],
+};
+const rangePrompts = {
+  closeTabsOnLeft: "commandCenterConfirmLeft",
+  closeTabsOnRight: "commandCenterConfirmRight",
+  closeOtherTabs: "commandCenterConfirmOther",
+};
 
-  function message(key) {
-    return i18n?.message?.(key) || key;
-  }
+function settingsEntries() {
+  const { GROUPS, SECTIONS } = globalThis.BrowserToolboxSettingsSections;
+  return SECTIONS.map(({ id, labelKey, group, searchKeys }) => {
+    const [titleKey, descriptionKey] = shortcutKeys[id] ||
+      [labelKey, GROUPS.find((item) => item.id === group).labelKey];
+    return {
+      id: id === "toolsOverview" ? "tools" : id,
+      hash: `#${id}`,
+      title: msg(titleKey),
+      description: msg(descriptionKey),
+      keywords: [id, msg(labelKey), ...searchKeys.map(msg)],
+    };
+  });
+}
 
-  function localized(key, fallback) {
-    const value = message(key);
-    return value === key ? fallback : value;
-  }
-
-  function tabLabel(tab) {
-    if (!tab) return message("commandCenterNoTarget");
-    return tab.title || tab.url || message("untitledTab");
-  }
-
-  function setTarget(tab) {
-    state.tab = tab;
-    document.querySelector("#command-center-context").textContent = tabLabel(tab);
-  }
-
-  async function findTargetTab() {
-    const requested = new URLSearchParams(location.search).get("tabId");
-    if (requested != null) {
-      // 传入了来源时，来源关闭后保留无目标状态，避免把命令发送到其它标签页。
-      return /^\d+$/.test(requested) ? chrome.tabs.get(Number(requested)).catch(() => null) : null;
-    }
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    const centerUrl = chrome.runtime.getURL("pages/command_center.html");
-    return tabs.find((tab) => tab.url?.split(/[?#]/, 1)[0] !== centerUrl) || null;
-  }
-
-  function iconName(entry) {
-    if (entry.kind === "tool") return toolRegistry?.get(entry.toolId)?.icon || "grid";
-    if (entry.kind === "setting") return "settings";
-    return entry.dangerous ? "warning" : "command";
-  }
-
-  function renderIcon(entry) {
-    const icon = globalThis.BrowserToolboxToolIcons?.createIcon?.(iconName(entry), {
-      className: "browser-toolbox-command-result-icon-svg",
+export function createCommandPanel(dismiss, onLayout = () => {}) {
+  const byId = (name) => document.getElementById(`command-center-${name}`);
+  const input = byId("search"), list = byId("results"), status = byId("status");
+  const confirm = byId("confirm"), accept = byId("accept");
+  let target, entries = [], filtered = [], index = 0, generation = 0;
+  let pending, busy = false, composing = false, enabled = false, visible = false;
+  const send = (action, data = {}) =>
+    chrome.runtime.sendMessage({
+      handler: "browserToolbox.commandPanel",
+      action,
+      target,
+      ...data,
     });
-    if (icon) return icon;
-    const fallback = document.createElement("span");
-    fallback.textContent = entry.kind === "tool" ? "▦" : "›";
-    return fallback;
+  const themeReady = BrowserToolboxTheme.applyStoredTheme(document);
+  BrowserToolboxTheme.watchTheme(document);
+
+  function select(next, scroll = false) {
+    if (!filtered.length) return;
+    const old = list.children[index];
+    old?.classList.remove("selected");
+    old?.setAttribute("aria-selected", "false");
+    index = (next + filtered.length) % filtered.length;
+    const item = list.children[index];
+    item.setAttribute("aria-selected", "true");
+    item.classList.add("selected");
+    input.setAttribute("aria-activedescendant", item.id);
+    if (scroll) {
+      const box = item.getBoundingClientRect(), viewport = list.getBoundingClientRect();
+      if (box.bottom > viewport.bottom) list.scrollTop += box.bottom - viewport.bottom;
+      else if (box.top < viewport.top) list.scrollTop += box.top - viewport.top;
+    }
   }
 
-  function groupLabel(entry) {
-    if (entry.kind === "tool") return message("commandCenterTools");
-    if (entry.kind === "setting") return message("commandCenterSettings");
-    return message("commandCenterCommands");
-  }
-
-  function select(index, { focus = false } = {}) {
-    if (state.filtered.length === 0) {
-      state.selectedIndex = 0;
-      return;
-    }
-    state.selectedIndex = (index + state.filtered.length) % state.filtered.length;
-    for (const [itemIndex, button] of [...document.querySelectorAll("[data-entry-id]")].entries()) {
-      const selected = itemIndex === state.selectedIndex;
-      button.classList.toggle("is-selected", selected);
-      button.setAttribute("aria-selected", String(selected));
-      if (selected) button.id = "command-center-selected";
-      else if (button.id === "command-center-selected") button.removeAttribute("id");
-    }
-    if (focus) document.querySelector("#command-center-selected")?.focus();
+  function showStatus(message, show = false, error = false) {
+    status.classList.toggle("browser-toolbox-visually-hidden", !show);
+    status.classList.toggle("is-error", error);
+    status.textContent = message;
   }
 
   function render() {
-    const root = document.querySelector("#command-center-results");
-    const status = document.querySelector("#command-center-status");
-    if (!root || !status) return;
-    root.replaceChildren();
-    const query = document.querySelector("#command-center-search")?.value || "";
-    const entries = state.toolsEnabled ? state.entries : state.entries.filter((entry) => entry.kind !== "tool");
-    state.filtered = commandCenterApi.searchEntries(entries, query);
-    state.selectedIndex = Math.min(state.selectedIndex, Math.max(0, state.filtered.length - 1));
-    if (state.filtered.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "browser-toolbox-command-empty";
-      empty.textContent = query.trim() ? message("commandCenterNoResults") : message("commandCenterEmpty");
-      root.appendChild(empty);
-      status.textContent = "";
-      return;
-    }
-    status.textContent = `${state.filtered.length} ${message("commandCenterResultCount")}`;
-    let lastGroup = "";
-    state.filtered.forEach((entry, index) => {
-      const group = groupLabel(entry);
-      if (group !== lastGroup) {
-        const heading = document.createElement("div");
-        heading.className = "browser-toolbox-command-group";
-        heading.textContent = group;
-        heading.setAttribute("aria-hidden", "true");
-        root.appendChild(heading);
-        lastGroup = group;
+    if (!visible) return;
+    filtered = api.searchEntries(
+      enabled ? entries : entries.filter((item) => item.kind !== "tool"),
+      input.value,
+    );
+    list.replaceChildren();
+    list.scrollTop = 0;
+    input.removeAttribute("aria-activedescendant");
+    showStatus(filtered.length
+      ? `${filtered.length} ${msg("commandCenterResultCount")}`
+      : msg("commandCenterNoResults"), !filtered.length);
+    const query = input.value.trim();
+    list.classList.toggle("has-query", Boolean(query));
+    const match = query && new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
+    const items = document.createDocumentFragment();
+    filtered.forEach((entry, i) => {
+      const item = document.createElement("li");
+      item.id = `command-center-option-${i}`;
+      item.dataset.entryId = entry.id;
+      item.dataset.entryIndex = String(i);
+      item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", "false");
+      const scope = document.createElement("span");
+      scope.className = "source";
+      scope.textContent = msg(entry.scopeKey);
+      const title = document.createElement("span");
+      title.className = "title";
+      let offset = 0;
+      for (const part of match ? entry.title.matchAll(match) : []) {
+        const highlight = document.createElement("span");
+        highlight.className = "match";
+        highlight.textContent = part[0];
+        title.append(entry.title.slice(offset, part.index), highlight);
+        offset = part.index + part[0].length;
       }
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "browser-toolbox-command-result";
-      button.dataset.entryId = entry.id;
-      button.dataset.entryIndex = String(index);
-      button.setAttribute("role", "option");
-      button.setAttribute("aria-selected", String(index === state.selectedIndex));
-      if (entry.dangerous) button.classList.add("is-danger");
-      if (index === state.selectedIndex) {
-        button.classList.add("is-selected");
-        button.id = "command-center-selected";
-      }
-      const icon = document.createElement("span");
-      icon.className = "browser-toolbox-command-result-icon";
-      icon.setAttribute("aria-hidden", "true");
-      icon.appendChild(renderIcon(entry));
-      const copy = document.createElement("span");
-      copy.className = "browser-toolbox-command-result-copy";
-      const title = document.createElement("strong");
-      title.className = "browser-toolbox-command-result-title";
-      title.textContent = entry.title;
-      const description = document.createElement("span");
-      description.className = "browser-toolbox-command-result-description";
-      description.textContent = entry.description;
-      copy.append(title, description);
-      const meta = document.createElement("span");
-      meta.className = "browser-toolbox-command-result-meta";
-      const category = document.createElement("span");
-      category.className = "browser-toolbox-command-result-category";
-      category.textContent = entry.category;
-      meta.appendChild(category);
-      if (entry.dangerous) {
-        const danger = document.createElement("span");
-        danger.className = "browser-toolbox-command-result-danger";
-        danger.textContent = "!";
-        danger.title = message("dangerousCommandWarning");
-        meta.appendChild(danger);
-      }
-      button.append(icon, copy, meta);
-      button.addEventListener("mouseenter", () => select(index));
-      button.addEventListener("click", () => execute(entry));
-      root.appendChild(button);
+      title.append(entry.title.slice(offset));
+      const detail = document.createElement("span");
+      detail.className = "bottom-half";
+      detail.textContent = entry.description;
+      item.title = [entry.title, entry.description].filter(Boolean).join("\n");
+      item.append(scope, title, detail);
+      items.append(item);
     });
+    list.append(items);
+    index = 0;
+    select(0);
+    onLayout();
   }
 
-  function setError(error) {
-    const status = document.querySelector("#command-center-status");
-    if (!status) return;
-    status.className = "browser-toolbox-command-status is-error";
-    status.textContent = error || message("commandCenterExecuteFailed");
+  function confirmation(value) {
+    pending = value;
+    confirm.hidden = !value;
+    list.hidden = Boolean(value);
+    input.readOnly = Boolean(value);
+    input.setAttribute("aria-expanded", String(!value));
+    if (value) {
+      input.removeAttribute("aria-activedescendant");
+      const { entry, tabIds } = value;
+      byId("prompt").textContent = tabIds
+        ? msg(rangePrompts[entry.commandName]).replace("{count}", String(tabIds.length))
+        : msg("commandCenterDangerousConfirm").replace("{command}", entry.title);
+      accept.disabled = tabIds?.length === 0;
+      (accept.disabled ? byId("cancel") : accept).focus({ preventScroll: true });
+    } else {
+      select(index);
+      showStatus(`${filtered.length} ${msg("commandCenterResultCount")}`);
+      input.focus({ preventScroll: true });
+    }
+    onLayout();
   }
 
-  async function execute(entry) {
-    if (!entry) return;
-    if (entry.dangerous && !globalThis.confirm(message("commandCenterDangerousConfirm"))) return;
+  function fail(code) {
+    showStatus(msg(
+      code === "NO_ACTIVE_TAB" || code === "STALE_DOCUMENT"
+        ? "commandCenterTargetChanged"
+        : "commandCenterExecuteFailed",
+    ), true, true);
+    onLayout();
+  }
+
+  async function run(entry, confirmed = false) {
+    if (!entry || busy || !visible) return;
+    const revision = generation;
+    busy = true;
     try {
+      if (entry.dangerous && !confirmed) {
+        let tabIds;
+        if (rangePrompts[entry.commandName]) {
+          const result = await send("preview", { commandName: entry.commandName });
+          if (revision !== generation) return;
+          if (!result?.ok) return fail(result?.code);
+          tabIds = result.tabIds;
+        }
+        return confirmation({ entry, tabIds });
+      }
       if (entry.kind === "setting") {
         await chrome.tabs.create({
           url: chrome.runtime.getURL(`pages/mouse_options.html${entry.hash}`),
         });
-        globalThis.close();
-        return;
+      } else {
+        const result = await send("execute", {
+          commandName: entry.kind === "tool" ? "BrowserToolbox.openTool" : entry.commandName,
+          toolId: entry.toolId,
+          confirmedTabIds: confirmed ? pending?.tabIds : undefined,
+        });
+        if (revision !== generation) return;
+        if (result?.code === "TAB_RANGE_CHANGED") {
+          showStatus(msg("commandCenterScopeChanged"), true);
+          return confirmation({ entry, tabIds: result.data.tabIds });
+        }
+        if (!result?.ok) {
+          if (pending) confirmation(null);
+          return fail(result?.message === "NO_ACTIVE_TAB" ? result.message : result?.code);
+        }
       }
-      const context = { pageUrl: state.tab?.url || "", topFrame: true };
-      if (state.tab?.id != null) context.tabId = state.tab.id;
-      const options = entry.kind === "tool"
-        ? { toolId: entry.toolId, source: "command" }
-        : {};
-      const commandName = entry.kind === "tool" ? "BrowserToolbox.openTool" : entry.commandName;
-      const source = { type: "ui" };
-      // 范围命令用第二版协议保留“未指定次数”，其余命令沿用现有调用路径。
-      const invocation = entry.nullableCount
-        ? invocationApi.createV2(commandName, options, source, context, null)
-        : invocationApi.createInvocation(commandName, options, source, context);
-      const result = await chrome.runtime.sendMessage({ handler: "browserToolbox.invoke", invocation });
-      if (result?.code === invocationApi.ERROR_CODES.NO_ACTIVE_TAB) {
-        setTarget(null);
-        setError(message("commandCenterNoTarget"));
-        return;
-      }
-      if (!result?.ok) throw new Error(result?.message || message("commandCenterExecuteFailed"));
-      globalThis.close();
-    } catch (error) {
-      setError(error.message);
+      if (revision === generation) close(entry.kind === "command" && !entry.interactive);
+    } catch (_) {
+      if (revision === generation) fail();
+    } finally {
+      if (revision === generation) busy = false;
     }
   }
 
-  function installEvents() {
-    const input = document.querySelector("#command-center-search");
-    input?.addEventListener("input", () => {
-      state.selectedIndex = 0;
+  function reset() {
+    generation++;
+    visible = busy = composing = false;
+    pending = target = null;
+    entries = filtered = [];
+    index = 0;
+    input.value = "";
+    input.readOnly = false;
+    input.setAttribute("aria-expanded", "true");
+    input.removeAttribute("aria-activedescendant");
+    list.hidden = false;
+    confirm.hidden = true;
+    list.replaceChildren();
+    byId("context").textContent = "";
+    showStatus("");
+  }
+
+  function close(restore) {
+    if (!visible) return;
+    reset();
+    dismiss(restore);
+  }
+
+  async function open(source) {
+    reset();
+    visible = true;
+    target = source;
+    const revision = generation;
+    input.focus({ preventScroll: true });
+    try {
+      const [result] = await Promise.all([
+        send("open"),
+        i18n.applyStoredLocale(document),
+        themeReady,
+      ]);
+      if (revision !== generation) return;
+      i18n.apply(document);
+      if (!result?.ok) return fail(result?.code);
+      target = result.target;
+      enabled = result.toolsEnabled;
+      byId("context").textContent = result.title || msg("commandCenterNoTarget");
+      entries = api.createEntries({
+        commands: result.commands,
+        tabState: result.tabState,
+        tools: tools.list({ source: "command" }),
+        settings: settingsEntries(),
+        localize: msg,
+      });
       render();
-    });
-    document.querySelector("#command-center-close")?.addEventListener("click", () => globalThis.close());
-    document.addEventListener("keydown", (event) => {
-      if (event.defaultPrevented || event.isComposing) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        globalThis.close();
-        return;
-      }
-      const fromSearch = event.target === input;
-      if (fromSearch && event.key === "Enter") {
-        event.preventDefault();
-        execute(state.filtered[state.selectedIndex]);
-        return;
-      }
-      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-      // 第一次移动会把焦点交给结果按钮，后续按键从该按钮的位置继续。
-      const result = event.target?.closest?.("#command-center-results [data-entry-index]");
-      if (!fromSearch && !result) return;
-      event.preventDefault();
-      const currentIndex = result ? Number(result.dataset.entryIndex) : state.selectedIndex;
-      select(currentIndex + (event.key === "ArrowDown" ? 1 : -1), { focus: true });
-    });
+      // 从子页切到已缓存的 iframe 时，浏览器可能晚一拍才把焦点交给其文档。
+      if (document.activeElement === document.body) input.focus({ preventScroll: true });
+    } catch (_) {
+      if (revision === generation) fail();
+    }
   }
 
-  async function toolsEnabled() {
-    const settings = await chrome.runtime.sendMessage({ handler: "browserToolbox.effectiveSettings" });
-    return settings?.tools?.enabled === true;
-  }
-
-  async function init() {
-    await i18n?.applyStoredLocale?.(document);
-    await globalThis.BrowserToolboxTheme?.applyStoredTheme?.(document);
-    globalThis.BrowserToolboxTheme?.watchTheme?.(document);
-    i18n?.apply?.(document);
-    setTarget(await findTargetTab());
-    const [commands, enabled] = await Promise.all([
-      chrome.runtime.sendMessage({ handler: "browserToolbox.commandRegistry" }),
-      toolsEnabled(),
-    ]);
-    if (!Array.isArray(commands)) throw new Error(message("commandCenterLoadFailed"));
-    state.toolsEnabled = enabled;
-    const { GROUPS, SECTIONS } = globalThis.BrowserToolboxSettingsSections;
-    state.entries = commandCenterApi.createEntries({
-      commands,
-      tools: toolRegistry.list({ source: "command" }),
-      settings: SECTIONS.map(({ id, labelKey, group, searchKeys }) => {
-        const shortcut = settingShortcuts[id];
-        const groupKey = GROUPS.find((entry) => entry.id === group).labelKey;
-        return {
-          id: shortcut?.id || id,
-          hash: `#${id}`,
-          title: localized(shortcut?.titleKey || labelKey, id),
-          description: message(shortcut?.descriptionKey || groupKey),
-          keywords: [id, message(labelKey), ...searchKeys.map(message)],
-        };
-      }),
-      localize: message,
-    });
-    installEvents();
-    window.addEventListener("focus", async () => {
-      const enabled = await toolsEnabled().catch(() => false);
-      if (enabled === state.toolsEnabled) return;
-      state.toolsEnabled = enabled;
-      render();
-    });
-    render();
-    document.querySelector("#command-center-search")?.focus();
-  }
-
-  globalThis.BrowserToolboxCommandCenterPage = Object.freeze({
-    createEntries: commandCenterApi.createEntries,
-    searchEntries: commandCenterApi.searchEntries,
-    render,
+  input.addEventListener("input", () => { if (entries.length) render(); });
+  input.addEventListener("compositionstart", () => composing = true);
+  input.addEventListener("compositionend", () => composing = false);
+  list.addEventListener("pointermove", (event) => {
+    const item = event.target.closest("[data-entry-index]");
+    if (item && (event.movementX || event.movementY)) select(Number(item.dataset.entryIndex));
   });
-  document.addEventListener("DOMContentLoaded", () =>
-    init().catch((error) => setError(error.message))
-  );
-})();
+  list.addEventListener("mousedown", (event) => event.preventDefault());
+  list.addEventListener("click", (event) => {
+    const item = event.target.closest("[data-entry-index]");
+    if (item) run(filtered[Number(item.dataset.entryIndex)]);
+  });
+  byId("close").addEventListener("click", () => close(true));
+  byId("cancel").addEventListener("click", () => confirmation(null));
+  accept.addEventListener("click", () => run(pending?.entry, true));
+  document.addEventListener("keydown", (event) => {
+    if (!visible || event.defaultPrevented || event.isComposing || composing || event.keyCode === 229) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (!event.repeat) pending ? confirmation(null) : close(true);
+    } else if (!pending && event.target === input && ["ArrowDown", "ArrowUp"].includes(event.key)) {
+      event.preventDefault();
+      select(index + (event.key === "ArrowDown" ? 1 : -1), true);
+    } else if (event.key === "Enter" && (event.target === input || event.target === accept)) {
+      event.preventDefault();
+      if (!event.repeat) run(pending?.entry || filtered[index], Boolean(pending));
+    }
+  });
+  window.addEventListener("focus", async () => {
+    if (!visible || pending) return;
+    if (document.activeElement === document.body) input.focus({ preventScroll: true });
+    if (!entries.length) return;
+    const revision = generation;
+    const result = await send("toolsEnabled").catch(() => null);
+    if (revision !== generation || !result?.ok || enabled === result.enabled) return;
+    enabled = result.enabled;
+    render();
+  });
+  return { open, reset };
+}

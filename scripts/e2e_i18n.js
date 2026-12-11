@@ -67,7 +67,7 @@ async function checkCommandCenter(extensionBase, locale, catalog, panelCount) {
     return;
   }
   await search("备份");
-  const selected = await center.$eval("#command-center-selected", (item) => item.dataset.entryId);
+  const selected = await center.$eval('[role="option"][aria-selected="true"]', (item) => item.dataset.entryId);
   assert(selected === "setting:backupAbout", "搜索备份应首选备份设置");
   // 按下回车就会打开设置并关闭命令中心，松键发给新标签页。
   const [opened] = await Promise.all([

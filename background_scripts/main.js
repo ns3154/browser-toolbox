@@ -32,6 +32,7 @@ import "./browser_toolbox/browser_command_adapter.js";
 import "./browser_toolbox/request_ledger.js";
 import "./browser_toolbox/document_authority.js";
 import "./browser_toolbox/command_dispatcher.js";
+import { handleCommandPanel } from "./browser_toolbox/command_panel.js";
 import "./browser_toolbox/gesture_frame_coordinator.js";
 import "./browser_toolbox/runtime_maintenance.js";
 import "../content_scripts/mouse/cursor_controller.js";
@@ -650,7 +651,7 @@ async function forCountTabs(request, callback) {
 }
 
 // Remove tabs before, after, or either side of the currently active tab
-async function removeTabsRelative(direction, request) {
+async function relativeTabIds(direction, request) {
   const { count: requestedCount, tab: activeTab } = request;
   // count is null if the user didn't type a count prefix before issuing this command and didn't
   // specify a count=n option in their keymapping settings. Interpret this as closing all tabs on
@@ -658,8 +659,8 @@ async function removeTabsRelative(direction, request) {
   const count = requestedCount ?? 99999;
   const tabs = await queryTabsForCommand(request);
   const activeIndex = getTabIndex(activeTab, tabs);
-  if (activeIndex < 0) return;
-  const toRemove = tabs.filter((tab, tabIndex) => {
+  if (activeIndex < 0) return [];
+  return tabs.filter((tab, tabIndex) => {
     if (tab.pinned || tab.id == activeTab.id) {
       return false;
     }
@@ -673,9 +674,19 @@ async function removeTabsRelative(direction, request) {
       case "both":
         return true;
     }
-  });
+  }).map((tab) => tab.id);
+}
 
-  if (toRemove.length > 0) await chrome.tabs.remove(toRemove.map((t) => t.id));
+async function removeTabsRelative(direction, request) {
+  const ids = await relativeTabIds(direction, request);
+  const confirmed = request.confirmedTabIds;
+  if (confirmed) {
+    const expected = new Set(confirmed);
+    if (expected.size !== ids.length || ids.some((id) => !expected.has(id))) {
+      throw Object.assign(new Error("TAB_RANGE_CHANGED"), { code: "TAB_RANGE_CHANGED", tabIds: ids });
+    }
+  }
+  if (ids.length) await chrome.tabs.remove(ids);
 }
 
 // Selects a tab before or after the currently selected tab.
@@ -1410,6 +1421,21 @@ const sendRequestHandlers = {
     browserToolboxFrameCoordinator.cancel(sender.tab?.id, request.requestId, connection?.port);
     return { accepted: true };
   },
+  "browserToolbox.commandPanel"(request, sender, component) {
+    return handleCommandPanel(request, sender, {
+      component, commands: () => sendRequestHandlers["browserToolbox.commandRegistry"](),
+      settings: async (url) => {
+        await browserToolboxSettingsRepository.ensureLoaded(BrowserToolboxCommandRegistry);
+        return browserToolboxSettingsRepository.getEffectiveSettings(url || "").tools?.enabled === true;
+      },
+      range: relativeTabIds,
+      dispatch: (invocation, source, verifyTarget) => browserToolboxDispatcher.dispatch(
+        invocation, source, null, async () => {
+          if (browserToolboxPausedRuntimeTabs.has(source.tab?.id)) throw new Error("STALE_RUNTIME");
+          await verifyTarget();
+        }),
+    });
+  },
   "browserToolbox.commandRegistry"() {
     return globalThis.BrowserToolboxCommandRegistry.listCommands().map((command) => {
       const copy = Object.assign({}, command);
@@ -1787,6 +1813,7 @@ Utils.addChromeRuntimeOnMessageListener(
         verifiedComponent = component;
         const actions = {
           hud: ["browserToolbox.configuration"],
+          commandPanel: ["browserToolbox.commandPanel"],
           vomnibar: [
             "browserToolbox.configuration",
             "filterCompletions",
@@ -1837,6 +1864,7 @@ Utils.addChromeRuntimeOnMessageListener(
       sender.tab == null &&
       ![
         "browserToolbox.updateSession",
+        "browserToolbox.commandPanel",
         "browserToolbox.invoke",
         "browserToolbox.commandRegistry",
         "browserToolbox.runtimeMaintenance",

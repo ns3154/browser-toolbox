@@ -206,6 +206,11 @@
         message = protocol.envelope("command", "execute", { invocation }, identity);
         message.requestId = invocation.requestId;
       } else {
+        // 面板已绑定来源文档。即使导航在校验和投递之间发生，新文档也收不到旧指令。
+        if (sender.commandPanelDocumentId && (!topFrame || sender.frameId === 0)) {
+          delete options.frameId;
+          options.documentId = sender.commandPanelDocumentId;
+        }
         message = protocol.create("browserToolbox.executePageCommand", { invocation });
         message.handler = message.type;
       }

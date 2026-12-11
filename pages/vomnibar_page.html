@@ -10,9 +10,9 @@
     <link rel="stylesheet" type="text/css" href="vomnibar_page.css" />
   </head>
   <body>
-    <div id="vomnibar">
-      <div id="vomnibar-search-area">
-        <div id="vomnibar-mode">
+    <div id="vomnibar" class="bt-palette">
+      <div id="vomnibar-search-area" class="bt-palette-search">
+        <div id="vomnibar-mode" class="bt-palette-mode">
           <span id="vomnibar-mode-label">Search or open</span>
           <span id="vomnibar-disposition" data-i18n="vomnibarNewTab" hidden>New tab</span>
         </div>
@@ -22,8 +22,8 @@
           aria-autocomplete="list" aria-controls="vomnibar-completions" aria-expanded="false"
           data-i18n-placeholder="vomnibarPlaceholderOmni">
       </div>
-      <ul id="vomnibar-completions" role="listbox"></ul>
-      <div id="vomnibar-footer" aria-hidden="true">
+      <ul id="vomnibar-completions" class="bt-palette-results" role="listbox"></ul>
+      <div id="vomnibar-footer" class="bt-palette-footer" aria-hidden="true">
         <div class="vomnibar-hints">
           <span><kbd>↑↓</kbd> <span data-i18n="vomnibarHintSelect">Select</span></span>
           <span><kbd>Enter</kbd> <span data-i18n="vomnibarHintOpen">Open</span></span>

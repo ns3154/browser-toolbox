@@ -388,7 +388,33 @@ async function testNativeActionPopup(browser, id, baseUrl) {
     assert(restricted.height >= 200 && restricted.footerBottom <= restricted.height + 1 &&
       restricted.footerTop - restricted.headerBottom >= 80 && restricted.helpDisabled,
       `受限页面的原生弹窗也应展开并保留入口：${JSON.stringify(restricted)}`);
-    await evaluatePopup(() => globalThis.close());
+    const before = await controller.evaluate(async () => (await chrome.tabs.query({})).length);
+    await evaluatePopup(() => document.querySelector("#browser-toolbox-open-command-center").click());
+    await waitFor(() => evaluatePopup(() =>
+      document.activeElement?.id === "command-center-search" && document.querySelector('[data-entry-id="command:togglePinTab"]') &&
+      !document.querySelector('[data-entry-id="command:scrollDown"]') &&
+      Boolean(document.querySelector('[data-entry-id="tool:json.format"]'))).catch(() => false));
+    assert(await controller.evaluate(async () => (await chrome.tabs.query({})).length) === before,
+      "受限页面从原生工具栏打开命令面板不应新建标签。");
+    const pinnedId = await evaluatePopup(() => Number(new URLSearchParams(location.search).get("tabId")));
+    const popupLayout = await evaluatePopup(() => {
+      const card = document.querySelector(".bt-palette"), option = card.querySelector(".selected");
+      return { width: card.offsetWidth, title: option.querySelector(".title").textContent,
+        mode: card.querySelector(".bt-palette-mode").textContent, detail: option.querySelector(".bottom-half").textContent,
+        keys: [...card.querySelectorAll("footer kbd")].map((node) => node.textContent),
+        outline: getComputedStyle(option).borderTopWidth, overflow: card.scrollWidth > card.clientWidth };
+    });
+    assert(popupLayout.width === 352 && !popupLayout.overflow && popupLayout.mode && popupLayout.title && popupLayout.detail &&
+      popupLayout.outline === "0px" && popupLayout.keys.join(",") === "↑↓,Enter,Esc",
+      `原生弹窗应使用紧凑的书签搜索条、双行选项和键帽：${JSON.stringify(popupLayout)}`);
+    await evaluatePopup(() => {
+      const input = document.querySelector("#command-center-search");
+      input.value = "togglePinTab";
+      input.dispatchEvent(new Event("input"));
+    });
+    await waitFor(() => evaluatePopup(() => innerHeight < 200 && document.querySelector("footer").getBoundingClientRect().bottom <= innerHeight + 1));
+    await evaluatePopup(() => document.querySelector('[data-entry-id="command:togglePinTab"]').click()).catch(() => {});
+    await waitFor(() => controller.evaluate(async (id) => (await chrome.tabs.get(id)).pinned, pinnedId));
     console.log(`原生动作弹窗：${JSON.stringify({ initial, scrolled, restricted })}`);
   } finally {
     await popupSession?.detach().catch(() => {});
@@ -397,35 +423,29 @@ async function testNativeActionPopup(browser, id, baseUrl) {
   }
 }
 
-async function testCommandCenterKeyboard(browser, id, action) {
-  const prefix = `chrome-extension://${id}/pages/command_center.html?tabId=`;
-  const [target] = await Promise.all([
-    browser.waitForTarget((target) => target.url().startsWith(prefix)),
-    action.click("#browser-toolbox-open-command-center"),
-  ]);
-  const center = await target.page();
-  try {
-    await center.bringToFront();
-    await center.waitForFunction(() => document.activeElement?.id === "command-center-search");
-    const count = await center.$$eval("#command-center-results [data-entry-index]", (items) => items.length);
-    assert(count >= 3, "命令中心至少需要三条结果来检查连续导航。");
-    for (const [key, expected] of [
-      ["ArrowDown", 1], ["ArrowDown", 2], ["ArrowUp", 1],
-      ["ArrowUp", 0], ["ArrowUp", count - 1], ["ArrowDown", 0],
-    ]) {
-      await center.keyboard.press(key);
-      const { index, focused, selected } = await center.$eval("#command-center-selected", (item) => ({
-        index: Number(item.dataset.entryIndex),
-        focused: document.activeElement === item,
-        selected: item.getAttribute("aria-selected") === "true",
-      }));
-      assert(index === expected && focused && selected,
-        `按 ${key} 后焦点和选中项应在第 ${expected + 1} 条，实际为第 ${index + 1} 条。`);
-    }
-    console.log("命令中心方向键可连续下移、上移和循环。");
-  } finally {
-    await center.close();
+async function testCommandCenterKeyboard(browser, _id, action) {
+  const countBefore = (await browser.pages()).length;
+  await action.click("#browser-toolbox-open-command-center");
+  await action.waitForFunction(() => document.activeElement?.id === "command-center-search" &&
+    document.querySelectorAll("#command-center-results [role='option']").length > 2);
+  assert((await browser.pages()).length === countBefore, "工具栏打开面板应留在原弹窗。");
+  const count = await action.$$eval("[data-entry-index]", (items) => items.length);
+  for (const [key, expected] of [
+    ["ArrowDown", 1], ["ArrowDown", 2], ["ArrowUp", 1],
+    ["ArrowUp", 0], ["ArrowUp", count - 1], ["ArrowDown", 0],
+  ]) {
+    await action.keyboard.press(key);
+    assert(await action.evaluate((index) => {
+      const input = document.activeElement;
+      const item = document.getElementById(input.getAttribute("aria-activedescendant"));
+      return input.id === "command-center-search" && Number(item.dataset.entryIndex) === index &&
+        item.getAttribute("aria-selected") === "true";
+    }, expected), "方向键应移动高亮并保留输入焦点。");
   }
+  await action.keyboard.press("ArrowDown");
+  await action.keyboard.type("togglePinTab");
+  assert(await action.$eval('[aria-selected="true"]', (item) =>
+    item.dataset.entryId === "command:togglePinTab"), "移动选项后应能继续搜索。");
 }
 
 async function testActionPopup(browser, id, baseUrl) {
@@ -564,67 +584,288 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
     return browser.newPage();
   });
   const pages = [fixture];
-  const prefix = `chrome-extension://${id}/pages/command_center.html?tabId=`;
+  const panelUrl = `chrome-extension://${id}/pages/command_panel_page.html`;
   const worker = await (await browser.waitForTarget((target) =>
     target.type() === "service_worker" &&
     target.url() === `chrome-extension://${id}/background_scripts/main.js`
   )).worker();
+  const tabCount = () => worker.evaluate(async () => (await chrome.tabs.query({})).length);
+  const closed = (page) => waitFor(() => page.evaluate(() => !Array.from(document.querySelectorAll(".vimium-reset"))
+    .some((host) => host.shadowRoot?.querySelector("iframe.browser-toolbox-command-frame.vimium-ui-component-visible"))), 6000);
   const openCenter = async (source = fixture) => {
     await source.bringToFront();
-    const before = new Set(browser.targets());
-    const [target] = await Promise.all([
-      browser.waitForTarget((target) => !before.has(target) && target.url().startsWith(prefix)),
-      source.keyboard.press(":"),
-    ]);
-    const page = await target.page();
-    pages.push(page);
-    await page.bringToFront();
-    return page;
+    const count = await tabCount();
+    await source.keyboard.press(":");
+    const panel = await source.waitForFrame((frame) => frame.url() === panelUrl, { timeout: 6500 });
+    await panel.waitForFunction(() => document.hasFocus() && document.activeElement?.id === "command-center-search" &&
+      Boolean(document.querySelector("[data-entry-id]")) && innerHeight > 350, { timeout: 6500 }).catch(async (error) => {
+      console.log("面板打开状态", await panel.evaluate(() => ({
+        active: document.activeElement?.id, focus: document.hasFocus(),
+        status: document.querySelector("#command-center-status")?.textContent,
+        count: document.querySelectorAll("[data-entry-id]").length,
+      })), await source.evaluate(() => ({ focus: document.activeElement?.tagName,
+        panel: Array.from(document.querySelectorAll(".vimium-reset")).map((node) =>
+          node.shadowRoot?.querySelector("iframe.browser-toolbox-command-frame")?.className).filter(Boolean) })));
+      throw error;
+    });
+    assert(await tabCount() === count, "按冒号应在来源网页上打开面板，标签数保持原值。");
+    return panel;
   };
+  const sourceId = (url) => worker.evaluate(async (url) => (await chrome.tabs.query({})).find((tab) =>
+    tab.url === url).id, url);
   const pin = '[data-entry-id="command:togglePinTab"]';
   const windows = [];
   try {
     await fixture.goto(`${baseUrl}/html`);
     await fixture.evaluate(() => document.title = "命令目标网页");
     await fixture.waitForFunction(() => document.documentElement.hasAttribute("data-bt-theme"));
+    await fixture.evaluate(() => {
+      document.body.style.height = "3500px";
+      const button = document.createElement("button");
+      button.id = "focus-before-panel";
+      document.body.append(button);
+      button.focus({ preventScroll: true });
+      window.scrollTo(0, 970);
+    });
+    const firstPanel = await openCenter();
+    await firstPanel.evaluate(() => {
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          const list = document.querySelector("#command-center-results");
+          globalThis.previousCommandResultsCleared = !list.querySelector("[role=option]");
+        }
+      }, { once: true });
+    });
+    await fixture.keyboard.press("Escape");
+    assert(await firstPanel.evaluate(() => globalThis.previousCommandResultsCleared),
+      "关闭命令面板时应在归焦回执前撤下旧结果，快速重开不能点到上一轮选项。");
+    await closed(fixture);
+    await fixture.waitForFunction(() => scrollY === 970 && document.activeElement?.id === "focus-before-panel");
+    // 只延迟上一轮的真实后台回复，让它在下一轮已经输入和选中之后到达。
+    await firstPanel.evaluate(() => {
+      const original = chrome.runtime.sendMessage;
+      chrome.runtime.sendMessage = async function (request, ...rest) {
+        if (request.handler !== "browserToolbox.commandPanel" || request.action !== "open") {
+          return original.call(this, request, ...rest);
+        }
+        chrome.runtime.sendMessage = original;
+        const response = await original.call(this, request, ...rest);
+        await new Promise((resolve) => globalThis.releaseOldCommandOpen = resolve);
+        return response;
+      };
+    });
+    await fixture.keyboard.press(":");
+    await firstPanel.waitForFunction(() => document.hasFocus() && typeof globalThis.releaseOldCommandOpen === "function");
+    // 暂存私有端口的关闭消息，让第二个真实按键确实落在即将收起的 iframe 中。
+    await firstPanel.evaluate(() => {
+      const original = MessagePort.prototype.postMessage;
+      const queue = [];
+      MessagePort.prototype.postMessage = function (message, ...args) {
+        if (["dismissCommandPanel", "reopenCommandPanel"].includes(message?.name)) {
+          queue.push({ port: this, message, args });
+        } else original.call(this, message, ...args);
+      };
+      globalThis.resumeCommandClose = () => {
+        MessagePort.prototype.postMessage = original;
+        for (const { port, message, args } of queue) original.call(port, message, ...args);
+        return queue.map(({ message }) => message.name).join(",");
+      };
+    });
+    await fixture.keyboard.press("Escape");
+    await fixture.keyboard.press(":");
+    assert(await firstPanel.evaluate(() => globalThis.resumeCommandClose()) === "dismissCommandPanel,reopenCommandPanel",
+      "焦点交接期间按下的冒号应转交给来源网页并重开一次。");
+    const mute = '[data-entry-id="command:toggleMuteTab"]';
+    await firstPanel.waitForSelector(mute, { visible: true, timeout: 4000 });
+    await fixture.keyboard.type("toggleMuteTab");
+    await firstPanel.waitForFunction(() => document.querySelectorAll("[role=option]").length === 1);
+    const liveOption = await firstPanel.$(mute);
+    await firstPanel.evaluate(() => globalThis.releaseOldCommandOpen());
+    assert(await liveOption.evaluate((node) => node.isConnected && node.getAttribute("aria-selected") === "true" &&
+      document.activeElement?.value === "toggleMuteTab"), "旧回复不能替换重开后已选中的选项或清空输入。");
+    await liveOption.click();
+    const fixtureId = await sourceId(fixture.url());
+    await waitFor(() => worker.evaluate(async (id) => (await chrome.tabs.get(id)).mutedInfo.muted, fixtureId));
+    await closed(fixture);
+    for (let round = 0; round < 3; round++) {
+      await openCenter();
+      await fixture.keyboard.press("Escape");
+      await fixture.keyboard.press(":");
+      await firstPanel.waitForFunction(() => document.hasFocus() && document.activeElement?.value === "" &&
+        document.querySelector("[aria-selected=true]")?.dataset.entryId === "command:togglePinTab", { timeout: 4000 });
+      await fixture.keyboard.press("Escape");
+      await closed(fixture);
+    }
+    console.log("快速重开后可立即搜索和点击，新一轮选项不受上一轮迟到回复影响。");
+    const bookmark = await worker.evaluate((url) =>
+      chrome.bookmarks.create({ title: "PaletteReference", url }), fixture.url());
+    await fixture.keyboard.press("b");
+    const bookmarks = await fixture.waitForFrame((frame) => frame.url().includes("/pages/vomnibar_page.html"));
+    await bookmarks.waitForFunction(() => document.hasFocus() && document.activeElement?.id === "vomnibar-search");
+    await fixture.keyboard.type("PaletteReference");
+    await bookmarks.waitForSelector(".selected .match");
+    function paletteStyle() {
+      const style = (selector) => getComputedStyle(document.querySelector(selector));
+      return [style(".bt-palette").backgroundColor, style(".bt-palette").borderTopColor,
+        style(".bt-palette-mode").backgroundColor, style(".selected").backgroundColor,
+        style(".selected .match").textDecorationLine, style(".bottom-half").fontSize,
+        style(".bt-palette-footer kbd").borderRadius, style(".bt-palette-search input").borderTopWidth];
+    }
+    const bookmarkStyle = await bookmarks.evaluate(paletteStyle);
+    await fixture.keyboard.press("Escape");
+    await fixture.waitForFunction(() => document.hasFocus() &&
+      ![...document.querySelectorAll(".vimium-reset")].some((node) =>
+        node.shadowRoot?.querySelector(".vomnibar-frame.vimium-ui-component-visible")));
+    await worker.evaluate((id) => chrome.bookmarks.remove(id), bookmark.id);
+    const styledPanel = await openCenter();
+    await setTextarea(styledPanel, "#command-center-search", "tab");
+    await styledPanel.waitForFunction(() => {
+      const list = document.querySelector("#command-center-results");
+      const bottom = list.getBoundingClientRect().bottom;
+      const options = list.querySelectorAll("li");
+      return options.length > 3 && options[2].getBoundingClientRect().bottom <= bottom &&
+        options[3].getBoundingClientRect().bottom > bottom && list.scrollHeight > list.clientHeight &&
+        innerHeight < 300;
+    });
+    for (let i = 0; i < 3; i++) await fixture.keyboard.press("ArrowDown");
+    assert(await styledPanel.evaluate(() => document.querySelector("#command-center-results").scrollTop > 0 &&
+      document.querySelector(".selected").dataset.entryIndex === "3"), "紧凑搜索列表应能继续选中并滚动到第四行。");
+    await styledPanel.evaluate(() => {
+      const input = document.querySelector("#command-center-search");
+      input.value = document.querySelector(".selected .title").textContent;
+      input.dispatchEvent(new Event("input"));
+    });
+    await styledPanel.waitForSelector(".selected .match");
+    assert(JSON.stringify(await styledPanel.evaluate(paletteStyle)) === JSON.stringify(bookmarkStyle),
+      "网页命令面板应沿用真实书签面板的配色、分隔线、匹配高亮和键帽。");
+    await fixture.keyboard.press("Escape");
+    await closed(fixture);
+    await fixture.evaluate(() => {
+      const input = document.createElement("input");
+      input.id = "editable";
+      document.body.append(input);
+      input.focus({ preventScroll: true });
+    });
+    await fixture.keyboard.type(":");
+    assert(await fixture.$eval("#editable", (node) => node.value) === ":", "编辑文本时冒号应正常输入。");
+    await fixture.$eval("#editable", (node) => node.blur());
+    await closed(fixture);
+    const childUrl = `${baseUrl}/html?panel=child`;
+    await fixture.evaluate((url) => {
+      const child = document.createElement("iframe");
+      child.id = "panel-source-frame";
+      child.src = url;
+      child.style.position = "fixed";
+      child.style.top = "0";
+      document.body.append(child);
+    }, childUrl);
+    const child = await fixture.waitForFrame((frame) => frame.url() === childUrl);
+    await waitFor(() => child.evaluate(() => document.documentElement?.hasAttribute("data-bt-theme")).catch(() => false),
+      6500).catch(async (error) => {
+        console.log("子页加载状态", await child.evaluate(() => ({
+          url: location.href, ready: document.readyState, theme: document.documentElement.dataset.btTheme,
+          title: document.title, viewport: [innerWidth, innerHeight], visible: document.visibilityState,
+        })));
+        throw error;
+      });
+    await child.evaluate(() => {
+      const button = document.createElement("button");
+      button.id = "child-focus";
+      button.textContent = "子页";
+      document.body.prepend(button);
+    });
+    await child.click("#child-focus");
+    await openCenter();
+    await fixture.keyboard.press("Escape");
+    await closed(fixture);
+    await child.waitForFunction(() => document.hasFocus(), { timeout: 4000 });
+    await fixture.$eval("#panel-source-frame", (frame) => frame.remove());
+    console.log("网页按冒号、取消、恢复阅读位置和来源 frame，以及可编辑区输入通过。");
     const center = await openCenter();
     const duplicate = '[data-entry-id="command:duplicateTab"]';
     await center.waitForSelector(duplicate);
     assert(await center.$eval("#command-center-context", (node) => node.textContent) === await fixture.title(),
       "命令中心应显示打开它的网页。");
-    const centerUrl = center.url();
+    const tabId = await sourceId(fixture.url());
+    await center.click(duplicate);
+    await center.waitForSelector("#command-center-accept", { visible: true });
     const before = new Set(browser.targets());
-    center.once("dialog", (dialog) => dialog.accept());
     const [created] = await Promise.all([
       browser.waitForTarget((target) =>
-        !before.has(target) && [fixture.url(), centerUrl].includes(target.url())
-      ),
-      center.click(duplicate),
+        !before.has(target) && target.url() === fixture.url(), { timeout: 5000 }
+      ).catch(async (error) => {
+        console.log("复制命令确认状态", await center.evaluate(() => ({
+          focus: document.activeElement?.id, prompt: document.querySelector("#command-center-prompt").textContent,
+          status: document.querySelector("#command-center-status").textContent,
+        })));
+        throw error;
+      }),
+      fixture.keyboard.press("Enter"),
     ]);
     const duplicatePage = await created.page();
     pages.push(duplicatePage);
     assert(created.url() === fixture.url(), "复制当前标签页应复制原网页。");
     await duplicatePage.close();
+    console.log("从页内面板复制来源标签通过。");
 
     const pinCenter = await openCenter();
-    const tabId = Number(new URL(pinCenter.url()).searchParams.get("tabId"));
+    await setTextarea(pinCenter, "#command-center-search", "togglePinTab");
+    await pinCenter.waitForFunction(() => innerHeight < 250);
+    await setTextarea(pinCenter, "#command-center-search", "");
+    await pinCenter.waitForFunction(() => innerHeight > 350);
+    await setTextarea(pinCenter, "#command-center-search", "togglePinTab");
+    await pinCenter.$eval("#command-center-search", (input) => {
+      input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    });
+    await fixture.keyboard.press("Enter");
+    assert(!await worker.evaluate(async (id) => (await chrome.tabs.get(id)).pinned, tabId),
+      "中文输入法确认候选词时不得执行命令。");
+    await pinCenter.$eval("#command-center-search", (input) => {
+      input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+    });
     await pinCenter.waitForSelector(pin);
-    await pinCenter.click(pin);
+    await fixture.keyboard.press("Enter");
     await waitFor(() => worker.evaluate(async (id) => (await chrome.tabs.get(id)).pinned, tabId), 3500);
 
-    const staleCenter = await openCenter();
+    await closed(fixture);
+    for (const [entry, path] of [["tool:json.format", "/pages/tools/index.html?tool=json.format"],
+      ["setting:mouse", "/pages/mouse_options.html#mouse"]]) {
+      const palette = await openCenter();
+      const before = await tabCount();
+      const [destination] = await Promise.all([
+        browser.waitForTarget((target) => target.url().startsWith(`chrome-extension://${id}${path}`), { timeout: 5000 })
+          .catch(async (error) => {
+            console.log("命令目的地", entry, await palette.evaluate(() => ({
+              focus: document.activeElement?.id, status: document.querySelector("#command-center-status").textContent,
+              selected: document.querySelector('[aria-selected="true"]')?.dataset.entryId,
+            })), browser.targets().map((target) => target.url()));
+            throw error;
+          }),
+        palette.click(`[data-entry-id="${entry}"]`),
+      ]);
+      assert(await tabCount() === before + 1, "打开工作台或设置只应增加目的地标签。");
+      await (await destination.page()).close();
+    }
+    const staleCenter = await browser.newPage();
+    pages.push(staleCenter);
+    await staleCenter.goto(`chrome-extension://${id}/pages/command_center.html?tabId=${tabId}`);
     await staleCenter.waitForSelector(pin);
+    await fixture.reload();
+    await staleCenter.click(pin);
+    await staleCenter.waitForFunction(() => document.querySelector("#command-center-status").classList.contains("is-error"));
+    assert(await worker.evaluate(async (id) => (await chrome.tabs.get(id)).pinned, tabId),
+      "相同地址重新加载后，旧面板不得操作新文档。");
     await fixture.close();
     await staleCenter.click(pin);
     await staleCenter.waitForFunction(() =>
       document.querySelector("#command-center-status").textContent ===
-        BrowserToolboxI18n.message("commandCenterNoTarget")
+        BrowserToolboxI18n.message("commandCenterTargetChanged")
     );
     await setTextarea(staleCenter, "#command-center-search", "scrollDown");
     await staleCenter.click('[data-entry-id="command:scrollDown"]');
     await staleCenter.waitForFunction(() =>
       document.querySelector("#command-center-status").textContent ===
-        BrowserToolboxI18n.message("commandCenterNoTarget"),
+        BrowserToolboxI18n.message("commandCenterTargetChanged"),
     { timeout: 5000 });
     await setTextarea(staleCenter, "#command-center-search", "");
     const [listTarget] = await Promise.all([
@@ -653,7 +894,7 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
       const selector = `[data-entry-id="command:${command}"]`;
       await commandCenter.waitForSelector(selector);
       await commandCenter.click(selector);
-      await waitFor(() => commandCenter.isClosed());
+      await closed(source);
       const [active] = await worker.evaluate((windowId) =>
         chrome.tabs.query({ windowId, active: true }), sourceWindow.id);
       if (active?.url !== expected) navigation.push(`${command} 实际跳到 ${active?.url}`);
@@ -669,16 +910,16 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
     });
 
     const movingCenter = await openCenter(last);
-    const movedTabId = Number(new URL(movingCenter.url()).searchParams.get("tabId"));
+    const movedTabId = await sourceId(lastUrl);
     const destination = await worker.evaluate((url) =>
       chrome.windows.create({ url, focused: false }), `${baseUrl}/html?tab=destination`);
     windows.push(destination.id);
     await worker.evaluate((tabId, windowId) =>
       chrome.tabs.move(tabId, { windowId, index: 0 }), movedTabId, destination.id);
-    await movingCenter.bringToFront();
+    await last.bringToFront();
     await movingCenter.waitForSelector(pin);
     await movingCenter.click(pin);
-    await waitFor(() => movingCenter.isClosed());
+    await closed(last);
     const pinned = await worker.evaluate(async (tabId, windowId) => ({
       target: (await chrome.tabs.get(tabId)).pinned,
       others: (await chrome.tabs.query({ windowId, pinned: true })).length,
@@ -698,14 +939,29 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
       const center = await openCenter(source);
       const selector = `[data-entry-id="command:${command}"]`;
       await center.waitForSelector(selector);
-      center.once("dialog", (dialog) => dialog.accept());
       await center.click(selector);
-      await waitFor(() => center.isClosed());
+      await center.waitForSelector("#command-center-accept", { visible: true });
+      assert(await center.$eval("#command-center-prompt", (node) => node.textContent.includes("3")),
+        "范围预览应只计算这一侧的三个普通标签。");
+      await source.keyboard.press("Escape");
+      await center.waitForFunction(() => !document.querySelector("#command-center-results").hidden && innerHeight > 350);
+      await center.click(selector);
+      await center.waitForSelector("#command-center-accept", { visible: true });
+      if (command === "closeTabsOnRight") {
+        const extra = await worker.evaluate((windowId, url) => chrome.tabs.create({ windowId, url, active: false }),
+          rangeWindow.id, `${baseUrl}/html?range=extra`);
+        await source.keyboard.press("Enter");
+        await center.waitForFunction(() => document.querySelector("#command-center-prompt").textContent.includes("4"));
+        assert(await worker.evaluate(async (id) => (await chrome.tabs.get(id)).id, extra.id) === extra.id,
+          "范围变化后的第一次确认不能关闭新加入的标签。");
+      }
+      await source.keyboard.press("Enter");
+      await closed(source);
       const actual = await worker.evaluate(async (windowId) =>
         (await chrome.tabs.query({ windowId })).map((tab) => tab.url), rangeWindow.id);
       assert(JSON.stringify(actual) === JSON.stringify(remaining), `${command} 应关闭该侧全部普通标签，保留固定标签和另一侧。`);
     }
-    console.log("命令中心跳过自身标签，移动到其它窗口的原网页仍可固定，K 保持可用。");
+    console.log("批量关闭已校验范围，移动到其他窗口的来源标签仍可固定，原有 K 快捷键正常。");
   } finally {
     await Promise.allSettled(windows.map((windowId) =>
       worker.evaluate((id) => chrome.windows.remove(id), windowId)));

@@ -134,6 +134,7 @@ class UIComponent {
       const component = {
         "pages/hud_page.html": "hud",
         "pages/vomnibar_page.html": "vomnibar",
+        "pages/command_panel_page.html": "commandPanel",
         "pages/help_dialog_page.html": "help",
       }[iframeUrl.split(/[?#]/)[0]];
       this.ownerIdentity = {

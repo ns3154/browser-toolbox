@@ -240,13 +240,17 @@ context("Browser command adapter", () => {
       "chrome-extension://test/pages/mouse_options.html",
       openedSettingsUrl,
     );
-    assert.isTrue(
-      (await adapter.execute(invocation("BrowserToolbox.openCommandCenter"), { tab })).ok,
-    );
-    assert.equal(
-      "chrome-extension://test/pages/command_center.html?tabId=9",
-      openedSettingsUrl,
-    );
+    const displays = [];
+    stub(chrome.tabs, "sendMessage", async (...args) => {
+      displays.push(args);
+      return { ok: true };
+    });
+    const source = { tab, frameId: 4, documentId: "source-document" };
+    assert.isTrue((await adapter.execute(invocation("BrowserToolbox.openCommandCenter"), source)).ok);
+    assert.equal([[9, {
+      handler: "browserToolbox.showCommandPanel", sourceFrameId: 4, sourceDocumentId: "source-document",
+    }, { frameId: 0 }]], displays);
+    assert.equal("chrome-extension://test/pages/mouse_options.html", openedSettingsUrl);
     const calls = [];
     const existing = await adapter.executeExisting(
       "scrollDown",

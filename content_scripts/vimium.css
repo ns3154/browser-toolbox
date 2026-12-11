@@ -201,7 +201,8 @@ body.vimium-find-mode ::selection {
   background: #ff9632;
 }
 
-iframe.vomnibar-frame {
+iframe.vomnibar-frame,
+iframe.browser-toolbox-command-frame {
   background-color: transparent;
   padding: 0;
   overflow: hidden;
@@ -218,6 +219,19 @@ iframe.vomnibar-frame {
   border: none;
   font-family: sans-serif;
   z-index: 2147483647;
+}
+
+iframe.browser-toolbox-command-frame {
+  top: calc(clamp(24px, 8vh, 88px) + 8px);
+  width: min(calc(100% - 32px), 720px);
+  height: min(calc(100% - clamp(24px, 8vh, 88px) - 20px), var(--bt-command-height, 432px));
+  border-radius: 13px;
+  box-shadow: 0 20px 52px -12px rgb(15 23 42 / 24%), 0 4px 14px rgb(15 23 42 / 8%);
+}
+
+iframe.browser-toolbox-command-loading {
+  opacity: 0;
+  pointer-events: none;
 }
 
 div.vimium-flash {

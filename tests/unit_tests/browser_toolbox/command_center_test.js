@@ -53,6 +53,28 @@ context("Command center", () => {
     );
   });
 
+  should("优先列出常用标签命令，用来源标签的状态显示下一步动作", () => {
+    const api = BrowserToolboxCommandCenter;
+    const names = ["duplicateTab", "closeTabsOnRight", "toggleMuteTab", "togglePinTab"];
+    const commands = names.map((name) => ({
+      name, category: "tabs", supportedInputs: ["ui"], title: name,
+      countPolicy: { meaning: name === "closeTabsOnRight" ? "range" : "repeat" },
+    }));
+    const localize = (key) => ({
+      commandCenterPin: "固定当前标签页", commandCenterUnpin: "取消固定当前标签页",
+      commandCenterMute: "静音当前标签页", commandCenterUnmute: "取消静音当前标签页",
+      commandCenterRangeHint: "执行前确认关闭数量",
+    }[key] || key);
+    const initial = api.createEntries({ commands, tabState: { pinned: false, muted: false }, localize });
+    assert.equal(["固定当前标签页", "静音当前标签页"], initial.slice(0, 2).map((entry) => entry.title));
+    assert.equal(["togglePinTab", "toggleMuteTab", "closeTabsOnRight", "duplicateTab"], initial.map((entry) => entry.commandName));
+    assert.equal("commandCenterBulk", initial[2].scopeKey);
+    assert.equal("执行前确认关闭数量", initial[2].description);
+    const reopened = api.createEntries({ commands, tabState: { pinned: true, muted: true }, localize });
+    assert.equal("取消固定当前标签页", api.searchEntries(reopened, "togglePinTab")[0].title);
+    assert.equal("取消静音当前标签页", api.searchEntries(reopened, "静音")[0].title);
+  });
+
   should("用各语言的目录关键词在命令中心查找同一工具", () => {
     const registry = BrowserToolboxToolRegistry;
     const localize = (key) => ({

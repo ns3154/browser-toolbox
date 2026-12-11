@@ -923,17 +923,53 @@
   "commandCenterNoTarget": {
     "message": "ページが選択されていません"
   },
+  "commandCenterSearchMode": {
+    "message": "コマンド検索"
+  },
+  "commandCenterCurrentPage": {
+    "message": "現在のタブ"
+  },
+  "commandCenterBulk": {
+    "message": "一括"
+  },
+  "commandCenterPin": {
+    "message": "現在のタブを固定"
+  },
+  "commandCenterPinHint": {
+    "message": "このタブをウィンドウの左端に固定します"
+  },
+  "commandCenterUnpin": {
+    "message": "現在のタブの固定を解除"
+  },
+  "commandCenterUnpinHint": {
+    "message": "このタブを通常のタブに戻します"
+  },
+  "commandCenterMute": {
+    "message": "現在のタブをミュート"
+  },
+  "commandCenterMuteHint": {
+    "message": "このタブの音声をオフにします"
+  },
+  "commandCenterUnmute": {
+    "message": "現在のタブのミュートを解除"
+  },
+  "commandCenterUnmuteHint": {
+    "message": "このタブの音声をオンにします"
+  },
+  "commandCenterRangeHint": {
+    "message": "閉じるタブの数を実行前に確認します"
+  },
   "commandCenterSearchLabel": {
     "message": "検索"
   },
   "commandCenterSearchHint": {
-    "message": "コマンド、ツール、設定を検索…"
+    "message": "コマンド、ツール、設定の名前を入力"
   },
   "commandCenterResults": {
     "message": "コマンドセンターの検索結果"
   },
   "commandCenterKeyboardHint": {
-    "message": "↑ と ↓ で選択、Enter で実行、Escape で閉じます。"
+    "message": "↑ ↓ 選択 · Enter 実行 · Esc 閉じる"
   },
   "commandCenterCommands": {
     "message": "コマンド"
@@ -959,8 +995,29 @@
   "commandCenterExecuteFailed": {
     "message": "選択した項目を実行できませんでした。"
   },
+  "commandCenterTargetChanged": {
+    "message": "元のページが変わったか閉じられました。コマンドパネルを開き直してください。"
+  },
+  "commandCenterScopeChanged": {
+    "message": "対象のタブが変わりました。もう一度確認してください。"
+  },
+  "commandCenterRun": {
+    "message": "実行"
+  },
+  "commandCenterOpenTool": {
+    "message": "ツールを開く"
+  },
+  "commandCenterConfirmLeft": {
+    "message": "左側の固定されていないタブを {count} 個閉じますか？"
+  },
+  "commandCenterConfirmRight": {
+    "message": "右側の固定されていないタブを {count} 個閉じますか？"
+  },
+  "commandCenterConfirmOther": {
+    "message": "他の固定されていないタブを {count} 個閉じますか？"
+  },
   "commandCenterDangerousConfirm": {
-    "message": "この操作はタブやウィンドウを閉じる可能性があります。続行しますか？"
+    "message": "「{command}」を実行しますか？"
   },
   "commandCenterMouseSettings": {
     "message": "マウスとジェスチャーの設定"
