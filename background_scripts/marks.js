@@ -94,18 +94,20 @@ async function focusOrLaunch(markInfo, req) {
   if (tabs.length > 0) {
     // There is at least one matching tab. Pick one and go to it.
     const tab = await pickTab(tabs);
-    gotoPositionInTab(Object.assign(markInfo, { tabId: tab.id }));
+    await gotoPositionInTab({ ...markInfo, tabId: tab.id });
   } else {
-    // There is no existing matching tab. We'll have to create one.
-    TabOperations.openUrlInNewTab(
-      Object.assign(req, { url: getBaseUrl(markInfo.url) }),
-      (tab) => {
-        // Note. tabLoadedHandlers is defined in "main.js". The handler below will be called when
-        // the tab is loaded, its DOM is ready and it registers with the background page.
-        return tabLoadedHandlers[tab.id] = () =>
-          gotoPositionInTab(Object.assign(markInfo, { tabId: tab.id }));
-      },
-    );
+    const tab = await TabOperations.openUrlInNewTab({ ...req, url: getBaseUrl(markInfo.url) });
+    const restore = () => chrome.tabs.sendMessage(tab.id, {
+      handler: "setScrollPosition", scrollX: markInfo.scrollX, scrollY: markInfo.scrollY,
+    }, { frameId: 0 });
+    tabLoadedHandlers[tab.id] = restore;
+    // 加载极快时，顶层页面可能已经发过 domReady。两个入口只恢复一次。
+    const position = await chrome.tabs.sendMessage(tab.id, { handler: "getScrollPosition" }, { frameId: 0 })
+      .catch(() => null);
+    if (position && tabLoadedHandlers[tab.id] === restore) {
+      delete tabLoadedHandlers[tab.id];
+      await restore();
+    }
   }
 }
 

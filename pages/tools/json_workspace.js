@@ -323,7 +323,7 @@ export function mountJson(ctx) {
       const value = input.input.value;
       assertSize(ctx, value);
       if (!value.trim()) return null;
-      return ctx.implementation.run({ input: value, options: options(), state: {} });
+      return ctx.implementation.run({ input: value, options: options() });
     },
     apply,
     (error) => {

@@ -1491,9 +1491,7 @@ const sendRequestHandlers = {
   getCurrentTabUrl({ tab }) {
     return tab.url;
   },
-  openUrlInNewTab: createRepeatCommand(async (request, callback) => {
-    await TabOperations.openUrlInNewTab(request, callback);
-  }),
+  openUrlInNewTab: createRepeatCommand(TabOperations.openUrlInNewTab),
   async openUrlInNewWindow(request) {
     await TabOperations.openUrlInNewWindow(request);
   },
@@ -1511,10 +1509,10 @@ const sendRequestHandlers = {
     });
   },
 
-  async launchSearchQuery({ query, openInNewTab, executionGuard }) {
-    const disposition = openInNewTab ? "NEW_TAB" : "CURRENT_TAB";
+  async launchSearchQuery({ query, openInNewTab, tabId, executionGuard }) {
     if (executionGuard) await executionGuard();
-    await chrome.search.query({ disposition, text: query });
+    const target = openInNewTab ? { disposition: "NEW_TAB" } : { tabId };
+    await chrome.search.query({ ...target, text: query });
   },
 
   domReady(_, sender) {
@@ -1522,8 +1520,9 @@ const sendRequestHandlers = {
     if (!isTopFrame) return;
     const tabId = sender.tab.id;
     // The only feature that uses tabLoadedHandlers is marks.
-    if (tabLoadedHandlers[tabId]) tabLoadedHandlers[tabId]();
+    const loaded = tabLoadedHandlers[tabId];
     delete tabLoadedHandlers[tabId];
+    return loaded?.();
   },
 
   nextFrame: BackgroundCommands.nextFrame,

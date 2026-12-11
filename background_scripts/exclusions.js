@@ -63,12 +63,6 @@ export function isEnabledForUrl(url) {
   };
 }
 
-function setRules(rules) {
-  // Callers map a rule to null to have it deleted, and rules without a pattern are useless.
-  const newRules = rules.filter((rule) => rule?.pattern);
-  Settings.set("exclusionRules", newRules);
-}
-
 function onSettingsUpdated() {
   // NOTE(mrmr1993): In FF, the |rules| argument will be garbage collected when the exclusions
   // popup is closed. Do NOT store it/use it asynchronously.

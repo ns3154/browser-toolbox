@@ -32,7 +32,6 @@ context("BrowserToolbox local tool implementations", () => {
     const compactViaLoader = BrowserToolboxToolLoader.load("json.format").run({
       input: '{"a": 1}',
       options: { operation: "compact", indent: "2", sortOrder: "original", compact: false },
-      state: { repairApplied: false, workingInput: '{"a": 1}' },
     });
     assert.equal('{"a":1}', compactViaLoader.output);
   });
@@ -184,6 +183,33 @@ context("BrowserToolbox local tool implementations", () => {
     assert.equal("1601-01-01T00:00:00.000Z", new Date(parseInput("0", "filetime").milliseconds).toISOString());
     assert.equal(1000, parseInput("1", "seconds").milliseconds);
     assert.throwsError(() => parseInput("2026-02-30T00:00:00Z"));
+  });
+
+  should("ULID 的十个随机字节恰好写满十六个 Base32 字符", () => {
+    const lengths = [];
+    stub(crypto, "getRandomValues", (bytes) => {
+      lengths.push(bytes.length);
+      return bytes.fill(255);
+    });
+    stub(Date, "now", () => 0);
+    assert.equal("0000000000ZZZZZZZZZZZZZZZZ", BrowserToolboxGeneratorTools.ulid());
+    assert.equal([10], lengths);
+  });
+
+  should("十进制时间戳在毫秒和 FILETIME 边界保持精度", () => {
+    const { parseInput, run } = BrowserToolboxTimeTool;
+    for (const [input, expected] of [
+      ["1.001", 1001], ["1073741824.001", 1073741824001], ["-1.001", -1001],
+      ["-0.0009", 0], ["+1.9999999", 1999],
+    ]) {
+      assert.equal(expected, parseInput(input, "seconds").milliseconds);
+      assert.equal(new Date(expected).toISOString(), run(input, { mode: "unixSecondsToIso" }).output);
+    }
+    assert.equal(8640000000000000, parseInput("8640000000000.000", "seconds").milliseconds);
+    assert.throwsError(() => parseInput("8640000000000.001", "seconds"));
+    assert.equal(1234567890123, parseInput("1234567890123.99999", "milliseconds").milliseconds);
+    assert.equal("116444736010010001", run("1.0010001", { mode: "unixToFiletime" }).output);
+    assert.equal("116444735999989999", run("-1.0001", { mode: "unixMillisecondsToFiletime" }).output);
   });
 
   should("保留 JSON 语法错误的实际行列号", () => {

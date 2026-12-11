@@ -134,8 +134,10 @@ function mountCodec(descriptor, implementation, params) {
     }
   }
 
-  function currentInput() {
-    return byId("tool-input").value;
+  function showSource(source) {
+    state.source = source;
+    byId("tool-input").value = source?.asDataUrl ? "" : source?.text ?? "";
+    updateFileName(source?.name);
   }
 
   function buildCodecLayout() {
@@ -231,7 +233,7 @@ function mountCodec(descriptor, implementation, params) {
   }
 
   function activeCodecFile() {
-    return state.codecType.id === "dataUrl" ? state.codecFile : null;
+    return state.codecType.id === "dataUrl" && state.source?.asDataUrl ? state.source : null;
   }
 
   function updateCodecFileSource() {
@@ -246,7 +248,7 @@ function mountCodec(descriptor, implementation, params) {
   }
 
   function updateCodecRestoreLabel() {
-    const key = state.originalInput || state.originalFilename
+    const key = state.originalSource
       ? "toolRestore"
       : "toolCodecRestoreExample";
     byId("codec-restore-label").textContent = message(key);
@@ -362,8 +364,10 @@ function mountCodec(descriptor, implementation, params) {
   }
 
   async function runCodec(revision) {
-    const input = currentInput();
-    const file = activeCodecFile();
+    // 文本框会把 CRLF 改成 LF。用户首次编辑前，展示和计算分别使用文本框与原始输入。
+    const source = state.source;
+    const input = source && !source.asDataUrl ? source.text : byId("tool-input").value;
+    const file = source?.asDataUrl ? activeCodecFile() : source?.bytes ? source : null;
     const size = file?.bytes.length ?? runtime.byteLength(input);
     byId("codec-input-count").textContent = message("toolCodecInputCount").replace(
       "{count}",
@@ -376,7 +380,7 @@ function mountCodec(descriptor, implementation, params) {
     }
     const [encoded, decoded] = await Promise.all([
       runCodecDirection(encode, input, size, file),
-      runCodecDirection(decode, file ? file.text : input, size),
+      runCodecDirection(decode, file?.asDataUrl ? file.text : input, size),
     ]);
     if (revision !== state.inputRevision) return;
     renderCodecResult("encode", encoded);
@@ -407,12 +411,10 @@ function mountCodec(descriptor, implementation, params) {
   }
 
   const state = {
-    originalInput: "",
-    originalFilename: "",
+    originalSource: null,
+    source: null,
     codecType: CODEC_TYPES[0],
     codecResults: { encode: null, decode: null },
-    codecFile: null,
-    originalCodecFile: null,
     fileLoadRevision: 0,
     running: false,
     autoRunTimer: null,
@@ -466,9 +468,9 @@ function mountCodec(descriptor, implementation, params) {
   }
 
   async function restoreInput() {
-    const useExample = !state.originalInput && !state.originalFilename;
-    const input = useExample
-      ? JSON.stringify(
+    const original = state.originalSource;
+    showSource(original ?? {
+      text: JSON.stringify(
         {
           app: message("browserToolbox"),
           mode: "Base64 · UTF-8",
@@ -477,17 +479,14 @@ function mountCodec(descriptor, implementation, params) {
         },
         null,
         2,
-      )
-      : state.originalInput;
-    byId("tool-input").value = input;
+      ),
+    });
     state.inputRevision++;
-    state.codecFile = state.originalCodecFile;
-    if (state.codecFile) {
+    if (original?.asDataUrl) {
       state.codecType = ADVANCED_CODEC_TYPES.find((type) => type.id === "dataUrl");
-    } else if (useExample) {
+    } else if (!original) {
       state.codecType = CODEC_TYPES[0];
     }
-    updateFileName(state.originalFilename);
     markCodecSelection();
     clearResult();
     await run(true);
@@ -506,30 +505,22 @@ function mountCodec(descriptor, implementation, params) {
       return;
     }
     let bytes;
-    let input;
     try {
-      bytes = asDataUrl ? new Uint8Array(await file.arrayBuffer()) : null;
-      input = asDataUrl ? "" : await file.text();
+      bytes = new Uint8Array(await file.arrayBuffer());
     } catch (error) {
       if (fileRevision !== state.fileLoadRevision || inputRevision !== state.inputRevision) return;
       throw error;
     }
     if (fileRevision !== state.fileLoadRevision || inputRevision !== state.inputRevision) return;
-    byId("tool-input").value = input;
-    state.originalInput = input;
-    state.originalFilename = file.name;
-    state.inputRevision++;
-    updateFileName(file.name);
     let text = null;
-    if (bytes) {
-      try {
-        text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-      } catch (_) {
-        // 二进制文件仍可编码，解码栏只接收 Data URL 文本。
-      }
+    try {
+      text = new TextDecoder("utf-8", { fatal: asDataUrl, ignoreBOM: !asDataUrl }).decode(bytes);
+    } catch (_) {
+      // 二进制文件仍可编码，解码栏只接收 Data URL 文本。
     }
-    state.codecFile = bytes ? { bytes, text, mime: file.type, name: file.name } : null;
-    state.originalCodecFile = state.codecFile;
+    state.originalSource = { bytes, text, mime: file.type, name: file.name, asDataUrl };
+    showSource(state.originalSource);
+    state.inputRevision++;
     updateCodecFileSource();
     updateCodecRestoreLabel();
     clearResult();
@@ -553,8 +544,10 @@ function mountCodec(descriptor, implementation, params) {
       const consumed = await consumeInput(params, descriptor.id);
       tokenInvalid = !consumed || consumed.toolId !== descriptor.id;
       if (!tokenInvalid) {
-        state.originalInput = consumed.input ?? "";
-        byId("tool-input").value = state.originalInput;
+        if (consumed.input) {
+          state.originalSource = { text: consumed.input };
+          showSource(state.originalSource);
+        }
       }
     }
     updateCodecRestoreLabel();
@@ -567,7 +560,7 @@ function mountCodec(descriptor, implementation, params) {
     });
     byId("tool-input").addEventListener("input", () => {
       state.inputRevision++;
-      state.codecFile = null;
+      state.source = null;
       updateFileName();
       updateCodecFileSource();
       clearResult();

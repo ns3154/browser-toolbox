@@ -2665,6 +2665,13 @@ async function testOptionsAndBackup(
     `新安装默认应提供高冲突站点规则：${JSON.stringify(defaultSiteRules)}`,
   );
   assertEqual(defaultSiteRules.disabledMouse, true, "默认高冲突规则应停用鼠标模块");
+  for (const url of ["https://DOCS.google.com:443", "https://docs.google.com/"]) {
+    await options.$eval("#site-rule-test-url", (element, value) => { element.value = value; }, url);
+    await options.$eval("#test-site-rules", (element) => element.click());
+    assert(await options.$eval("#site-rule-test-result", (result) =>
+      result.title === "https://docs.google.com/" && result.textContent.includes("https://docs.google.com/*")),
+    "同一网址的主机大小写、默认端口和根路径应得到相同规则诊断");
+  }
   await options.$eval(
     "#site-rules tr[data-rule-id='builtin-google-docs'] button[data-action='removeRule']",
     (element) => element.click(),

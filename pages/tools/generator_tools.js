@@ -26,18 +26,17 @@
       time = Math.floor(time / 32);
     }
     let randomPart = "";
-    const bytes = runtime.randomBytes(16);
+    const bytes = runtime.randomBytes(10);
     let buffer = 0;
     let bits = 0;
     for (const byte of bytes) {
       buffer = (buffer << 8) | byte;
       bits += 8;
-      while (bits >= 5 && randomPart.length < 16) {
+      while (bits >= 5) {
         bits -= 5;
         randomPart += alphabet[(buffer >> bits) & 31];
       }
     }
-    while (randomPart.length < 16) randomPart += alphabet[runtime.randomBytes(1)[0] & 31];
     return timePart + randomPart;
   }
 

@@ -46,7 +46,10 @@ context("Settings policy", () => {
   should("let the global switch disable every module last", () => {
     const schema = globalThis.BrowserToolboxSettingsSchema;
     const policy = globalThis.BrowserToolboxSettingsPolicy;
-    const settings = schema.mergeSettings({ general: { enabled: false } });
+    const settings = schema.mergeSettings({
+      general: { enabled: false },
+      siteRules: [{ pattern: "https://example.com/*", enabled: true, modules: { keyboard: true } }],
+    });
     const modules = policy.resolveEffectiveModules(settings, "https://example.com/", {
       sessionOverrides: { mouse: true, keyboard: true },
     });

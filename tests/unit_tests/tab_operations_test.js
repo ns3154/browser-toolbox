@@ -26,14 +26,20 @@ context("TabOperations openurlInCurrentTab", () => {
     assert.equal(expected, url);
   });
 
-  should("open a non-URL in the default search engine", async () => {
+  should("在来源标签执行默认搜索并等待浏览器完成请求", async () => {
     let searchQuery = null;
     stub(chrome.search, "query", (queryInfo) => {
-      searchQuery = queryInfo.text;
+      searchQuery = queryInfo;
+      return Promise.reject(new Error("标签已关闭"));
     });
-    const expected = "example query";
-    await to.openUrlInCurrentTab({ url: expected });
-    assert.equal(expected, searchQuery);
+    let failure;
+    try {
+      await to.openUrlInCurrentTab({ url: "example query", tabId: 17 });
+    } catch (error) {
+      failure = error;
+    }
+    assert.equal({ text: "example query", tabId: 17 }, searchQuery);
+    assert.equal("标签已关闭", failure?.message);
   });
 
   should("open a javascript URL", async () => {

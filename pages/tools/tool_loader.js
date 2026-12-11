@@ -1,34 +1,16 @@
 // 工具加载器：工具 ID 到本地实现的映射是静态代码，禁止动态 import、eval 和远程资源。
 (function () {
   const LOADERS = Object.freeze({
-    "json.format": () => {
-      const tool = globalThis.BrowserToolboxJsonTool;
-      return {
-        run({ input, options, state, confirm, confirmMessage }) {
-          let working = input;
-          if (options.repair && !state.repairApplied) {
-            const candidate = tool.repair(input);
-            if (
-              candidate.changed &&
-              confirm?.(`${confirmMessage}\n\n${candidate.previewBefore}\n→\n${candidate.previewAfter}`)
-            ) {
-              working = candidate.value;
-              state.repairApplied = true;
-              state.workingInput = working;
-            }
-          }
-          if (state.repairApplied) working = state.workingInput;
-          return tool.run(working, {
-            operation: options.operation,
-            indent: options.indent === "tab" ? "\t" : undefined,
-            indentSize: options.indent === "tab" ? 2 : Number(options.indent),
-            sortOrder: options.sortOrder,
-            compact: options.compact,
-            expandEscaped: options.expandEscaped,
-          });
-        },
-      };
-    },
+    "json.format": () => ({
+      run: ({ input, options }) => globalThis.BrowserToolboxJsonTool.run(input, {
+        operation: options.operation,
+        indent: options.indent === "tab" ? "\t" : undefined,
+        indentSize: options.indent === "tab" ? 2 : Number(options.indent),
+        sortOrder: options.sortOrder,
+        compact: options.compact,
+        expandEscaped: options.expandEscaped,
+      }),
+    }),
     "text.diff": () => ({
       run: ({ input, rightInput }) => globalThis.BrowserToolboxDiffTool.run(input, rightInput),
     }),

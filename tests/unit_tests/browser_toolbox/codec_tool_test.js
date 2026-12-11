@@ -61,6 +61,17 @@ context("BrowserToolbox 编码转换", () => {
     assert.equal("%2F%3F%23", await output("%2F%3F%23", "uriDecode"));
   });
 
+  should("文件的字节编码保留 BOM、CRLF 和非 UTF-8 字节", async () => {
+    const bytes = Uint8Array.of(0xef, 0xbb, 0xbf, 0x41, 0x0d, 0x0a, 0xff);
+    const editorText = "A\n\ufffd";
+    const file = { bytes };
+    assert.equal("77u/QQ0K/w==", await output(editorText, "base64Encode", { file }));
+    assert.equal("239 187 191 65 13 10 255", await output(editorText, "decimalEncode", { file }));
+    assert.equal("2f55aade65656fbcf1942ab77dce28c5", await output("A\nB", "md5", {
+      file: { bytes: Uint8Array.of(65, 13, 10, 66) },
+    }));
+  });
+
   should("解码 Unicode 和 JSON 字符串时不重复解释新产生的转义", () => {
     assert.equal("😀你", codec.decodeUnicodeEscape("\\u{1F600}\\u4f60"));
     assert.equal("\\u0041", codec.decodeUnicodeEscape("\\u005cu0041"));

@@ -300,7 +300,7 @@ export function mountTime(ctx) {
     refresh();
     input.focus();
   });
-  set(ctx.params.has("inputToken") || ctx.params.has("notice") ? "" : "1795149000");
+  set(ctx.params.has("inputToken") || ctx.params.has("notice") ? "" : String(Date.now()));
   input.focus({ preventScroll: true });
   return { input: { set }, refresh };
 }

@@ -1,6 +1,7 @@
 // 时间转换工具：明确单位并拒绝无效日期，避免把本地输入发送到外部服务。
 (function () {
   const FILETIME_EPOCH = 116444736000000000n;
+  const decimalTimestamp = /^[+-]?\d+(?:\.\d+)?$/;
   const zoneFormatters = new Map();
 
   function pad(value, length = 2) {
@@ -82,12 +83,23 @@
     return date.getTime();
   }
 
+  // 直接移动十进制小数点，再向零截断。例如 1.001 秒必须精确得到 1001 毫秒。
+  function scaledTimestamp(value, places) {
+    if (!decimalTimestamp.test(value)) {
+      // 旧转换入口还接受科学计数法等 Number 可读格式。
+      value = String(Number(value));
+      if (value.includes("e")) return String(Math.trunc(Number(value) * 10 ** places));
+    }
+    const [whole, fraction = ""] = value.split(".");
+    return whole + fraction.slice(0, places).padEnd(places, "0");
+  }
+
   function unixMillisecondsToFiletime(milliseconds) {
     const number = Number(milliseconds);
     if (!Number.isFinite(number) || Math.abs(number) > 8640000000000) {
       throw new Error("Unix 毫秒时间戳无效或超出范围。");
     }
-    return (BigInt(Math.trunc(number)) * 10000n) + FILETIME_EPOCH;
+    return BigInt(scaledTimestamp(milliseconds, 4)) + FILETIME_EPOCH;
   }
 
   function parseFiletime(value) {
@@ -135,7 +147,7 @@
       if (!Number.isFinite(number) || Math.abs(number) > 8640000000) {
         throw new Error("Unix 时间戳无效或超出范围。");
       }
-      const milliseconds = number * 1000;
+      const milliseconds = Number(scaledTimestamp(value, 3));
       const date = new Date(milliseconds);
       if (Number.isNaN(date.getTime())) throw new Error("Unix 时间戳无效。");
       return { output: date.toISOString(), metadata: { mode, milliseconds } };
@@ -145,7 +157,7 @@
       if (!Number.isFinite(number) || Math.abs(number) > 8640000000000) {
         throw new Error("Unix 毫秒时间戳无效或超出范围。");
       }
-      const milliseconds = number;
+      const milliseconds = Number(scaledTimestamp(value, 0));
       const date = new Date(milliseconds);
       if (Number.isNaN(date.getTime())) throw new Error("Unix 时间戳无效。");
       return { output: date.toISOString(), metadata: { mode, milliseconds } };
@@ -185,7 +197,7 @@
       if (!Number.isFinite(seconds) || Math.abs(seconds) > 8640000000) {
         throw new Error("Unix 秒时间戳无效。");
       }
-      const filetime = (BigInt(Math.trunc(seconds)) * 10000000n) + FILETIME_EPOCH;
+      const filetime = BigInt(scaledTimestamp(value, 7)) + FILETIME_EPOCH;
       return { output: filetime.toString(), metadata: { mode, unit: "100ns" } };
     }
     if (mode === "unixMillisecondsToFiletime") {
@@ -228,8 +240,8 @@
     if (kind === "filetime" && integer) {
       filetime = BigInt(value);
       milliseconds = Number(filetimeToUnixUnits(filetime, 10000n));
-    } else if ((kind === "seconds" || kind === "milliseconds") && /^[+-]?\d+(?:\.\d+)?$/.test(value)) {
-      milliseconds = Number(value) * (kind === "seconds" ? 1000 : 1);
+    } else if ((kind === "seconds" || kind === "milliseconds") && decimalTimestamp.test(value)) {
+      milliseconds = Number(scaledTimestamp(value, kind === "seconds" ? 3 : 0));
     } else if (kind === "iso") {
       // Date.parse 会归一化部分无效月日，先验明日历日期。
       const parts = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/i.exec(value);

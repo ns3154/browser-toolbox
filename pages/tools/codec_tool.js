@@ -41,8 +41,12 @@
     }).join("");
   }
 
+  function inputBytes(value) {
+    return value instanceof Uint8Array ? value : textEncoder.encode(value);
+  }
+
   function encodeBase64(value) {
-    return bytesToBase64(textEncoder.encode(value));
+    return bytesToBase64(inputBytes(value));
   }
 
   function decodeBase64(value) {
@@ -145,7 +149,7 @@
   function encodeByteRadix(value, radix) {
     const width = radix === 2 ? 8 : radix === 8 ? 3 : 1;
     return Array.from(
-      textEncoder.encode(value),
+      inputBytes(value),
       (byte) => byte.toString(radix).padStart(width, "0"),
     ).join(" ");
   }
@@ -393,7 +397,7 @@
 
   // MD5 只用于旧系统兼容摘要；它不应被当作密码或签名算法。
   function md5(value) {
-    const bytes = textEncoder.encode(String(value));
+    const bytes = inputBytes(value);
     const bitLength = bytes.length * 8;
     const paddedLength = ((bytes.length + 9 + 63) >> 6) << 6;
     const buffer = new Uint8Array(paddedLength);
@@ -542,6 +546,7 @@
 
   async function transform(input, { mode = "base64Encode", file } = {}) {
     const value = String(input);
+    const byteInput = file?.bytes ?? value;
     switch (mode) {
       case "unicodeEncode":
         return { output: encodeUnicode(value), metadata: { mode } };
@@ -552,7 +557,7 @@
       case "utf8Decode":
         return { output: decodeUtf8(value), metadata: { mode, representation: "hex" } };
       case "base64Encode":
-        return { output: encodeBase64(value), metadata: { mode } };
+        return { output: encodeBase64(byteInput), metadata: { mode } };
       case "base64Decode":
         return { output: decodeBase64(value), metadata: { mode } };
       case "hexEncode":
@@ -585,7 +590,7 @@
       case "decimalEncode":
         return {
           output: encodeByteRadix(
-            value,
+            byteInput,
             { binaryEncode: 2, octalEncode: 8, decimalEncode: 10 }[mode],
           ),
           metadata: { mode },
@@ -637,7 +642,7 @@
         };
       case "md5":
         return {
-          output: md5(value),
+          output: md5(byteInput),
           metadata: {
             mode,
             warning: message(
@@ -669,7 +674,7 @@
       expansion &&
       (options.mode === "unicodeEscapeEncode"
               ? String(input).length
-              : textEncoder.encode(input).length) * expansion > maximum
+              : options.file?.bytes?.length ?? textEncoder.encode(input).length) * expansion > maximum
     ) {
       throw codecError("toolCodecOutputTooLarge", "转换结果超过 10 MiB，请缩小输入后重试。");
     }

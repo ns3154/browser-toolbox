@@ -111,26 +111,6 @@ export class Suggestion {
     return this.html;
   }
 
-  // Use neat trick to snatch a domain (http://stackoverflow.com/a/8498668).
-  getUrlRoot(url) {
-    const a = document.createElement("a");
-    a.href = url;
-    return a.protocol + "//" + a.hostname;
-  }
-
-  getHostname(url) {
-    const a = document.createElement("a");
-    a.href = url;
-    return a.hostname;
-  }
-
-  stripTrailingSlash(url) {
-    if (url[url.length - 1] === "/") {
-      url = url.substring(url, url.length - 1);
-    }
-    return url;
-  }
-
   // Push the ranges within `string` which match `term` onto `ranges`.
   pushMatchingRanges(string, term, ranges) {
     let textPosition = 0;

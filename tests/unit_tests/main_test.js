@@ -137,6 +137,9 @@ context("独立查找栏父文档提交授权", () => {
     };
     await browserToolboxSubmitVomnibar(request, sender);
     assert.equal({ options: { disposition: "NEW_TAB", text: "中文目标" } }, effects[1]);
+    request.payload.submission.openInNewTab = false;
+    await browserToolboxSubmitVomnibar(request, sender);
+    assert.equal({ options: { tabId: sender.tab.id, text: "中文目标" } }, effects[2]);
   });
 });
 

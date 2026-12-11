@@ -48,4 +48,35 @@ context("marks", () => {
     await marks.goto({ markName: "A" });
     assert.isTrue(updatedTabs[2] && updatedTabs[2].active);
   });
+
+  should("重开全局标记在顶层页就绪后恢复一次，兼容页面先就绪的情况", async () => {
+    await createMark({ markName: "A", scrollX: 40, scrollY: 960 }, { id: 1 });
+    stub(chrome.tabs, "get", async () => null);
+    stub(chrome.tabs, "query", async () => []);
+    stub(chrome.tabs, "create", async () => ({ id: 3 }));
+    const handlers = {};
+    stub(globalThis, "tabLoadedHandlers", handlers);
+    const domReady = () => {
+      const loaded = handlers[3];
+      delete handlers[3];
+      return loaded?.();
+    };
+    for (const timing of ["等待页面", "已就绪", "探测期间就绪"]) {
+      const restored = [];
+      stub(chrome.tabs, "sendMessage", async (id, message, target) => {
+        assert.equal(3, id);
+        assert.equal({ frameId: 0 }, target);
+        if (message.handler === "getScrollPosition") {
+          if (timing === "等待页面") throw new Error("页面尚未监听");
+          if (timing === "探测期间就绪") await domReady();
+          return { scrollX: 0, scrollY: 0 };
+        }
+        restored.push(message);
+      });
+      await marks.goto({ markName: "A", tab: { id: 2, index: 0 } });
+      if (timing === "等待页面") assert.equal([], restored);
+      await domReady();
+      assert.equal([{ handler: "setScrollPosition", scrollX: 40, scrollY: 960 }], restored);
+    }
+  });
 });

@@ -234,11 +234,6 @@
     updateDraftStatus();
   }
 
-  function replaceSettings(next, saved = false) {
-    settings = draft.replace(next, saved);
-    updateDraftStatus();
-  }
-
   function markSettingsSaved(next) {
     settings = draft.markSaved(next);
     updateDraftStatus();
@@ -628,16 +623,16 @@
     const matcher = globalThis.BrowserToolboxSiteRuleMatcher;
     const result = document.querySelector("#site-rule-test-result");
     if (!matcher || !result) return;
-    const url = document.querySelector("#site-rule-test-url")?.value.trim() || "";
-    if (!url) {
+    const input = document.querySelector("#site-rule-test-url")?.value.trim() || "";
+    if (!input) {
       result.removeAttribute("title");
       result.textContent = message("siteRuleEnterTestUrl");
       clearSiteRuleExplanation();
       return;
     }
-    let href;
+    let url;
     try {
-      href = new URL(url).href;
+      url = new URL(input).href;
     } catch (_) {
       result.removeAttribute("title");
       result.textContent = message("siteRuleInvalidTestUrl");
@@ -678,7 +673,7 @@
         : message("siteRuleNotMatched")
     } ${message("siteRuleEffectiveState")}: ${stateText}`;
     renderSiteRuleExplanation(explanation, moduleNames, stateText);
-    inspectSiteRuleFrames(href, generation);
+    inspectSiteRuleFrames(url, generation);
   }
 
   function readForm() {

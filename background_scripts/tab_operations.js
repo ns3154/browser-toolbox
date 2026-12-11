@@ -12,7 +12,7 @@ export async function openUrlInCurrentTab(request) {
   if (request.executionGuard) await request.executionGuard();
   if (urlStr == null) {
     // The requested destination is not a URL, so treat it like a search query.
-    chrome.search.query({ text: request.url });
+    await chrome.search.query({ text: request.url, tabId: request.tabId });
   } else if (UrlUtils.hasJavascriptProtocol(urlStr)) {
     // Note that when injecting JavaScript, it's subject to the site's CSP. Sites with strict CSPs
     // (like github.com, developer.mozilla.org) will raise an error when we try to run this code.

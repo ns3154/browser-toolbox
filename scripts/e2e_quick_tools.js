@@ -1113,10 +1113,16 @@ async function testWorkbenchPages(browser, id) {
   });
 
   await withWorkbench(browser, id, "time.convert", async (page) => {
+    const result = (id) => `[data-time-result="${id}"] code`;
+    const initial = await page.$eval("#time-input", (input) => ({
+      value: input.value, openedAt: Math.floor(performance.timeOrigin), observedAt: Date.now(),
+    }));
+    assert(/^\d{13}$/.test(initial.value) && Number(initial.value) >= initial.openedAt &&
+      Number(initial.value) <= initial.observedAt && await textIn(page, result("milliseconds")) === initial.value,
+      "直接打开时间转换应填入本次打开时的 13 位 Unix 毫秒时间戳，并显示对应的毫秒结果。");
     assert(await page.$eval("#time-input", (input) => document.activeElement === input &&
       input.selectionStart === input.value.length && input.selectionEnd === input.value.length), "打开工具应聚焦输入末尾。");
     await setTextarea(page, "#time-input", "2026-11-20T04:30:00Z");
-    const result = (id) => `[data-time-result="${id}"] code`;
     const ny = '[data-world-zone="America/New_York"]';
     const world = ny + " code";
     await waitText(page, result("iso"), "2026-11-20T04:30:00.000Z");
@@ -1212,11 +1218,15 @@ async function testWorkbenchPages(browser, id) {
     }));
     await page.goto(`chrome-extension://${id}/pages/tools/index.html?tool=time.convert&source=selection&inputToken=${token}`);
     await waitText(page, result("iso"), "2026-11-20T04:30:00.000Z");
-    assert(await page.$eval("#time-input", (el) => el.value.endsWith("Z") && el.selectionEnd === el.value.length),
-      "选区令牌应覆盖示例并把光标放在末尾。");
+    assert(await page.$eval("#time-input", (el) => el.value === "2026-11-20T04:30:00Z" && el.selectionEnd === el.value.length),
+      "从选区打开应填入原文并把光标放在末尾。");
     await page.reload();
     await page.waitForFunction(() => document.querySelector("#tool-status")?.textContent === BrowserToolboxI18n.message("toolTokenInvalid"));
     assert(await page.$eval("#tool-copy", (el) => el.disabled), "已消费令牌重载后应提示失效并禁用复制。");
+    assert(await page.$eval("#time-input", (el) => el.value) === "", "令牌失效后输入框应为空。");
+    await page.goto(`chrome-extension://${id}/pages/tools/index.html?tool=time.convert&source=selection&notice=empty-selection`);
+    await page.waitForSelector('body[data-tool-ready="true"]');
+    assert(await page.$eval("#time-input", (el) => el.value) === "", "空选区提示应保留空输入。");
     await setTextarea(page, "#time-input", "1795149000");
   });
 
@@ -1333,6 +1343,18 @@ async function testToolPages(browser, id) {
         "true" &&
       !document.querySelector("#codec-output").hidden
     );
+
+    await uploadToolInput(codec, {
+      fileSelector: "#tool-file", inputSelector: "#tool-input", suffix: ".txt", text: "A\r\nB",
+    });
+    await waitText(codec, "#codec-output", "QQ0KQg==");
+    await clickVisible(codec, '[data-codec-type="md5"]');
+    await waitText(codec, "#codec-output", "2f55aade65656fbcf1942ab77dce28c5");
+    assert(/\b4\b/.test(await textIn(codec, "#codec-input-count")), "计数应保留原文件的 4 个字节。");
+    await setTextarea(codec, "#tool-input", "A\nB");
+    await waitText(codec, "#codec-output", "30d54f2ed256b13d538c943cd14d1d2d");
+    await clickVisible(codec, "#tool-restore");
+    await waitText(codec, "#codec-output", "2f55aade65656fbcf1942ab77dce28c5");
   } finally {
     await codec.close();
   }

@@ -77,9 +77,5 @@
     };
   }
 
-  function repair(input) {
-    return formatter.repairMojibake(input);
-  }
-
-  globalThis.BrowserToolboxJsonTool = Object.freeze({ run, repair });
+  globalThis.BrowserToolboxJsonTool = Object.freeze({ run });
 })();
