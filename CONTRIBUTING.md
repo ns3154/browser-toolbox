@@ -59,17 +59,14 @@ deno run -A scripts/verify.js --report local-development/tracking/verify-result.
 
 ## 构建
 
-两条命令使用同一个构建实现：
+在项目根目录运行打包命令。
 
 ```sh
 ./make.js package
 ```
 
-```sh
-deno run -A scripts/build_release.js --package
-```
-
-产物用途如下，其中 `<版本>` 来自 `manifest.json`：
+此命令调用 `deno run -A scripts/build_release.js --package`。产物名称中的 `<版本>` 来自
+`manifest.json`。
 
 | 产物                                                        | 用途                                 |
 | ----------------------------------------------------------- | ------------------------------------ |
@@ -85,5 +82,9 @@ deno run -A scripts/build_release.js --package
 
 ## 提交说明
 
-说明具体问题、修改后的行为、复现和验证方法，以及仍待验证的范围。面向本项目提交 PR，
+Git 提交的标题和正文一律使用英文。PR
+中说明具体问题、修改后的行为、复现和验证方法，以及仍待验证的范围。面向本项目提交 PR，
 不要把浏览器工具箱特有问题转交给 Vimium 上游。不得提交凭证、个人 profile、测试缓存或本机过程资料。
+
+每次向 Chrome 应用商店发布，都须在 GitHub 为同一发布提交创建对应版本的 Release。 Git 标签注释和
+Release 说明先写英文，再附中文。

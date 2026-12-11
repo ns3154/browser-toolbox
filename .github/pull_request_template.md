@@ -1,5 +1,5 @@
-## Description
+## 修改说明
 
-Provide a rationale for this PR, and a reference to the corresponding issue, if there is one.
+说明改动解决的问题，并附上关联的 Issue（如有）。
 
-Please review the "Which pull requests get merged?" section in `CONTRIBUTING.md`.
+列出复现或验证步骤、实际结果和待验证范围。[项目提交说明](https://github.com/ns3154/browser-toolbox/blob/main/CONTRIBUTING.md#提交说明)

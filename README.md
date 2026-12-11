@@ -4,28 +4,17 @@
 
 **Browser Toolbox** combines fast browser control with offline utility tools in one free, ad-free extension: browse and manage tabs with **mouse gestures, super drag, and full keyboard shortcuts**, plus built-in **local tools for JSON formatting, Properties ↔ YAML conversion, text diff, encoding/decoding, timestamps, and UUID/password generation**—with no telemetry or data uploads to a project server.
 
-> Built on Vimium v2.4.2 keyboard navigation, adding mouse gestures, super drag, wheel and rocker controls, site rules, and browser-startup/new-tab actions.
-
 [Install from the Chrome Web Store](https://chromewebstore.google.com/detail/browser-toolbox/alndedffffmbeaejeemaedkopmhaddfi) | [Install from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/biplcbjlkbfkfddbgcfebjinggapjaon)
 
 Try it on a regular web page. Select some JSON, such as `{"name":"example","items":[1,2]}`,
 then choose **Browser Toolbox → JSON formatter** from the browser's context menu to format it locally.
 When gestures take over the right mouse button, right-click twice quickly in the same spot to open the menu.
 
-The current `manifest.json` version is `0.1.15`. This is the source version; it does not imply a
-Chrome Web Store or Microsoft Edge Add-ons review or release status.
-
 ## Feature overview
 
-| Module | What it provides |
-| ------ | ---------------- |
-| Keyboard navigation | Scrolling, link hints, search/bookmark/history/tab completion, find, marks, tab and window management, zoom, reload, and Vimium-compatible mappings |
-| Mouse input | Four-direction gestures, multi-segment paths, super drag, wheel switching, rocker back/forward, and configurable commands |
-| Browser workflow | Command center, action popup, current-site management, all-sites session pause/restore, browser-startup/new-tab actions, and toolbar shortcuts |
-| Local tools | JSON, Properties ↔ YAML, text diff, codec, time, ID, password, and CSV/TSV tools |
-| Site controls | Glob/regex rules, match precedence, site profiles, per-module disablement, and rule explanations/tests |
-| Configuration | Five languages, import preview, export backups, Vimium-compatible settings, migrations, and explicit sync boundaries |
-| Privacy | No account, advertising, subscription, telemetry, or remote code; tools and settings are local by default |
+[Keyboard navigation](#keyboard-navigation) · [Mouse gestures](#mouse-gestures) ·
+[Local tools](#local-tools) · [Startup and new tabs](#browser-startup-and-new-tab-website) ·
+[Settings and site rules](#settings-and-configuration)
 
 ## Install the development build
 
@@ -56,7 +45,8 @@ browser**.
 
 ## Keyboard navigation
 
-Browser Toolbox retains Vimium's keyboard workflow and supports custom mappings. Common defaults:
+Browser Toolbox retains Vimium v2.4.2's keyboard workflow and supports custom mappings. Common
+defaults:
 
 | Key | Action |
 | --- | ------ |
@@ -180,26 +170,17 @@ locally and is not uploaded.
 
 ## Browser-startup and new-tab website
 
-Under **General & theme → Browser startup**, enter an `http://` or `https://` URL. The two switches are
-independent:
+Under **General & theme → Browser startup**, enter an HTTP or HTTPS URL. Each switch works
+independently.
 
-- **Open a website when Chrome starts** opens the configured website when the Chrome profile starts.
-- **Also open this website in new tabs** redirects new tabs in ordinary windows to the same website.
+- **Open a website when Chrome starts** opens it at most once per profile startup. If Chrome opens
+  an external link or restores web pages, those pages take priority.
+- **Also open this website in new tabs** redirects new tabs in ordinary windows. Incognito windows
+  keep the native new-tab page. Turning the switch off restores the native page and keeps your saved
+  URL.
 
-- The startup action opens at most once each time the Chrome profile starts.
-- Startup opens an active tab in the focused normal window, then the first normal window, or creates
-  a normal window if none exists. Existing tabs restored by Chrome are kept.
-- New-tab redirection applies only to ordinary windows; incognito windows keep the browser's native
-  new-tab page.
-- Turning off the new-tab switch restores the browser's native new-tab behavior without changing the
-  configured URL.
-- `file:`, `javascript:`, `data:`, `chrome:`, and other non-HTTP(S) schemes are rejected. The
-  redirect only runs for a browser-native new-tab event and never rewrites an ordinary page.
-
-The new-tab behavior is implemented as a runtime redirect so that disabling it leaves the native
-new-tab page available. The
-[newtab-redirect](https://github.com/jimschubert/newtab-redirect) project is a reference for the
-browser new-tab behavior.
+The reference for this behavior is
+[newtab-redirect](https://github.com/jimschubert/newtab-redirect).
 
 ## Settings and configuration
 
@@ -253,6 +234,8 @@ and other modules. Built-in profiles include:
   [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for third-party notices.
 
 ## Project status, license, and feedback
+
+[Source version](manifest.json) · [Changelog](CHANGELOG.md)
 
 Compatibility and accessibility verification are ongoing. Automated tests
 do not replace independent acceptance on Windows, Edge, Chrome Stable, authenticated sites, screen

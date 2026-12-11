@@ -1,6 +1,7 @@
 # 权限说明
 
-当前 Manifest V3 只沿用 Vimium v2.4.2 的权限集合并移除版本升级通知所需的 `notifications`：
+与 Vimium v2.4.2 相比，浏览器工具箱移除了升级通知权限 `notifications`，为原生右键工具菜单增加了
+`contextMenus`。当前权限见 [manifest.json](../manifest.json)。
 
 - `<all_urls>`：在用户允许的网页上运行键盘和鼠标输入模块。浏览器内置页面仍受平台限制。
 - `tabs`：执行用户触发的标签页、窗口和 URL 操作。
