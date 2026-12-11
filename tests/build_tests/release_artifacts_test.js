@@ -56,7 +56,7 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
     const files = {
       "manifest.json":
         '{\n// 源码允许注释，商店包必须是标准 JSON\n"manifest_version":3,"version":"0.1.5","name":"__MSG_extensionName__","minimum_chrome_version":"117.0","permissions":["storage","favicon"],"background":{"service_worker":"background_scripts/main.js","type":"module"},"action":{"default_icon":"icons/icon.svg"},"web_accessible_resources":[{"resources":["pages/vomnibar_page.html","_favicon/*"],"matches":["<all_urls>"]}]}',
-      "pages/vomnibar_page.html": "<!doctype html>\n",
+      "pages/vomnibar_page.html": '<!doctype html><img src="../icons/icon48.png" alt="">\n',
       "LICENSE": "GPL-3.0-or-later",
       "LICENSES/MIT-Vimium.txt": "MIT",
       "LICENSES/MIT-shoulda.txt": "MIT",
@@ -65,6 +65,7 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
       "icons/icon.svg": "<svg/>",
       "icons/action_disabled.svg": "<svg/>",
       "icons/icon16.png": "测试图标",
+      "icons/icon48.png": "页面使用的测试图标",
       "pages/reload.html": "开发页",
       "background_scripts/reload.js": "// 开发脚本\n",
       "build_scripts/build.js": "// 构建脚本\n",
@@ -121,6 +122,7 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
           assert(manifest.name === "Browser Toolbox Canary", "开发包名称错误");
         }
         if (artifact.kind === "firefox") {
+          assert(entries.includes("icons/icon48.png"), "Firefox 归档缺少页面引用的图标");
           assert(
             !manifest.background.service_worker && manifest.background.scripts.length === 1,
             "Firefox manifest 未转换",

@@ -908,6 +908,33 @@
     "message": "All modules are enabled",
     "description": "Enabled site modules"
   },
+  "siteRuleDraftState": {
+    "message": "Settings preview"
+  },
+  "siteRuleLiveState": {
+    "message": "Applied in open tabs"
+  },
+  "siteRuleLiveReading": {
+    "message": "Reading frame settings…"
+  },
+  "siteRuleLiveUnavailable": {
+    "message": "Frame settings unavailable"
+  },
+  "siteRuleLiveNoTab": {
+    "message": "No open tab has this exact URL."
+  },
+  "siteRuleLiveTab": {
+    "message": "Tab {id}"
+  },
+  "siteRuleLiveTop": {
+    "message": "Top frame"
+  },
+  "siteRuleLiveRevision": {
+    "message": "Configuration revision {revision}"
+  },
+  "siteRuleLiveFallback": {
+    "message": "Local fallback settings"
+  },
   "siteRuleExplanationTitle": {
     "message": "Why this result applies",
     "description": "Site rule explanation heading"

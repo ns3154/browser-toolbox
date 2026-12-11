@@ -3,6 +3,23 @@ import "../../lib/settings.js";
 import "../../background_scripts/main.js";
 import { RegistryEntry } from "../../background_scripts/commands.js";
 
+context("批量静音", () => {
+  should("all 和 other 可恢复已经停止发声的标签，other 跳过来源标签", async () => {
+    for (const option of ["all", "other"]) {
+      const tabs = [1, 2].map((id) => ({ id, audible: true, mutedInfo: { muted: false } }));
+      stub(chrome.tabs, "query", async () => tabs);
+      stub(chrome.tabs, "update", async (id, { muted }) => { tabs[id - 1].mutedInfo.muted = muted; });
+      stub(chrome.tabs, "sendMessage", async () => {});
+      const request = { tab: tabs[0], registryEntry: { options: { [option]: true } } };
+      await BackgroundCommands.toggleMuteTab(request, { frameId: 0 });
+      assert.equal([option === "all", true], tabs.map((tab) => tab.mutedInfo.muted));
+      tabs.forEach((tab) => { tab.audible = false; });
+      await BackgroundCommands.toggleMuteTab(request, { frameId: 0 });
+      assert.equal([false, false], tabs.map((tab) => tab.mutedInfo.muted));
+    }
+  });
+});
+
 context("独立查找栏父文档提交授权", () => {
   let sender, request, authority, effects, verifications;
   setup(() => {

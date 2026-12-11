@@ -61,4 +61,19 @@ context("Gesture frame coordinator", () => {
     now = 11001;
     assert.isFalse(coordinator.isActive(5, 1, "request-7890"));
   });
+
+  should("相同请求 ID 重连后旧 Port 无法修改或清理新会话", () => {
+    const coordinator = new BrowserToolboxGestureFrameCoordinator();
+    const oldPort = {};
+    const newPort = {};
+    assert.isTrue(coordinator.start(8, 0, "request-shared", 2500, oldPort));
+    assert.isTrue(coordinator.start(8, 0, "request-shared", 2500, newPort));
+    assert.isFalse(coordinator.update(8, 0, "request-shared", "L", oldPort));
+    assert.equal(null, coordinator.finish(8, 0, "request-shared", oldPort));
+    coordinator.cancel(8, "request-shared", oldPort);
+    assert.isTrue(coordinator.isActive(8, 0, "request-shared"));
+    assert.isTrue(coordinator.update(8, 0, "request-shared", "R", newPort));
+    assert.equal(["R"], coordinator.finish(8, 0, "request-shared", newPort).directions);
+    assert.isFalse(coordinator.isActive(8, 0, "request-shared"));
+  });
 });

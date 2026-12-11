@@ -805,7 +805,11 @@ button.primary:hover:not(:disabled) {
   font-size: 14px;
   margin: 0 0 6px;
 }
-.browser-toolbox-site-rule-explanation ol {
+.browser-toolbox-site-rule-explanation p + h3 {
+  margin-top: 12px;
+}
+.browser-toolbox-site-rule-explanation ol,
+.browser-toolbox-site-rule-explanation ul {
   margin: 0;
   padding-left: 22px;
 }

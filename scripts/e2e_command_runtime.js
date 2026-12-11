@@ -209,10 +209,29 @@ async function call(tab, operation, input = {}, frameId = 0) {
         }
         if (operation === "slowHints") {
           const original = HintCoordinator.getHintDescriptors.bind(HintCoordinator);
-          HintCoordinator.getHintDescriptors = async (...args) => {
-            await new Promise((resolve) => setTimeout(resolve, 500));
-            return original(...args);
+          const gate = globalThis.syntheticHintsGate = {
+            started: false,
+            completed: false,
+            release: null,
           };
+          HintCoordinator.getHintDescriptors = async (...args) => {
+            gate.started = true;
+            await new Promise((resolve) => gate.release = resolve);
+            try {
+              return await original(...args);
+            } finally {
+              gate.completed = true;
+              HintCoordinator.getHintDescriptors = original;
+            }
+          };
+          return true;
+        }
+        if (operation === "hintsGate") {
+          const gate = globalThis.syntheticHintsGate;
+          return { started: gate?.started === true, completed: gate?.completed === true };
+        }
+        if (operation === "releaseHints") {
+          globalThis.syntheticHintsGate?.release?.();
           return true;
         }
         if (operation === "slowUi") {
@@ -991,15 +1010,29 @@ try {
     await call(tabId, "slowHints");
     await page.bringToFront();
     await page.keyboard.press("f");
+    // 必须确认收集已经进入延迟，再退出；否则按键过快时并未覆盖迟到响应的场景。
+    await waitFor(async () => (await call(tabId, "hintsGate")).started);
     await page.keyboard.press("Escape");
-    await sleep(800);
+    await waitFor(async () =>
+      !(await call(tabId, "state")).modes.some((name) => name?.startsWith("link-hints"))
+    );
+    await call(tabId, "releaseHints");
+    await waitFor(async () => (await call(tabId, "hintsGate")).completed);
+    await sleep(100);
     const state = await call(tabId, "state");
     assert(
       !state.modes.some((name) => name?.startsWith("link-hints")),
       "迟到 Hints 响应重新打开模式",
     );
     await page.keyboard.press("j");
-    await waitFor(async () => (await call(tabId, "state")).scrollY === state.scrollY + 60);
+    try {
+      await waitFor(async () => (await call(tabId, "state")).scrollY === state.scrollY + 60);
+    } catch (error) {
+      const after = await call(tabId, "state");
+      throw new Error(`退出提示后滚动未达预期：${JSON.stringify({ before: state, after })}`, {
+        cause: error,
+      });
+    }
     return { cancelled: true };
   });
   await check("组件授权和样式尚未完成时 Esc 会取消迟到显示，原生焦点可用", async () => {

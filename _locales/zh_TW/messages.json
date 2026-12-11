@@ -912,6 +912,33 @@
     "description": "站点已启用模块",
     "message": "所有模塊均已啟用"
   },
+  "siteRuleDraftState": {
+    "message": "目前表單預覽"
+  },
+  "siteRuleLiveState": {
+    "message": "已開啟頁面的實際狀態"
+  },
+  "siteRuleLiveReading": {
+    "message": "正在讀取各個框架的設定…"
+  },
+  "siteRuleLiveUnavailable": {
+    "message": "暫時無法讀取框架狀態"
+  },
+  "siteRuleLiveNoTab": {
+    "message": "沒有已開啟的分頁使用這個完整網址。"
+  },
+  "siteRuleLiveTab": {
+    "message": "分頁 {id}"
+  },
+  "siteRuleLiveTop": {
+    "message": "頂層頁面"
+  },
+  "siteRuleLiveRevision": {
+    "message": "設定版本 {revision}"
+  },
+  "siteRuleLiveFallback": {
+    "message": "使用本機備援設定"
+  },
   "siteRuleExplanationTitle": {
     "description": "站点规则解释标题",
     "message": "為什麼會得到這個結果"

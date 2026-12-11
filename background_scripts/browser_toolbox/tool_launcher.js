@@ -37,6 +37,7 @@
       const created = await this.tabs.create({
         url,
         active: options.active !== false,
+        windowId: tab?.windowId,
         index: tab?.index == null ? undefined : tab.index + 1,
       });
       return invocationApi.createResult(true, invocationApi.ERROR_CODES.OK, undefined, {

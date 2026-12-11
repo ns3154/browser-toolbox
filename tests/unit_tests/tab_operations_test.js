@@ -2,6 +2,19 @@ import "./test_helper.js";
 import "../../lib/settings.js";
 import * as to from "../../background_scripts/tab_operations.js";
 
+context("TabOperations openUrlInNewWindow", () => {
+  should("在指定焦点状态的新窗口打开普通地址或浏览器默认页", async () => {
+    const opened = [];
+    stub(chrome.windows, "create", async (options) => {
+      opened.push(options);
+    });
+    await to.openUrlInNewWindow({ url: "https://example.com/", active: false });
+    await to.openUrlInNewWindow({ url: UrlUtils.chromeNewTabUrl });
+    await to.openUrlInNewWindow({});
+    assert.equal([{ focused: false, url: "https://example.com/" }, { focused: true }, { focused: true }], opened);
+  });
+});
+
 context("TabOperations openurlInCurrentTab", () => {
   should("open a regular URL", async () => {
     let url = null;

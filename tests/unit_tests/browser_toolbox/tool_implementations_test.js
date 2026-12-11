@@ -97,6 +97,16 @@ context("BrowserToolbox local tool implementations", () => {
     assert.throwsError(() => BrowserToolboxDocumentFormatters.parseJsonDocument('{a:2}'));
   });
 
+  should("按所在秒和毫秒转换纪元两侧的 FILETIME", () => {
+    for (const [ticks, ms, seconds] of [[-10000001, -1001, -2], [-10000000, -1000, -1],
+      [-10000, -1, -1], [-1, -1, -1], [0, 0, 0], [1, 0, 0], [10000, 1, 0]]) {
+      const value = String(116444736000000000n + BigInt(ticks));
+      assert.equal(ms, BrowserToolboxTimeTool.parseInput(value).milliseconds);
+      assert.equal(ms, BrowserToolboxTimeTool.run(value, { mode: "filetimeToLocal" }).metadata.milliseconds);
+      assert.equal(String(seconds), BrowserToolboxTimeTool.run(value, { mode: "filetimeToUnix" }).output);
+    }
+  });
+
   should("compare text, transform codecs, and convert time values locally", async () => {
     const diff = BrowserToolboxDiffTool.run("same\nold", "same\nnew");
     assert.isTrue(diff.output.includes("- old"));

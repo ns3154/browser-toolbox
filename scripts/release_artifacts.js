@@ -269,9 +269,7 @@ export async function buildArtifacts({ root = Deno.cwd(), output = path.join(roo
     ];
     for (const variant of variants) {
       await writeManifest(staging, variant.manifest, timestamp);
-      const entries = variant.kind === "firefox"
-        ? runtimeFiles.filter((file) => !/^icons\/.*\.png$/.test(file))
-        : runtimeFiles;
+      const entries = runtimeFiles;
       checkManifestFiles(variant.manifest, entries);
       const destination = path.join(output, variant.file);
       const metadata = await archive(staging, destination, entries);

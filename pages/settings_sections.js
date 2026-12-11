@@ -205,6 +205,8 @@
         "siteRuleTestUrl",
         "testSiteUrl",
         "siteRuleExplanationTitle",
+        "siteRuleDraftState",
+        "siteRuleLiveState",
       ],
     },
     {

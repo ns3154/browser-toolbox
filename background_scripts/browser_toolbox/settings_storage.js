@@ -304,9 +304,8 @@
     }
 
     async clearSessionOverrides() {
-      await this.session.remove(SESSION_KEY);
       // 旧会话键只用于兼容迁移；用户明确清除会话覆盖时不能让它再次回退生效。
-      await this.session.remove(LEGACY_SESSION_KEY);
+      await this.session.remove([SESSION_KEY, LEGACY_SESSION_KEY]);
     }
 
     async getStoredLocale() {

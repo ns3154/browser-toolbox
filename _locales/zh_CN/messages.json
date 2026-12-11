@@ -908,6 +908,33 @@
     "message": "所有模块均已启用",
     "description": "站点已启用模块"
   },
+  "siteRuleDraftState": {
+    "message": "当前表单预览"
+  },
+  "siteRuleLiveState": {
+    "message": "已打开页面的实际状态"
+  },
+  "siteRuleLiveReading": {
+    "message": "正在读取各个框架的设置…"
+  },
+  "siteRuleLiveUnavailable": {
+    "message": "暂时无法读取框架状态"
+  },
+  "siteRuleLiveNoTab": {
+    "message": "没有已打开的标签页使用这个完整网址。"
+  },
+  "siteRuleLiveTab": {
+    "message": "标签页 {id}"
+  },
+  "siteRuleLiveTop": {
+    "message": "顶层页面"
+  },
+  "siteRuleLiveRevision": {
+    "message": "配置版本 {revision}"
+  },
+  "siteRuleLiveFallback": {
+    "message": "使用本地兜底设置"
+  },
   "siteRuleExplanationTitle": {
     "message": "为什么会得到这个结果",
     "description": "站点规则解释标题"

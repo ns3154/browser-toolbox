@@ -107,16 +107,8 @@ export async function openUrlInNewTab(request) {
 
 // Open request.url in new window and switch to it.
 export async function openUrlInNewWindow(request) {
-  const winConfig = {
-    url: await UrlUtils.convertToUrl(request.url),
-    active: true,
-  };
-  if (request.active != null) {
-    winConfig.active = request.active;
-  }
-  // Firefox does not support "about:newtab" in chrome.tabs.create, so omit it.
-  if (tabConfig["url"] === UrlUtils.chromeNewTabUrl) {
-    delete winConfig["url"];
-  }
+  const url = request.url ? await UrlUtils.convertToUrl(request.url) : null;
+  const winConfig = { focused: request.active ?? true };
+  if (url != null && url !== UrlUtils.chromeNewTabUrl) winConfig.url = url;
   await chrome.windows.create(winConfig);
 }

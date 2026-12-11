@@ -28,6 +28,7 @@
   let bindingEditor;
   let navigation;
   let siteRulesEditor;
+  let siteTestGeneration = 0;
   let previewPattern = [];
   let pendingCursorAsset = null;
   let cursorResetRequested = false;
@@ -517,6 +518,7 @@
     const effective = document.querySelector("#site-rule-test-effective");
     if (explanation) explanation.hidden = true;
     matches?.replaceChildren();
+    document.querySelector("#site-rule-test-frames")?.replaceChildren();
     if (effective) effective.textContent = "";
   }
 
@@ -561,7 +563,67 @@
     panel.hidden = false;
   }
 
+  async function inspectSiteRuleFrames(url, generation) {
+    const list = document.querySelector("#site-rule-test-frames");
+    if (!list) return;
+    const item = (text) => {
+      const li = document.createElement("li");
+      li.textContent = text;
+      return li;
+    };
+    list.replaceChildren(item(message("siteRuleLiveReading")));
+    const request = BrowserToolboxMessageProtocol.create("browserToolbox.inspectFrameSettings");
+    const unavailable = message("siteRuleLiveUnavailable");
+    const inspectTab = async (tab) => {
+      const label = message("siteRuleLiveTab").replace("{id}", tab.id);
+      const frames = await chrome.webNavigation.getAllFrames({ tabId: tab.id }).catch(() => null);
+      if (!frames?.length) return [item(`${label} · ${unavailable}`)];
+      // 冻结或受限的 frame 无法回包，仍要让同一页面的其他 frame 显示实际状态。
+      return Promise.all(frames.map(async ({ frameId, documentId }) => {
+        const name = frameId === 0 ? message("siteRuleLiveTop") : `iframe ${frameId}`;
+        const prefix = `${label} · ${name}`;
+        let timer;
+        let snapshot;
+        try {
+          snapshot = await Promise.race([
+            chrome.tabs.sendMessage(tab.id, request, documentId ? { documentId } : { frameId }),
+            new Promise((resolve) => { timer = setTimeout(() => resolve(null), 1200); }),
+          ]);
+        } catch (_) {
+          // frame 也可能在枚举后导航或关闭。
+        } finally {
+          clearTimeout(timer);
+        }
+        if (!snapshot?.modules) return item(`${prefix} · ${unavailable}`);
+        const disabled = moduleRegistry.ids({ siteRule: true })
+          .filter((id) => snapshot.modules[id] === false)
+          .map((id) => message(moduleRegistry.labelKey(id)));
+        const revision = snapshot.revision
+          ? message("siteRuleLiveRevision").replace("{revision}", snapshot.revision)
+          : message("siteRuleLiveFallback");
+        const state = disabled.length
+          ? `${message("siteRuleDisabledModules")} · ${disabled.join(", ")}`
+          : message("siteRuleAllModulesEnabled");
+        const rules = snapshot.rules.join(" › ") || message("siteRuleNoMatchingRules");
+        return item([prefix, revision, rules, state].join(" · "));
+      }));
+    };
+    let rows;
+    try {
+      const tabs = (await chrome.tabs.query({})).filter((tab) =>
+        tab.url === url && Boolean(tab.incognito) === Boolean(chrome.extension?.inIncognitoContext)
+      );
+      rows = tabs.length
+        ? (await Promise.all(tabs.map(inspectTab))).flat()
+        : [item(message("siteRuleLiveNoTab"))];
+    } catch (_) {
+      rows = [item(unavailable)];
+    }
+    if (generation === siteTestGeneration) list.replaceChildren(...rows);
+  }
+
   function testSiteRules() {
+    const generation = ++siteTestGeneration;
     readForm();
     const matcher = globalThis.BrowserToolboxSiteRuleMatcher;
     const result = document.querySelector("#site-rule-test-result");
@@ -573,8 +635,9 @@
       clearSiteRuleExplanation();
       return;
     }
+    let href;
     try {
-      new URL(url);
+      href = new URL(url).href;
     } catch (_) {
       result.removeAttribute("title");
       result.textContent = message("siteRuleInvalidTestUrl");
@@ -615,6 +678,7 @@
         : message("siteRuleNotMatched")
     } ${message("siteRuleEffectiveState")}: ${stateText}`;
     renderSiteRuleExplanation(explanation, moduleNames, stateText);
+    inspectSiteRuleFrames(href, generation);
   }
 
   function readForm() {
@@ -2256,6 +2320,13 @@
       markDraftDirty();
     });
     document.querySelector("#test-site-rules").addEventListener("click", testSiteRules);
+    document.querySelector("#site-rule-test-url").addEventListener("input", () => {
+      siteTestGeneration++;
+      const result = document.querySelector("#site-rule-test-result");
+      result.removeAttribute("title");
+      result.textContent = "";
+      clearSiteRuleExplanation();
+    });
     document.querySelector("#clear-gesture").addEventListener("click", () => editor.clear());
     document.querySelector("#add-gesture-binding").addEventListener("click", () => {
       if (previewPattern.length === 0) return;

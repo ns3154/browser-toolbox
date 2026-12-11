@@ -110,6 +110,8 @@ export async function startFixtureServer() {
         return response('.card{content:"}";background:url("data:image/svg+xml,<svg>{}</svg>")}', "text/css; charset=utf-8");
       case "/javascript":
         return response('const re=/[{}]/g;function run(){return `${re}`;}', "application/javascript; charset=utf-8");
+      case "/price.js":
+        return response("export function price(){return\n42;}export function total(){const n=41\nreturn n+1;}", "application/javascript; charset=utf-8");
       case "/css-continued":
         return response(continuedCss, "text/css; charset=utf-8");
       case "/javascript-continued":
@@ -291,6 +293,20 @@ async function testNativeActionPopup(browser, id, baseUrl) {
       initial.headerTop >= -1 && initial.footerBottom <= initial.height + 1 &&
       initial.footerTop - initial.headerBottom >= 100,
       `工具栏原生弹窗应展开并显示可操作内容：${JSON.stringify(initial)}`);
+
+    await waitFor(() => evaluatePopup(() => ["mouse", "drag", "wheel"].every((name) =>
+      document.querySelector("#browser-toolbox-toggle-" + name)?.checked)));
+    await evaluatePopup(() => {
+      for (const name of ["mouse", "drag", "wheel"]) document.querySelector("#browser-toolbox-toggle-" + name).click();
+    });
+    await waitFor(() => evaluatePopup(async () => {
+      const state = (await chrome.storage.session.get("browserToolboxSessionOverrides")).browserToolboxSessionOverrides;
+      return ["mouse", "superDrag", "wheel", "rocker"].every((key) => state?.[key] === false) &&
+        ["mouse", "drag", "wheel"].every((name) => !document.querySelector("#browser-toolbox-toggle-" + name).checked);
+    }));
+    await evaluatePopup(() => document.querySelector("#browser-toolbox-disable-session").click());
+    await waitFor(() => evaluatePopup(async () =>
+      !(await chrome.storage.session.get("browserToolboxSessionOverrides")).browserToolboxSessionOverrides));
 
     // 模拟内容超过可用高度，验证实际滚轮和吸顶吸底，而非仅检查 CSS 属性。
     await evaluatePopup(() => {
@@ -1091,6 +1107,9 @@ async function testWorkbenchPages(browser, id) {
     await page.click("#tool-copy");
     assert((await lastCopy(page)).split("\n").length === 6, "复制全部应包含六种格式。");
     await page.click(toolSelector("time-parse", "filetime"));
+    await setTextarea(page, "#time-input", "116444735999999999");
+    await waitText(page, result("iso"), "1969-12-31T23:59:59.999Z");
+    assert(await textIn(page, result("seconds")) === "-1", "纪元前最后一个 FILETIME 刻度应落在第 -1 秒。");
     await setTextarea(page, "#time-input", "0");
     await waitText(page, result("iso"), "1601-01-01T00:00:00.000Z");
     await page.click("#time-clear");
@@ -1503,13 +1522,13 @@ export async function testDocumentFormatter(browser, baseUrl) {
       await downloadClient.send("Browser.setDownloadBehavior", {
         behavior: "allowAndName", downloadPath: downloadDir, eventsEnabled: true,
       });
-      const downloadText = async () => {
+      const downloadText = async (page = json, filename = /^browser-toolbox-\d+\.json$/) => {
         download = null;
-        await clickDocumentButton(json, "download");
+        await clickDocumentButton(page, "download");
         await waitFor(() => download && completedDownloads.has(download.guid));
         assert(
-          /^browser-toolbox-\d+\.json$/.test(download.suggestedFilename),
-          `自动美化 JSON 下载文件名应使用毫秒级时间戳前缀：${download.suggestedFilename}`,
+          filename.test(download.suggestedFilename),
+          `实际下载文件名不符：${download.suggestedFilename}`,
         );
         return Deno.readTextFile(`${downloadDir}/${download.guid}`);
       };
@@ -1547,6 +1566,18 @@ export async function testDocumentFormatter(browser, baseUrl) {
         "查看原文应显示独立的原始文本。");
       assert(await downloadText() === originalText, "查看原文时实际下载应匹配原始文本。");
       await clickDocumentButton(json, "toggle-original");
+      const js = await browser.newPage();
+      try {
+        await js.goto(baseUrl + "/price.js");
+        await js.waitForSelector(".browser-toolbox-document-output");
+        const downloaded = await downloadText(js, /^price\.js\.formatted\.txt$/);
+        assert(downloaded === await textIn(js, ".browser-toolbox-document-output"), "JS 下载内容应与预览一致。");
+        // 只加载本测试服务器提供的固定样例，验证下载后依旧能解析且返回相同的值。
+        const module = await import("data:text/javascript," + encodeURIComponent(downloaded));
+        assert(module.price() === undefined && module.total() === 42, "下载后的 JS 改变了语句边界。");
+      } finally {
+        await js.close();
+      }
     } finally {
       await downloadClient.send("Browser.setDownloadBehavior", { behavior: "default" }).catch(() => {});
       await downloadClient.detach().catch(() => {});

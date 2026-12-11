@@ -172,18 +172,16 @@ let previousUrl = globalThis.document?.location.href;
 
 // When we're informed by the background page that a URL in this tab has changed, we check if we
 // have the correct enabled state (but only if this frame has the focus).
-const checkEnabledAfterURLChange = forTrusted(function (_request) {
+const checkEnabledAfterURLChange = forTrusted(function (request) {
   // The background page can't tell if the URL has actually changed after a client-side
   // history.pushState call. To limit log spam, ignore spurious URL change events where the URL
   // didn't actually change.
-  if (previousUrl == document.location.href) {
-    return;
-  } else {
+  const ownUrlChanged = previousUrl !== document.location.href;
+  if (ownUrlChanged) {
     previousUrl = document.location.href;
+    Scroller.reset();
   }
-  // The URL changing feels like navigation to the user, so reset the scroller (see #3119).
-  Scroller.reset();
-  if (windowIsFocused()) {
+  if (request.topUrlChanged || (ownUrlChanged && windowIsFocused())) {
     checkIfEnabledForUrl();
   }
 });

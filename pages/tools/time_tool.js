@@ -88,6 +88,12 @@
     }
   }
 
+  function filetimeToUnixUnits(filetime, ticksPerUnit) {
+    const delta = filetime - FILETIME_EPOCH;
+    // BigInt 除法向零截断，纪元前不满一单位的部分属于前一秒或前一毫秒。
+    return delta / ticksPerUnit - (delta % ticksPerUnit < 0n ? 1n : 0n);
+  }
+
   function parseIso(value) {
     const text = String(value).trim();
     if (!text) throw new Error("ISO 日期无效。");
@@ -179,11 +185,11 @@
       };
     }
     if (mode === "filetimeToUnix") {
-      const seconds = (parseFiletime(value) - FILETIME_EPOCH) / 10000000n;
+      const seconds = filetimeToUnixUnits(parseFiletime(value), 10000000n);
       return { output: seconds.toString(), metadata: { mode, unit: "seconds" } };
     }
     if (mode === "filetimeToLocal") {
-      const milliseconds = Number((parseFiletime(value) - FILETIME_EPOCH) / 10000n);
+      const milliseconds = Number(filetimeToUnixUnits(parseFiletime(value), 10000n));
       if (!Number.isFinite(milliseconds) || Math.abs(milliseconds) > 8640000000000) {
         throw new Error("Windows FILETIME 无效或超出范围。");
       }
@@ -211,7 +217,7 @@
     let filetime;
     if (kind === "filetime" && integer) {
       filetime = BigInt(value);
-      milliseconds = Number((filetime - FILETIME_EPOCH) / 10000n);
+      milliseconds = Number(filetimeToUnixUnits(filetime, 10000n));
     } else if ((kind === "seconds" || kind === "milliseconds") && /^[+-]?\d+(?:\.\d+)?$/.test(value)) {
       milliseconds = Number(value) * (kind === "seconds" ? 1000 : 1);
     } else if (kind === "iso") {

@@ -18,11 +18,14 @@
   const SESSION_KEY = storageKeys.sessionOverrides;
 
   class SettingsRepository {
-    constructor(storageAdapter = storage, vimiumSettingsAdapter = vimiumSettings) {
+    constructor(storageAdapter = storage, vimiumSettingsAdapter = vimiumSettings, { migrateLegacySession = true } = {}) {
       this.storage = storageAdapter;
       this.vimiumSettings = vimiumSettingsAdapter;
       this.settings = null;
       this.sessionOverrides = {};
+      this.sessionWrites = Promise.resolve();
+      this.sessionVersion = 0;
+      this.migrateLegacySession = migrateLegacySession;
       this.listenerInstalled = false;
       this.loadingPromise = null;
       this.reloadPromise = null;
@@ -40,7 +43,6 @@
       const stored = await this.storage.readSettings();
       const raw = stored.value || {};
       const previousSettings = this.settings;
-      const previousSessionOverrides = this.sessionOverrides;
       let migrated;
       let needsMigration = stored.legacy;
       try {
@@ -54,12 +56,16 @@
         const validation = validator.validate(migrated, registry);
         if (!validation.ok) throw new Error(validation.errors.join("\n"));
         if (needsMigration) await this.storage.writeSettings(migrated);
+        const version = this.sessionVersion;
         const storedSession = await this.storage.readSessionOverrides();
         const sessionOverrides = policy.validateSessionOverrides(storedSession.value || {});
         this.settings = validation.value;
-        this.sessionOverrides = sessionOverrides;
+        if (this.sessionVersion === version) this.sessionOverrides = sessionOverrides;
         this.storageArea = expectedArea;
-        if (storedSession.legacy) await this.storage.writeSessionOverrides(this.sessionOverrides);
+        // 只有写入方迁移旧会话键；延迟打开的弹窗不能把已恢复的旧开关再写回。
+        if (storedSession.legacy && this.migrateLegacySession) {
+          await this.updateSessionOverrides((current) => current, { migrateOnly: true });
+        }
         this.installListener(registry);
         return this.getSettings();
       } catch (error) {
@@ -71,7 +77,6 @@
           }
         }
         this.settings = previousSettings;
-        this.sessionOverrides = previousSessionOverrides;
         throw error;
       }
     }
@@ -117,12 +122,15 @@
             }
           }
         }
-        if (area === "session" && changes[SESSION_KEY]) {
+        const sessionArea = this.storage.session === this.storage.local ? "local" : "session";
+        if (area === sessionArea && (changes[SESSION_KEY] || changes[storageKeys.legacySessionOverrides])) {
           try {
-            this.sessionOverrides = policy.validateSessionOverrides(
-              changes[SESSION_KEY].newValue || {},
-            );
-            this.emit();
+            // 延迟送达的旧事件只触发重读，不能覆盖随后已经成功写入的开关。
+            const version = ++this.sessionVersion;
+            const stored = await this.storage.readSessionOverrides();
+            if (this.sessionVersion === version) {
+              this.applySessionOverrides(policy.validateSessionOverrides(stored.value || {}));
+            }
           } catch (error) {
             this.lastError = error;
           }
@@ -203,7 +211,7 @@
      * @param {string} [url] 顶层页面 URL。
      * @returns {Object} 带有效模块状态的设置。
      */
-    getEffectiveSettings(url = "") {
+    getEffectiveSettings(url = "", sessionOverrides = this.sessionOverrides) {
       const settings = this.getSettings();
       let exclusionRules = settings.exclusionRules;
       try {
@@ -215,7 +223,7 @@
       }
       return policy.withEffectiveSettings(settings, url, {
         exclusionRules,
-        sessionOverrides: this.sessionOverrides,
+        sessionOverrides,
       });
     }
 
@@ -282,29 +290,38 @@
       return this.setSettings(result || next, registry);
     }
 
-    async setSessionOverrides(overrides) {
-      const next = policy.validateSessionOverrides(overrides, { strict: true });
-      const previous = this.sessionOverrides;
-      try {
-        await this.storage.writeSessionOverrides(next);
-      } catch (error) {
-        this.sessionOverrides = previous;
-        throw error;
+    applySessionOverrides(next) {
+      this.sessionVersion++;
+      if (!globalThis.BrowserToolboxValueUtils.equalValues(next, this.sessionOverrides)) {
+        this.sessionOverrides = next;
+        this.emit();
       }
-      this.sessionOverrides = next;
-      this.emit();
     }
 
-    async clearSessionOverrides() {
-      const previous = this.sessionOverrides;
-      try {
-        await this.storage.clearSessionOverrides();
-      } catch (error) {
-        this.sessionOverrides = previous;
-        throw error;
-      }
-      this.sessionOverrides = {};
-      this.emit();
+    updateSessionOverrides(update, { migrateOnly = false } = {}) {
+      // 后台按到达顺序执行读取、合并、写入。失败只影响本次操作，后续操作重新读盘。
+      const write = this.sessionWrites.then(async () => {
+        const stored = await this.storage.readSessionOverrides();
+        const current = policy.validateSessionOverrides(stored.value || {});
+        if (migrateOnly && !stored.legacy) return current;
+        const result = update(current);
+        const next = result === null ? {} : policy.validateSessionOverrides(result, { strict: true });
+        if (result === null) await this.storage.clearSessionOverrides();
+        else await this.storage.writeSessionOverrides(next);
+        this.applySessionOverrides(next);
+        return next;
+      });
+      this.sessionWrites = write.catch(() => {});
+      return write;
+    }
+
+    async setSessionOverrides(overrides) {
+      const next = policy.validateSessionOverrides(overrides, { strict: true });
+      return this.updateSessionOverrides(() => next);
+    }
+
+    clearSessionOverrides() {
+      return this.updateSessionOverrides(() => null);
     }
 
     addEventListener(listener) {
@@ -321,5 +338,7 @@
   }
 
   globalThis.BrowserToolboxSettingsRepository = SettingsRepository;
-  globalThis.BrowserToolboxSettingsRepositoryInstance ||= new SettingsRepository();
+  globalThis.BrowserToolboxSettingsRepositoryInstance ||= new SettingsRepository(storage, vimiumSettings, {
+    migrateLegacySession: false,
+  });
 })();

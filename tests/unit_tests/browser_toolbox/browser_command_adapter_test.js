@@ -25,7 +25,7 @@ context("Browser command adapter", () => {
       { tab },
     );
     assert.isTrue(opened.ok);
-    assert.equal({ url: "https://example.com/a", active: true, index: 3 }, created);
+    assert.equal({ url: "https://example.com/a", active: true, windowId: 1, index: 3 }, created);
 
     const blocked = await adapter.execute(
       invocation("BrowserToolbox.openLinkForeground", { linkUrl: "javascript:alert(1)" }),
@@ -36,7 +36,11 @@ context("Browser command adapter", () => {
   });
 
   should("route selected text to the browser search API", async () => {
-    let query;
+    let query, created;
+    stub(chrome.tabs, "create", async (value) => {
+      created = value;
+      return { id: 8 };
+    });
     stub(chrome.search, "query", async (value) => query = value);
     const adapter = new BrowserToolboxBrowserCommandAdapter({});
     const result = await adapter.execute(
@@ -46,7 +50,8 @@ context("Browser command adapter", () => {
       { tab: { id: 7, index: 0, windowId: 1 } },
     );
     assert.isTrue(result.ok);
-    assert.equal({ disposition: "NEW_TAB", text: "local query" }, query);
+    assert.equal({ url: "about:blank", active: false, windowId: 1, index: 1 }, created);
+    assert.equal({ text: "local query", tabId: 8 }, query);
   });
 
   should("route selected text through the configured search engine keyword", async () => {
@@ -65,7 +70,7 @@ context("Browser command adapter", () => {
     );
     assert.isTrue(result.ok);
     assert.equal(
-      { url: "https://duckduckgo.com/?q=%E4%B8%AD%E6%96%87%20query", active: false, index: 3 },
+      { url: "https://duckduckgo.com/?q=%E4%B8%AD%E6%96%87%20query", active: false, windowId: 1, index: 3 },
       created,
     );
 
@@ -92,9 +97,10 @@ context("Browser command adapter", () => {
     const repository = {
       sessionOverrides: {},
       getEffectiveSettings: () => ({ effectiveModules: { superDrag: enabled } }),
-      setSessionOverrides: async (value) => {
-        overrides = value;
-        enabled = value.superDrag;
+      updateSessionOverrides: async (update) => {
+        overrides = update({});
+        enabled = overrides.superDrag;
+        return overrides;
       },
     };
     const adapter = new BrowserToolboxBrowserCommandAdapter(repository);
@@ -114,7 +120,7 @@ context("Browser command adapter", () => {
       getEffectiveSettings: () => ({
         effectiveModules: { enabled: false, keyboard: false },
       }),
-      setSessionOverrides: async (value) => overrides = value,
+      updateSessionOverrides: async (update) => overrides = update({}),
     };
     const adapter = new BrowserToolboxBrowserCommandAdapter(repository);
     const result = await adapter.execute(
@@ -151,7 +157,7 @@ context("Browser command adapter", () => {
     );
     assert.equal({ url: "https://example.com/new" }, calls.created[0]);
     assert.isTrue((await adapter.execute(invocation("BrowserToolbox.showTabList"), { tab })).ok);
-    assert.equal({ url: "" }, calls.created[1]);
+    assert.equal({ url: "", windowId: 4 }, calls.created[1]);
     assert.isTrue(
       (await adapter.execute(
         invocation("BrowserToolbox.searchSelection", { selectedText: " fallback query " }),
@@ -159,7 +165,7 @@ context("Browser command adapter", () => {
       )).ok,
     );
     assert.equal(
-      { url: "https://www.google.com/search?q=fallback%20query", active: true, index: 2 },
+      { url: "https://www.google.com/search?q=fallback%20query", active: true, windowId: 4, index: 2 },
       calls.created[2],
     );
     assert.equal(

@@ -240,11 +240,13 @@ context("Settings runtime client", () => {
     const first = client.refresh("https://example.com/one");
     await Promise.resolve();
     const second = client.refresh("https://example.com/two");
+    const third = client.refresh("https://example.com/three");
     resolveFirst(settingsWithHud(true));
 
-    const results = await Promise.all([first, second]);
+    const results = await Promise.all([first, second, third]);
     assert.equal(2, callCount);
     assert.isFalse(results[1].general.showHud);
+    assert.equal("https://example.com/three", client.contextUrl);
   });
 
   should("ignore malformed runtime responses and remove listeners on destroy", async () => {

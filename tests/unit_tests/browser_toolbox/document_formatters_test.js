@@ -171,6 +171,22 @@ context("BrowserToolbox document formatters", () => {
     assert.equal("java", api().adapterFor("java").id);
   });
 
+  should("JS 展开保留自动分号插入、后缀运算及四种行结束符的含义", async () => {
+    for (const newline of ["\n", "\r", "\u2028", "\u2029"]) {
+      for (const [body, expected] of [
+        ["return" + newline + "42;", undefined],
+        ["const v=41" + newline + "return v+1;", 42],
+        ["let a=2,b=1;a" + newline + "++b;return a+b;", 4],
+        ["let v=1;// 保留注释边界" + newline + "return v;", 1],
+      ]) {
+        const source = `export function read(){${body}}`;
+        const { formatted } = api().formatCodeDocument(source, "javascript");
+        const module = await import("data:text/javascript," + encodeURIComponent(formatted));
+        assert.equal(expected, module.read());
+      }
+    }
+  });
+
   should("自动解压压缩后的 CSS、JavaScript 与 Java，同时保护字面量、正则、模板与控制流语义", () => {
     // 1. 压缩 CSS（含版权注释、后代选择器、data URI 分号与大括号、@media 嵌套、空规则）
     const minifiedCss =

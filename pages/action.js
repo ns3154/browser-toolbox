@@ -199,9 +199,9 @@ export const ActionPage = {
       render();
       try {
         if (Object.keys(repository.sessionOverrides || {}).length > 0) {
-          await repository.clearSessionOverrides();
+          await this.updateSession("restore");
         } else {
-          await repository.setSessionOverrides({ enabled: false });
+          await this.updateSession("patch", { enabled: false });
         }
       } catch (_) {
         statusError = BrowserToolboxI18n.message("sessionUpdateFailed");
@@ -210,6 +210,11 @@ export const ActionPage = {
         render();
       }
     });
+  },
+
+  async updateSession(action, patch) {
+    const result = await chrome.runtime.sendMessage({ handler: "browserToolbox.updateSession", action, patch });
+    if (!result?.ok) throw new Error("SESSION_UPDATE_FAILED");
   },
 
   initSiteShortcut(activeTab) {
@@ -274,10 +279,10 @@ export const ActionPage = {
     const status = document.querySelector("#browser-toolbox-site-status");
     const siteBadge = document.querySelector("#browser-toolbox-site-badge");
     const controls = [
-      ["#browser-toolbox-toggle-keyboard", "keyboard", "BrowserToolbox.toggleKeyboard"],
-      ["#browser-toolbox-toggle-mouse", "mouse", "BrowserToolbox.toggleMouseGestures"],
-      ["#browser-toolbox-toggle-drag", "superDrag", "BrowserToolbox.toggleSuperDrag"],
-      ["#browser-toolbox-toggle-wheel", "wheel", null],
+      ["#browser-toolbox-toggle-keyboard", "keyboard"],
+      ["#browser-toolbox-toggle-mouse", "mouse"],
+      ["#browser-toolbox-toggle-drag", "superDrag"],
+      ["#browser-toolbox-toggle-wheel", "wheel"],
     ];
     const renderStatus = (effectiveSettings) => {
       const effectiveModules = effectiveSettings?.effectiveModules || {};
@@ -335,41 +340,18 @@ export const ActionPage = {
     repository.addEventListener(() =>
       renderStatus(repository.getEffectiveSettings(activeTab.url || ""))
     );
-    for (const [selector, moduleName, commandName] of controls) {
+    for (const [selector, moduleName] of controls) {
       const input = document.querySelector(selector);
       input.addEventListener("change", async () => {
-        let reportedEnabled;
-        if (commandName) {
-          const invocation = BrowserToolboxCommandInvocation.createInvocation(
-            commandName,
-            {},
-            { type: "ui" },
-            { tabId: activeTab.id, pageUrl: activeTab.url || "", topFrame: true },
-          );
-          const result = await chrome.runtime.sendMessage({
-            handler: "browserToolbox.invoke",
-            invocation,
-          });
-          if (typeof result?.data?.enabled === "boolean") reportedEnabled = result.data.enabled;
-        } else {
-          const enabled = input.checked;
-          await repository.setSessionOverrides(Object.assign({}, repository.sessionOverrides, {
-            wheel: enabled,
-            rocker: enabled,
-          }));
+        const patch = { [moduleName]: input.checked };
+        if (moduleName === "wheel") patch.rocker = input.checked;
+        try {
+          await this.updateSession("patch", patch);
+          renderStatus(repository.getEffectiveSettings(activeTab.url || ""));
+        } catch (_) {
+          renderStatus(repository.getEffectiveSettings(activeTab.url || ""));
+          if (status) status.textContent = BrowserToolboxI18n.message("sessionUpdateFailed");
         }
-        const refreshed = repository.getEffectiveSettings(activeTab.url || "");
-        if (typeof reportedEnabled === "boolean") {
-          refreshed.effectiveModules[moduleName] = reportedEnabled;
-          if (moduleName === "wheel") refreshed.effectiveModules.rocker = reportedEnabled;
-        }
-        renderStatus(refreshed);
-        const moduleEnabled = moduleName === "wheel"
-          ? refreshed.effectiveModules?.wheel !== false &&
-            refreshed.effectiveModules?.rocker !== false
-          : refreshed.effectiveModules?.[moduleName] !== false;
-        const actualEnabled = reportedEnabled ?? moduleEnabled;
-        input.checked = actualEnabled;
       });
     }
   },

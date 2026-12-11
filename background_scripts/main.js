@@ -111,7 +111,13 @@ function onURLChange(details) {
     handler: "checkEnabledAfterURLChange",
     silenceLogging: true,
   };
-  chrome.tabs.sendMessage(details.tabId, message, { frameId: details.frameId })
+  if (details.frameId === 0) {
+    // 子框架继承顶层网址的规则，即使它自己的地址和焦点都没有变化。
+    Object.assign(message, BrowserToolboxMessageProtocol.create("browserToolbox.settingsChanged"), {
+      topUrlChanged: true,
+    });
+  }
+  chrome.tabs.sendMessage(details.tabId, message, details.frameId === 0 ? {} : { frameId: details.frameId })
     .catch(() => {});
 }
 
@@ -133,61 +139,20 @@ if (!globalThis.isUnitTests) {
   })();
 }
 
-function muteTab(tab) {
-  chrome.tabs.update(tab.id, { muted: !tab.mutedInfo.muted });
-}
-
-function toggleMuteTab(request, sender) {
-  const currentTab = request.tab;
-  const tabId = request.tabId;
-  const registryEntry = request.registryEntry;
-
-  if ((registryEntry.options.all != null) || (registryEntry.options.other != null)) {
-    // If there are any audible, unmuted tabs, then we mute them; otherwise we unmute any muted tabs.
-    chrome.tabs.query({ audible: true }, function (tabs) {
-      let tab;
-      if (registryEntry.options.other != null) {
-        tabs = tabs.filter((t) => t.id !== currentTab.id);
-      }
-      const audibleUnmutedTabs = tabs.filter((t) => t.audible && !t.mutedInfo.muted);
-      if (audibleUnmutedTabs.length >= 0) {
-        chrome.tabs.sendMessage(tabId, {
-          frameId: sender.frameId,
-          handler: "showMessage",
-          message: `Muting ${audibleUnmutedTabs.length} tab(s).`,
-        });
-        for (tab of audibleUnmutedTabs) {
-          muteTab(tab);
-        }
-      } else {
-        chrome.tabs.sendMessage(tabId, {
-          frameId: sender.frameId,
-          handler: "showMessage",
-          message: "Unmuting all muted tabs.",
-        });
-        for (tab of tabs) {
-          if (tab.mutedInfo.muted) {
-            muteTab(tab);
-          }
-        }
-      }
-    });
-  } else {
-    if (currentTab.mutedInfo.muted) {
-      chrome.tabs.sendMessage(tabId, {
-        frameId: sender.frameId,
-        handler: "showMessage",
-        message: "Unmuted tab.",
-      });
-    } else {
-      chrome.tabs.sendMessage(tabId, {
-        frameId: sender.frameId,
-        handler: "showMessage",
-        message: "Muted tab.",
-      });
-    }
-    muteTab(currentTab);
+async function toggleMuteTab({ tab, registryEntry }, sender) {
+  const { all, other } = registryEntry.options;
+  let targets = [tab];
+  let muted = !tab.mutedInfo.muted;
+  let message = muted ? "Muted tab." : "Unmuted tab.";
+  if (all != null || other != null) {
+    const tabs = (await chrome.tabs.query({})).filter((item) => other == null || item.id !== tab.id);
+    const audible = tabs.filter((item) => item.audible && !item.mutedInfo.muted);
+    muted = audible.length > 0;
+    targets = muted ? audible : tabs.filter((item) => item.mutedInfo.muted);
+    message = muted ? `Muting ${targets.length} tab(s).` : "Unmuting all muted tabs.";
   }
+  await Promise.all(targets.map((item) => chrome.tabs.update(item.id, { muted })));
+  chrome.tabs.sendMessage(tab.id, { frameId: sender.frameId, handler: "showMessage", message }).catch(() => {});
 }
 
 // 忽略隐藏标签或命令中心后，可操作列表的下标可能与浏览器的标签下标不同。
@@ -466,6 +431,7 @@ const BackgroundCommands = {
 };
 
 const browserToolboxSettingsRepository = globalThis.BrowserToolboxSettingsRepositoryInstance;
+browserToolboxSettingsRepository.migrateLegacySession = true;
 if (!globalThis.isUnitTests) {
   globalThis.BrowserToolboxConfigurationWriterInstance = new BrowserToolboxConfigurationStore
     .ConfigurationWriter({
@@ -496,27 +462,44 @@ const browserToolboxToolContextMenuManager = new globalThis.BrowserToolboxToolCo
 
 // 设置页或同步设备修改配置后，只广播失效通知；每个 frame 再按自身生命周期读取一次有效快照。
 // 这样消息不携带完整配置，也不会把不同标签页的站点规则结果混用。
-let browserToolboxSettingsChangeBroadcastPending = false;
+const browserToolboxSettingsEpoch = crypto.randomUUID().slice(0, 8);
+let browserToolboxSettingsRevision = 0;
+const pendingSettingsByTab = new Map();
+let listingSettingsTabs = false;
+
+async function notifySettingsTab(tabId) {
+  const sending = pendingSettingsByTab.has(tabId);
+  pendingSettingsByTab.set(tabId, browserToolboxSettingsRevision);
+  if (sending) return;
+  // 每个标签独立追到最新版本。冻结页只保留一个待发版本，不阻塞其他页面。
+  for (;;) {
+    const revision = pendingSettingsByTab.get(tabId);
+    try {
+      await chrome.tabs.sendMessage(tabId, BrowserToolboxMessageProtocol.create("browserToolbox.settingsChanged", {
+        revision: `${browserToolboxSettingsEpoch}.${revision}`,
+      }));
+    } catch (_) {
+      // 受限页或已关闭的标签没有接收端；下一次文档初始化会读取最新快照。
+    }
+    if (!pendingSettingsByTab.has(tabId)) return;
+    if (pendingSettingsByTab.get(tabId) === revision) break;
+  }
+  pendingSettingsByTab.delete(tabId);
+}
+
 async function broadcastBrowserToolboxSettingsChange() {
-  if (browserToolboxSettingsChangeBroadcastPending) return;
-  browserToolboxSettingsChangeBroadcastPending = true;
+  browserToolboxSettingsRevision++;
+  if (listingSettingsTabs) return;
+  listingSettingsTabs = true;
   try {
     const tabs = await chrome.tabs.query({});
-    const message = globalThis.BrowserToolboxMessageProtocol.create(
-      "browserToolbox.settingsChanged",
-    );
-    await Promise.all((tabs || []).map((tab) => {
-      if (tab?.id == null) return Promise.resolve();
-      try {
-        return Promise.resolve(chrome.tabs.sendMessage(tab.id, message)).catch(() => {});
-      } catch (_) {
-        return Promise.resolve();
-      }
-    }));
+    for (const tab of tabs) {
+      if (tab.id != null) notifySettingsTab(tab.id);
+    }
   } catch (_) {
     // 没有可访问的标签页时不影响配置保存；下一次内容脚本初始化会重新读取配置。
   } finally {
-    browserToolboxSettingsChangeBroadcastPending = false;
+    listingSettingsTabs = false;
   }
 }
 
@@ -1375,11 +1358,14 @@ const sendRequestHandlers = {
     });
     return { ok: true };
   },
-  async "browserToolbox.gestureStart"(request, sender) {
+  async "browserToolbox.gestureStart"(request, sender, connection = null) {
     if (browserToolboxPausedRuntimeTabs.has(sender.tab?.id)) return { accepted: false };
     if (!isValidGestureRequest(request)) return { accepted: false };
     await browserToolboxSettingsRepository.ensureLoaded(globalThis.BrowserToolboxCommandRegistry);
-    if (browserToolboxPausedRuntimeTabs.has(sender.tab?.id)) return { accepted: false };
+    // 配置加载期间通道可能已断开；迟到的旧请求不能重建会话并覆盖后续手势。
+    if (connection?.isDisconnected() || browserToolboxPausedRuntimeTabs.has(sender.tab?.id)) {
+      return { accepted: false };
+    }
     const settings = sender.tab?.url
       ? browserToolboxSettingsRepository.getEffectiveSettings(sender.tab.url)
       : null;
@@ -1389,10 +1375,11 @@ const sendRequestHandlers = {
         sender.frameId,
         request.requestId,
         settings?.mouse?.maxDurationMs,
+        connection?.port,
       ),
     };
   },
-  "browserToolbox.gestureUpdate"(request, sender) {
+  "browserToolbox.gestureUpdate"(request, sender, connection = null) {
     if (!isValidGestureRequest(request, "direction")) return { accepted: false };
     return {
       accepted: browserToolboxFrameCoordinator.update(
@@ -1400,20 +1387,26 @@ const sendRequestHandlers = {
         sender.frameId,
         request.requestId,
         request.direction,
+        connection?.port,
       ),
     };
   },
-  "browserToolbox.gestureFinish"(request, sender) {
+  "browserToolbox.gestureFinish"(request, sender, connection = null) {
     if (!isValidGestureRequest(request, "pattern")) return { accepted: false };
     return {
       accepted: Boolean(
-        browserToolboxFrameCoordinator.finish(sender.tab?.id, sender.frameId, request.requestId),
+        browserToolboxFrameCoordinator.finish(
+          sender.tab?.id,
+          sender.frameId,
+          request.requestId,
+          connection?.port,
+        ),
       ),
     };
   },
-  "browserToolbox.gestureCancel"(request, sender) {
+  "browserToolbox.gestureCancel"(request, sender, connection = null) {
     if (!isValidGestureRequest(request)) return { accepted: false };
-    browserToolboxFrameCoordinator.cancel(sender.tab?.id, request.requestId);
+    browserToolboxFrameCoordinator.cancel(sender.tab?.id, request.requestId, connection?.port);
     return { accepted: true };
   },
   "browserToolbox.commandRegistry"() {
@@ -1426,7 +1419,25 @@ const sendRequestHandlers = {
   async "browserToolbox.effectiveSettings"(_request, sender) {
     if (!sender?.tab?.url) return null;
     await browserToolboxSettingsRepository.ensureLoaded(globalThis.BrowserToolboxCommandRegistry);
-    return browserToolboxSettingsRepository.getEffectiveSettings(sender.tab.url);
+    const settings = browserToolboxSettingsRepository.getEffectiveSettings(sender.tab.url);
+    settings.runtimeRevision = `${browserToolboxSettingsEpoch}.${browserToolboxSettingsRevision}`;
+    return settings;
+  },
+  async "browserToolbox.updateSession"(request, sender) {
+    if (sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL("pages/action.html") || sender.frameId > 0) {
+      return { ok: false, code: "PERMISSION_DENIED" };
+    }
+    try {
+      await browserToolboxSettingsRepository.ensureLoaded(BrowserToolboxCommandRegistry);
+      if (request.action === "restore") await browserToolboxSettingsRepository.clearSessionOverrides();
+      else if (request.action === "patch") {
+        const patch = BrowserToolboxSettingsPolicy.validateSessionOverrides(request.patch, { strict: true });
+        await browserToolboxSettingsRepository.updateSessionOverrides((current) => ({ ...current, ...patch }));
+      } else return { ok: false, code: "INVALID_OPTIONS" };
+      return { ok: true };
+    } catch (_) {
+      return { ok: false, code: "SESSION_UPDATE_FAILED" };
+    }
   },
   async "browserToolbox.invoke"(request, sender) {
     if (browserToolboxPausedRuntimeTabs.has(sender.tab?.id)) {
@@ -1684,6 +1695,7 @@ chrome.runtime.onConnect.addListener((port) => {
   let requestId = null;
   let disconnected = false;
   let messageQueue = Promise.resolve();
+  const connection = { port, isDisconnected: () => disconnected };
 
   const postResult = (result) => {
     if (disconnected) return;
@@ -1712,9 +1724,9 @@ chrome.runtime.onConnect.addListener((port) => {
         return;
       }
       requestId = request.requestId;
-      const result = await sendRequestHandlers[request.handler](request, sender);
+      const result = await sendRequestHandlers[request.handler](request, sender, connection);
       if (disconnected) {
-        browserToolboxFrameCoordinator.cancel(sender.tab?.id, requestId);
+        // onDisconnect 已清理该通道的会话；重连可能复用 requestId，不能再次取消新通道。
         requestId = null;
         return;
       }
@@ -1727,7 +1739,7 @@ chrome.runtime.onConnect.addListener((port) => {
       postResult({ accepted: false });
       return;
     }
-    const result = await sendRequestHandlers[request.handler](request, sender);
+    const result = await sendRequestHandlers[request.handler](request, sender, connection);
     if (
       request.handler === "browserToolbox.gestureFinish" ||
       request.handler === "browserToolbox.gestureCancel"
@@ -1738,7 +1750,7 @@ chrome.runtime.onConnect.addListener((port) => {
   port.onMessage.addListener((request) => {
     // 启动需要异步读取配置；串行处理可以避免 update 抢在 start 建立会话前执行。
     messageQueue = messageQueue.then(() => handleGesturePortMessage(request)).catch(() => {
-      if (requestId) browserToolboxFrameCoordinator.cancel(sender.tab?.id, requestId);
+      if (requestId) browserToolboxFrameCoordinator.cancel(sender.tab?.id, requestId, port);
       requestId = null;
       postResult({ accepted: false });
     });
@@ -1746,7 +1758,7 @@ chrome.runtime.onConnect.addListener((port) => {
 
   port.onDisconnect.addListener(() => {
     disconnected = true;
-    if (requestId) browserToolboxFrameCoordinator.cancel(sender.tab?.id, requestId);
+    if (requestId) browserToolboxFrameCoordinator.cancel(sender.tab?.id, requestId, port);
     requestId = null;
   });
 });
@@ -1824,6 +1836,7 @@ Utils.addChromeRuntimeOnMessageListener(
     if (
       sender.tab == null &&
       ![
+        "browserToolbox.updateSession",
         "browserToolbox.invoke",
         "browserToolbox.commandRegistry",
         "browserToolbox.runtimeMaintenance",
@@ -1869,6 +1882,7 @@ Utils.addChromeRuntimeOnMessageListener(
 // incognito-mode windows. Since the common case is that there are none to begin with, we first
 // check whether the key is set at all.
 chrome.tabs.onRemoved.addListener(function (tabId) {
+  pendingSettingsByTab.delete(tabId);
   browserToolboxCompletionHub?.clearTab(tabId);
   browserToolboxHintsCoordinator?.cancelTab(tabId).catch(() => {});
   browserToolboxDocumentAuthority.clearTab(tabId).catch(() => {});

@@ -295,6 +295,8 @@ async function startChrome() {
       ...extensionArgs,
       "--no-first-run",
       "--no-default-browser-check",
+      "--proxy-server=http://127.0.0.1:9",
+      "--proxy-bypass-list=localhost;127.0.0.1",
       "about:blank",
     ],
     stdout: "null",
@@ -946,6 +948,8 @@ async function isolatedFrameControllers(options, pageUrl) {
           globalThis.BrowserToolboxMouseControllerInstance?.initialized &&
             !globalThis.BrowserToolboxMouseControllerInstance?.initializing,
         ),
+        mouse: globalThis.BrowserToolboxMouseControllerInstance?.settings?.effectiveModules?.mouse,
+        passKeys: globalThis.BrowserToolboxMouseControllerInstance?.settings?.effectiveModules?.passKeys,
       }),
     });
     return results.map((item) => item.result).filter(Boolean);
@@ -3399,8 +3403,39 @@ async function testSuperDrag(
   await sendDrag(page, await pointsFor(page, "#link", -150, 0), "left");
   const background = await waitForPageUrl(browser, (url) => url.endsWith("/target.html"));
   assert(background != null, "Super Drag LINK 左向应打开后台标签");
-  assert(page.url().endsWith("/fixture.html"), "后台 Super Drag 不应切换原页面");
+  const checkBackground = async (targetUrl) => {
+    const result = await options.evaluate(async ([sourceUrl, targetUrl]) => {
+      const tabs = await chrome.tabs.query({});
+      const source = tabs.find((tab) => tab.url === sourceUrl && tab.active);
+      const target = tabs.find((tab) => tab.url === targetUrl || tab.pendingUrl === targetUrl);
+      return source?.active === true && target?.active === false && source.windowId === target.windowId;
+    }, [page.url(), targetUrl]);
+    assert(result, "后台打开应保留来源标签的选中状态，结果位于来源窗口且未被选中");
+  };
+  await checkBackground(background.url());
   await background.close();
+
+  // 本脚本启动的独立浏览器仅能访问回环地址，用原生搜索检查标签状态即可。
+  if (!Deno.env.get("BROWSER_TOOLBOX_E2E_BROWSER_URL")) {
+    const point = await page.$eval("#selectable", (element) => {
+      element.textContent = "toolboxqueryprobe";
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      const rect = range.getBoundingClientRect();
+      return { x: rect.right - 3, y: rect.top + rect.height / 2 };
+    });
+    await sendDrag(page, [point, { ...point, x: point.x - 45 }, { ...point, x: point.x - 95 }], "left");
+    const target = await waitFor(() => options.evaluate(async () => (await chrome.tabs.query({})).find((tab) =>
+      (tab.pendingUrl || tab.url || "").includes("toolboxqueryprobe"))));
+    await checkBackground(target.pendingUrl || target.url);
+    await options.evaluate((id) => chrome.tabs.remove(id), target.id);
+    await page.$eval("#selectable", (element) => {
+      element.textContent = "Text selected for a local E2E clipboard check.";
+      getSelection().removeAllRanges();
+    });
+  }
 
   await sendDrag(page, await pointsFor(page, "#image", 150, 0), "left");
   const imagePage = await waitForPageUrl(browser, (url) => url.endsWith("/pixel.png"));
@@ -4101,6 +4136,100 @@ async function testSiteRule(page, options, base127) {
   await page.reload({ waitUntil: "load" });
 }
 
+async function testSettingsPropagation(browser, page, options, base127) {
+  const home = base127 + "/fixture.html?live-settings";
+  const editor = base127 + "/editor?live-settings";
+  const worker = await (await browser.waitForTarget((target) => target.type() === "service_worker" &&
+    target.url().endsWith("/background_scripts/main.js"))).worker();
+  await patchSettings(options, { siteRules: [
+    { id: "live-home", pattern: home, passKeys: "j", modules: { mouse: true } },
+    { id: "live-editor", pattern: editor, passKeys: "k", modules: { mouse: false } },
+  ] });
+  await page.goto(home);
+  const framesMatch = (url, mouse, passKeys) => waitFor(async () => {
+    const frames = (await isolatedFrameControllers(options, url)).filter((row) =>
+      row.url === url || row.url.endsWith("/frame.html"));
+    return frames.length === 2 && frames.every((row) => row.mouse === mouse && row.passKeys === passKeys);
+  });
+  await framesMatch(home, true, "j");
+  await page.evaluate((url) => history.pushState(null, "", url), editor);
+  await framesMatch(editor, false, "k");
+  await options.evaluate((url) => {
+    document.querySelector("button[data-section=siteRules]").click();
+    document.querySelector("#site-rule-test-url").value = url;
+    document.querySelector("#test-site-rules").click();
+  }, editor);
+  await waitFor(() => options.$$eval("#site-rule-test-frames li", (items, url) => {
+    const live = items.map((item) => item.textContent).filter((text) => text.includes(url));
+    return live.some((text) => text.includes(BrowserToolboxI18n.message("siteRuleLiveTop"))) &&
+      live.some((text) => text.includes("iframe")) &&
+      live.every((text) => /[a-f\d]{8}\.\d+/.test(text) && text.includes(BrowserToolboxI18n.message("mouseGestures")));
+  }, editor));
+  await page.evaluate((url) => history.replaceState(null, "", url), home);
+  await framesMatch(home, true, "j");
+
+  const slow = await browser.newPage();
+  const lifecycle = await slow.createCDPSession();
+  try {
+    await slow.goto(base127 + "/target.html?frozen");
+    await waitForController(options, slow.url());
+    await page.bringToFront();
+    await lifecycle.send("Page.setWebLifecycleState", { state: "frozen" });
+    for (const enabled of [false, true, false]) {
+      await worker.evaluate((enabled) => enabled ? browserToolboxSettingsRepository.clearSessionOverrides()
+        : browserToolboxSettingsRepository.setSessionOverrides({ enabled: false }), enabled);
+      await waitFor(async () => (await isolatedRuntimeSettings(options, home))?.controller?.mouse === enabled);
+    }
+    await lifecycle.send("Page.setWebLifecycleState", { state: "active" });
+    await waitFor(async () => (await isolatedRuntimeSettings(options, slow.url()))?.controller?.mouse === false);
+  } finally {
+    await lifecycle.send("Page.setWebLifecycleState", { state: "active" }).catch(() => {});
+    await lifecycle.detach();
+    await slow.close();
+    await worker.evaluate(() => browserToolboxSettingsRepository.clearSessionOverrides());
+    await patchSettings(options, { siteRules: [] });
+  }
+}
+
+async function testSourceWindow(options, page, base127) {
+  const result = await options.evaluate(async (sourceUrl, base) => {
+    const [source] = (await chrome.tabs.query({})).filter((tab) => tab.url === sourceUrl);
+    const other = await chrome.windows.create({ url: base + "/target.html?focused", focused: true });
+    const created = [];
+    try {
+      const invoke = async (type, name, context, options = {}) => {
+        const [reply] = await chrome.scripting.executeScript({
+          target: { tabId: source.id },
+          func: (type, name, context, options) => chrome.runtime.sendMessage({
+            handler: "browserToolbox.invoke",
+            invocation: BrowserToolboxCommandInvocation.createInvocation(name, options, { type }, context),
+          }),
+          args: [type, name, context, options],
+        });
+        return reply.result;
+      };
+      const url = base + "/target.html?source-link";
+      const linkResult = await invoke("superDrag", "BrowserToolbox.openLinkBackground", { linkUrl: url });
+      if (!linkResult?.ok) throw new Error(`后台链接调用失败：${linkResult?.code}`);
+      const link = (await chrome.tabs.query({})).find((tab) => (tab.pendingUrl || tab.url) === url);
+      if (link) created.push(link.id);
+      const focus = (await chrome.windows.getLastFocused()).id;
+      const toolResult = await invoke("ui", "BrowserToolbox.openTool", {}, { toolId: "json.format" });
+      if (!toolResult?.ok) throw new Error(`工具调用失败：${toolResult?.code}`);
+      const tool = await chrome.tabs.get(toolResult.data.tabId);
+      created.push(tool.id);
+      return { focus, other: other.id, source: source.windowId, link: link?.windowId,
+        active: link?.active, tool: tool.windowId };
+    } finally {
+      if (created.length) await chrome.tabs.remove(created);
+      await chrome.windows.remove(other.id);
+    }
+  }, page.url(), base127);
+  assert(result.focus === result.other && result.link === result.source &&
+    result.active === false && result.tool === result.source,
+    `焦点在 B 窗口时，A 窗口的链接与工具命令仍须在 A 窗口打开：${JSON.stringify(result)}`);
+}
+
 async function testGlobalDisable(page, options, base127) {
   console.log("E2E: 全局模块开关");
   await patchSettings(options, { general: { enabled: false } });
@@ -4118,6 +4247,179 @@ async function testGlobalDisable(page, options, base127) {
   );
   await patchSettings(options, { general: { enabled: true } });
   await page.reload({ waitUntil: "load" });
+}
+
+async function testGesturePortRaces(browser, id, page, options, base127) {
+  await page.goto(`${base127}/fixture.html`, { waitUntil: "load" });
+  await waitForController(options, page.url());
+  const tabId = await options.evaluate(async (url) => {
+    const tabs = await chrome.tabs.query({});
+    return tabs.find((tab) => tab.url === url)?.id;
+  }, page.url());
+  assert(Number.isInteger(tabId), "应找到手势测试标签页");
+  const target = await browser.waitForTarget((candidate) =>
+    candidate.type() === "service_worker" &&
+    candidate.url().startsWith(`chrome-extension://${id}/`)
+  );
+  // 单独附着并在测试后分离，避免保留调试会话干扰后续真实 Service Worker 重启测试。
+  const workerSession = await target.createCDPSession();
+  const worker = {
+    async evaluate(fn, ...args) {
+      const result = await workerSession.send("Runtime.evaluate", {
+        expression: `(${fn.toString()})(...${JSON.stringify(args)})`,
+        awaitPromise: true,
+        returnByValue: true,
+      });
+      if (result.exceptionDetails) {
+        throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+      }
+      return result.result.value;
+    },
+  };
+  const portAction = async (action, data = {}) => await options.evaluate(
+    async ({ tabId, action, data }) => {
+      const [result] = await chrome.scripting.executeScript({
+        target: { tabId, frameIds: [0] },
+        world: "ISOLATED",
+        func: (action, data) => {
+          const state = globalThis.__browserToolboxGestureRace ||= { ports: {} };
+          if (action === "open") {
+            const port = chrome.runtime.connect({ name: "browserToolbox.gesture" });
+            const record = state.ports[data.name] = { port, responses: [] };
+            port.onMessage.addListener((message) => record.responses.push(message));
+            port.postMessage({ handler: "browserToolbox.gestureStart", requestId: data.requestId });
+          } else if (action === "update") {
+            state.ports[data.name].port.postMessage({
+              handler: "browserToolbox.gestureUpdate",
+              requestId: data.requestId,
+              direction: data.direction,
+            });
+          } else if (action === "disconnect") {
+            state.ports[data.name]?.port.disconnect();
+          } else if (action === "responses") {
+            return state.ports[data.name]?.responses || [];
+          }
+          return true;
+        },
+        args: [action, data],
+      });
+      return result?.result;
+    },
+    { tabId, action, data },
+  );
+
+  await worker.evaluate(() => {
+    const repository = globalThis.BrowserToolboxSettingsRepositoryInstance;
+    const coordinator = globalThis.BrowserToolboxGestureFrameCoordinatorInstance;
+    const state = globalThis.__browserToolboxGestureRace = {
+      repository,
+      coordinator,
+      originalEnsureLoaded: repository.ensureLoaded,
+      originalCancel: coordinator.cancel,
+    };
+    repository.ensureLoaded = async function (...args) {
+      const result = await state.originalEnsureLoaded.apply(this, args);
+      if (state.blockNext) {
+        state.blockNext = false;
+        state.waiting = true;
+        await new Promise((resolve) => state.release = resolve);
+        state.resumed = true;
+      }
+      return result;
+    };
+    coordinator.cancel = function (tab, requestId, owner) {
+      if (requestId === state.oldId) state.oldDisconnected = true;
+      return state.originalCancel.call(this, tab, requestId, owner);
+    };
+  });
+
+  try {
+    for (const sameRequest of [false, true]) {
+      const oldId = `gesture-old-${crypto.randomUUID()}`;
+      const newId = sameRequest ? oldId : `gesture-new-${crypto.randomUUID()}`;
+      await worker.evaluate((requestId) => {
+        const state = globalThis.__browserToolboxGestureRace;
+        Object.assign(state, {
+          oldId: requestId,
+          blockNext: true,
+          waiting: false,
+          oldDisconnected: false,
+          resumed: false,
+          release: null,
+        });
+      }, oldId);
+      await portAction("open", { name: "old", requestId: oldId });
+      await waitFor(() => worker.evaluate(() => globalThis.__browserToolboxGestureRace.waiting));
+      await portAction("disconnect", { name: "old" });
+      await waitFor(() =>
+        worker.evaluate(() => globalThis.__browserToolboxGestureRace.oldDisconnected)
+      );
+      await portAction("open", { name: "new", requestId: newId });
+      await waitFor(async () => (await portAction("responses", { name: "new" }))[0]?.accepted);
+      await portAction("update", { name: "new", requestId: newId, direction: "R" });
+      await waitFor(async () => (await portAction("responses", { name: "new" }))[1]?.accepted);
+      await worker.evaluate(() => globalThis.__browserToolboxGestureRace.release());
+      await waitFor(() => worker.evaluate(() => globalThis.__browserToolboxGestureRace.resumed));
+      const result = await worker.evaluate(({ tabId, requestId }) => {
+        const coordinator = globalThis.BrowserToolboxGestureFrameCoordinatorInstance;
+        return {
+          active: coordinator.isActive(tabId, 0, requestId),
+          directions: coordinator.sessions.get(tabId)?.directions || null,
+        };
+      }, { tabId, requestId: newId });
+      assert(result.active, `旧通道迟到后新手势应保持有效：${JSON.stringify(result)}`);
+      assertEqual(JSON.stringify(result.directions), '["R"]', "旧通道迟到不应重置新手势方向");
+      await portAction("disconnect", { name: "new" });
+      await waitFor(() => worker.evaluate((tab) =>
+        !globalThis.BrowserToolboxGestureFrameCoordinatorInstance.sessions.has(tab), tabId));
+    }
+    // 不同 Port 的消息与断开回调可能交错；旧 Port 晚断开时不能取消同 ID 的新会话。
+    const sharedId = `gesture-shared-${crypto.randomUUID()}`;
+    await worker.evaluate((requestId) => {
+      Object.assign(globalThis.__browserToolboxGestureRace, {
+        oldId: requestId,
+        blockNext: false,
+        oldDisconnected: false,
+      });
+    }, sharedId);
+    await portAction("open", { name: "old", requestId: sharedId });
+    await waitFor(async () => (await portAction("responses", { name: "old" }))[0]?.accepted);
+    await portAction("open", { name: "new", requestId: sharedId });
+    await waitFor(async () => (await portAction("responses", { name: "new" }))[0]?.accepted);
+    await portAction("update", { name: "new", requestId: sharedId, direction: "R" });
+    await waitFor(async () => (await portAction("responses", { name: "new" }))[1]?.accepted);
+    await portAction("update", { name: "old", requestId: sharedId, direction: "L" });
+    await waitFor(async () =>
+      (await portAction("responses", { name: "old" }))[1]?.accepted === false
+    );
+    await portAction("disconnect", { name: "old" });
+    await waitFor(() =>
+      worker.evaluate(() => globalThis.__browserToolboxGestureRace.oldDisconnected)
+    );
+    const current = await worker.evaluate(({ tabId, requestId }) => {
+      const coordinator = globalThis.BrowserToolboxGestureFrameCoordinatorInstance;
+      return {
+        active: coordinator.isActive(tabId, 0, requestId),
+        directions: coordinator.sessions.get(tabId)?.directions || null,
+      };
+    }, { tabId, requestId: sharedId });
+    assert(current.active, `旧通道断开后新手势应保持有效：${JSON.stringify(current)}`);
+    assertEqual(JSON.stringify(current.directions), '["R"]', "旧通道断开不应清理新手势方向");
+    await portAction("disconnect", { name: "new" });
+    await waitFor(() => worker.evaluate((tab) =>
+      !globalThis.BrowserToolboxGestureFrameCoordinatorInstance.sessions.has(tab), tabId));
+  } finally {
+    await portAction("disconnect", { name: "old" }).catch(() => {});
+    await portAction("disconnect", { name: "new" }).catch(() => {});
+    await worker.evaluate(() => {
+      const state = globalThis.__browserToolboxGestureRace;
+      state.release?.();
+      state.repository.ensureLoaded = state.originalEnsureLoaded;
+      state.coordinator.cancel = state.originalCancel;
+      delete globalThis.__browserToolboxGestureRace;
+    }).catch(() => {});
+    await workerSession.detach().catch(() => {});
+  }
 }
 
 async function testServiceWorkerRestart(browser, id, page, options) {
@@ -4238,6 +4540,13 @@ async function main() {
     options = await openOptions(browser, id, errors);
     console.log("E2E: 扩展页面已加载");
     const stage = (name, task) => runStage(browser, name, task);
+    if (Deno.env.get("BROWSER_TOOLBOX_E2E_GESTURE_PORT_ONLY") === "true") {
+      fixture = await createPage(browser, errors);
+      await stage("手势断连和迟到会话", () =>
+        testGesturePortRaces(browser, id, fixture, options, base127));
+      assert(errors.length === 0, `E2E 页面错误：${errors.join("；")}`);
+      return;
+    }
     if (Deno.env.get("BROWSER_TOOLBOX_E2E_ACTION_ONLY") === "true") {
       await stage("动作页受限页面", () => testActionRestrictedPage(browser, id, errors));
       await resetSettings(options);
@@ -4261,6 +4570,8 @@ async function main() {
     fixture = await createPage(browser, errors);
     // Super Drag 复制断言已改用扩展隔离世界内存探针，无需触碰宿主系统剪贴板。
     const clipboardAvailable = true;
+    await stage("手势断连和迟到会话", () =>
+      testGesturePortRaces(browser, id, fixture, options, base127));
     await stage("B 键书签搜索浮层", () => testVomnibar(fixture, base127, options));
     await stage("鼠标轨迹", () => testMouseGestures(fixture, base127, browser, options));
     await stage("动作页会话开关", () => testActionControls(browser, id, fixture, errors));
@@ -4272,6 +4583,8 @@ async function main() {
     await stage("滚轮摇杆跨 frame", () => testWheelRockerAndFrames(fixture, base127, options));
     await stage("右键菜单与原生输入保护", () => testNativeSafety(fixture, base127, options));
     await stage("运行时站点规则", () => testSiteRule(fixture, options, base127));
+    await stage("同页导航、框架诊断与冻结标签配置传播", () => testSettingsPropagation(browser, fixture, options, base127));
+    await stage("多窗口命令归属", () => testSourceWindow(options, fixture, base127));
     await stage("全局模块开关", () => testGlobalDisable(fixture, options, base127));
     // 前面的场景通过另一个页面修改了设置；重载后再继续编辑，符合并发冲突保护的真实使用方式。
     await options.reload({ waitUntil: "load" });

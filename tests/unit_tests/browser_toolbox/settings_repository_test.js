@@ -158,9 +158,18 @@ context("Settings repository", () => {
     }];
     next.exclusionRules = [{ pattern: "https://example.com/*", passKeys: "" }];
     await chrome.storage.sync.set({ browserToolboxSettings: next });
+    const sessionChanged = new Promise((resolve) => {
+      const onSessionChange = () => {
+        if (repository.sessionOverrides.mouse !== true) return;
+        repository.removeEventListener(onSessionChange);
+        resolve();
+      };
+      repository.addEventListener(onSessionChange);
+    });
     await chrome.storage.session.set({
       browserToolboxSessionOverrides: { mouse: true, cursor: false, ignored: true },
     });
+    await sessionChanged;
     const originalSettings = globalThis.Settings;
     globalThis.Settings = undefined;
     try {
@@ -412,6 +421,20 @@ context("Settings repository", () => {
     } finally {
       chrome.storage.session.remove = originalRemove;
     }
+  });
+
+  should("按顺序合并会话开关，单次写入失败后仍可恢复和继续修改", async () => {
+    await clearStorage();
+    const repo = new BrowserToolboxSettingsRepository();
+    await repo.ensureLoaded();
+    const apply = (patch) => repo.updateSessionOverrides((overrides) => ({ ...overrides, ...patch }));
+    const results = await Promise.allSettled([
+      apply({ mouse: false }), apply({ keyboard: "错误" }), apply({ wheel: false, rocker: false }),
+    ]);
+    assert.equal(["fulfilled", "rejected", "fulfilled"], results.map((entry) => entry.status));
+    assert.equal({ mouse: false, wheel: false, rocker: false }, (await repo.storage.readSessionOverrides()).value);
+    await Promise.all([repo.clearSessionOverrides(), apply({ superDrag: false })]);
+    assert.equal({ superDrag: false }, repo.sessionOverrides);
   });
 
   should("restore raw settings when migration or validation fails", async () => {

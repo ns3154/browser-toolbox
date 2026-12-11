@@ -49,6 +49,12 @@ context("BrowserToolbox action page", () => {
       async () => [{ id: 7, url: "https://example.com/private?secret=1" }],
     );
     stub(chrome.tabs, "sendMessage", async () => ({}));
+    stub(chrome.runtime, "sendMessage", async ({ handler, action, patch }) => {
+      if (handler !== "browserToolbox.updateSession") return;
+      if (action === "restore") await repository.clearSessionOverrides();
+      else await repository.setSessionOverrides({ ...repository.sessionOverrides, ...patch });
+      return { ok: true };
+    });
   });
 
   teardown(() => BrowserToolboxI18n.setLocale("auto"));

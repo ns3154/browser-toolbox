@@ -698,6 +698,33 @@
   "siteRuleAllModulesEnabled": {
     "message": "すべてのモジュールが有効です"
   },
+  "siteRuleDraftState": {
+    "message": "設定フォームのプレビュー"
+  },
+  "siteRuleLiveState": {
+    "message": "開いているページの適用状態"
+  },
+  "siteRuleLiveReading": {
+    "message": "各フレームの設定を読み込み中…"
+  },
+  "siteRuleLiveUnavailable": {
+    "message": "フレームの状態を取得できません"
+  },
+  "siteRuleLiveNoTab": {
+    "message": "この URL と完全に一致するタブは開いていません。"
+  },
+  "siteRuleLiveTab": {
+    "message": "タブ {id}"
+  },
+  "siteRuleLiveTop": {
+    "message": "トップフレーム"
+  },
+  "siteRuleLiveRevision": {
+    "message": "設定バージョン {revision}"
+  },
+  "siteRuleLiveFallback": {
+    "message": "ローカルの代替設定を使用"
+  },
   "siteRuleExplanationTitle": {
     "message": "この結果が適用される理由"
   },

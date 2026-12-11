@@ -2,7 +2,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**Browser Toolbox** combines fast browser control with offline utility tools in one free, ad-free extension: browse and manage tabs with **mouse gestures, super drag, and full keyboard shortcuts**, plus built-in **local tools for JSON formatting, Properties ↔ YAML conversion, text diff, encoding/decoding, timestamps, and UUID/password generation**—with zero telemetry or data uploads.
+**Browser Toolbox** combines fast browser control with offline utility tools in one free, ad-free extension: browse and manage tabs with **mouse gestures, super drag, and full keyboard shortcuts**, plus built-in **local tools for JSON formatting, Properties ↔ YAML conversion, text diff, encoding/decoding, timestamps, and UUID/password generation**—with no telemetry or data uploads to a project server.
 
 > Built on Vimium v2.4.2 keyboard navigation, adding mouse gestures, super drag, wheel and rocker controls, site rules, and browser-startup/new-tab actions.
 

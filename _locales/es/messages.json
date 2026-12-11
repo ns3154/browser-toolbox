@@ -698,6 +698,33 @@
   "siteRuleAllModulesEnabled": {
     "message": "Todos los módulos están activados"
   },
+  "siteRuleDraftState": {
+    "message": "Vista previa del formulario"
+  },
+  "siteRuleLiveState": {
+    "message": "Estado aplicado en las pestañas abiertas"
+  },
+  "siteRuleLiveReading": {
+    "message": "Leyendo los ajustes de cada marco…"
+  },
+  "siteRuleLiveUnavailable": {
+    "message": "No se pudo leer el estado del marco"
+  },
+  "siteRuleLiveNoTab": {
+    "message": "Ninguna pestaña abierta tiene esta URL exacta."
+  },
+  "siteRuleLiveTab": {
+    "message": "Pestaña {id}"
+  },
+  "siteRuleLiveTop": {
+    "message": "Marco principal"
+  },
+  "siteRuleLiveRevision": {
+    "message": "Revisión de ajustes {revision}"
+  },
+  "siteRuleLiveFallback": {
+    "message": "Ajustes locales de respaldo"
+  },
   "siteRuleExplanationTitle": {
     "message": "Por qué se aplica este resultado"
   },

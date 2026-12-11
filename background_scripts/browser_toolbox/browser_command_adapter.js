@@ -62,6 +62,7 @@ import * as userSearchEngines from "../user_search_engines.js";
       await chrome.tabs.create({
         url,
         active,
+        windowId: tab?.windowId,
         index: tab?.index == null ? undefined : tab.index + 1,
       });
       return invocationApi.createResult(true);
@@ -108,15 +109,16 @@ import * as userSearchEngines from "../user_search_engines.js";
         case "BrowserToolbox.toggleSuperDrag":
           return this.toggleModule("superDrag", tab.url);
         case "BrowserToolbox.showTabList":
-          await chrome.tabs.create({ url: chrome.runtime.getURL("pages/tab_list.html") });
+          await chrome.tabs.create({ url: chrome.runtime.getURL("pages/tab_list.html"), windowId: tab?.windowId });
           return invocationApi.createResult(true);
         case "BrowserToolbox.openSettings":
-          await chrome.tabs.create({ url: chrome.runtime.getURL("pages/mouse_options.html") });
+          await chrome.tabs.create({ url: chrome.runtime.getURL("pages/mouse_options.html"), windowId: tab?.windowId });
           return invocationApi.createResult(true);
         case "BrowserToolbox.openCommandCenter": {
           const tabQuery = tab?.id == null ? "" : `?tabId=${encodeURIComponent(tab.id)}`;
           await chrome.tabs.create({
             url: chrome.runtime.getURL(`pages/command_center.html${tabQuery}`),
+            windowId: tab?.windowId,
           });
           return invocationApi.createResult(true);
         }
@@ -162,12 +164,11 @@ import * as userSearchEngines from "../user_search_engines.js";
     }
 
     async toggleModule(moduleName, url) {
-      const current = this.repository.getEffectiveSettings(url).effectiveModules?.[moduleName];
-      const overrides = Object.assign({}, this.repository.sessionOverrides, {
-        [moduleName]: !current,
+      const overrides = await this.repository.updateSessionOverrides((current) => {
+        const effective = this.repository.getEffectiveSettings(url, current).effectiveModules;
+        return { ...current, [moduleName]: !effective[moduleName] };
       });
-      await this.repository.setSessionOverrides(overrides);
-      const effective = this.repository.getEffectiveSettings(url).effectiveModules || {};
+      const effective = this.repository.getEffectiveSettings(url, overrides).effectiveModules;
       return invocationApi.createResult(true, invocationApi.ERROR_CODES.OK, undefined, {
         enabled: effective[moduleName] !== false,
       });
@@ -226,10 +227,26 @@ import * as userSearchEngines from "../user_search_engines.js";
         return this.openUrl(searchUrl, disposition !== "background", tab);
       }
       if (chrome.search?.query) {
-        await chrome.search.query({
-          disposition: disposition === "background" ? "NEW_TAB" : "CURRENT_TAB",
-          text: query,
-        });
+        if (disposition === "background") {
+          const target = await chrome.tabs.create({
+            url: "about:blank",
+            active: false,
+            windowId: tab.windowId,
+            index: tab.index == null ? undefined : tab.index + 1,
+          });
+          try {
+            await chrome.search.query({ text: query, tabId: target.id });
+          } catch (error) {
+            // 搜索失败时只回收本次创建且尚未被用户使用的空白标签。
+            const current = await chrome.tabs.get(target.id).catch(() => null);
+            if (current && !current.active && (current.pendingUrl || current.url) === "about:blank") {
+              await chrome.tabs.remove(target.id).catch(() => {});
+            }
+            throw error;
+          }
+        } else {
+          await chrome.search.query({ text: query, tabId: tab.id });
+        }
         return invocationApi.createResult(true);
       }
       const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;

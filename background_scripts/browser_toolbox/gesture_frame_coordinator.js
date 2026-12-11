@@ -7,6 +7,7 @@
  * @property {Array<string>} directions 去重后的方向序列。
  * @property {number} startedAt 开始时间戳。
  * @property {number} maxDurationMs 最大持续时间。
+ * @property {Object|null} owner 所属 Port，用于区分复用请求 ID 的不同连接。
  */
 (function () {
   const DEFAULT_MAX_DURATION_MS = 2500;
@@ -28,9 +29,10 @@
      * @param {number} frameId frame ID。
      * @param {string} requestId 请求 ID。
      * @param {number} [maxDurationMs] 最大持续时间。
+     * @param {Object|null} [owner] 本次请求所属的 Port。
      * @returns {boolean} 是否创建成功。
      */
-    start(tabId, frameId, requestId, maxDurationMs = DEFAULT_MAX_DURATION_MS) {
+    start(tabId, frameId, requestId, maxDurationMs = DEFAULT_MAX_DURATION_MS, owner = null) {
       if (tabId == null || frameId == null || typeof requestId !== "string") return false;
       this.sessions.set(tabId, {
         frameId,
@@ -38,6 +40,7 @@
         directions: [],
         startedAt: Date.now(),
         maxDurationMs: normalizeMaxDuration(maxDurationMs),
+        owner,
       });
       return true;
     }
@@ -48,11 +51,15 @@
      * @param {number} frameId frame ID。
      * @param {string} requestId 请求 ID。
      * @param {string} direction 方向摘要。
+     * @param {Object|null} [owner] 本次请求所属的 Port。
      * @returns {boolean} 会话是否仍有效。
      */
-    update(tabId, frameId, requestId, direction) {
+    update(tabId, frameId, requestId, direction, owner = null) {
       const session = this.sessions.get(tabId);
-      if (!session || session.frameId !== frameId || session.requestId !== requestId) return false;
+      if (
+        !session || session.frameId !== frameId || session.requestId !== requestId ||
+        owner != null && session.owner !== owner
+      ) return false;
       if (session.directions.at(-1) !== direction) session.directions.push(direction);
       if (session.directions.length > 8) {
         // 方向摘要超过协议上限时立即取消，不能留下可继续通过活动状态校验的会话。
@@ -75,18 +82,24 @@
      * @param {number} tabId 标签页 ID。
      * @param {number} frameId frame ID。
      * @param {string} requestId 请求 ID。
+     * @param {Object|null} [owner] 本次请求所属的 Port。
      * @returns {BrowserToolboxGestureSession|null} 会话或空值。
      */
-    finish(tabId, frameId, requestId) {
+    finish(tabId, frameId, requestId, owner = null) {
       const session = this.sessions.get(tabId);
-      if (!session || session.frameId !== frameId || session.requestId !== requestId) return null;
+      if (
+        !session || session.frameId !== frameId || session.requestId !== requestId ||
+        owner != null && session.owner !== owner
+      ) return null;
       this.sessions.delete(tabId);
       return session;
     }
 
-    cancel(tabId, requestId) {
+    cancel(tabId, requestId, owner = null) {
       const session = this.sessions.get(tabId);
-      if (session?.requestId === requestId) this.sessions.delete(tabId);
+      if (session?.requestId === requestId && (owner == null || session.owner === owner)) {
+        this.sessions.delete(tabId);
+      }
     }
 
     clearTab(tabId) {
