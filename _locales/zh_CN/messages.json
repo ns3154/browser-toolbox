@@ -4864,6 +4864,63 @@
   "toolTimeInvalidInput": {
     "message": "无法解析此时间。请检查输入值或解析方式。"
   },
+  "toolTimeReference": {
+    "message": "实时参考时钟"
+  },
+  "toolTimeNow": {
+    "message": "此刻"
+  },
+  "toolTimePlaceholder": {
+    "message": "时间戳、ISO 8601 或本地日期时间…"
+  },
+  "toolTimeWaiting": {
+    "message": "等待输入时间"
+  },
+  "toolTimeTarget": {
+    "message": "目标时区"
+  },
+  "toolTimeQuickZones": {
+    "message": "常用时区"
+  },
+  "toolTimeSearchZone": {
+    "message": "搜索城市或 IANA 时区"
+  },
+  "toolTimeNoZone": {
+    "message": "没有匹配的时区"
+  },
+  "toolTimeLedger": {
+    "message": "标准编码与纪元"
+  },
+  "toolTimeCopySix": {
+    "message": "复制全部 6 项"
+  },
+  "toolTimeMatrix": {
+    "message": "全球 6 城整点对照"
+  },
+  "toolTimeDay": {
+    "message": "白天"
+  },
+  "toolTimeTwilight": {
+    "message": "晨昏"
+  },
+  "toolTimeNight": {
+    "message": "夜间"
+  },
+  "toolTimeCityOffset": {
+    "message": "城市 / 偏移"
+  },
+  "toolTimeWallClock": {
+    "message": "对应当地时间"
+  },
+  "toolTimeCurrentColumn": {
+    "message": "当前"
+  },
+  "toolTimeSecondsEpoch": {
+    "message": "10 位纪元"
+  },
+  "toolTimeMillisEpoch": {
+    "message": "13 位纪元"
+  },
   "toolTimeIntl": {
     "message": "本地 Intl 时区换算"
   },

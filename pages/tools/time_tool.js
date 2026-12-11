@@ -1,6 +1,7 @@
 // 时间转换工具：明确单位并拒绝无效日期，避免把本地输入发送到外部服务。
 (function () {
   const FILETIME_EPOCH = 116444736000000000n;
+  const zoneFormatters = new Map();
 
   function pad(value, length = 2) {
     return String(value).padStart(length, "0");
@@ -10,26 +11,35 @@
     const date = new Date(milliseconds);
     if (Number.isNaN(date.getTime())) throw new Error("时间无效。");
     const result = [
-      `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
+      `${formatYear(date.getFullYear())}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
       `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`,
     ].join(" ");
     return includeMilliseconds ? `${result}.${pad(date.getMilliseconds(), 3)}` : result;
   }
 
+  function formatYear(year) {
+    return year < 0 ? "-" + pad(-year, 4) : pad(year, 4);
+  }
+
   function formatTimeZone(milliseconds, timeZone) {
     try {
-      const parts = new Intl.DateTimeFormat("sv-SE", {
-        timeZone,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hourCycle: "h23",
-      }).formatToParts(new Date(milliseconds));
+      if (!zoneFormatters.has(timeZone)) {
+        zoneFormatters.set(timeZone, new Intl.DateTimeFormat("en-GB", {
+          timeZone,
+          era: "short",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hourCycle: "h23",
+        }));
+      }
+      const parts = zoneFormatters.get(timeZone).formatToParts(milliseconds);
       const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
-      return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}:${values.second}`;
+      const year = values.era === "BC" ? 1 - Number(values.year) : Number(values.year);
+      return `${formatYear(year)}-${values.month}-${values.day} ${values.hour}:${values.minute}:${values.second}`;
     } catch (_) {
       throw new Error("时区名称无效。");
     }

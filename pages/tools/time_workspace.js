@@ -1,135 +1,131 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import {
-  action,
-  assertSize,
-  copyRow,
-  divider,
-  labelAction,
-  mountPanes,
-  node,
-  panel,
-  resultActions,
-  segments,
-  selectControl,
-  t,
-} from "./workbench_view.js";
+import { assertSize, labelAction, node, segments, t } from "./workbench_view.js";
+import { mountMatrix } from "./time_matrix.js";
+import { dayDifference, mountZonePicker, offsetAt } from "./time_zones.js";
 
 const time = globalThis.BrowserToolboxTimeTool;
-const UTC = ["UTC", "toolZoneUtc"];
-const NEW_YORK = ["America/New_York", "toolZoneNewYork"];
-const SAN_FRANCISCO = ["America/Los_Angeles", "toolZoneSanFrancisco"];
-const TOKYO = ["Asia/Tokyo", "toolZoneTokyo"];
-const QUICK_ZONES = [UTC, ["Asia/Shanghai", "toolZoneShanghai"], NEW_YORK, SAN_FRANCISCO, [
-  "Europe/London",
-  "toolZoneLondon",
-], TOKYO];
-const WORLD_ZONES = [UTC, NEW_YORK, SAN_FRANCISCO, ["Europe/Berlin", "toolZoneFrankfurt"], [
-  "Asia/Singapore",
-  "toolZoneSingapore",
-], TOKYO];
+const resultKeys = {
+  local: "toolTimeLocal",
+  zone: "toolTimeTarget",
+  iso: "toolTimeIsoUtc",
+  seconds: "toolTimeUnixSeconds",
+  milliseconds: "toolTimeUnixMillis",
+  filetime: "toolTimeFiletime",
+};
+const recognized = {
+  seconds: "toolTimeParsedSeconds",
+  milliseconds: "toolTimeParsedMillis",
+  filetime: "toolTimeParsedFiletime",
+  iso: "toolTimeParsedIso",
+  local: "toolTimeParsedLocal",
+};
 
-const offsetFormatters = new Map();
-function offsetAt(milliseconds, zone) {
-  if (!offsetFormatters.has(zone)) {
-    offsetFormatters.set(
-      zone,
-      new Intl.DateTimeFormat("en-GB", { timeZone: zone, timeZoneName: "longOffset" }),
-    );
-  }
-  const part =
-    offsetFormatters.get(zone).formatToParts(milliseconds).find(({ type }) =>
-      type === "timeZoneName"
-    ).value;
-  const offset = /([+-])(\d\d):(\d\d)/.exec(part);
-  if (!offset) return { minutes: 0, label: "UTC+00:00" };
-  const [, sign, hours, minutes] = offset;
-  return {
-    minutes: (sign === "-" ? -1 : 1) * (Number(hours) * 60 + Number(minutes)),
-    label: `UTC${sign}${hours}:${minutes}`,
-  };
-}
-
-function calendarStatus(milliseconds, delta) {
-  const language = document.documentElement.lang;
-  const date = new Intl.DateTimeFormat(language, { dateStyle: "full" }).format(milliseconds);
-  if (!delta) return `${date} · ${t("toolTimeSameOffset")}`;
-  const duration = Math.abs(delta);
-  const parts = [];
-  if (duration >= 60) {
-    parts.push(
-      new Intl.NumberFormat(language, { style: "unit", unit: "hour" }).format(
-        Math.floor(duration / 60),
-      ),
-    );
-  }
-  if (duration % 60) {
-    parts.push(
-      new Intl.NumberFormat(language, { style: "unit", unit: "minute" }).format(duration % 60),
-    );
-  }
-  const difference = t(delta > 0 ? "toolTimeAhead" : "toolTimeBehind", { offset: parts.join(" ") });
-  return `${date} · ${difference}`;
-}
-
-function mountClock(ctx) {
-  const samples = [
-    ["time-current-local", "toolTimeCurrentLocal", (now) => time.formatLocalDate(now, false)],
-    ["time-current-seconds", "toolTimeUnixSeconds", (now) => String(Math.floor(now / 1000))],
-    ["time-current-milliseconds", "toolTimeUnixMillis", String],
-  ];
-  const values = samples.map(([id, key, format], index) => {
-    const label = node("span", "", t(key));
-    label.id = `${id}-label`;
-    const button = node("button", "clock-copy");
-    button.id = id;
+function mountClock(toolbar, copy) {
+  const readouts = [
+    ["local", "toolTimeNow", (ms) => time.formatLocalDate(ms, false)],
+    ["seconds", "toolTimeUnixSeconds", (ms) => String(Math.floor(ms / 1000))],
+    ["milliseconds", "toolTimeUnixMillis", String],
+  ].map(([unit, key, format]) => {
+    const button = node("button", "tc-tick");
     button.type = "button";
-    button.setAttribute("aria-labelledby", `${label.id} ${id}`);
-    button.title = t("toolTimeClickCopy");
-    button.addEventListener("click", () => ctx.copy(button.textContent));
-    if (index) ctx.toolbar.append(divider());
-    const sample = node("div", "workbench-control");
+    const label = node("span", "", t(key));
+    const value = node("span", "tc-tick-value");
+    value.id = "time-current-" + unit + "-value";
+    button.id = "time-current-" + unit;
+    label.id = button.id + "-label";
+    // 数值按钮保留纯值 textContent；整个标签和值共享同一点击区域。
+    const sample = node("div", "tc-sample");
+    button.setAttribute("aria-labelledby", label.id + " " + value.id);
+    button.append(value);
     sample.append(label, button);
-    ctx.toolbar.append(sample);
-    return { button, format };
+    sample.addEventListener("click", () => copy(value.textContent, sample));
+    toolbar.append(sample);
+    return { value, format };
   });
-  ctx.toolbar.append(node("span", "workbench-toolbar-note", t("toolTimeClickCopy")));
-  let timer;
   function tick() {
     const now = Date.now();
-    for (const { button, format } of values) button.textContent = format(now);
+    for (const { value, format } of readouts) value.textContent = format(now);
   }
-  const toggle = action("toolTimePause", {
-    id: "time-current-toggle",
-    glyph: "pause",
-    run() {
-      if (timer === undefined) {
-        start();
-      } else {
-        clearInterval(timer);
-        timer = undefined;
-      }
-      const paused = timer === undefined;
-      toggle.setAttribute("aria-pressed", String(paused));
-      labelAction(toggle, paused ? "toolTimeResume" : "toolTimePause", paused ? "play" : "pause");
-    },
-  });
+  const toggle = node("button", "tc-pause");
+  toggle.id = "time-current-toggle";
+  toggle.type = "button";
   toggle.setAttribute("aria-pressed", "false");
-  ctx.toolbar.append(toggle);
-  function start() {
-    tick();
-    timer = setInterval(tick, 1000);
+  labelAction(toggle, "toolTimePause", "pause");
+  toolbar.append(toggle);
+  tick();
+  let timer = setInterval(tick, 100);
+  toggle.addEventListener("click", () => {
+    const paused = timer !== null;
+    if (paused) {
+      clearInterval(timer);
+      timer = null;
+    } else {
+      tick();
+      timer = setInterval(tick, 100);
+    }
+    toggle.setAttribute("aria-pressed", String(paused));
+    labelAction(toggle, paused ? "toolTimeResume" : "toolTimePause", paused ? "play" : "pause");
+  });
+}
+
+function shiftedInput(parsed, hours, auto) {
+  const next = parsed.milliseconds + hours * 3600000;
+  let text;
+  switch (parsed.kind) {
+    case "seconds":
+      text = String(next / 1000);
+      break;
+    case "milliseconds":
+      text = String(next);
+      break;
+    case "filetime":
+      text = String(BigInt(parsed.filetime) + BigInt(hours) * 36000000000n);
+      break;
+    case "iso":
+      return new Date(next).toISOString();
+    case "local": {
+      const wall = time.formatLocalDate(next, next % 1000 !== 0);
+      // 夏令时回拨会让同一个墙钟时间出现两次。只有在本地串丢失这一小时的信息时才加时区。
+      try {
+        if (time.parseInput(wall).milliseconds === next) return wall;
+      } catch {
+        // 跨出四位年份时仍有可表示的瞬间，交给调用方选择可解析的单位。
+      }
+      return new Date(next).toISOString();
+    }
   }
-  start();
+  if (!auto) return text;
+  const width = { seconds: 10, milliseconds: 13, filetime: 14 }[parsed.kind];
+  return (text.startsWith("-") ? "-" : "") + text.replace(/^-/, "").padStart(width, "0");
 }
 
 export function mountTime(ctx) {
-  mountClock(ctx);
-  const input = node("input", "workbench-text time-input");
-  input.id = "time-input";
-  input.type = "text";
-  input.autocomplete = "off";
-  input.spellcheck = false;
-  input.placeholder = "1795149000";
+  const { board, toolbar } = ctx;
+  const page = board.closest("main");
+  page.classList.add("time-page");
+  const nav = page.querySelector("nav");
+  const actions = page.querySelector(".workbench-header-actions");
+  nav.append(actions.firstElementChild);
+  actions.replaceWith(toolbar);
+  toolbar.className = "tc-reference";
+  toolbar.setAttribute("role", "group");
+  toolbar.setAttribute("aria-label", t("toolTimeReference"));
+  const status = ctx.footer.querySelector("#tool-status");
+  const template = document.querySelector("#time-workspace-template").content.cloneNode(true);
+  globalThis.BrowserToolboxI18n.apply(template);
+  board.replaceChildren(template);
+  const input = board.querySelector("#time-input");
+  const dock = input.closest(".tc-dock");
+  dock.append(status);
+
+  const feedback = new WeakMap();
+  async function copy(text, element) {
+    if (!await ctx.copy(text)) return;
+    clearTimeout(feedback.get(element));
+    element.classList.add("is-copied");
+    feedback.set(element, setTimeout(() => element.classList.remove("is-copied"), 1100));
+  }
+  mountClock(toolbar, copy);
   const parseModes = segments(
     "time-parse",
     t("toolTimeParseMode"),
@@ -140,183 +136,171 @@ export function mountTime(ctx) {
       ["filetime", "FILETIME"],
     ],
     "auto",
-    () => refresh(),
+    refresh,
   );
-  const fill = action("toolTimeFillNow", {
-    id: "time-fill-now",
-    glyph: "clock",
-    run() {
-      parseModes.set("auto");
-      input.value = String(Date.now());
-      refresh();
-    },
+  dock.append(parseModes.element);
+  parseModes.element.addEventListener("keydown", (event) => {
+    if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    const choices = [...parseModes.buttons.values()];
+    const i = choices.indexOf(event.target);
+    const next =
+      choices[(i + (event.key === "ArrowLeft" ? -1 : 1) + choices.length) % choices.length];
+    next.focus();
+    next.click();
   });
-  const clear = action("toolCodecClear", {
-    id: "time-clear",
-    run() {
-      input.value = "";
-      refresh();
-      input.focus();
-    },
-  });
-  const form = panel(t("toolTimeInput"), {
-    id: "time-input-pane",
-    subtitle: t("toolTimeAutoHint"),
-    actions: [fill, clear],
-  });
-  const fields = node("div", "time-fields");
-  const valueLabel = node("label", "workbench-field-label", t("toolTimeValueLabel"));
-  valueLabel.htmlFor = input.id;
-  const hint = node("p", "workbench-help", t("toolTimeInputHint"));
-  hint.id = "time-input-hint";
-  input.setAttribute("aria-describedby", hint.id);
-  const valueGroup = node("div", "workbench-field");
-  valueGroup.append(valueLabel, input, hint);
-  const parse = node("div", "workbench-field");
-  parse.append(node("span", "workbench-field-label", t("toolTimeParseMode")), parseModes.element);
 
-  const zoneGroup = node("div", "workbench-field");
-  const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const availableZones = new Set([
-    "UTC",
-    ...QUICK_ZONES.slice(1).map(([zone]) => zone),
-    ...WORLD_ZONES.slice(1).map(([zone]) => zone),
-    ...(Intl.supportedValuesOf?.("timeZone") ?? []),
-  ]);
-  const sortedZones = [...availableZones].sort();
-  const zone = selectControl(
-    t("toolTimezone"),
-    sortedZones.map((key) => [key, key]),
-    NEW_YORK[0],
-    "time-zone",
-  );
-  zone.addEventListener("change", () => refresh());
-  const zoneLabel = node("label", "workbench-field-label", t("toolTimezone"));
-  zoneLabel.htmlFor = zone.id;
-  const quick = node("div", "time-quick");
-  const quickButtons = new Map();
-  for (const [id, title] of QUICK_ZONES) {
-    const button = action(title, {
-      run() {
-        zone.value = id;
-        refresh();
-      },
-    });
-    button.dataset.zone = id;
-    quickButtons.set(id, button);
-    quick.append(button);
+  const locale = document.documentElement.lang;
+  const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const dates = new Map();
+  function fullDate(ms, zone) {
+    if (!dates.has(zone)) {
+      dates.set(zone, new Intl.DateTimeFormat(locale, { timeZone: zone, dateStyle: "full" }));
+    }
+    return dates.get(zone).format(ms);
   }
-  const calendar = node("p", "time-calendar");
-  calendar.hidden = true;
-  zoneGroup.append(zoneLabel, zone, quick);
-  fields.append(valueGroup, parse, zoneGroup, calendar);
-  form.element.append(fields);
+  const unit = (unit, options) =>
+    new Intl.NumberFormat(locale, { style: "unit", unit, ...options });
+  const days = unit("day", { signDisplay: "always" });
+  const hours = unit("hour", { unitDisplay: "long" });
+  const minutes = unit("minute", { unitDisplay: "long" });
+  const dayLabel = (delta) => delta ? days.format(delta) : "";
+  function relative(deltaSeconds) {
+    const count = Math.round(Math.abs(deltaSeconds) / 60);
+    if (!count) return t("toolTimeSameOffset");
+    const parts = [];
+    if (count >= 60) parts.push(hours.format(Math.floor(count / 60)));
+    if (count % 60) parts.push(minutes.format(count % 60));
+    return t(deltaSeconds > 0 ? "toolTimeAhead" : "toolTimeBehind", { offset: parts.join(" ") });
+  }
 
-  const copyAll = resultActions(ctx, { copyKey: "toolCopyAll" });
-  const output = panel(t("toolConversionResult"), {
-    id: "tool-result-workspace",
-    subtitle: t("toolTimeAllFormats"),
-    result: true,
-    actions: copyAll.buttons,
+  let parsed;
+  let values = {};
+  const cards = [...board.querySelectorAll(".tc-card")];
+  const picker = mountZonePicker(cards[1], refresh, () => parsed?.milliseconds ?? Date.now());
+  for (const card of cards) {
+    card.querySelector(".tc-major").addEventListener(
+      "click",
+      () => copy(values[card.dataset.timeResult], card),
+    );
+  }
+  const ledger = board.querySelector(".tc-ledger");
+  for (
+    const [id, detail] of [["iso", "UTC"], ["seconds", t("toolTimeSecondsEpoch")], [
+      "milliseconds",
+      t("toolTimeMillisEpoch"),
+    ], ["filetime", t("toolTimeFiletimeHint")]]
+  ) {
+    const button = node("button", "tc-entry");
+    button.type = "button";
+    button.dataset.timeResult = id;
+    const label = node("span", "tc-entry-label", id === "iso" ? "ISO 8601" : t(resultKeys[id]));
+    label.append(" ", node("small", "", detail));
+    button.append(label, node("code"));
+    button.addEventListener("click", () => copy(values[id], button));
+    ledger.append(button);
+  }
+  const copyAll = board.querySelector("#tool-copy");
+  copyAll.addEventListener("click", () => {
+    const lines = Object.entries(resultKeys).map(([id, key]) => t(key) + "\t" + values[id]);
+    copy(lines.join("\n"), copyAll);
   });
-  const outputRows = node("div", "time-output");
-  const rows = [
-    ["local", "toolTimeLocal", "toolTimeSystemZone"],
-    ["iso", "toolTimeIsoUtc", "toolTimeUtcHint"],
-    ["zone", "toolTimeTargetValue"],
-    ["seconds", "toolTimeSecondsValue", "toolTimeSecondsHint"],
-    ["milliseconds", "toolTimeMillisValue", "toolTimeMillisHint"],
-    ["filetime", "toolTimeFiletime", "toolTimeFiletimeHint"],
-  ].map(([id, key, hint]) => {
-    const row = copyRow(ctx, "toolCodecCopyShort", "time-output-row");
-    row.element.dataset.timeResult = id;
-    outputRows.append(row.element);
-    return { id, key, hint, row };
-  });
-  output.element.append(outputRows);
-  mountPanes(ctx, form, output);
 
-  const world = panel(t("toolTimeInputWorld"), {
-    id: "time-world",
-    subtitle: t("toolTimeClickCopy"),
-  });
-  const worldGrid = node("div", "time-world-grid");
-  const worldRows = WORLD_ZONES.map(([id, key]) => {
-    const row = copyRow(ctx, "toolCodecCopyShort", "time-world-cell");
-    row.element.dataset.worldZone = id;
-    worldGrid.append(row.element);
-    return { id, key, row };
-  });
-  world.element.append(worldGrid);
-  ctx.footer.before(world.element);
+  function shift(hours) {
+    if (!parsed) return;
+    const auto = parseModes.value === "auto";
+    let text = shiftedInput(parsed, hours, auto);
+    if ((parsed.kind === "iso" || parsed.kind === "local") && /^[+-]\d{6}-/.test(text)) {
+      // 日期输入限四位年份；越界时继续保存实际瞬间，使用显式毫秒单位。
+      parseModes.set("milliseconds");
+      text = String(parsed.milliseconds + hours * 3600000);
+    }
+    // 超过十位的秒或十三位的毫秒只能靠显式单位消歧，继续按原单位拨时。
+    if (
+      auto && ["seconds", "milliseconds"].includes(parsed.kind) &&
+      text.replace(/^-/, "").length > (parsed.kind === "seconds" ? 10 : 13)
+    ) {
+      parseModes.set(parsed.kind);
+    }
+    input.value = text;
+    refresh();
+  }
+  const renderMatrix = mountMatrix(board.querySelector("#time-world"), copy, shift, dayLabel);
 
-  let shownOption;
   function refresh() {
-    let parsed;
+    parsed = undefined;
     let error;
-    if (input.value.trim()) {
-      try {
-        assertSize(ctx, input.value);
-        parsed = time.parseInput(input.value, parseModes.value);
-      } catch (issue) {
-        error = t(issue.messageKey || "toolTimeInvalidInput");
-      }
+    try {
+      assertSize(ctx, input.value);
+      if (input.value.trim()) parsed = time.parseInput(input.value, parseModes.value);
+    } catch (issue) {
+      error = t(issue.messageKey || "toolTimeInvalidInput");
     }
-    const milliseconds = parsed?.milliseconds;
-    const selected = zone.selectedOptions[0];
-    const target = parsed && offsetAt(milliseconds, zone.value);
-    const local = parsed && offsetAt(milliseconds, localZone);
-    if (shownOption) shownOption.textContent = shownOption.value;
-    shownOption = selected;
-    if (target) selected.textContent = `${zone.value} (${target.label})`;
-    for (const [id, button] of quickButtons) {
-      button.setAttribute("aria-pressed", String(id === zone.value));
-    }
-    form.detail.textContent = parseModes.value === "auto"
-      ? t("toolTimeAutoHint")
-      : parseModes.buttons.get(parseModes.value).textContent;
+    ctx.status(error || (parsed ? t(recognized[parsed.kind]) : t("toolTimeWaiting")), {
+      error: Boolean(error),
+    });
     input.setAttribute("aria-invalid", String(Boolean(error)));
-    calendar.hidden = !parsed;
-    calendar.textContent = parsed
-      ? calendarStatus(milliseconds, target.minutes - local.minutes)
-      : "";
-
-    const values = parsed
+    const ms = parsed?.milliseconds;
+    const zone = picker.value;
+    values = parsed
       ? {
-        local: time.formatLocalDate(milliseconds),
-        iso: new Date(milliseconds).toISOString(),
-        zone: `${time.formatTimeZone(milliseconds, zone.value)} (${target.label})`,
-        seconds: String(Math.floor(milliseconds / 1000)),
-        milliseconds: String(milliseconds),
+        local: time.formatLocalDate(ms),
+        zone: time.formatTimeZone(ms, zone),
+        iso: new Date(ms).toISOString(),
+        seconds: String(Math.floor(ms / 1000)),
+        milliseconds: String(ms),
         filetime: parsed.filetime,
       }
       : {};
-    for (const { id, key, hint, row } of rows) {
-      const label = node("span", "time-output-label");
-      const detail = id === "zone"
-        ? [zone.value, target?.label].filter(Boolean).join(" · ")
-        : [t(hint), id === "local" ? local?.label : ""].filter(Boolean).join(" · ");
-      label.append(node("strong", "", t(key)), node("small", "", detail));
-      row.set(values[id] ?? "", label, node("code", "", values[id] ?? "—"));
+    const local = offsetAt(ms ?? Date.now(), localZone);
+    const target = parsed && offsetAt(ms, zone);
+    for (const card of cards) {
+      const id = card.dataset.timeResult;
+      const value = values[id];
+      const clock = value?.split(" ")[1];
+      card.querySelector("code").textContent = value || "—";
+      const button = card.querySelector(".tc-major");
+      button.disabled = !parsed;
+      button.setAttribute(
+        "aria-label",
+        [t("toolCodecCopyShort"), t(resultKeys[id]), value].filter(Boolean).join(" · "),
+      );
+      card.querySelector(".tc-hms").textContent = clock?.slice(0, 8) || "--:--:--";
+      card.querySelector(".tc-date").textContent = parsed
+        ? fullDate(ms, id === "local" ? localZone : zone)
+        : "—";
     }
-    copyAll.set(parsed ? rows.map(({ id, key }) => `${t(key)}\t${values[id]}`).join("\n") : "");
-    for (const { id, key, row } of worldRows) {
-      const value = parsed ? time.formatTimeZone(milliseconds, id) : "";
-      const label = parsed ? `${t(key)} (${offsetAt(milliseconds, id).label})` : t(key);
-      row.set(value, node("span", "", label), node("code", "", value || "—"));
+    cards[0].querySelector(".tc-major small").textContent = values.local?.slice(-4) || ".---";
+    cards[0].querySelector(".tc-zone-id").textContent = localZone + " · " + local.label;
+    cards[1].querySelector(".tc-relative").textContent = target
+      ? target.label + " · " + relative(target.seconds - local.seconds)
+      : "";
+    const badge = cards[1].querySelector(".tc-shift");
+    badge.textContent = target ? dayLabel(dayDifference(ms, target, local)) : "";
+    badge.hidden = !badge.textContent;
+    copyAll.disabled = !parsed;
+    for (const button of ledger.children) {
+      button.querySelector("code").textContent = values[button.dataset.timeResult] || "—";
+      button.disabled = !parsed;
     }
-    const recognized = parsed && t(
-      {
-        seconds: "toolTimeParsedSeconds",
-        milliseconds: "toolTimeParsedMillis",
-        filetime: "toolTimeParsedFiletime",
-        iso: "toolTimeParsedIso",
-        local: "toolTimeParsedLocal",
-      }[parsed.kind],
-    );
-    ctx.status(error || recognized || "", { error: Boolean(error), ok: Boolean(parsed) });
-    ctx.stats(parsed && t("toolTimeIntl"));
+    renderMatrix(parsed, zone, local);
+  }
+  function set(value) {
+    input.value = value;
+    input.setSelectionRange(value.length, value.length);
   }
   input.addEventListener("input", refresh);
-  return { input: { set: (value) => input.value = value }, refresh };
+  board.querySelector("#time-fill-now").addEventListener("click", () => {
+    parseModes.set("auto");
+    set(String(Date.now()));
+    refresh();
+  });
+  board.querySelector("#time-clear").addEventListener("click", () => {
+    set("");
+    refresh();
+    input.focus();
+  });
+  set(ctx.params.has("inputToken") || ctx.params.has("notice") ? "" : "1795149000");
+  input.focus({ preventScroll: true });
+  return { input: { set }, refresh };
 }

@@ -4018,6 +4018,63 @@
   "toolTimeInvalidInput": {
     "message": "日時を解析できません。入力値または形式を確認してください。"
   },
+  "toolTimeReference": {
+    "message": "参照時計"
+  },
+  "toolTimeNow": {
+    "message": "現在"
+  },
+  "toolTimePlaceholder": {
+    "message": "タイムスタンプ、ISO 8601、現地日時…"
+  },
+  "toolTimeWaiting": {
+    "message": "日時を入力してください"
+  },
+  "toolTimeTarget": {
+    "message": "変換先"
+  },
+  "toolTimeQuickZones": {
+    "message": "よく使うタイムゾーン"
+  },
+  "toolTimeSearchZone": {
+    "message": "都市名または IANA ゾーンを検索"
+  },
+  "toolTimeNoZone": {
+    "message": "該当するタイムゾーンはありません"
+  },
+  "toolTimeLedger": {
+    "message": "標準形式とエポック"
+  },
+  "toolTimeCopySix": {
+    "message": "6 件すべてコピー"
+  },
+  "toolTimeMatrix": {
+    "message": "6 都市の時刻比較"
+  },
+  "toolTimeDay": {
+    "message": "昼"
+  },
+  "toolTimeTwilight": {
+    "message": "朝夕"
+  },
+  "toolTimeNight": {
+    "message": "夜"
+  },
+  "toolTimeCityOffset": {
+    "message": "都市 / 時差"
+  },
+  "toolTimeWallClock": {
+    "message": "各都市の日時"
+  },
+  "toolTimeCurrentColumn": {
+    "message": "現在"
+  },
+  "toolTimeSecondsEpoch": {
+    "message": "10 桁のエポック"
+  },
+  "toolTimeMillisEpoch": {
+    "message": "13 桁のエポック"
+  },
   "toolTimeIntl": {
     "message": "Intl によるローカル時刻変換"
   },

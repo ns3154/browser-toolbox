@@ -4,7 +4,6 @@ import { mountId, mountPassword } from "./generator_workspace.js";
 import { mountJson } from "./json_workspace.js";
 import { mountConfig } from "./properties_yaml_view.js";
 import { mountTable } from "./table_workspace.js";
-import { mountTime } from "./time_workspace.js";
 import { node, t } from "./workbench_view.js";
 
 const views = {
@@ -12,7 +11,7 @@ const views = {
   "config.convert": mountConfig,
   "table.convert": mountTable,
   "text.diff": mountDiff,
-  "time.convert": mountTime,
+  "time.convert": async (ctx) => (await import("./time_workspace.js")).mountTime(ctx),
   "id.generate": mountId,
   "password.generate": mountPassword,
 };
@@ -41,6 +40,7 @@ export async function mountWorkbench(descriptor, implementation, params, consume
   const ctx = {
     descriptor,
     implementation,
+    params,
     toolbar,
     board,
     footer,
@@ -56,9 +56,10 @@ export async function mountWorkbench(descriptor, implementation, params, consume
       if (!text) return;
       const success = await globalThis.BrowserToolboxToolRuntime.copyText(text);
       toast(t(success ? "toolCopied" : "toolCopyUnavailable"), !success);
+      return success;
     },
   };
-  const view = views[descriptor.id](ctx);
+  const view = await views[descriptor.id](ctx);
   toolbar.hidden = !toolbar.childElementCount;
   let invalidToken = false;
   if (params.get("inputToken") && view.input) {

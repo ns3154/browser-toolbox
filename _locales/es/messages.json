@@ -4018,6 +4018,63 @@
   "toolTimeInvalidInput": {
     "message": "No se pudo interpretar la fecha. Revisa el valor o el formato seleccionado."
   },
+  "toolTimeReference": {
+    "message": "Reloj de referencia"
+  },
+  "toolTimeNow": {
+    "message": "Ahora"
+  },
+  "toolTimePlaceholder": {
+    "message": "Marca de tiempo, ISO 8601 o fecha local…"
+  },
+  "toolTimeWaiting": {
+    "message": "Introduce una fecha u hora"
+  },
+  "toolTimeTarget": {
+    "message": "Zona de destino"
+  },
+  "toolTimeQuickZones": {
+    "message": "Zonas frecuentes"
+  },
+  "toolTimeSearchZone": {
+    "message": "Buscar ciudad o zona IANA"
+  },
+  "toolTimeNoZone": {
+    "message": "Ninguna zona coincide"
+  },
+  "toolTimeLedger": {
+    "message": "Formatos y épocas"
+  },
+  "toolTimeCopySix": {
+    "message": "Copiar los 6"
+  },
+  "toolTimeMatrix": {
+    "message": "Comparación horaria de seis ciudades"
+  },
+  "toolTimeDay": {
+    "message": "Día"
+  },
+  "toolTimeTwilight": {
+    "message": "Transición"
+  },
+  "toolTimeNight": {
+    "message": "Noche"
+  },
+  "toolTimeCityOffset": {
+    "message": "Ciudad / desfase"
+  },
+  "toolTimeWallClock": {
+    "message": "Hora local correspondiente"
+  },
+  "toolTimeCurrentColumn": {
+    "message": "Actual"
+  },
+  "toolTimeSecondsEpoch": {
+    "message": "Época de 10 dígitos"
+  },
+  "toolTimeMillisEpoch": {
+    "message": "Época de 13 dígitos"
+  },
   "toolTimeIntl": {
     "message": "Conversión local con Intl"
   },

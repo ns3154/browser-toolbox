@@ -4864,6 +4864,63 @@
   "toolTimeInvalidInput": {
     "message": "This time could not be parsed. Check the value or selected format."
   },
+  "toolTimeReference": {
+    "message": "Reference clock"
+  },
+  "toolTimeNow": {
+    "message": "Now"
+  },
+  "toolTimePlaceholder": {
+    "message": "Timestamp, ISO 8601 or local date…"
+  },
+  "toolTimeWaiting": {
+    "message": "Awaiting input"
+  },
+  "toolTimeTarget": {
+    "message": "Target zone"
+  },
+  "toolTimeQuickZones": {
+    "message": "Common time zones"
+  },
+  "toolTimeSearchZone": {
+    "message": "Search city or IANA zone"
+  },
+  "toolTimeNoZone": {
+    "message": "No matching time zone"
+  },
+  "toolTimeLedger": {
+    "message": "Standards and epochs"
+  },
+  "toolTimeCopySix": {
+    "message": "Copy all 6"
+  },
+  "toolTimeMatrix": {
+    "message": "Six-city hour comparison"
+  },
+  "toolTimeDay": {
+    "message": "Day"
+  },
+  "toolTimeTwilight": {
+    "message": "Twilight"
+  },
+  "toolTimeNight": {
+    "message": "Night"
+  },
+  "toolTimeCityOffset": {
+    "message": "City / offset"
+  },
+  "toolTimeWallClock": {
+    "message": "Corresponding local time"
+  },
+  "toolTimeCurrentColumn": {
+    "message": "Now"
+  },
+  "toolTimeSecondsEpoch": {
+    "message": "10-digit epoch"
+  },
+  "toolTimeMillisEpoch": {
+    "message": "13-digit epoch"
+  },
   "toolTimeIntl": {
     "message": "Local Intl time-zone conversion"
   },

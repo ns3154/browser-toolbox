@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="../options.css">
     <link rel="stylesheet" href="tools.css">
     <link rel="stylesheet" href="workbench.css">
+    <link rel="stylesheet" href="time_workspace.css">
     <script src="../../lib/i18n.js"></script>
     <script src="../../lib/browser_toolbox/theme.js"></script>
     <script src="../../lib/browser_toolbox/tools/tool_contract.js"></script>
@@ -162,6 +163,89 @@
         </div>
         <p class="workbench-toast" role="status"></p>
       </main>
+    </template>
+    <template id="time-workspace-template">
+      <section class="tc-equation" aria-labelledby="time-input-label">
+        <div class="tc-dock">
+          <div class="tc-dock-head">
+            <label for="time-input" id="time-input-label" data-i18n="toolTimeInput"></label>
+            <div class="tc-actions">
+              <button type="button" id="time-fill-now" data-i18n="toolTimeFillNow"></button>
+              <button type="button" id="time-clear" data-i18n="toolCodecClear"></button>
+            </div>
+          </div>
+          <label class="tc-field" for="time-input">
+            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M11.6 2.2a1.5 1.5 0 0 1 2.1 2.1l-7.9 7.9-3.3.8.8-3.3z" fill="none"
+                stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"></path>
+            </svg>
+            <input id="time-input" type="text" autocomplete="off" spellcheck="false"
+              aria-labelledby="time-input-label" aria-describedby="tool-status" data-i18n-placeholder="toolTimePlaceholder">
+          </label>
+        </div>
+        <span class="tc-arrow" aria-hidden="true">→</span>
+        <div class="tc-clocks">
+          <div class="tc-card" data-time-result="local">
+            <div class="tc-card-head">
+              <span data-i18n="toolTimeLocal"></span><span class="tc-zone-id"></span>
+            </div>
+            <button class="tc-major" type="button"><span class="tc-hms"></span><small></small></button>
+            <div class="tc-card-foot"><span class="tc-date"></span><code></code></div>
+          </div>
+          <div class="tc-card" data-time-result="zone">
+            <div>
+              <div class="tc-card-head">
+                <span data-i18n="toolTimeTarget"></span>
+                <div class="tc-picker">
+                  <button id="time-zone" type="button" aria-haspopup="listbox" aria-expanded="false"
+                    aria-controls="time-zone-list" data-i18n-aria-label="toolTimezone"></button>
+                  <div class="tc-pop" hidden>
+                    <input id="time-zone-search" type="search" role="combobox" aria-expanded="false"
+                      aria-controls="time-zone-list" aria-autocomplete="list" autocomplete="off"
+                      data-i18n-aria-label="toolTimeSearchZone" data-i18n-placeholder="toolTimeSearchZone">
+                    <ul id="time-zone-list" role="listbox" data-i18n-aria-label="toolTimezone"></ul>
+                    <p class="tc-no-zones" role="status" data-i18n="toolTimeNoZone" hidden></p>
+                  </div>
+                </div>
+              </div>
+              <div class="tc-quick" role="group" data-i18n-aria-label="toolTimeQuickZones"></div>
+            </div>
+            <button class="tc-major" type="button"><span class="tc-hms"></span></button>
+            <div class="tc-card-foot">
+              <span class="tc-date"></span>
+              <span><span class="tc-relative"></span><span class="tc-shift" hidden></span></span>
+              <code class="tc-sr"></code>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="tc-ledger-section" aria-labelledby="time-ledger-title">
+        <div class="tc-bar">
+          <h2 id="time-ledger-title" data-i18n="toolTimeLedger"></h2>
+          <button type="button" id="tool-copy" data-i18n="toolTimeCopySix" disabled></button>
+        </div>
+        <div class="tc-ledger"></div>
+      </section>
+      <section id="time-world" aria-labelledby="time-matrix-title">
+        <div class="tc-bar">
+          <h2 id="time-matrix-title" data-i18n="toolTimeMatrix"></h2>
+          <div class="tc-legend">
+            <span class="tc-hover-hour"></span>
+            <span><i class="tc-day"></i><span data-i18n="toolTimeDay"></span> 09–17</span>
+            <span><i class="tc-twilight"></i><span data-i18n="toolTimeTwilight"></span> 06–08 / 18–21</span>
+            <span><i class="tc-night"></i><span data-i18n="toolTimeNight"></span> 22–05</span>
+          </div>
+        </div>
+        <div class="tc-scroll">
+          <div class="tc-track">
+            <div class="tc-matrix-head" aria-hidden="true">
+              <span data-i18n="toolTimeCityOffset"></span><div class="tc-ruler"></div>
+              <span data-i18n="toolTimeWallClock"></span>
+            </div>
+            <div class="tc-rows"><div class="focus-col" aria-hidden="true"></div></div>
+          </div>
+        </div>
+      </section>
     </template>
   </body>
 </html>

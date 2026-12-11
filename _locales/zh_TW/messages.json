@@ -4864,6 +4864,63 @@
   "toolTimeInvalidInput": {
     "message": "無法解析此時間。請檢查輸入值或解析方式。"
   },
+  "toolTimeReference": {
+    "message": "即時參考時鐘"
+  },
+  "toolTimeNow": {
+    "message": "此刻"
+  },
+  "toolTimePlaceholder": {
+    "message": "時間戳記、ISO 8601 或當地日期時間…"
+  },
+  "toolTimeWaiting": {
+    "message": "等待輸入時間"
+  },
+  "toolTimeTarget": {
+    "message": "目標時區"
+  },
+  "toolTimeQuickZones": {
+    "message": "常用時區"
+  },
+  "toolTimeSearchZone": {
+    "message": "搜尋城市或 IANA 時區"
+  },
+  "toolTimeNoZone": {
+    "message": "沒有符合的時區"
+  },
+  "toolTimeLedger": {
+    "message": "標準編碼與紀元"
+  },
+  "toolTimeCopySix": {
+    "message": "複製全部 6 項"
+  },
+  "toolTimeMatrix": {
+    "message": "全球 6 城整點對照"
+  },
+  "toolTimeDay": {
+    "message": "白天"
+  },
+  "toolTimeTwilight": {
+    "message": "晨昏"
+  },
+  "toolTimeNight": {
+    "message": "夜間"
+  },
+  "toolTimeCityOffset": {
+    "message": "城市 / 偏移"
+  },
+  "toolTimeWallClock": {
+    "message": "對應當地時間"
+  },
+  "toolTimeCurrentColumn": {
+    "message": "當前"
+  },
+  "toolTimeSecondsEpoch": {
+    "message": "10 位紀元"
+  },
+  "toolTimeMillisEpoch": {
+    "message": "13 位紀元"
+  },
   "toolTimeIntl": {
     "message": "本機 Intl 時區換算"
   },

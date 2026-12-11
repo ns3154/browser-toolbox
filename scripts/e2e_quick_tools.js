@@ -777,6 +777,35 @@ async function uploadToolInput(page, { fileSelector, inputSelector, suffix, text
 }
 
 async function testWorkbenchGeometry(page, tool) {
+  if (tool === "time.convert") {
+    for (const width of [1440, 1280, 1024, 390, 320]) {
+      await page.setViewport({ width, height: 900, deviceScaleFactor: 1 });
+      const measure = () => {
+        const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+        const slot = document.querySelector(".tc-scroll");
+        const frame = rect(".focus-col");
+        const center = rect('.tc-hour[data-col="12"]');
+        return {
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          bottom: rect(".tc-rows").bottom - rect(".time-page").top,
+          frameError: Math.max(Math.abs(frame.left - center.left), Math.abs(frame.width - center.width)),
+          insideHeader: Boolean(document.querySelector(".workbench-header #time-current-toggle")),
+          scrolls: slot.scrollWidth > slot.clientWidth,
+          singleColumn: rect(".tc-entry").width === rect(".tc-ledger").width &&
+            rect(".tc-clocks").top >= rect(".tc-dock").bottom,
+        };
+      };
+      const geometry = await page.evaluate(measure);
+      assert(geometry.overflow <= 1 && geometry.insideHeader && geometry.frameError < 1 &&
+        (width >= 1024 ? geometry.bottom <= 900 && !geometry.scrolls : geometry.scrolls && geometry.singleColumn),
+        `时间转换/${width} 布局或中央列偏移：${JSON.stringify(geometry)}`);
+      if (width < 500) {
+        await page.$eval(".tc-scroll", (slot) => slot.scrollLeft = slot.scrollWidth);
+        assert((await page.evaluate(measure)).frameError < 1, "滚动矩阵时取景框必须跟随中央格。");
+      }
+    }
+    return;
+  }
   for (const width of [1440, 1280, 390, 320]) {
     await page.setViewport({ width, height: 900, deviceScaleFactor: 1 });
     const geometry = await page.evaluate((wide) => {
@@ -832,6 +861,7 @@ async function withWorkbench(browser, id, tool, test) {
   });
   try {
     await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+    if (tool === "time.convert") await page.emulateTimezone("Asia/Shanghai");
     await page.bringToFront();
     await page.goto(`chrome-extension://${id}/pages/tools/index.html?tool=${tool}&source=action`);
     await page.waitForSelector(`body[data-tool-ready="true"][data-tool-id="${tool}"]`);
@@ -1083,12 +1113,18 @@ async function testWorkbenchPages(browser, id) {
   });
 
   await withWorkbench(browser, id, "time.convert", async (page) => {
+    assert(await page.$eval("#time-input", (input) => document.activeElement === input &&
+      input.selectionStart === input.value.length && input.selectionEnd === input.value.length), "打开工具应聚焦输入末尾。");
     await setTextarea(page, "#time-input", "2026-11-20T04:30:00Z");
     const result = (id) => `[data-time-result="${id}"] code`;
-    const world = '[data-world-zone="America/New_York"] code';
+    const ny = '[data-world-zone="America/New_York"]';
+    const world = ny + " code";
     await waitText(page, result("iso"), "2026-11-20T04:30:00.000Z");
     assert((await textIn(page, world)) === "2026-11-19 23:30:00", "全球时区应使用输入时间和当日冬令时。");
     assert((await textIn(page, result("seconds"))) === "1795149000", "时间格式应同步更新。");
+    const badge = '[data-time-result="zone"] .tc-shift';
+    assert((await textIn(page, badge)).includes("-1") && (await textIn(page, ny + " .tc-city-shift")).includes("-1"),
+      "纽约时间早一日，两处均应显示跨天徽标。");
     await page.click("#time-current-toggle");
     const paused = await textIn(page, "#time-current-milliseconds");
     await sleep(1100);
@@ -1099,23 +1135,89 @@ async function testWorkbenchPages(browser, id) {
     await page.waitForFunction((last) => document.querySelector("#time-current-milliseconds").textContent !== last, {}, paused);
     assert((await textIn(page, world)) === "2026-11-19 23:30:00", "参考时钟不应驱动全球时区区块。");
     await page.click('[data-zone="Asia/Shanghai"]');
-    await waitText(page, result("zone"), "2026-11-20 12:30:00 (UTC+08:00)");
+    assert(await textIn(page, result("zone")) === "2026-11-20 12:30:00", "目标时区结果应为纯时间。");
+    await page.click('[data-time-result="zone"] .tc-major');
+    assert(await lastCopy(page) === "2026-11-20 12:30:00" && await page.$eval(badge, (el) => el.hidden),
+      "复制时应排除 UTC 偏移，同日本地时间不显示跨天徽标。");
+
+    const search = "#time-zone-search";
+    await page.click("#time-zone");
+    assert(await page.$$eval("#time-zone-list [role=option]", (items) =>
+      items.length >= Intl.supportedValuesOf("timeZone").length), "弹层应列出完整时区。");
+    await setTextarea(page, search, "America/Indiana/");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowDown");
+    const active = await page.$eval(search, (el) => document.getElementById(el.getAttribute("aria-activedescendant")).dataset.id);
+    await page.keyboard.press("Enter");
+    assert(await page.$eval("#time-zone", (el) => el.title) === active && active.startsWith("America/Indiana/"), "应按键盘选中搜索结果。");
+    await page.click("#time-zone");
+    await page.keyboard.press("Escape");
+    assert(await page.$eval("#time-zone", (el) => el.getAttribute("aria-expanded") === "false" && el === document.activeElement),
+      "Esc 应关闭弹层并还原焦点。");
+    await page.click("#time-zone");
+    await page.click("#time-input");
+    assert(await page.$eval(".tc-pop", (el) => el.hidden), "外部点击应关闭弹层。");
     await page.click('[data-time-result="iso"]');
     assert(await lastCopy(page) === "2026-11-20T04:30:00.000Z", "整行点击应复制时间。");
-    await page.click('[data-world-zone="America/New_York"]');
-    assert(await lastCopy(page) === "2026-11-19 23:30:00", "全球时区单元格应可复制。");
+    for (const area of [".tc-city", ".tc-world-time", '[data-col="12"]']) {
+      await page.click(ny + " " + area);
+      assert(await lastCopy(page) === "2026-11-19 23:30:00", "城市、纯时间及中央格应复制同一读数。");
+    }
+    const count = await page.evaluate(() => window.__workbenchActions.copies.length);
+    await page.hover(ny + ' [data-col="13"]');
+    assert(await textIn(page, ".tc-hover-hour") === "+1h" && (await page.$$(".tc-hour.is-hovered")).length === 6,
+      "悬停应联动六行并显示偏移。");
+    await page.click(ny + ' [data-col="13"]');
+    assert(await page.$eval("#time-input", (el) => el.value) === "2026-11-20T05:30:00.000Z" &&
+      await textIn(page, world) === "2026-11-20 00:30:00" && await textIn(page, ny + " .tc-city-shift") === "" &&
+      await page.evaluate(() => window.__workbenchActions.copies.length) === count, "非中央格应拨时并跨日，不应误复制。");
     await page.click("#tool-copy");
-    assert((await lastCopy(page)).split("\n").length === 6, "复制全部应包含六种格式。");
+    const allValues = (await lastCopy(page)).split("\n").map((line) => line.split("\t")[1]);
+    const visibleValues = await page.$$eval("[data-time-result] code", (els) => els.map((el) => el.textContent));
+    assert(JSON.stringify(allValues) === JSON.stringify(visibleValues), "复制全部的六个值应与主钟及编码栏逐项一致。");
     await page.click(toolSelector("time-parse", "filetime"));
     await setTextarea(page, "#time-input", "116444735999999999");
     await waitText(page, result("iso"), "1969-12-31T23:59:59.999Z");
     assert(await textIn(page, result("seconds")) === "-1", "纪元前最后一个 FILETIME 刻度应落在第 -1 秒。");
+    await page.click(ny + ' [data-col="11"]');
+    assert(await textIn(page, result("filetime")) === "116444699999999999", "拨动 FILETIME 应保留 100 ns 尾数。");
     await setTextarea(page, "#time-input", "0");
     await waitText(page, result("iso"), "1601-01-01T00:00:00.000Z");
     await page.click("#time-clear");
     assert(await page.$eval("#tool-copy", (button) => button.disabled), "清空后应禁用结果复制。");
     await page.click("#time-fill-now");
     assert(/^\d{13}$/.test(await page.$eval("#time-input", (input) => input.value)), "应按当前时间填入毫秒值。");
+    assert(await page.$eval(toolSelector("time-parse", "auto"), (el) => el.getAttribute("aria-pressed") === "true"), "填入当前时间应恢复自动识别。");
+    await setTextarea(page, "#time-input", "invalid");
+    assert(await page.$eval("#tool-copy", (el) => el.disabled) && await page.$eval("#time-input", (el) => el.getAttribute("aria-invalid") === "true"),
+      "无效输入应标错并禁用复制。");
+    await setTextarea(page, "#time-input", "0".repeat(64 * 1024 + 1));
+    assert(await page.$eval("#tool-status", (el) => el.textContent === BrowserToolboxI18n.message("toolWorkbenchInputLimit")),
+      "输入超限应先执行字节检查。");
+    for (const [input, expected] of [
+      ["1795149000", "1795152600"], ["1795149000000", "1795152600000"],
+      ["2026-11-20 12:30:00.123", "2026-11-20 13:30:00.123"],
+    ]) {
+      await setTextarea(page, "#time-input", input);
+      await page.click(ny + ' [data-col="13"]');
+      assert(await page.$eval("#time-input", (el) => el.value) === expected, "拨时应保留输入格式和毫秒。");
+    }
+    await setTextarea(page, "#time-input", "2026-03-08T06:30:00Z");
+    assert(await textIn(page, ny + ' [data-col="12"]') === "01" && await textIn(page, ny + ' [data-col="13"]') === "03",
+      "纽约夏令时开始应从 01 点直接跳到 03 点。");
+    const target = await browser.waitForTarget((item) => item.type() === "service_worker" && item.url().startsWith(`chrome-extension://${id}/`));
+    const token = await (await target.worker()).evaluate(() => BrowserToolboxToolInputTokenStoreInstance.put({
+      toolId: "time.convert", input: "2026-11-20T04:30:00Z", source: "selection",
+    }));
+    await page.goto(`chrome-extension://${id}/pages/tools/index.html?tool=time.convert&source=selection&inputToken=${token}`);
+    await waitText(page, result("iso"), "2026-11-20T04:30:00.000Z");
+    assert(await page.$eval("#time-input", (el) => el.value.endsWith("Z") && el.selectionEnd === el.value.length),
+      "选区令牌应覆盖示例并把光标放在末尾。");
+    await page.reload();
+    await page.waitForFunction(() => document.querySelector("#tool-status")?.textContent === BrowserToolboxI18n.message("toolTokenInvalid"));
+    assert(await page.$eval("#tool-copy", (el) => el.disabled), "已消费令牌重载后应提示失效并禁用复制。");
+    await setTextarea(page, "#time-input", "1795149000");
   });
 
   await withWorkbench(browser, id, "id.generate", async (page) => {

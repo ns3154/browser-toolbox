@@ -143,6 +143,75 @@ async function checkWidth(page, label, width, locale) {
   return geometry;
 }
 
+async function checkTimeThemes(page, locale) {
+  const city = { en: "Paris", es: "París", ja: "パリ", zh_CN: "巴黎", zh_TW: "巴黎" }[locale];
+  await page.click("#time-zone");
+  await page.$eval("#time-zone-search", (field, value) => {
+    field.value = value;
+    field.dispatchEvent(new Event("input"));
+  }, city);
+  assert(await page.$('#time-zone-list [data-id="Europe/Paris"]'), `${locale} 应能用本地化城市名搜索巴黎`);
+  await page.keyboard.press("Escape");
+  await page.click("#time-current-toggle");
+  for (const width of [1024, 1440]) {
+    await page.setViewport({ width, height: 900 });
+    const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+      document.querySelector(".tc-rows").getBoundingClientRect().bottom <= 900);
+    assert(fits, `${locale} / ${width} 应在首屏显示完整矩阵`);
+  }
+  for (const scheme of ["light", "dark"]) {
+    await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
+    for (const theme of ["sage-mist", "cobalt", "paper-ink", "slate"]) {
+      await page.evaluate((preset) => globalThis.BrowserToolboxTheme.applyTheme(preset), theme);
+      await page.click("#time-zone");
+      const colors = await page.evaluate(() => {
+        const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+        const rgb = (css) => {
+          canvas.fillStyle = css;
+          canvas.fillRect(0, 0, 1, 1);
+          return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        };
+        const luma = (rgb) => rgb.map((c) => c / 255).map((v) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+          .reduce((total, value, i) => total + value * [.2126, .7152, .0722][i], 0);
+        const style = (selector) => getComputedStyle(document.querySelector(selector));
+        const quick = style('.tc-quick [aria-pressed="true"]');
+        const active = style('.tc-pop [aria-selected="true"]');
+        const contrast = [luma(rgb(quick.color)), luma(rgb(quick.backgroundColor))].sort((a, b) => a - b);
+        return {
+          paired: quick.color === active.color && quick.backgroundColor === active.backgroundColor &&
+            rgb(quick.color).join() === rgb(quick.getPropertyValue("--bt-accent-contrast")).join() &&
+            rgb(quick.backgroundColor).join() === rgb(quick.getPropertyValue("--bt-accent")).join(),
+          contrast: (contrast[1] + .05) / (contrast[0] + .05),
+          bands: ["day", "twilight", "night"].map((band) => luma(rgb(style(`.tc-hour[data-band="${band}"]`).backgroundColor))),
+          frame: rgb(style(".focus-col").borderLeftColor).join(),
+          halo: style(".focus-col").boxShadow,
+        };
+      });
+      const [day, twilight, night] = colors.bands;
+      assert(colors.paired && colors.contrast >= 4.5 && day > twilight && twilight > night &&
+        (theme !== "slate" || colors.halo.includes("inset") && colors.halo.includes("1.5px")) &&
+        (theme !== "paper-ink" || scheme !== "dark" || colors.frame === "244,124,84"),
+        `${locale} / ${theme} / ${scheme} 选态或矩阵颜色异常：${JSON.stringify(colors)}`);
+      if (locale === "zh_CN" && theme === "slate" && scheme === "dark") {
+        await page.screenshot({ path: new URL("time-zone-picker-dark.png", evidence).pathname });
+      }
+      await page.keyboard.press("Escape");
+      if (locale === "zh_CN") {
+        await page.screenshot({ path: new URL(`time-${theme}-${scheme}.png`, evidence).pathname });
+      }
+    }
+  }
+  await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+  await page.evaluate(() => globalThis.BrowserToolboxTheme.applyTheme("sage-mist"));
+  if (locale === "zh_CN") {
+    for (const width of [1024, 390]) {
+      await page.setViewport({ width, height: 900 });
+      await page.screenshot({ path: new URL(`time-sage-mist-${width}.png`, evidence).pathname, fullPage: width === 390 });
+    }
+  }
+  console.log(`时间工具五语验收：${locale} 城市名搜索、双桌面首屏、八态配色通过`);
+}
+
 try {
   const configuredId = Deno.env.get("BROWSER_TOOLBOX_E2E_EXTENSION_ID");
   // 扩展工作线程可能已经休眠；已知安装 ID 时直接打开设置页，由页面唤醒工作线程。
@@ -226,6 +295,7 @@ try {
     await checkWidth(tool, "json", 1280, locale);
     await checkWidth(tool, "json", 390, locale);
 
+    await tool.emulateTimezone("Asia/Shanghai");
     await tool.goto(`${extensionBase}/pages/tools/index.html?tool=time.convert`);
     console.log(`检查时间工具：${locale}`);
     await assertLocale(tool, locale);
@@ -253,6 +323,7 @@ try {
     );
     await checkWidth(tool, "time", 1280, locale);
     await checkWidth(tool, "time", 390, locale);
+    await checkTimeThemes(tool, locale);
 
     for (const [id, key] of [
       ["config.convert", "toolConfigConvert"],
@@ -293,6 +364,8 @@ try {
       getComputedStyle(document.querySelector("#browser-toolbox-enhancement-summary")).display !== "none",
       { polling: 50, timeout: 10000 },
     );
+    // 弹窗已绑定测试网页；切回独立无头窗口中的弹窗，使后面的交互能收到渲染帧。
+    await action.bringToFront();
     assert(
       await action.$eval("[data-i18n='quickTools']", (node) => node.textContent) ===
         catalog.quickTools.message,
