@@ -7,7 +7,7 @@ const currentColumn = 12;
 const columns = Array.from({ length: 24 }, (_, i) => i - currentColumn);
 const hourLabel = (delta) => (delta > 0 ? "+" : "") + delta + "h";
 
-export function mountMatrix(section, copy, shift, dayLabel) {
+export function mountMatrix(section, copy, shift, dayLabel, signal) {
   const scroll = section.querySelector(".tc-scroll");
   const rows = section.querySelector(".tc-rows");
   const hint = section.querySelector(".tc-hover-hour");
@@ -129,8 +129,24 @@ export function mountMatrix(section, copy, shift, dayLabel) {
     scroll.scrollLeft += cell.left - scroll.getBoundingClientRect().left + cell.width / 2 -
       (scroll.clientWidth + cityWidth) / 2;
   }
-  narrow.addEventListener("change", () => requestAnimationFrame(centerColumn));
-  requestAnimationFrame(centerColumn);
+  let frame = null;
+  const scheduleCenter = () => {
+    if (signal?.aborted) return;
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      if (!signal?.aborted) centerColumn();
+    });
+  };
+  if (!signal?.aborted) {
+    narrow.addEventListener("change", scheduleCenter);
+    signal?.addEventListener("abort", () => {
+      narrow.removeEventListener("change", scheduleCenter);
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+    }, { once: true });
+    scheduleCenter();
+  }
 
   return function renderMatrix(parsed, target, localOffset) {
     focus.hidden = !parsed;

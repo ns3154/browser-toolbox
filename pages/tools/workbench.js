@@ -17,12 +17,15 @@ const views = {
   "password.generate": mountPassword,
 };
 
-export async function mountWorkbench(descriptor, implementation, params, consumeInput) {
-  const template = document.getElementById("tool-workbench-template");
+export async function mountWorkbench(descriptor, implementation, params, consumeInput, acknowledgeInput = () => {},
+  { root = document, initialInput, signal, isCurrent = () => true } = {}) {
+  const template = root.querySelector("#tool-workbench-template");
   const page = template.content.firstElementChild.cloneNode(true);
-  document.querySelector("main").replaceWith(page);
-  document.body.className = "tool-workbench-document";
-  document.body.dataset.toolId = descriptor.id;
+  root.querySelector("main[data-tool-page]").replaceWith(page);
+  if (root === document) {
+    document.body.className = "tool-workbench-document";
+    document.body.dataset.toolId = descriptor.id;
+  }
   globalThis.BrowserToolboxI18n.apply(page);
   page.querySelector("#tool-title").textContent = document.title = t(descriptor.titleKey);
   const toolbar = page.querySelector("#tool-controls");
@@ -32,7 +35,9 @@ export async function mountWorkbench(descriptor, implementation, params, consume
   const stats = page.querySelector(".workbench-stats");
   const notification = page.querySelector(".workbench-toast");
   let toastTimer;
+  signal?.addEventListener("abort", () => clearTimeout(toastTimer), { once: true });
   function toast(text, error = false) {
+    if (signal?.aborted || !isCurrent()) return;
     clearTimeout(toastTimer);
     notification.textContent = text;
     notification.classList.toggle("is-error", error);
@@ -42,6 +47,7 @@ export async function mountWorkbench(descriptor, implementation, params, consume
     descriptor,
     implementation,
     params,
+    signal,
     toolbar,
     board,
     footer,
@@ -54,21 +60,30 @@ export async function mountWorkbench(descriptor, implementation, params, consume
       stats.replaceChildren(...values.filter(Boolean).map((value) => node("span", "", value)));
     },
     async copy(text) {
-      if (!text) return;
-      const success = await globalThis.BrowserToolboxToolRuntime.copyText(text);
+      if (!text || signal?.aborted || !isCurrent()) return;
+      const success = await globalThis.BrowserToolboxToolRuntime.copyText(text, { signal });
+      if (signal?.aborted || !isCurrent()) return false;
       toast(t(success ? "toolCopied" : "toolCopyUnavailable"), !success);
       return success;
     },
   };
   const view = await views[descriptor.id](ctx);
+  if (signal?.aborted || !isCurrent()) throw new Error("CANCELLED");
   toolbar.hidden = !toolbar.childElementCount;
   let invalidToken = false;
-  if (descriptor.id !== "page.markdown" && params.get("inputToken") && view.input) {
+  if (typeof initialInput === "string") {
+    if (!view.input?.set) throw new Error("INPUT_UNAVAILABLE");
+    view.input.set(initialInput);
+  } else if (descriptor.id !== "page.markdown" && params.get("inputToken") && view.input) {
     const consumed = await consumeInput();
     invalidToken = !consumed || consumed.toolId !== descriptor.id;
-    if (!invalidToken) view.input.set(consumed.input ?? "");
+    if (!invalidToken) {
+      view.input.set(consumed.input ?? "");
+      await acknowledgeInput();
+    }
   }
   await view.refresh();
+  if (signal?.aborted || !isCurrent()) throw new Error("CANCELLED");
   const notice = descriptor.id === "page.markdown" ? null : params.get("notice");
   if (invalidToken) ctx.status(t("toolTokenInvalid"), { error: true });
   else if (notice === "empty-selection") ctx.status(t("toolEmptySelection"));

@@ -152,8 +152,12 @@
       </section>
 
       <nav class="browser-toolbox-action-footer" aria-label="Action links" data-i18n-aria-label="actionFooter">
-        <button id="browser-toolbox-open-command-center" class="browser-toolbox-footer-link" type="button">
+        <button id="browser-toolbox-open-full-text-search" class="browser-toolbox-footer-link" type="button">
           <span class="browser-toolbox-footer-icon" aria-hidden="true" data-toolbox-icon="search"></span>
+          <span data-i18n="tabFullTextAction">Search tab text</span>
+        </button>
+        <button id="browser-toolbox-open-command-center" class="browser-toolbox-footer-link" type="button">
+          <span class="browser-toolbox-footer-icon" aria-hidden="true" data-toolbox-icon="command"></span>
           <span data-i18n="commandCenter">Command center</span>
         </button>
         <button id="browser-toolbox-all-tools" class="browser-toolbox-footer-link" type="button">
@@ -168,6 +172,7 @@
           <span class="browser-toolbox-footer-icon" aria-hidden="true" data-toolbox-icon="info"></span>
           <span data-i18n="openHelp">Open help</span>
         </button>
+        <p id="browser-toolbox-action-status" role="status" aria-live="polite" hidden></p>
       </nav>
     </main>
   </body>

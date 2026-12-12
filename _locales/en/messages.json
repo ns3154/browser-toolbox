@@ -6086,5 +6086,953 @@
   "toolMarkdownBlankSaveHint": {
     "message": "Your draft stays in this tab only. Download it before closing.",
     "description": "Markdown 手写草稿提示"
+  },
+  "command_BrowserToolbox_openSmartSelection": {
+    "message": "Open smart selection",
+    "description": "智能划词"
+  },
+  "command_BrowserToolbox_smartSelectionFromDrag": {
+    "message": "Smart selection: drag selected text",
+    "description": "智能划词"
+  },
+  "smartSelectionMenu": {
+    "message": "Smart selection",
+    "description": "智能划词"
+  },
+  "smartSelection": {
+    "message": "Smart selection",
+    "description": "智能划词"
+  },
+  "smartSelectionEnabled": {
+    "message": "Enable smart selection",
+    "description": "智能划词"
+  },
+  "smartSelectionEnabledHint": {
+    "message": "Runs only when requested; selected text is processed locally.",
+    "description": "智能划词"
+  },
+  "smartSelectionContextMenu": {
+    "message": "Show smart selection in the context menu",
+    "description": "智能划词"
+  },
+  "smartSelectionContextMenuHint": {
+    "message": "Controlled by the tools and context menu switches; available only for selected text.",
+    "description": "智能划词"
+  },
+  "smartSelectionBindUp": {
+    "message": "Bind dragging selected text up ↑",
+    "description": "智能划词"
+  },
+  "smartSelectionBindHint": {
+    "message": "Adds to the draft only; save to apply. Existing bindings are not overwritten.",
+    "description": "智能划词"
+  },
+  "smartSelectionBindAdded": {
+    "message": "Upward drag added. Save the settings to apply.",
+    "description": "智能划词"
+  },
+  "smartSelectionBindAlready": {
+    "message": "Upward text drag is already bound to smart selection.",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictSame": {
+    "message": "Upward text drag already has a binding.",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictPrefix": {
+    "message": "Upward drag is the start of an existing multi-step binding.",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictDisabled": {
+    "message": "Disabled",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictMouseLeft": {
+    "message": "Mouse gestures use the left button, so super drag is unavailable.",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictSiteMouseLeft": {
+    "message": "A site rule uses left-button mouse gestures.",
+    "description": "智能划词"
+  },
+  "smartSelectionBindSuperDragDisabled": {
+    "message": "Enable super drag first.",
+    "description": "智能划词"
+  },
+  "smartSelectionTitle": {
+    "message": "Smart selection",
+    "description": "智能划词"
+  },
+  "smartSelectionClose": {
+    "message": "Close",
+    "description": "智能划词"
+  },
+  "smartSelectionOriginal": {
+    "message": "Original text",
+    "description": "智能划词"
+  },
+  "smartSelectionCopyOriginal": {
+    "message": "Copy original",
+    "description": "智能划词"
+  },
+  "smartSelectionCopyResult": {
+    "message": "Copy result",
+    "description": "智能划词"
+  },
+  "smartSelectionQuote": {
+    "message": "Copy with source",
+    "description": "智能划词"
+  },
+  "smartSelectionMore": {
+    "message": "More",
+    "description": "智能划词"
+  },
+  "smartSelectionBack": {
+    "message": "Back",
+    "description": "智能划词"
+  },
+  "smartSelectionCopied": {
+    "message": "Copied",
+    "description": "智能划词"
+  },
+  "smartSelectionCopyFailed": {
+    "message": "Clipboard unavailable. Select and copy the text manually.",
+    "description": "智能划词"
+  },
+  "smartSelectionSelectText": {
+    "message": "Select text",
+    "description": "智能划词"
+  },
+  "smartSelectionQuotePreview": {
+    "message": "Markdown preview with source",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteWarning": {
+    "message": "Check the text for personal information. Cleaning the URL does not guarantee that the text is private.",
+    "description": "智能划词"
+  },
+  "smartSelectionConfirmCopy": {
+    "message": "Confirm copy",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalSearch": {
+    "message": "Search tab text",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalScope": {
+    "message": "Current window · Local",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalConfirmHint": {
+    "message": "The search page will wait for confirmation. No search starts yet.",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalTrimHint": {
+    "message": "Leading and trailing whitespace in the selection is ignored when searching.",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalBlocked": {
+    "message": "The selection is empty, too long, or may contain sensitive information. Enter it manually in tab search.",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalPending": {
+    "message": "Sending to tab text search…",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalOutcomeUnknown": {
+    "message": "Could not confirm delivery. Check the search page.",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalExpandOriginal": {
+    "message": "View full original text",
+    "description": "智能划词"
+  },
+  "smartSelectionSearch": {
+    "message": "Search with the browser's default search engine",
+    "description": "智能划词"
+  },
+  "smartSelectionSearchPreview": {
+    "message": "The full content below will be sent to the browser's default search engine.",
+    "description": "智能划词"
+  },
+  "smartSelectionConfirmSearch": {
+    "message": "Confirm search",
+    "description": "智能划词"
+  },
+  "smartSelectionOpenTool": {
+    "message": "Open full tool",
+    "description": "智能划词"
+  },
+  "smartSelectionCount": {
+    "message": "Character count",
+    "description": "智能划词"
+  },
+  "smartSelectionLines": {
+    "message": "lines",
+    "description": "智能划词"
+  },
+  "smartSelectionGraphemes": {
+    "message": "graphemes",
+    "description": "智能划词"
+  },
+  "smartSelectionCodePoints": {
+    "message": "code points",
+    "description": "智能划词"
+  },
+  "smartSelectionUnitGrapheme": {
+    "message": "graphemes",
+    "description": "智能划词"
+  },
+  "smartSelectionUnitCodePoint": {
+    "message": "code points",
+    "description": "智能划词"
+  },
+  "smartSelectionExpandBase64": {
+    "message": "Confirm Base64 interpretation",
+    "description": "智能划词"
+  },
+  "smartSelectionInvalidSelection": {
+    "message": "Selection expired. Select the text again.",
+    "description": "智能划词"
+  },
+  "smartSelectionActionFailed": {
+    "message": "Action failed. Check the page and try again.",
+    "description": "智能划词"
+  },
+  "smartSelectionOutcomeUnknown": {
+    "message": "The outcome is unknown. Check the opened pages before trying again.",
+    "description": "智能划词"
+  },
+  "smartSelectionPreviewTruncated": {
+    "message": "Preview collapsed",
+    "description": "智能划词"
+  },
+  "smartSelectionLoading": {
+    "message": "Preparing…",
+    "description": "智能划词"
+  },
+  "smartSelectionConfirm": {
+    "message": "Continue",
+    "description": "智能划词"
+  },
+  "smartSelectionCancel": {
+    "message": "Cancel",
+    "description": "智能划词"
+  },
+  "smartSelectionChooseZone": {
+    "message": "Choose a time zone",
+    "description": "智能划词"
+  },
+  "smartSelectionSystemZone": {
+    "message": "Local time zone",
+    "description": "智能划词"
+  },
+  "smartSelectionUtcZone": {
+    "message": "UTC",
+    "description": "智能划词"
+  },
+  "smartSelectionUseZone": {
+    "message": "Confirm time zone",
+    "description": "智能划词"
+  },
+  "smartSelectionSourceOmitted": {
+    "message": "An unsafe source link was omitted.",
+    "description": "智能划词"
+  },
+  "smartSelectionKindText": {
+    "message": "Plain text",
+    "description": "智能划词"
+  },
+  "smartSelectionKindTimestamp": {
+    "message": "Possible timestamp",
+    "description": "智能划词"
+  },
+  "smartSelectionKindDate": {
+    "message": "Date or time",
+    "description": "智能划词"
+  },
+  "smartSelectionKindJson": {
+    "message": "JSON",
+    "description": "智能划词"
+  },
+  "smartSelectionKindUrl": {
+    "message": "URL",
+    "description": "智能划词"
+  },
+  "smartSelectionKindPercent": {
+    "message": "Percent encoding",
+    "description": "智能划词"
+  },
+  "smartSelectionKindUnicode": {
+    "message": "Unicode escape",
+    "description": "智能划词"
+  },
+  "smartSelectionKindBase64": {
+    "message": "Possible Base64",
+    "description": "智能划词"
+  },
+  "smartSelectionResultLocalTime": {
+    "message": "Local time",
+    "description": "智能划词"
+  },
+  "smartSelectionResultUtc": {
+    "message": "UTC",
+    "description": "智能划词"
+  },
+  "smartSelectionResultJsonFormatted": {
+    "message": "Formatted JSON",
+    "description": "智能划词"
+  },
+  "smartSelectionResultJsonCompact": {
+    "message": "Compact JSON",
+    "description": "智能划词"
+  },
+  "smartSelectionResultDecoded": {
+    "message": "Decoded result",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusNeedsTimeZone": {
+    "message": "Choose a time zone first.",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusAmbiguousTime": {
+    "message": "This time occurs twice in the selected time zone. Check it in the time tool.",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusInvalidTime": {
+    "message": "This time does not exist in the selected zone, or the zone is invalid. Check it in the time tool.",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusTooLarge": {
+    "message": "Selection is too large. Select a smaller range.",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusRecognitionLimit": {
+    "message": "Too large for automatic recognition. Copy the original or open the full tool.",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusOutputLimit": {
+    "message": "The complete result exceeds the limit. Copy the original or open the full tool.",
+    "description": "智能划词"
+  },
+  "smartSelectionSensitive": {
+    "message": "Possibly sensitive content. Sharing and search are hidden.",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusUnavailable": {
+    "message": "Local conversion is unavailable. Open the full tool or copy the original.",
+    "description": "智能划词"
+  },
+  "smartSelectionViewOriginal": {
+    "message": "View full original",
+    "description": "智能划词"
+  },
+  "smartSelectionViewUrlDecode": {
+    "message": "View decoded URL",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteInvalidUrl": {
+    "message": "The source URL is unavailable; the link was omitted.",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteUnsafePath": {
+    "message": "The source path may contain private information; the link was omitted.",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteInputLimit": {
+    "message": "The selection is too long. Select less text and try again.",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteOutputLimit": {
+    "message": "The complete quote is too long. Select less text and try again.",
+    "description": "智能划词"
+  },
+  "smartSelectionTimestampSeconds": {
+    "message": "seconds",
+    "description": "智能划词"
+  },
+  "smartSelectionTimestampMilliseconds": {
+    "message": "milliseconds",
+    "description": "智能划词"
+  },
+  "smartSelectionViewResult": {
+    "message": "View full result",
+    "description": "智能划词"
+  },
+  "configurationRollbackIncompatible": {
+    "message": "The current configuration contains items the older version cannot safely preserve, so rollback was not prepared. Your settings and shortcuts have been kept. Export a recovery configuration, then check these items:",
+    "description": "配置兼容回退"
+  },
+  "configurationRollbackPrepared": {
+    "message": "Your current settings have been backed up. You can roll back to a compatible version that uses settings format 9 (0603cf00). Earlier versions may not be able to read these settings.",
+    "description": "配置兼容回退"
+  },
+  "command_BrowserToolbox_openTabFullTextSearch": {
+    "message": "Search full text across tabs",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextAction": {
+    "message": "Search page text",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearchSelected": {
+    "message": "Search selected pages",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectionChanged": {
+    "message": "The selected tabs have changed. Select them again.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextOpenFailed": {
+    "message": "Could not open text search. Try again.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearch": {
+    "message": "Search text across tabs",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearchEnabled": {
+    "message": "Enable text search across tabs",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearchEnabledHint": {
+    "message": "Page text is read only when you submit a search, and only from permitted pages in the selected scope.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextTitle": {
+    "message": "Search text across tabs",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSubtitle": {
+    "message": "Search the text of open pages locally",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextQuery": {
+    "message": "Search text",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextQueryHint": {
+    "message": "Enter text to search",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearchButton": {
+    "message": "Search",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextStop": {
+    "message": "Stop",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextMatchCase": {
+    "message": "Match case",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScope": {
+    "message": "Search scope",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffConflict": {
+    "message": "A search or edited content already exists. Keep the current results or use the new search text.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffKeep": {
+    "message": "Keep current results",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffAccept": {
+    "message": "Start new search",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffSearching": {
+    "message": "A search is in progress. Starting a new search will replace it.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffReplaceWarning": {
+    "message": "Continuing will clear the current results and selections.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffReceiving": {
+    "message": "Receiving selected text…",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffRules": {
+    "message": "Matches text literally and collapses consecutive whitespace. Review before searching.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffUnconfirmed": {
+    "message": "Could not confirm delivery. Check the search page.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeCurrent": {
+    "message": "Current window",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeAll": {
+    "message": "All windows of the same type",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeSelected": {
+    "message": "Selected tabs",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeSelectedCount": {
+    "message": "Selected tabs",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeMissing": {
+    "message": "The source window is unavailable. Choose a scope.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextQueryRequired": {
+    "message": "Enter text to search.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextQueryTooLong": {
+    "message": "The query exceeds the limit. Shorten it.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearching": {
+    "message": "Searching…",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextComplete": {
+    "message": "Search complete",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPartial": {
+    "message": "Partial results",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextStopped": {
+    "message": "Stopped",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDisconnected": {
+    "message": "The connection was lost. Close this page and reopen it from Browser Toolbox.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextStale": {
+    "message": "The results below are from the previous search.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNoResults": {
+    "message": "No matches",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNoEligible": {
+    "message": "No pages available to search",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNoResultsPartial": {
+    "message": "No matches in searched pages; other pages were not completed.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCandidates": {
+    "message": "Candidate pages",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextProcessed": {
+    "message": "Processed",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextMatchedPages": {
+    "message": "Pages with matches",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextMatchedBlocks": {
+    "message": "Matching paragraphs",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHits": {
+    "message": "Matches",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSkipped": {
+    "message": "Skipped",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextLowerBound": {
+    "message": "At least",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSkipReasons": {
+    "message": "Reasons for skipped or unfinished pages",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextRetry": {
+    "message": "Retry",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextExpand": {
+    "message": "Expand",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCollapse": {
+    "message": "Collapse",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextLocate": {
+    "message": "Find in page",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectPage": {
+    "message": "Select visible paragraphs on this page",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectBlock": {
+    "message": "Select this paragraph",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectVisible": {
+    "message": "Select visible paragraphs",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelected": {
+    "message": "Selected paragraphs",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPreview": {
+    "message": "Preview excerpts",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEditDraft": {
+    "message": "Edit Markdown",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextClear": {
+    "message": "Clear results",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReplaceTitle": {
+    "message": "Keep the current results?",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReplaceWarning": {
+    "message": "Starting a new search will discard selected excerpts that have not been exported.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReplaceConfirm": {
+    "message": "Start new search",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextKeepResults": {
+    "message": "Keep current results",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPreviewTitle": {
+    "message": "Markdown with sources",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPreviewWarning": {
+    "message": "Check the text for personal information. Cleaning the URL does not guarantee the text is private.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSourceOmitted": {
+    "message": "An unsafe source link was omitted.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextExtractPartial": {
+    "message": "Some paragraphs are unavailable. Retry, remove them, or confirm using only valid paragraphs.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextExtractNone": {
+    "message": "No valid paragraphs to export",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextRetryFailed": {
+    "message": "Retry unavailable paragraphs",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextRemoveInvalid": {
+    "message": "Remove unavailable paragraphs",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextUseValidOnly": {
+    "message": "Use valid paragraphs only",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCopyMarkdown": {
+    "message": "Copy Markdown",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDownloadMarkdown": {
+    "message": "Save Markdown",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextOpenDraft": {
+    "message": "Open a new draft",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextClose": {
+    "message": "Close",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCopied": {
+    "message": "Copied",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCopyFailed": {
+    "message": "Clipboard unavailable. Select and copy the text manually.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectText": {
+    "message": "Select all text",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSourceChanged": {
+    "message": "The source has changed. Search again.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextActionFailed": {
+    "message": "Action failed. Try again.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextOutcomeUnknown": {
+    "message": "Receipt was not confirmed. Check opened pages before trying again.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextLoading": {
+    "message": "Preparing…",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPagePartial": {
+    "message": "This page has partial results",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPageFailed": {
+    "message": "This page was not completed",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPageSkipped": {
+    "message": "This page was skipped",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPageCancelled": {
+    "message": "This page was stopped",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHitIndex": {
+    "message": "Match number",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextShowAll": {
+    "message": "All paragraphs",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextShowLess": {
+    "message": "Show fewer paragraphs",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextRemove": {
+    "message": "Remove",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEmptyTitle": {
+    "message": "Start a local search",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEmptyHint": {
+    "message": "Page text is not read until you submit a search.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPrevious": {
+    "message": "Previous match",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNext": {
+    "message": "Next match",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReturn": {
+    "message": "Return to results",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonUnloaded": {
+    "message": "Not loaded or discarded",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonRestricted": {
+    "message": "Restricted by the browser",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonDisabled": {
+    "message": "Feature or site disabled",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonSourceChanged": {
+    "message": "Source has changed",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonLimit": {
+    "message": "Limit reached",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonTimeout": {
+    "message": "Timed out",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonPermissionDenied": {
+    "message": "No access permission",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonCancelled": {
+    "message": "Stopped",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonDocumentIdUnavailable": {
+    "message": "Document identity cannot be verified",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonUnsupported": {
+    "message": "This page is not supported",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonResultUnknown": {
+    "message": "Result not confirmed; check first",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonInvalidOptions": {
+    "message": "Invalid options",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonBusy": {
+    "message": "Processing",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonSessionEnded": {
+    "message": "Session ended",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonNoSource": {
+    "message": "Source window is unavailable",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonNotFound": {
+    "message": "Source is closed or unavailable",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonFailed": {
+    "message": "Could not complete",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextResults": {
+    "message": "Results",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelection": {
+    "message": "Selection",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextOmittedLimit": {
+    "message": "More pages were not listed because the limit was reached.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextIncognitoUnavailable": {
+    "message": "Text search cannot be opened safely in this private window. Use a regular window; regular and private content are never mixed.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDisabled": {
+    "message": "Text search is disabled. Check the tools and session switches.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEntrySourceChanged": {
+    "message": "The source page has changed. Return to it and try again.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearched": {
+    "message": "Searched",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextUnfinishedPages": {
+    "message": "Unfinished pages",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHitChoice": {
+    "message": "Choose match",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDraftOpened": {
+    "message": "Draft opened",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectionLimit": {
+    "message": "Select up to 100 paragraphs. Reduce the selection.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeAllNormal": {
+    "message": "All regular windows",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeAllIncognito": {
+    "message": "All private windows",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDownloadStarted": {
+    "message": "Download started",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDraftUnavailable": {
+    "message": "The excerpt handoff was not confirmed. Return to the search page or copy it manually.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDraftConflict": {
+    "message": "The workspace has been edited. Existing content was not overwritten.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextChooseScope": {
+    "message": "Choose a search scope",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectionOffered": {
+    "message": "A new selected-tab scope is available",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextAcceptSelection": {
+    "message": "Switch to the new scope",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextKeepSelection": {
+    "message": "Keep the current scope",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDiscardWarning": {
+    "message": "Continuing will discard selections that have not been exported.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDiscardConfirm": {
+    "message": "Discard and continue",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextExpired": {
+    "message": "The search session ended after a long period of inactivity. Close this page and reopen it from Browser Toolbox.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextMarkdownBatchLimit": {
+    "message": "Batch Markdown conversion is limited to 20 pages; full-text search can include more.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCompletePages": {
+    "message": "Complete pages",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPartialPages": {
+    "message": "Partial pages",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextFailedPages": {
+    "message": "Failed pages",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCancelledPages": {
+    "message": "Stopped pages",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEntryRestricted": {
+    "message": "The current page cannot be verified. Switch to an accessible page and try again.",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNavigationFailed": {
+    "message": "Could not locate the text. Return to the results and search again.",
+    "description": "跨标签页全文搜索"
   }
 }

@@ -17,6 +17,13 @@
   max-width: 720px;
   margin-top: 6px;
 }
+/* 收紧工具总览页头与下方本地说明之间的段落间距 */
+.browser-toolbox-settings-page [data-panel="toolsOverview"] .browser-toolbox-page-header {
+  margin-bottom: 6px;
+}
+.browser-toolbox-settings-page [data-panel="toolsOverview"] > .browser-toolbox-note {
+  margin-top: 0;
+}
 
 .browser-toolbox-settings-page .browser-toolbox-tool-list {
   display: grid;
@@ -130,6 +137,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin: 15px 0 20px;
+}
+/* 两列网格中奇数末项横跨整行，避免右侧出现空白孤岛 */
+.browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles .browser-toolbox-tool-toggle:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-tool-toggle {
@@ -401,6 +412,17 @@
     --toolbox-line: var(--bt-border-subtle);
     --toolbox-ink: var(--bt-text);
     --toolbox-green: var(--bt-accent);
+  }
+
+  /* 暗色模式下区分外层分组子卡与内层选项/目录卡的层级明度 */
+  .browser-toolbox-settings-page .browser-toolbox-settings-subcard {
+    background: var(--bt-surface);
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-tool-option,
+  .browser-toolbox-settings-page .browser-toolbox-tool-directory-item,
+  .browser-toolbox-settings-page .browser-toolbox-capability-card {
+    background: color-mix(in srgb, var(--bt-surface-card) 92%, #ffffff 8%);
   }
 }
 

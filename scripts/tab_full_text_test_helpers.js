@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// 第二阶段专项共用：仅本地合成网页、独立无头浏览器和短期测试配置。
+import * as path from "@std/path";
+
+const root = path.resolve(path.dirname(path.fromFileUrl(import.meta.url)), "..");
+const fixtureRoot = path.join(root, "tests/fixtures/tab-full-text-search");
+const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+export function assert(value, message) {
+  if (!value) throw new Error(message);
+}
+
+export async function bounded(task, timeout, message) {
+  let timer;
+  try {
+    return await Promise.race([
+      task,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), timeout);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function waitFor(test, message, timeout = 15000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    const result = await bounded(
+      Promise.resolve().then(test),
+      Math.max(1, deadline - Date.now()),
+      message,
+    );
+    if (result) return result;
+    await delay(50);
+  }
+  throw new Error(message);
+}
+
+export async function startIsolatedBrowser(excludedPort = 0, extraArgs = []) {
+  if (
+    Deno.env.get("BROWSER_TOOLBOX_E2E_HEADLESS") === "false" ||
+    Deno.env.get("BROWSER_TOOLBOX_E2E_BROWSER_URL")
+  ) {
+    throw new Error("全文搜索专项只允许自行启动独立无头浏览器，不能连接外部浏览器。");
+  }
+  const extension = Deno.env.get("BROWSER_TOOLBOX_E2E_EXTENSION_PATH");
+  const executable = Deno.env.get("PUPPETEER_EXECUTABLE_PATH");
+  if (!extension || !path.isAbsolute(extension) || !executable || !path.isAbsolute(executable)) {
+    throw new Error("必须明确提供临时构建目录和 Chrome for Testing 可执行文件路径。");
+  }
+  if (
+    !(await Deno.stat(path.join(extension, "manifest.json"))).isFile ||
+    !(await Deno.stat(executable)).isFile
+  ) throw new Error("测试扩展或浏览器不存在。");
+  if (
+    !Array.isArray(extraArgs) || extraArgs.some((value) =>
+      typeof value !== "string" ||
+      /^--(?:user-data-dir|load-extension|disable-extensions-except|remote-debugging|headless|host-resolver-rules|window-size|proxy-server|proxy-bypass-list)(?:=|$)/
+        .test(value)
+    )
+  ) {
+    throw new Error("附加参数不能覆盖隔离配置、浏览器或网络边界。");
+  }
+  // startBrowser 模块在导入时读取构建路径，因此必须在调用方准备临时构建后加载。
+  const { startBrowser } = await import("./e2e_quick_tools.js");
+  const started = await startBrowser(excludedPort, [
+    "--disable-background-networking",
+    "--window-size=1440,1100",
+    "--proxy-server=http://127.0.0.1:9",
+    "--proxy-bypass-list=localhost;127.0.0.1",
+    "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1",
+    ...extraArgs,
+  ]);
+  // 首次安装的引导页会抢走此隔离浏览器的活动标签；它不是本专项的测试对象。
+  const closeOnboarding = async (target) => {
+    if (target.type() !== "page" || !target.url().includes("/pages/onboarding.html")) return;
+    const page = await target.page().catch(() => null);
+    await page?.close().catch(() => {});
+  };
+  started.browser.on("targetcreated", closeOnboarding);
+  started.browser.on("targetchanged", closeOnboarding);
+  await Promise.all((await started.browser.targets()).map(closeOnboarding));
+  let closed = false;
+  const isolated = {
+    ...started,
+    async close() {
+      if (closed) return;
+      closed = true;
+      started.browser.off("targetcreated", closeOnboarding);
+      started.browser.off("targetchanged", closeOnboarding);
+      try {
+        started.process.kill("SIGTERM");
+      } catch (_) { /* 进程可能已退出。 */ }
+      await Promise.race([started.browser.disconnect().catch(() => {}), delay(2000)]);
+      const exited = await Promise.race([
+        started.process.status.then(() => true).catch(() => true),
+        delay(2000).then(() => false),
+      ]);
+      if (!exited) {
+        try {
+          started.process.kill("SIGKILL");
+        } catch (_) { /* 进程可能刚退出。 */ }
+        await started.process.status.catch(() => {});
+      }
+      if (!path.basename(started.userDataDir).startsWith("browser-toolbox-quick-tools-profile-")) {
+        throw new Error("拒绝清理不属于本专项的配置目录。");
+      }
+      await Deno.remove(started.userDataDir, { recursive: true }).catch((error) => {
+        if (!(error instanceof Deno.errors.NotFound)) throw error;
+      });
+    },
+  };
+  try {
+    // CDP 可能先报告 worker target，再安装扩展 API；必须检查实际上下文，不用固定延时。
+    await waitFor(
+      async () => {
+        const target = started.browser.targets().find((item) =>
+          item.type() === "service_worker" &&
+          item.url().endsWith("/background_scripts/main.js")
+        );
+        if (!target) return false;
+        try {
+          const worker = await target.worker();
+          return await worker?.evaluate(() =>
+            typeof chrome !== "undefined" &&
+            Boolean(chrome.runtime && chrome.scripting?.executeScript)
+          );
+        } catch (_) {
+          return false;
+        }
+      },
+      "独立扩展后台 API 未就绪",
+      20000,
+    );
+    return isolated;
+  } catch (error) {
+    await isolated.close();
+    throw error;
+  }
+}
+
+export async function startFixtureServer() {
+  const names = [
+    "one",
+    "two",
+    "three",
+    "empty",
+    "other",
+    "private",
+    "multi",
+    "protected",
+    "protected-passage",
+    "frame",
+    "long",
+    "sentinel",
+  ];
+  const pages = new Map();
+  for (const name of names) {
+    pages.set(`/${name}.html`, await Deno.readTextFile(path.join(fixtureRoot, `${name}.html`)));
+  }
+  const server = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen() {} }, (request) => {
+    const pathname = new URL(request.url).pathname;
+    if (pathname === "/favicon.ico") return new Response(null, { status: 204 });
+    const html = pages.get(pathname);
+    if (!html) return new Response("Not found", { status: 404 });
+    return new Response(html, {
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+    });
+  });
+  const origin = `http://127.0.0.1:${server.addr.port}`;
+  return {
+    server,
+    origin,
+    baseUrl: origin,
+    port: server.addr.port,
+    close: () => server.shutdown(),
+  };
+}
+
+export async function guardPageNetwork(page, origin, blocked) {
+  assert(Array.isArray(blocked), "网络记录必须是数组。");
+  await page.setRequestInterception(true);
+  page.on("request", (request) => {
+    const url = request.url();
+    if (
+      url.startsWith(`${origin}/`) || url.startsWith("chrome-extension:") ||
+      url.startsWith("data:") || url.startsWith("blob:") || url === "about:blank"
+    ) {
+      void request.continue().catch(() => {});
+    } else {
+      // 只记录次数，避免将查询或页面数据写入日志。
+      blocked.push(true);
+      void request.abort().catch(() => {});
+    }
+  });
+}
+
+export async function focusSource(page) {
+  await page.bringToFront();
+  await page.mouse.click(1, 1);
+  await page.waitForFunction(() => document.hasFocus() && document.visibilityState === "visible", {
+    timeout: 15000,
+  });
+}
+
+export async function waitNormalMode(worker, page, key, command) {
+  return await waitFor(() =>
+    worker.evaluate(async ({ url, key, command }) => {
+      const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      if (!tab || tab.url !== url) return false;
+      try {
+        const result = await chrome.scripting.executeScript({
+          target: { tabId: tab.id, frameIds: [0] },
+          world: "ISOLATED",
+          args: [key, command],
+          func: (key, command) => {
+            const host = globalThis.BrowserToolboxRuntimeHostInstance;
+            const mode = typeof normalMode === "undefined" ? null : normalMode;
+            return document.hasFocus() && !document.hidden && host?.state === "active" &&
+              mode?.modeIsActive === true && mode.keyMapping?.[key]?.command === command;
+          },
+        });
+        return result[0]?.result === true;
+      } catch (_) {
+        return false;
+      }
+    }, { url: page.url(), key, command }), "来源页键盘运行时未就绪");
+}
+
+export async function clickReal(page, frame, selector) {
+  const target = await frame.waitForSelector(selector, { visible: true, timeout: 10000 });
+  await frame.evaluate(() => {
+    if (globalThis.__tabFullTextTestPointerInstalled) return;
+    globalThis.__tabFullTextTestPointerInstalled = true;
+    document.addEventListener("pointermove", (event) => {
+      if (event.isTrusted) globalThis.__tabFullTextTestPointerTarget = event.target;
+    }, true);
+  });
+  const deadline = Date.now() + 5000;
+  let hit = false;
+  while (Date.now() < deadline && !hit) {
+    const box = await target.boundingBox();
+    if (!box) break;
+    await page.mouse.move(Math.max(0, box.x - 2), Math.max(0, box.y - 2));
+    await frame.evaluate(() => {
+      globalThis.__tabFullTextTestPointerTarget = null;
+    });
+    await target.hover();
+    try {
+      await frame.waitForFunction(
+        (selector) => {
+          const item = document.querySelector(selector),
+            pointer = globalThis.__tabFullTextTestPointerTarget;
+          return Boolean(item && pointer && (item === pointer || item.contains(pointer)));
+        },
+        { timeout: Math.min(400, Math.max(1, deadline - Date.now())), polling: "raf" },
+        selector,
+      );
+      const first = await target.boundingBox();
+      await frame.evaluate(() =>
+        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      );
+      const second = await target.boundingBox();
+      hit = Boolean(
+        first && second &&
+          ["x", "y", "width", "height"].every((key) => Math.abs(first[key] - second[key]) < 0.5),
+      );
+    } catch (_) { /* 只重试指针移入，不重试点击。 */ }
+    if (!hit) await delay(50);
+  }
+  assert(hit, `测试按钮未被真实指针命中，已停止点击：${selector}`);
+  await page.mouse.down();
+  await page.mouse.up();
+}
+
+export async function keyStroke(page, key) {
+  const down = page.keyboard.down(key), up = page.keyboard.up(key);
+  await bounded(Promise.all([down, up]), 8000, "真实按键回执超时");
+}

@@ -2,8 +2,8 @@ import "../test_helper.js";
 import "../../../background_scripts/browser_toolbox/command_registry_adapter.js";
 
 context("Command registry adapter", () => {
-  should("95 个执行契约独立声明，旧隐式标记不能改变执行位置", () => {
-    assert.equal(95, BrowserToolboxCommandDefinitions.listCommands().length);
+  should("执行契约独立声明，旧隐式标记不能改变执行位置", () => {
+    assert.equal(98, BrowserToolboxCommandDefinitions.listCommands().length);
     const [command] = BrowserToolboxCreateCommandRegistry([
       { name: "scrollDown", background: true, noRepeat: true, repeatLimit: 1 },
     ]);

@@ -7,6 +7,7 @@
     vomnibar: "pages/vomnibar_page.html",
     commandPanel: "pages/command_panel_page.html",
     help: "pages/help_dialog_page.html",
+    smartSelection: "pages/smart_selection_page.html",
   });
   const OWNED_PAGES = [
     "pages/options.html",
@@ -144,7 +145,9 @@
         }
       }
       if (
-        !current && sender.tab.incognito === true && this.role(sender) === "component" &&
+        !current && sender.tab.incognito === true &&
+        (this.role(sender) === "component" || sender.frameId === 0 &&
+          sender.url?.split(/[?#]/)[0] === this.api.runtime.getURL("pages/tools/index.html")) &&
         this.api.tabs?.sendMessage
       ) {
         // spanning后台看不到无痕扩展上下文；按原生documentId定向探测，不能由同frame的新文档代答。

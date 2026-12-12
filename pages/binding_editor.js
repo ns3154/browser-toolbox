@@ -26,6 +26,49 @@
     R: [1, 0],
   });
   const OPPOSITE_DIRECTIONS = Object.freeze({ U: "D", D: "U", L: "R", R: "L" });
+  const SMART_SELECTION_DRAG_COMMAND = "BrowserToolbox.smartSelectionFromDrag";
+
+  // 连已停用的同向或多段绑定也保留给用户处理，避免一键操作改变既有意图。
+  function inspectSmartSelectionUp(settings) {
+    const conflicts = [];
+    const warnings = [];
+    if (settings?.superDrag?.enabled === false) conflicts.push({ type: "superDragDisabled" });
+    if (settings?.mouse?.triggerButton === 0) conflicts.push({ type: "mouseLeft" });
+    for (const rule of settings?.siteRules || []) {
+      if (rule?.enabled !== false && rule?.profile?.mouse?.triggerButton === 0) {
+        warnings.push({ type: "siteMouseLeft", pattern: rule.pattern || "" });
+      }
+    }
+    const normalize = globalThis.BrowserToolboxDirectionQuantizer?.normalizePattern;
+    for (const binding of settings?.superDrag?.bindings || []) {
+      if (binding?.context !== "SELECTED_TEXT") continue;
+      const pattern = normalize ? normalize(binding.pattern) : binding.pattern;
+      if (!Array.isArray(pattern) || pattern[0] !== "U") continue;
+      conflicts.push({
+        type: pattern.length === 1 ? "same" : "prefix",
+        binding,
+        pattern,
+      });
+    }
+    const already = conflicts.length === 1 && conflicts[0].type === "same" &&
+      conflicts[0].binding.enabled !== false &&
+      conflicts[0].binding.commandName === SMART_SELECTION_DRAG_COMMAND;
+    return { code: already ? "already" : conflicts.length ? "conflict" : "ready", conflicts, warnings };
+  }
+
+  function bindSmartSelectionUp(settings, idFactory) {
+    const result = inspectSmartSelectionUp(settings);
+    if (result.code !== "ready") return result;
+    settings.superDrag.bindings.push({
+      id: idFactory("drag"),
+      enabled: true,
+      context: "SELECTED_TEXT",
+      pattern: ["U"],
+      commandName: SMART_SELECTION_DRAG_COMMAND,
+      options: {},
+    });
+    return { ...result, code: "added" };
+  }
 
   // 按四向序列生成缩放居中且带折叠偏置的矢量轨迹点集，避免折返笔画完全重合。
   function buildGesturePreviewGeometry(pattern) {
@@ -820,5 +863,9 @@
     }
   }
 
-  globalThis.BrowserToolboxBindingEditor = Object.freeze({ BindingEditor });
+  globalThis.BrowserToolboxBindingEditor = Object.freeze({
+    BindingEditor,
+    inspectSmartSelectionUp,
+    bindSmartSelectionUp,
+  });
 })();

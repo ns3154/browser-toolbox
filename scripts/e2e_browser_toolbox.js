@@ -871,6 +871,27 @@ async function pointsFor(page, selector, dx, dy) {
   ];
 }
 
+async function selectionPointsFor(page, selector, dx, dy) {
+  const point = await page.$eval(selector, (element) => {
+    const selection = getSelection();
+    if (!selection || selection.rangeCount !== 1 || selection.isCollapsed ||
+        !element.contains(selection.anchorNode) || !element.contains(selection.focusNode)) {
+      throw new Error("测试选区未绑定到目标元素");
+    }
+    const rect = [...selection.getRangeAt(0).getClientRects()].find((item) =>
+      item.width > 2 && item.height > 2 && item.left >= 0 && item.right <= innerWidth &&
+      item.top >= 0 && item.bottom <= innerHeight
+    );
+    if (!rect) throw new Error("测试选区没有完整可见的文字片段");
+    const point = { x: (rect.left + rect.right) / 2, y: (rect.top + rect.bottom) / 2 };
+    const hit = document.elementFromPoint(point.x, point.y);
+    if (hit !== element && !element.contains(hit)) throw new Error("选中文字的拖拽起点被遮挡");
+    return point;
+  });
+  return [point, { x: point.x + dx * 0.45, y: point.y + dy * 0.45 },
+    { x: point.x + dx, y: point.y + dy }];
+}
+
 async function turnPoints(page, selector, firstDx, firstDy, secondDx, secondDy) {
   const box = await page.$eval(selector, (element) => {
     const rect = element.getBoundingClientRect();
@@ -1463,7 +1484,26 @@ async function testActionControls(browser, id, fixture, errors) {
       help: document.querySelector("#browser-toolbox-open-help")?.textContent.trim() || "",
       title: document.title,
       lang: document.documentElement.lang,
-      footerEntries: document.querySelectorAll(".browser-toolbox-action-footer > *").length,
+      footerEntries: [...document.querySelectorAll(".browser-toolbox-action-footer > *")]
+        .map((element) => element.id),
+      footerLinks: [...document.querySelectorAll(".browser-toolbox-action-footer > .browser-toolbox-footer-link")]
+        .map((element) => {
+          const icon = element.querySelector(".browser-toolbox-footer-icon");
+          const path = icon?.querySelector("svg path");
+          const bounds = path?.getBBox();
+          return { tag: element.tagName, icon: icon?.dataset.toolboxIcon,
+            svg: Boolean(path), path: path?.getAttribute("d")?.trim() || "",
+            pathWidth: bounds?.width || 0, pathHeight: bounds?.height || 0,
+            label: element.textContent.trim(),
+            tabIndex: element.tabIndex, visible: getComputedStyle(element).display !== "none" &&
+              getComputedStyle(element).visibility !== "hidden" && element.getBoundingClientRect().width > 0 };
+        }),
+      fullTextLabel: BrowserToolboxI18n.message("tabFullTextAction"),
+      footerStatus: (() => {
+        const status = document.querySelector("#browser-toolbox-action-status");
+        return { tag: status.tagName, hidden: status.hidden, role: status.getAttribute("role"),
+          live: status.getAttribute("aria-live"), text: status.textContent };
+      })(),
       legacyDetails: Boolean(document.querySelector("#browser-toolbox-site-details")),
     }));
     assert(initial.wheel, "动作页应显示当前滚轮/摇杆会话状态");
@@ -1472,8 +1512,28 @@ async function testActionControls(browser, id, fixture, errors) {
     assert(/Browser Toolbox|浏览器工具箱/.test(initial.title), "动作页标题应使用产品本地化文案");
     assert(["en", "zh-CN"].includes(initial.lang), `动作页应设置有效语言：${initial.lang}`);
     assert(
-      initial.footerEntries === 4 && !initial.legacyDetails,
-      "动作页应显示四个底部入口并移除旧版 Vimium 站点详情面板",
+      initial.footerEntries.join(",") === [
+        "browser-toolbox-open-full-text-search", "browser-toolbox-open-command-center",
+        "browser-toolbox-all-tools", "browser-toolbox-settings-footer-link",
+        "browser-toolbox-open-help", "browser-toolbox-action-status",
+      ].join(",") && !initial.legacyDetails,
+      "动作页应依序显示全文搜索、原有四个底部入口和状态节点，并移除旧版 Vimium 站点详情面板",
+    );
+    assert(
+      initial.footerLinks.length === 5 &&
+        initial.footerLinks.map((item) => item.tag).join(",") === "BUTTON,BUTTON,BUTTON,A,BUTTON" &&
+        initial.footerLinks.map((item) => item.icon).join(",") === "search,command,grid,settings,info" &&
+        initial.footerLinks.every((item) => item.svg && item.label && item.visible && item.tabIndex === 0) &&
+        initial.footerLinks[0].label === initial.fullTextLabel &&
+        initial.footerStatus.tag === "P" && initial.footerStatus.hidden &&
+        initial.footerStatus.role === "status" && initial.footerStatus.live === "polite" &&
+        initial.footerStatus.text === "",
+      `动作页五个入口及初始状态提示应保留名称、图标和无障碍语义：${JSON.stringify(initial)}`,
+    );
+    assert(
+      initial.footerLinks[1].path && initial.footerLinks[1].pathWidth > 0 &&
+        initial.footerLinks[1].pathHeight > 0 && initial.footerLinks[1].path !== initial.footerLinks[0].path,
+      `命令中心图标应有实际图形且不同于搜索图标：${JSON.stringify(initial.footerLinks.slice(0, 2))}`,
     );
     if (headless) await fixture.bringToFront();
     await action.evaluate(() => document.querySelector("#browser-toolbox-open-help").click()).catch(
@@ -3379,7 +3439,28 @@ async function testSuperDrag(
     selection.removeAllRanges();
     selection.addRange(range);
   }, customSearchText);
-  await sendDrag(page, await pointsFor(page, "#selectable", 150, 0), "left");
+  const blankPoint = await page.$eval("#selectable", (element) => {
+    const range = getSelection().getRangeAt(0);
+    const selected = range.getBoundingClientRect(), bounds = element.getBoundingClientRect();
+    const x = selected.right + Math.min(30, (bounds.right - selected.right) / 2);
+    const y = (selected.top + selected.bottom) / 2;
+    if (x <= selected.right || x >= bounds.right || document.elementFromPoint(x, y) !== element) {
+      throw new Error("无法构造同段落但位于旧选区外的空白拖拽起点");
+    }
+    return { x, y };
+  });
+  const blankPageCount = (await browser.pages()).length;
+  await clearEvents(page);
+  await sendDrag(page, [blankPoint, { x: blankPoint.x + 70, y: blankPoint.y },
+    { x: blankPoint.x + 150, y: blankPoint.y }], "left");
+  assertEqual((await browser.pages()).length, blankPageCount, "旧选区外空白拖动不应触发搜索");
+  assert((await events(page)).every((event) => event.defaultPrevented !== true),
+    "旧选区外空白拖动不应被接管");
+  await page.$eval("#selectable", (element) => {
+    const range = document.createRange(); range.selectNodeContents(element);
+    const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range);
+  });
+  await sendDrag(page, await selectionPointsFor(page, "#selectable", 150, 0), "left");
   const customSearchPage = await waitForPageUrl(
     browser,
     (url) => {
@@ -3424,16 +3505,14 @@ async function testSuperDrag(
 
   // 本脚本启动的独立浏览器仅能访问回环地址，用原生搜索检查标签状态即可。
   if (!Deno.env.get("BROWSER_TOOLBOX_E2E_BROWSER_URL")) {
-    const point = await page.$eval("#selectable", (element) => {
+    await page.$eval("#selectable", (element) => {
       element.textContent = "toolboxqueryprobe";
       const range = document.createRange();
       range.selectNodeContents(element);
       getSelection().removeAllRanges();
       getSelection().addRange(range);
-      const rect = range.getBoundingClientRect();
-      return { x: rect.right - 3, y: rect.top + rect.height / 2 };
     });
-    await sendDrag(page, [point, { ...point, x: point.x - 45 }, { ...point, x: point.x - 95 }], "left");
+    await sendDrag(page, await selectionPointsFor(page, "#selectable", -95, 0), "left");
     const target = await waitFor(() => options.evaluate(async () => (await chrome.tabs.query({})).find((tab) =>
       (tab.pendingUrl || tab.url || "").includes("toolboxqueryprobe"))));
     await checkBackground(target.pendingUrl || target.url);
@@ -3586,7 +3665,7 @@ async function testSuperDrag(
     selection.removeAllRanges();
     selection.addRange(range);
   });
-  await sendDrag(page, await pointsFor(page, "#selectable", 0, 120), "left");
+  await sendDrag(page, await selectionPointsFor(page, "#selectable", 0, 120), "left");
   if (clipboardAvailable) {
     const clipboard = await readClipboardProbe();
     assert(
@@ -4118,6 +4197,8 @@ async function testSiteRule(page, options, base127) {
         rocker: false,
         cursor: false,
         documentFormatter: false,
+        smartSelection: false,
+        tabFullTextSearch: false,
       },
     }],
   });
@@ -4450,6 +4531,26 @@ async function testServiceWorkerRestart(browser, id, page, options, base127) {
     await marked.waitForFunction(() => document.documentElement.hasAttribute("data-bt-theme"));
     const pressMark = async (tab, key) => {
       await tab.bringToFront();
+      await tab.mouse.click(5, 5);
+      await tab.waitForFunction(() => document.hasFocus() && document.visibilityState === "visible");
+      // 同址标签不能只按 URL 找第一项；先定位当前活动标签，再等待它的真实键盘映射安装完成。
+      const activeId = await waitFor(() => options.evaluate(async (url) => {
+        const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+        return active?.url === url ? active.id : null;
+      }, tab.url()));
+      await waitFor(() => options.evaluate(async ({ tabId, key }) => {
+        const result = await chrome.scripting.executeScript({
+          target: { tabId, frameIds: [0] }, world: "ISOLATED", args: [key],
+          func: (key) => {
+            const host = globalThis.BrowserToolboxRuntimeHostInstance;
+            const mode = typeof normalMode === "undefined" ? null : normalMode;
+            const expected = key === "m" ? "Marks.activateCreateMode" : "Marks.activateGotoMode";
+            return host?.state === "active" && mode?.modeIsActive === true &&
+              mode.keyMapping?.[key]?.command === expected;
+          },
+        });
+        return result[0]?.result === true;
+      }, { tabId: activeId, key }), 15000);
       await tab.keyboard.press(key);
       await tab.keyboard.down("Shift");
       await tab.keyboard.press("KeyA");

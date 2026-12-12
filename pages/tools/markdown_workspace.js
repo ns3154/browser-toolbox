@@ -3,6 +3,7 @@ import { action, node, segments, t } from "./workbench_view.js";
 import { createMarkdownClient } from "./markdown/client.js";
 import { createMarkdownConverter } from "./markdown/worker_client.js";
 import { createMarkdownDrafts } from "./markdown/drafts.js";
+import { connectTabFullTextDraft } from "./markdown/tab_full_text_draft_client.js";
 import { renderEditedMarkdown } from "./markdown/editor_preview.js";
 import {
   createEditedDraftTracker,
@@ -976,6 +977,42 @@ export function mountMarkdown(ctx) {
   }
 
   let drafts = createMarkdownDrafts({ mode: "single" });
+  let fullTextDraftClient = null;
+  function initializeBlankDraft() {
+    state.started = false;
+    state.mode = "single";
+    state.total = 1;
+    state.active = "blank";
+    state.docs = [{
+      itemId: "blank",
+      manual: true,
+      status: "ready",
+      snapshot: { version: 1, scope: "page", title: "", assets: [] },
+      targets: [],
+      result: { markdown: "", parts: [], usedAssetIds: [], warnings: [] },
+    }];
+    const ticket = drafts.begin("blank", ++state.generation);
+    drafts.replaceOriginal("blank", "", ticket);
+    ctx.status("");
+    render();
+    source?.focus();
+  }
+
+  function acceptFullTextDraft(markdown) {
+    const doc = current();
+    const draft = doc && drafts.get(doc.itemId);
+    if (
+      state.disposed || !doc?.manual || doc.itemId !== "blank" || doc.composing ||
+      (doc.revision || 0) !== 0 || draft?.value !== "" || source?.value !== "" ||
+      typeof markdown !== "string" || !markdown
+    ) return false;
+    const ticket = drafts.begin(doc.itemId, ++state.generation);
+    if (!drafts.replaceOriginal(doc.itemId, markdown, ticket)) return false;
+    // 手工稿没有来源快照、页面图片或附件授权。
+    doc.result = { markdown, parts: [], usedAssetIds: [], warnings: [] };
+    render();
+    return true;
+  }
   const converter = createMarkdownConverter();
   const templateView = mountTemplateView(templateContainer, {
     beforeChange() {
@@ -1088,23 +1125,7 @@ export function mountMarkdown(ctx) {
     },
     onFailure({ itemId, generation, code, retryable } = {}) {
       if (code === "NO_SOURCE") {
-        state.started = false;
-        state.mode = "single";
-        state.total = 1;
-        state.active = "blank";
-        state.docs = [{
-          itemId: "blank",
-          manual: true,
-          status: "ready",
-          snapshot: { version: 1, scope: "page", title: "", assets: [] },
-          targets: [],
-          result: { markdown: "", parts: [], usedAssetIds: [], warnings: [] },
-        }];
-        const ticket = drafts.begin("blank", ++state.generation);
-        drafts.replaceOriginal("blank", "", ticket);
-        ctx.status("");
-        render();
-        source?.focus();
+        initializeBlankDraft();
         return;
       }
       if (code === "DISCONNECTED") {
@@ -2582,6 +2603,7 @@ export function mountMarkdown(ctx) {
     converter.dispose();
     templateView.dispose();
     client.dispose();
+    fullTextDraftClient?.dispose();
     clearTimeout(state.previewTimer);
     drafts.clear();
     editorElements.clear();
@@ -2618,6 +2640,15 @@ export function mountMarkdown(ctx) {
   render();
   return {
     async refresh() {
+      if (ctx.params.get("source") === "fullTextDraft") {
+        initializeBlankDraft();
+        fullTextDraftClient = connectTabFullTextDraft({
+          apply: acceptFullTextDraft,
+          onFailure: (code) => ctx.status(t(code === "DRAFT_REJECTED"
+            ? "tabFullTextDraftConflict" : "tabFullTextDraftUnavailable"), { warning: true }),
+        });
+        return;
+      }
       state.started = true;
       ctx.status(label("Loading"));
       client.start();

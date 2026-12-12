@@ -6086,5 +6086,953 @@
   "toolMarkdownBlankSaveHint": {
     "message": "草稿仅保留在当前标签页，关闭前请下载保存。",
     "description": "Markdown 手写草稿提示"
+  },
+  "command_BrowserToolbox_openSmartSelection": {
+    "message": "打开智能划词",
+    "description": "智能划词"
+  },
+  "command_BrowserToolbox_smartSelectionFromDrag": {
+    "message": "智能划词：拖拽选中文字",
+    "description": "智能划词"
+  },
+  "smartSelectionMenu": {
+    "message": "智能划词",
+    "description": "智能划词"
+  },
+  "smartSelection": {
+    "message": "智能划词",
+    "description": "智能划词"
+  },
+  "smartSelectionEnabled": {
+    "message": "启用智能划词",
+    "description": "智能划词"
+  },
+  "smartSelectionEnabledHint": {
+    "message": "仅主动触发，本地处理选中文字。",
+    "description": "智能划词"
+  },
+  "smartSelectionContextMenu": {
+    "message": "在右键菜单显示智能划词",
+    "description": "智能划词"
+  },
+  "smartSelectionContextMenuHint": {
+    "message": "受工具及右键总开关控制，仅文字选区可用。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindUp": {
+    "message": "一键绑定文字上拖 ↑",
+    "description": "智能划词"
+  },
+  "smartSelectionBindHint": {
+    "message": "只添加到草稿，保存后生效，不覆盖已有绑定。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindAdded": {
+    "message": "已添加上拖绑定，请保存设置。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindAlready": {
+    "message": "文字上拖已绑定智能划词。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictSame": {
+    "message": "文字上拖已有绑定。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictPrefix": {
+    "message": "上拖是已有多段绑定的前缀。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictDisabled": {
+    "message": "已禁用",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictMouseLeft": {
+    "message": "鼠标手势使用左键，无法使用超级拖拽。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictSiteMouseLeft": {
+    "message": "站点配置使用左键鼠标手势。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindSuperDragDisabled": {
+    "message": "超级拖拽已关闭，请先启用。",
+    "description": "智能划词"
+  },
+  "smartSelectionTitle": {
+    "message": "智能划词",
+    "description": "智能划词"
+  },
+  "smartSelectionClose": {
+    "message": "关闭",
+    "description": "智能划词"
+  },
+  "smartSelectionOriginal": {
+    "message": "原文",
+    "description": "智能划词"
+  },
+  "smartSelectionCopyOriginal": {
+    "message": "复制原文",
+    "description": "智能划词"
+  },
+  "smartSelectionCopyResult": {
+    "message": "复制结果",
+    "description": "智能划词"
+  },
+  "smartSelectionQuote": {
+    "message": "带出处复制",
+    "description": "智能划词"
+  },
+  "smartSelectionMore": {
+    "message": "更多",
+    "description": "智能划词"
+  },
+  "smartSelectionBack": {
+    "message": "返回",
+    "description": "智能划词"
+  },
+  "smartSelectionCopied": {
+    "message": "已复制",
+    "description": "智能划词"
+  },
+  "smartSelectionCopyFailed": {
+    "message": "剪贴板不可用，请手动选择并复制。",
+    "description": "智能划词"
+  },
+  "smartSelectionSelectText": {
+    "message": "选择文本",
+    "description": "智能划词"
+  },
+  "smartSelectionQuotePreview": {
+    "message": "带出处的 Markdown 预览",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteWarning": {
+    "message": "请检查正文中的个人信息，网址清理不能保证正文已脱敏。",
+    "description": "智能划词"
+  },
+  "smartSelectionConfirmCopy": {
+    "message": "确认复制",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalSearch": {
+    "message": "搜标签正文",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalScope": {
+    "message": "当前窗口 · 本地",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalConfirmHint": {
+    "message": "将在全文搜索页中等待确认，不会立即搜索。",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalTrimHint": {
+    "message": "搜索会忽略选中文字首尾空白。",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalBlocked": {
+    "message": "选中文字为空、过长或可能含敏感信息，请在全文搜索中手动输入。",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalPending": {
+    "message": "正在交接到全文搜索…",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalOutcomeUnknown": {
+    "message": "未确认接收，请检查搜索页。",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalExpandOriginal": {
+    "message": "查看完整原文",
+    "description": "智能划词"
+  },
+  "smartSelectionSearch": {
+    "message": "用浏览器默认搜索引擎搜索",
+    "description": "智能划词"
+  },
+  "smartSelectionSearchPreview": {
+    "message": "以下完整内容将发送给浏览器默认搜索引擎。",
+    "description": "智能划词"
+  },
+  "smartSelectionConfirmSearch": {
+    "message": "确认搜索",
+    "description": "智能划词"
+  },
+  "smartSelectionOpenTool": {
+    "message": "打开完整工具",
+    "description": "智能划词"
+  },
+  "smartSelectionCount": {
+    "message": "字符统计",
+    "description": "智能划词"
+  },
+  "smartSelectionLines": {
+    "message": "行",
+    "description": "智能划词"
+  },
+  "smartSelectionGraphemes": {
+    "message": "字素",
+    "description": "智能划词"
+  },
+  "smartSelectionCodePoints": {
+    "message": "码点",
+    "description": "智能划词"
+  },
+  "smartSelectionUnitGrapheme": {
+    "message": "字素",
+    "description": "智能划词"
+  },
+  "smartSelectionUnitCodePoint": {
+    "message": "码点",
+    "description": "智能划词"
+  },
+  "smartSelectionExpandBase64": {
+    "message": "确认识别 Base64",
+    "description": "智能划词"
+  },
+  "smartSelectionInvalidSelection": {
+    "message": "选区已失效，请重新选择。",
+    "description": "智能划词"
+  },
+  "smartSelectionActionFailed": {
+    "message": "操作失败，请检查页面后重试。",
+    "description": "智能划词"
+  },
+  "smartSelectionOutcomeUnknown": {
+    "message": "操作是否完成未知，请检查已打开的页面，勿重复点击。",
+    "description": "智能划词"
+  },
+  "smartSelectionPreviewTruncated": {
+    "message": "预览已折叠",
+    "description": "智能划词"
+  },
+  "smartSelectionLoading": {
+    "message": "正在准备…",
+    "description": "智能划词"
+  },
+  "smartSelectionConfirm": {
+    "message": "继续",
+    "description": "智能划词"
+  },
+  "smartSelectionCancel": {
+    "message": "取消",
+    "description": "智能划词"
+  },
+  "smartSelectionChooseZone": {
+    "message": "选择时区",
+    "description": "智能划词"
+  },
+  "smartSelectionSystemZone": {
+    "message": "本地时区",
+    "description": "智能划词"
+  },
+  "smartSelectionUtcZone": {
+    "message": "UTC",
+    "description": "智能划词"
+  },
+  "smartSelectionUseZone": {
+    "message": "确认时区",
+    "description": "智能划词"
+  },
+  "smartSelectionSourceOmitted": {
+    "message": "已省略不安全的来源链接。",
+    "description": "智能划词"
+  },
+  "smartSelectionKindText": {
+    "message": "普通文本",
+    "description": "智能划词"
+  },
+  "smartSelectionKindTimestamp": {
+    "message": "可能是时间戳",
+    "description": "智能划词"
+  },
+  "smartSelectionKindDate": {
+    "message": "日期或时间",
+    "description": "智能划词"
+  },
+  "smartSelectionKindJson": {
+    "message": "JSON",
+    "description": "智能划词"
+  },
+  "smartSelectionKindUrl": {
+    "message": "网址",
+    "description": "智能划词"
+  },
+  "smartSelectionKindPercent": {
+    "message": "百分号编码",
+    "description": "智能划词"
+  },
+  "smartSelectionKindUnicode": {
+    "message": "Unicode 转义",
+    "description": "智能划词"
+  },
+  "smartSelectionKindBase64": {
+    "message": "可能是 Base64",
+    "description": "智能划词"
+  },
+  "smartSelectionResultLocalTime": {
+    "message": "本地时间",
+    "description": "智能划词"
+  },
+  "smartSelectionResultUtc": {
+    "message": "UTC",
+    "description": "智能划词"
+  },
+  "smartSelectionResultJsonFormatted": {
+    "message": "格式化 JSON",
+    "description": "智能划词"
+  },
+  "smartSelectionResultJsonCompact": {
+    "message": "压缩 JSON",
+    "description": "智能划词"
+  },
+  "smartSelectionResultDecoded": {
+    "message": "解码结果",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusNeedsTimeZone": {
+    "message": "请先选择时区。",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusAmbiguousTime": {
+    "message": "该时区此时刻重复，请到时间工具确认。",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusInvalidTime": {
+    "message": "该时区此时刻不存在或时区无效，请到时间工具确认。",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusTooLarge": {
+    "message": "超过选区上限，请缩小选区。",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusRecognitionLimit": {
+    "message": "超过即时识别上限，可复制原文或打开完整工具。",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusOutputLimit": {
+    "message": "完整结果超过上限，可复制原文或打开完整工具。",
+    "description": "智能划词"
+  },
+  "smartSelectionSensitive": {
+    "message": "疑似敏感内容，已隐藏分享和搜索。",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusUnavailable": {
+    "message": "本地转换组件不可用，请打开完整工具或复制原文。",
+    "description": "智能划词"
+  },
+  "smartSelectionViewOriginal": {
+    "message": "查看完整原文",
+    "description": "智能划词"
+  },
+  "smartSelectionViewUrlDecode": {
+    "message": "查看网址解码",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteInvalidUrl": {
+    "message": "来源网址不可用，已省略链接。",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteUnsafePath": {
+    "message": "来源路径可能包含隐私，已省略链接。",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteInputLimit": {
+    "message": "选区过长，请缩小后重试。",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteOutputLimit": {
+    "message": "完整引文过长，请缩小后重试。",
+    "description": "智能划词"
+  },
+  "smartSelectionTimestampSeconds": {
+    "message": "秒",
+    "description": "智能划词"
+  },
+  "smartSelectionTimestampMilliseconds": {
+    "message": "毫秒",
+    "description": "智能划词"
+  },
+  "smartSelectionViewResult": {
+    "message": "查看完整结果",
+    "description": "智能划词"
+  },
+  "configurationRollbackIncompatible": {
+    "message": "当前配置包含旧版无法安全保留的内容，未准备回退；原配置和快捷键均已保留。请先导出恢复配置，再检查以下项目：",
+    "description": "配置兼容回退"
+  },
+  "configurationRollbackPrepared": {
+    "message": "已备份当前设置，可回退到使用第 9 版设置格式的兼容版本（0603cf00）。更早版本可能无法读取这些设置。",
+    "description": "配置兼容回退"
+  },
+  "command_BrowserToolbox_openTabFullTextSearch": {
+    "message": "跨标签页全文搜索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextAction": {
+    "message": "全文搜索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearchSelected": {
+    "message": "搜索所选网页",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectionChanged": {
+    "message": "所选标签已变化，请重新选择。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextOpenFailed": {
+    "message": "无法打开全文搜索，请重试。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearch": {
+    "message": "跨标签页全文搜索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearchEnabled": {
+    "message": "启用跨标签页全文搜索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearchEnabledHint": {
+    "message": "仅在主动搜索时读取所选范围内允许访问的网页正文。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextTitle": {
+    "message": "跨标签页全文搜索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSubtitle": {
+    "message": "本地搜索已打开网页的正文",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextQuery": {
+    "message": "查询",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextQueryHint": {
+    "message": "输入文字后搜索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearchButton": {
+    "message": "搜索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextStop": {
+    "message": "停止",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextMatchCase": {
+    "message": "区分大小写",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScope": {
+    "message": "搜索范围",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffConflict": {
+    "message": "已有搜索或正在编辑的内容。保留当前结果，或使用新的搜索词。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffKeep": {
+    "message": "保留当前结果",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffAccept": {
+    "message": "开始新搜索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffSearching": {
+    "message": "当前搜索正在进行，开始新搜索会替换当前搜索。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffReplaceWarning": {
+    "message": "继续会清除当前结果和勾选。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffReceiving": {
+    "message": "正在接收划词…",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffRules": {
+    "message": "按字面匹配，连续空白会折叠。请检查后开始搜索。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffUnconfirmed": {
+    "message": "未确认接收，请检查搜索页。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeCurrent": {
+    "message": "当前窗口",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeAll": {
+    "message": "所有同类窗口",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeSelected": {
+    "message": "指定标签",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeSelectedCount": {
+    "message": "已选择标签",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeMissing": {
+    "message": "来源窗口不可用，请选择范围。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextQueryRequired": {
+    "message": "输入查询内容。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextQueryTooLong": {
+    "message": "查询超过限制，请缩短。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearching": {
+    "message": "正在搜索…",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextComplete": {
+    "message": "搜索完成",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPartial": {
+    "message": "部分结果",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextStopped": {
+    "message": "已停止",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDisconnected": {
+    "message": "连接已断开。请关闭本页，再从浏览器工具箱重新打开。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextStale": {
+    "message": "下方仍为上次结果。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNoResults": {
+    "message": "没有匹配内容",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNoEligible": {
+    "message": "没有可搜索的网页",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNoResultsPartial": {
+    "message": "已搜索的页面没有匹配，另有网页未完成。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCandidates": {
+    "message": "候选网页",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextProcessed": {
+    "message": "已处理",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextMatchedPages": {
+    "message": "命中网页",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextMatchedBlocks": {
+    "message": "命中段落",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHits": {
+    "message": "命中次数",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSkipped": {
+    "message": "已跳过",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextLowerBound": {
+    "message": "至少",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSkipReasons": {
+    "message": "跳过及未完成原因",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextRetry": {
+    "message": "重试",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextExpand": {
+    "message": "展开",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCollapse": {
+    "message": "收起",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextLocate": {
+    "message": "定位原文",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectPage": {
+    "message": "选择此页已显示段落",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectBlock": {
+    "message": "选择此段",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectVisible": {
+    "message": "全选已显示段落",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelected": {
+    "message": "已选择段落",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPreview": {
+    "message": "预览摘录",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEditDraft": {
+    "message": "编辑 Markdown",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextClear": {
+    "message": "清除结果",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReplaceTitle": {
+    "message": "保留当前结果？",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReplaceWarning": {
+    "message": "开始新搜索将丢弃未导出的勾选。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReplaceConfirm": {
+    "message": "开始新搜索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextKeepResults": {
+    "message": "保留当前结果",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPreviewTitle": {
+    "message": "带出处的 Markdown",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPreviewWarning": {
+    "message": "请检查正文个人信息，网址清理不能保证正文已脱敏。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSourceOmitted": {
+    "message": "已省略不安全的来源链接。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextExtractPartial": {
+    "message": "部分段落不可用，请重试、移除，或确认只导出有效段落。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextExtractNone": {
+    "message": "没有可导出的有效段落",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextRetryFailed": {
+    "message": "重试失效段落",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextRemoveInvalid": {
+    "message": "移除失效段落",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextUseValidOnly": {
+    "message": "仅使用有效段落",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCopyMarkdown": {
+    "message": "复制 Markdown",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDownloadMarkdown": {
+    "message": "保存 Markdown",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextOpenDraft": {
+    "message": "打开新手工稿",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextClose": {
+    "message": "关闭",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCopied": {
+    "message": "已复制",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCopyFailed": {
+    "message": "剪贴板不可用，请手动选择并复制。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectText": {
+    "message": "选择全部文本",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSourceChanged": {
+    "message": "来源已变化，请重新搜索。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextActionFailed": {
+    "message": "操作失败，请重试。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextOutcomeUnknown": {
+    "message": "接收未确认，请检查已打开的页面，勿重复操作。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextLoading": {
+    "message": "正在准备…",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPagePartial": {
+    "message": "此页部分结果",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPageFailed": {
+    "message": "此页未完成",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPageSkipped": {
+    "message": "此页已跳过",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPageCancelled": {
+    "message": "此页已停止",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHitIndex": {
+    "message": "第几处",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextShowAll": {
+    "message": "全部段落",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextShowLess": {
+    "message": "收起多余段落",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextRemove": {
+    "message": "移除",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEmptyTitle": {
+    "message": "开始一次本地搜索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEmptyHint": {
+    "message": "提交前不会读取网页正文。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPrevious": {
+    "message": "上一处",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNext": {
+    "message": "下一处",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReturn": {
+    "message": "返回结果",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonUnloaded": {
+    "message": "未加载或休眠",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonRestricted": {
+    "message": "浏览器限制",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonDisabled": {
+    "message": "功能或站点已停用",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonSourceChanged": {
+    "message": "来源已变化",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonLimit": {
+    "message": "达到上限",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonTimeout": {
+    "message": "超时",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonPermissionDenied": {
+    "message": "没有访问权限",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonCancelled": {
+    "message": "已停止",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonDocumentIdUnavailable": {
+    "message": "无法核验文档身份",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonUnsupported": {
+    "message": "不支持此网页",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonResultUnknown": {
+    "message": "结果未确认，请先检查",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonInvalidOptions": {
+    "message": "选项无效",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonBusy": {
+    "message": "正在处理",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonSessionEnded": {
+    "message": "会话已结束",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonNoSource": {
+    "message": "来源窗口不可用",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonNotFound": {
+    "message": "来源已关闭或不可用",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonFailed": {
+    "message": "无法完成",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextResults": {
+    "message": "结果",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelection": {
+    "message": "选择",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextOmittedLimit": {
+    "message": "另有网页因数量上限未列出。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextIncognitoUnavailable": {
+    "message": "当前无痕环境无法安全打开全文搜索，请在普通窗口使用；普通和无痕内容不会混用。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDisabled": {
+    "message": "全文搜索已停用，请检查工具及会话开关。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEntrySourceChanged": {
+    "message": "来源页面已变化，请返回来源页重试。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearched": {
+    "message": "已搜索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextUnfinishedPages": {
+    "message": "未完成的网页",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHitChoice": {
+    "message": "选择命中位置",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDraftOpened": {
+    "message": "已打开手工稿",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectionLimit": {
+    "message": "最多选择 100 段，请减少选择。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeAllNormal": {
+    "message": "所有普通窗口",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeAllIncognito": {
+    "message": "所有无痕窗口",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDownloadStarted": {
+    "message": "已发起下载",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDraftUnavailable": {
+    "message": "摘录交接未确认，请返回搜索页检查或手动复制。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDraftConflict": {
+    "message": "工作台已编辑，未覆盖现有内容。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextChooseScope": {
+    "message": "请选择搜索范围",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectionOffered": {
+    "message": "收到新的已选标签范围",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextAcceptSelection": {
+    "message": "切换到新范围",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextKeepSelection": {
+    "message": "保留当前范围",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDiscardWarning": {
+    "message": "继续会丢弃尚未导出的勾选。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDiscardConfirm": {
+    "message": "放弃并继续",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextExpired": {
+    "message": "长时间没有操作，搜索会话已结束。请关闭本页，再从浏览器工具箱重新打开。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextMarkdownBatchLimit": {
+    "message": "Markdown 批量转换最多 20 页；全文搜索可选择更多网页。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCompletePages": {
+    "message": "完整网页",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPartialPages": {
+    "message": "部分网页",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextFailedPages": {
+    "message": "失败网页",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCancelledPages": {
+    "message": "已停止网页",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEntryRestricted": {
+    "message": "当前页面无法确认来源，请切换到可访问的网页后重试。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNavigationFailed": {
+    "message": "无法定位，请返回结果页重新搜索。",
+    "description": "跨标签页全文搜索"
   }
 }

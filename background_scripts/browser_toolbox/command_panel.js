@@ -18,6 +18,7 @@ const pageDependentBackgroundCommands = new Set([
   "BrowserToolbox.toggleMouseGestures",
   "BrowserToolbox.toggleSuperDrag",
 ]);
+const smartSelectionCommand = "BrowserToolbox.openSmartSelection";
 
 async function readTarget(tabId, frameId) {
   if (!Number.isInteger(tabId)) return null;
@@ -54,8 +55,20 @@ export async function handleCommandPanel(
     (!target.documentId || current.documentId === target.documentId) &&
     (!target.url || target.url === current.url) && (!target.tabUrl || target.tabUrl === tab.url);
   const stale = { ok: false, code: "NO_ACTIVE_TAB" };
+  const selectionInteractionId = request.smartSelectionInteractionId;
+  const hasSelectionBinding = embedded && frameId === 0 && tab?.active === true &&
+    request.smartSelectionAvailable === true && typeof selectionInteractionId === "string" &&
+    /^[a-zA-Z0-9-]{8,128}$/.test(selectionInteractionId);
   if (request.action === "open") {
     if (target.documentId && !sameDocument) return stale;
+    if (owned && !sender.tab) {
+      // 原生 popup 自身绑定活动标签；不从命令中心地址或页面请求推断来源。
+      try {
+        await globalThis.BrowserToolboxTabFullTextSearchInstance?.bindPopupPanel?.({
+          sender, source: request.fullTextPopupSource,
+        });
+      } catch (_) { /* 无法确认来源时仍可使用原有面板命令。 */ }
+    }
     const pageCommands = current &&
       (embedded ||
         await chrome.tabs.sendMessage(tab.id, { handler: "getFocusStatus" }, { frameId }).then((
@@ -73,8 +86,9 @@ export async function handleCommandPanel(
       tabState: tab ? { pinned: tab.pinned, muted: tab.mutedInfo?.muted === true } : null,
       toolsEnabled: await settings(tab?.url),
       commands: commands().filter((entry) =>
-        pageCommands ||
-        entry.execution === "background" && !pageDependentBackgroundCommands.has(entry.name)
+        (entry.name !== smartSelectionCommand || hasSelectionBinding) &&
+        (pageCommands ||
+          entry.execution === "background" && !pageDependentBackgroundCommands.has(entry.name))
       ),
     };
   }
@@ -88,9 +102,13 @@ export async function handleCommandPanel(
     !descriptor?.supportedInputs?.includes("ui") || descriptor.requiredContext?.length ||
     commandName === "BrowserToolbox.openCommandCenter"
   ) return { ok: false, code: "INVALID_OPTIONS" };
+  if (commandName === smartSelectionCommand && !hasSelectionBinding) {
+    return { ok: false, code: "NO_MATCHING_ELEMENT" };
+  }
   if (
     !sameDocument && !independentCommands.has(commandName) &&
-    !(commandName === "BrowserToolbox.openTool" && !target.tabId && !embedded)
+    !(commandName === "BrowserToolbox.openTool" && !target.tabId && !embedded) &&
+    !(commandName === "BrowserToolbox.openTabFullTextSearch" && !target.tabId && !embedded)
   ) return stale;
   const centerTabId = owned && sender.tab?.id !== tabId ? sender.tab?.id : undefined;
   if (request.action === "preview") {
@@ -104,15 +122,21 @@ export async function handleCommandPanel(
   }
   const api = globalThis.BrowserToolboxCommandInvocation;
   const context = {
-    tabId: tab?.id,
-    pageUrl: tab?.url || "",
+    ...(commandName === "BrowserToolbox.openTabFullTextSearch" && tab?.id == null
+      ? {} : { tabId: tab?.id }),
+    ...(commandName === "BrowserToolbox.openTabFullTextSearch" ? {} : { pageUrl: tab?.url || "" }),
     topFrame: frameId === 0,
     sourceFrameId: frameId,
+    ...(commandName === smartSelectionCommand
+      ? { smartSelectionInteractionId: selectionInteractionId } : {}),
   };
   const options = commandName === "BrowserToolbox.openTool" ? { toolId, source: "command" } : {};
   const invocation = descriptor.countPolicy?.nullable
     ? api.createV2(commandName, options, { type: "ui" }, context, null)
     : api.createInvocation(commandName, options, { type: "ui" }, context);
+  const fullTextTop = commandName === "BrowserToolbox.openTabFullTextSearch" && embedded && sameDocument
+    ? frameId === 0 ? current : await readTarget(tabId, 0)
+    : null;
   // 将真实来源交给原有执行器，页面命令不能投递进面板 iframe。
   return dispatch(invocation, {
     ...sender,
@@ -124,6 +148,13 @@ export async function handleCommandPanel(
     commandCenterTabId: centerTabId,
     commandPanelTabIds: request.confirmedTabIds,
     commandPanelDesiredState: typeof request.desiredTabState === "boolean" ? request.desiredTabState : undefined,
+    ...(commandName === "BrowserToolbox.openTabFullTextSearch"
+      ? {
+        fullTextPanelTab: fullTextTop?.documentId
+          ? { ...fullTextTop.tab, documentId: fullTextTop.documentId } : null,
+        fullTextPanelSender: sender,
+      }
+      : {}),
     markdownPlacementTab: sender.tab,
     markdownSourceRef: commandName === "BrowserToolbox.openTool" && toolId === "page.markdown"
       ? markdown?.takePanel(sender, request.markdownBinding) : null,
@@ -133,7 +164,7 @@ export async function handleCommandPanel(
     const fresh = await readTarget(tabId, frameId);
     if (
       !fresh || fresh.documentId !== current.documentId || fresh.url !== current.url ||
-      fresh.tab.url !== tab.url
+      fresh.tab.url !== tab.url || commandName === smartSelectionCommand && fresh.tab.active !== true
     ) throw Object.assign(new Error("NO_ACTIVE_TAB"), { code: "NO_ACTIVE_TAB" });
   });
 }

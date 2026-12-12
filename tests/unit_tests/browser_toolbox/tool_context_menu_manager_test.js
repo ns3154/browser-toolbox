@@ -31,6 +31,7 @@ context("BrowserToolbox context menu manager", () => {
         getSettings: () => ({
           tools: {
             enabled: true,
+            smartSelection: { enabled: true, contextMenu: true },
             contextMenu: {
               enabled: true,
               toolIds: ["json.format", "text.diff", "codec.transform"],
@@ -49,7 +50,8 @@ context("BrowserToolbox context menu manager", () => {
     assert.isTrue(ids.includes("browser-toolbox.manage-tools"));
     assert.isTrue(ids.includes("browser-toolbox.configured-tool.json.format"));
     assert.isTrue(ids.includes("browser-toolbox.tool.table.convert"));
-    assert.equal(4, created.filter((item) => item.parentId === "browser-toolbox.root").length - 2);
+    assert.equal(5, created.filter((item) => item.parentId === "browser-toolbox.root").length - 2);
+    assert.equal(["selection"], created.find((item) => item.id === "browser-toolbox.smart-selection").contexts);
     assert.isTrue(
       created
         .filter((item) =>
@@ -119,14 +121,20 @@ context("BrowserToolbox context menu manager", () => {
   should("preserve selected input and open an empty tool page without selection", async () => {
     const originalGetURL = chrome.runtime.getURL;
     const originalCreateTab = chrome.tabs.create;
+    const originalGetTab = chrome.tabs.get;
+    const originalUpdateTab = chrome.tabs.update;
     const originalRepository = globalThis.BrowserToolboxSettingsRepositoryInstance;
     globalThis.BrowserToolboxSettingsRepositoryInstance = { ensureLoaded: async () => ({ tools: { enabled: true } }) };
     const opened = [];
     chrome.runtime.getURL = (path) => `chrome-extension://test/${path}`;
+    let blank;
     chrome.tabs.create = async (properties) => {
-      opened.push(properties);
-      return { id: 42 };
+      if (properties.url === "about:blank") blank = properties;
+      else opened.push(properties);
+      return { id: 42, windowId: 3, incognito: false };
     };
+    chrome.tabs.update = async (_id, properties) => opened.push({ ...blank, ...properties });
+    chrome.tabs.get = async () => ({ id: 42, windowId: 3, incognito: false, active: false, url: "about:blank" });
     const manager = new BrowserToolboxToolContextMenuManager.ToolContextMenuManager({
       contextMenus: {},
       openSettings: () => {},
@@ -137,7 +145,7 @@ context("BrowserToolbox context menu manager", () => {
           menuItemId: "browser-toolbox.tool.json.format",
           selectionText: '{"ok":true}',
         },
-        { id: 7, index: 2 },
+        { id: 7, index: 2, windowId: 3, incognito: false },
       );
       const selectedUrl = new URL(opened[0].url);
       assert.equal(selectedUrl.searchParams.get("source"), "selection");
@@ -149,7 +157,7 @@ context("BrowserToolbox context menu manager", () => {
           menuItemId: "browser-toolbox.tool.json.format",
           selectionText: "",
         },
-        { id: 7, index: 2 },
+        { id: 7, index: 2, windowId: 3, incognito: false },
       );
       const emptyUrl = new URL(opened[1].url);
       assert.equal(emptyUrl.searchParams.get("source"), "selection");
@@ -158,6 +166,8 @@ context("BrowserToolbox context menu manager", () => {
     } finally {
       chrome.runtime.getURL = originalGetURL;
       chrome.tabs.create = originalCreateTab;
+      chrome.tabs.get = originalGetTab;
+      chrome.tabs.update = originalUpdateTab;
       globalThis.BrowserToolboxSettingsRepositoryInstance = originalRepository;
     }
   });
@@ -197,6 +207,41 @@ context("BrowserToolbox context menu manager", () => {
     } finally {
       globalThis.BrowserToolboxMarkdownJobsInstance = originalJobs;
       globalThis.BrowserToolboxMarkdownCaptureInstance = originalCapture;
+    }
+  });
+
+  should("send only a current top-document selection and report oversized selections without text", async () => {
+    const oldTabs = chrome.tabs;
+    const oldWindows = chrome.windows;
+    const oldNavigation = chrome.webNavigation;
+    const sent = [];
+    let settings = { tools: { enabled: true, contextMenu: { enabled: true },
+      smartSelection: { enabled: true, contextMenu: true } },
+      effectiveModules: { enabled: true, smartSelection: true } };
+    const tab = { id: 7, windowId: 3, incognito: false, url: "https://example.test/", active: true, status: "complete" };
+    chrome.tabs = { get: async () => tab, sendMessage: async (...args) => sent.push(args) };
+    chrome.windows = { get: async () => ({ focused: true }) };
+    chrome.webNavigation = { getFrame: async () => ({ documentId: "doc", url: tab.url, documentLifecycle: "active" }) };
+    const manager = new BrowserToolboxToolContextMenuManager.ToolContextMenuManager({ contextMenus: {},
+      settingsRepository: { ensureLoaded: async () => {}, getEffectiveSettings: () => settings } });
+    const click = (extra = {}) => manager.handleClick({ menuItemId: "browser-toolbox.smart-selection",
+      selectionText: " 例子\n", pageUrl: tab.url, ...extra }, tab);
+    try {
+      await click();
+      assert.equal(" 例子\n", sent[0][1].selectionText);
+      assert.equal({ documentId: "doc" }, sent[0][2]);
+      await click({ selectionText: "x".repeat(65537) });
+      assert.isTrue(sent[1][1].selectionTooLarge);
+      assert.isFalse("selectionText" in sent[1][1]);
+      await click({ frameId: 1 });
+      await click({ editable: true });
+      settings = { ...settings, effectiveModules: { enabled: true, smartSelection: false } };
+      await click();
+      assert.equal(2, sent.length);
+    } finally {
+      chrome.tabs = oldTabs;
+      chrome.windows = oldWindows;
+      chrome.webNavigation = oldNavigation;
     }
   });
 });

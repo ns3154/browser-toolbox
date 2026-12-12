@@ -78,6 +78,21 @@ import "../background_scripts/browser_toolbox/settings_repository.js";
     return { tabId: tab.id, windowId: tab.windowId, url: tab.url || "", title: tab.title || "", incognito: tab.incognito === true };
   }
 
+  async function selectedDocumentSnapshot(tab, incognito, api = chrome) {
+    const [current, frame] = await Promise.all([
+      api.tabs.get(tab.id),
+      api.webNavigation.getFrame({ tabId: tab.id, frameId: 0 }),
+    ]);
+    if (
+      !current || typeof tab.incognito !== "boolean" || typeof current.incognito !== "boolean" ||
+      !eligibleTab(current, incognito) || current.id !== tab.id ||
+      current.windowId !== tab.windowId || current.url !== tab.url || !frame ||
+      typeof frame.documentId !== "string" || !frame.documentId || frame.url !== current.url ||
+      frame.documentLifecycle && frame.documentLifecycle !== "active"
+    ) return null;
+    return { ...selectedTabSnapshot(tab), documentId: frame.documentId };
+  }
+
   function eligibleTab(tab, incognito) {
     if (typeof incognito !== "boolean" || Boolean(tab.incognito) !== incognito) return false;
     try { return ["http:", "https:"].includes(new URL(tab.url).protocol); } catch (_) { return false; }
@@ -113,7 +128,7 @@ import "../background_scripts/browser_toolbox/settings_repository.js";
     }).join("\n\n");
   }
 
-  const tabListApi = Object.freeze({ fuzzyScore, score, filterTabs, selectedTabSnapshot, eligibleTab, cleanListUrl, formatTabLinks });
+  const tabListApi = Object.freeze({ fuzzyScore, score, filterTabs, selectedTabSnapshot, selectedDocumentSnapshot, eligibleTab, cleanListUrl, formatTabLinks });
   globalThis.BrowserToolboxTabList = tabListApi;
 
   function render() {
@@ -168,6 +183,8 @@ import "../background_scripts/browser_toolbox/settings_repository.js";
       `${message("markdownSelectedCount")}: ${selected.size} · ${message("markdownHiddenSelected")}: ${hidden}`;
     document.querySelector("#copy-tab-links").disabled = selected.size === 0;
     document.querySelector("#convert-selected-tabs").disabled = selected.size === 0 || selected.size > 20;
+    document.querySelector("#search-selected-tabs").disabled = selected.size === 0 ||
+      [...selected.values()].some((item) => !item.documentId);
   }
 
   function installBatchInteractions(list) {
@@ -178,14 +195,24 @@ import "../background_scripts/browser_toolbox/settings_repository.js";
     const dialogStatus = document.querySelector("#markdown-batch-status");
     const start = document.querySelector("#markdown-batch-start");
     let previewRevision = 0;
-    list.addEventListener("change", (event) => {
+    list.addEventListener("change", async (event) => {
       const input = event.target;
       if (input?.type !== "checkbox" || !input.dataset.tabId) return;
       const tab = tabs.find((item) => String(item.id) === input.dataset.tabId);
       if (!tab || !eligibleTab(tab, currentContextIncognito)) { input.checked = false; return; }
-      if (input.checked) selected.set(tab.id, selectedTabSnapshot(tab));
-      else selected.delete(tab.id);
-      status.textContent = selected.size > 20 ? message("markdownBatchLimit") : "";
+      let snapshot;
+      if (input.checked) {
+        snapshot = selectedTabSnapshot(tab);
+        selected.set(tab.id, snapshot);
+      } else selected.delete(tab.id);
+      status.textContent = selected.size > 20 ? message("tabFullTextMarkdownBatchLimit") : "";
+      render();
+      if (!snapshot) return;
+      // 不改变原有勾选与 Markdown 操作；全文搜索另行记录浏览器原生顶层文档。
+      const bound = await selectedDocumentSnapshot(tab, currentContextIncognito).catch(() => null);
+      if (selected.get(tab.id) !== snapshot) return;
+      if (bound) selected.set(tab.id, bound);
+      else status.textContent = message("tabFullTextSelectionChanged");
       render();
     });
     document.querySelector("#selected-tabs").addEventListener("click", (event) => {
@@ -206,6 +233,30 @@ import "../background_scripts/browser_toolbox/settings_repository.js";
           ? "markdownSensitiveLinkBlocked" : "markdownLinksCopyFailed");
       }
     });
+    document.querySelector("#search-selected-tabs").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const items = [...selected.values()].map(({ tabId, windowId, url, incognito, documentId }) =>
+        ({ tabId, windowId, url, incognito, documentId })
+      );
+      if (!items.length || items.some((item) => !item.documentId)) return;
+      button.disabled = true;
+      try {
+        const result = await chrome.runtime.sendMessage({
+          handler: "browserToolbox.tabFullTextSearchSelected", items,
+        });
+        if (!result?.ok) throw Object.assign(new Error("OPEN_FAILED"), { code: result?.code });
+        status.textContent = "";
+      } catch (error) {
+        const key = {
+          SOURCE_CHANGED: "tabFullTextSelectionChanged",
+          INCOGNITO_UNAVAILABLE: "tabFullTextIncognitoUnavailable",
+          TOOLS_DISABLED: "tabFullTextDisabled",
+        }[error?.code] || "tabFullTextOpenFailed";
+        status.textContent = message(key);
+      } finally {
+        render();
+      }
+    });
     const preview = async () => {
       const revision = ++previewRevision;
       start.disabled = true;
@@ -214,7 +265,10 @@ import "../background_scripts/browser_toolbox/settings_repository.js";
       try {
         const result = await chrome.runtime.sendMessage({
           handler: "browserToolbox.markdownBatch", action: "preview",
-          items: [...selected.values()], scope: scope.value,
+          items: [...selected.values()].map(({ tabId, windowId, url, title, incognito }) =>
+            ({ tabId, windowId, url, title, incognito })
+          ),
+          scope: scope.value,
         });
         if (revision !== previewRevision) return;
         if (!result?.ok || !Array.isArray(result.items)) throw new Error(result?.code || "BATCH_UNAVAILABLE");
@@ -326,6 +380,15 @@ import "../background_scripts/browser_toolbox/settings_repository.js";
     ]) event?.addListener(scheduleRefresh);
     chrome.tabs.onUpdated?.addListener((_id, change) => {
       if ("title" in change || "url" in change || "pinned" in change) scheduleRefresh();
+    });
+    chrome.webNavigation?.onCommitted?.addListener?.((details) => {
+      if (details.frameId !== 0) return;
+      const item = selected.get(details.tabId);
+      if (!item?.documentId || item.documentId === details.documentId) return;
+      // 同址刷新也是新文档，必须由用户重新勾选，不能借旧快照扩大范围。
+      selected.set(details.tabId, { ...item, documentId: null });
+      document.querySelector("#tab-list-status").textContent = message("tabFullTextSelectionChanged");
+      render();
     });
     await refreshTabs(++refreshRevision);
   });

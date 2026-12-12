@@ -9,6 +9,8 @@ import "../lib/browser_toolbox/tools/tool_contract.js";
 import "../lib/browser_toolbox/tools/tool_registry.js";
 import "../lib/browser_toolbox/tools/tool_registry_validator.js";
 import "../lib/browser_toolbox/tools/markdown_contract.js";
+import "../lib/browser_toolbox/tools/smart_selection.js";
+import "../lib/browser_toolbox/tools/selection_quote.js";
 import "../pages/tools/markdown/templates.js";
 import "../lib/browser_toolbox/command_invocation.js";
 import "../lib/browser_toolbox/message_protocol.js";
@@ -38,6 +40,9 @@ import "./browser_toolbox/command_dispatcher.js";
 import { handleCommandPanel } from "./browser_toolbox/command_panel.js";
 import { MarkdownCapture } from "./browser_toolbox/markdown_capture.js";
 import { MarkdownJobs } from "./browser_toolbox/markdown_jobs.js";
+import { SmartSelectionCoordinator } from "./browser_toolbox/smart_selection_coordinator.js";
+import { TabFullTextSearchCoordinator } from "./browser_toolbox/tab_full_text_search_coordinator.js";
+import { TabFullTextDraft } from "./browser_toolbox/tab_full_text_draft.js";
 import "./browser_toolbox/gesture_frame_coordinator.js";
 import "./browser_toolbox/runtime_maintenance.js";
 import "../content_scripts/mouse/cursor_controller.js";
@@ -562,6 +567,28 @@ async function browserToolboxCompletionSession(sender, verifiedComponent = null)
   return { record, session: browserToolboxCompletionHub.get(record) };
 }
 const browserToolboxPausedRuntimeTabs = new Set();
+const browserToolboxSmartSelection = new SmartSelectionCoordinator({
+  repository: browserToolboxSettingsRepository,
+  authority: browserToolboxDocumentAuthority,
+  tokenStore: browserToolboxToolInputTokenStore,
+  launcher: globalThis.BrowserToolboxToolLauncherInstance,
+  paused: (tabId) => browserToolboxPausedRuntimeTabs.has(tabId),
+});
+const browserToolboxTabFullTextSearch = new TabFullTextSearchCoordinator({
+  repository: browserToolboxSettingsRepository,
+  paused: (tabId) => browserToolboxPausedRuntimeTabs.has(tabId),
+});
+browserToolboxSmartSelection.localSearch = browserToolboxTabFullTextSearch;
+chrome.runtime.onConnect.addListener((port) => browserToolboxSmartSelection.connect(port));
+const browserToolboxTabFullTextDraft = new TabFullTextDraft({
+  isCurrent: (source) => browserToolboxTabFullTextSearch.draftCurrent(source),
+});
+browserToolboxTabFullTextSearch.draft = browserToolboxTabFullTextDraft;
+globalThis.BrowserToolboxTabFullTextSearchInstance = browserToolboxTabFullTextSearch;
+globalThis.BrowserToolboxTabFullTextDraftInstance = browserToolboxTabFullTextDraft;
+chrome.runtime.onConnect.addListener((port) => {
+  if (!browserToolboxTabFullTextSearch.connect(port)) browserToolboxTabFullTextDraft.connect(port);
+});
 let browserToolboxMarksService = null;
 let browserToolboxFrameFocusService = null;
 async function browserToolboxMarkAction(request, sender) {
@@ -644,6 +671,7 @@ const browserToolboxRuntimeMaintenance = new BrowserToolboxRuntimeMaintenance(ch
   frames: (tabId) => browserToolboxDocumentAuthority.frames(tabId, { probe: true }),
   clearTab: async (tabId) => {
     browserToolboxPausedRuntimeTabs.add(tabId);
+    browserToolboxTabFullTextSearch.invalidateTab(tabId);
     await browserToolboxHintsCoordinator?.cancelTab(tabId);
     browserToolboxCompletionHub?.clearTab(tabId);
     browserToolboxFrameCoordinator.clearTab(tabId);
@@ -1045,9 +1073,25 @@ const GESTURE_PORT_HANDLERS = new Set([
 ]);
 
 const sendRequestHandlers = {
+  "browserToolbox.tabFullTextSearchSelected"(request, sender) {
+    if (Object.keys(request).some((key) => !["handler", "items"].includes(key))) {
+      return { ok: false, code: "INVALID_OPTIONS" };
+    }
+    return browserToolboxTabFullTextSearch.openSelected({ sender, items: request.items });
+  },
+  "browserToolbox.tabFullTextSearchPopup"(request, sender) {
+    if (Object.keys(request).some((key) => !["handler", "source"].includes(key))) {
+      return { ok: false, code: "INVALID_OPTIONS" };
+    }
+    return browserToolboxTabFullTextSearch.openPopup({ sender, source: request.source });
+  },
   async "browserToolbox.message"(request, sender) {
     if (!BrowserToolboxMessageProtocol.validateEnvelope(request)) {
       return { ok: false, code: "INVALID_MESSAGE" };
+    }
+    if (sender.url?.split(/[?#]/)[0] === chrome.runtime.getURL("pages/smart_selection_page.html") &&
+      !(request.kind === "ui" && ["claim", "finalize"].includes(request.action))) {
+      return { ok: false, code: "PERMISSION_DENIED" };
     }
     try {
       if (request.kind === "lifecycle" && request.action === "initialize") {
@@ -1536,18 +1580,26 @@ const sendRequestHandlers = {
       }
     });
   },
-  async "browserToolbox.consumeToolInput"(request) {
+  async "browserToolbox.consumeToolInput"(request, sender) {
     if (
       typeof request?.token !== "string" || typeof request?.toolId !== "string" ||
       request.token.length > 128 || request.toolId.length > 64 ||
       (request.source != null &&
         !globalThis.BrowserToolboxToolContract.SOURCES.includes(request.source))
     ) return null;
-    return browserToolboxToolInputTokenStore.consume(
+    const consumed = await browserToolboxToolInputTokenStore.consume(
       request.token,
       request.toolId,
       request.source ?? null,
+      (value) => value?.toolId === request.toolId && value?.source === (request.source ?? value.source) &&
+        browserToolboxSmartSelection.authorizeInput(request.token, value, sender),
     );
+    if (consumed) browserToolboxSmartSelection.received(request.token, sender);
+    return consumed;
+  },
+  async "browserToolbox.ackToolInput"(request, sender) {
+    if (typeof request?.token !== "string") return false;
+    return browserToolboxSmartSelection.acknowledge(request.token, sender);
   },
   async runBackgroundCommand(request, sender) {
     if (bgUtils.isFirefox()) {
@@ -1756,6 +1808,10 @@ const sendRequestHandlers = {
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== GESTURE_PORT_NAME) return;
   const sender = port.sender || {};
+  if (sender.url?.split(/[?#]/)[0] === chrome.runtime.getURL("pages/tab_full_text_search.html")) {
+    port.disconnect();
+    return;
+  }
   if (!globalThis.BrowserToolboxMessageProtocol.isTrustedSender(sender, chrome.runtime.id)) {
     port.disconnect();
     return;
@@ -1837,6 +1893,11 @@ Utils.addChromeRuntimeOnMessageListener(
     if (!globalThis.BrowserToolboxMessageProtocol.isTrustedSender(sender, chrome.runtime.id)) {
       return;
     }
+    if (sender.url?.split(/[?#]/)[0] === chrome.runtime.getURL("pages/tab_full_text_search.html")) {
+      return { ok: false, code: "PERMISSION_DENIED" };
+    }
+    if (sender.url?.split(/[?#]/)[0] === chrome.runtime.getURL("pages/smart_selection_page.html") &&
+      request.handler !== "browserToolbox.message") return { ok: false, code: "PERMISSION_DENIED" };
     let verifiedComponent = null;
     if (
       !bgUtils.isFirefox() && browserToolboxDocumentAuthority.role(sender) === "component" &&
@@ -1893,7 +1954,7 @@ Utils.addChromeRuntimeOnMessageListener(
     Utils.debugLog(
       "main.js: onMessage:%ourl:%otab:%oframe:%o",
       request.handler,
-      sender.url?.replace(/https?:\/\//, ""),
+      sender.url?.split(/[?#]/)[0]?.replace(/https?:\/\//, ""),
       sender.tab?.id,
       sender.frameId,
       // request // Often useful for debugging.
@@ -1909,6 +1970,7 @@ Utils.addChromeRuntimeOnMessageListener(
         "browserToolbox.commandPanel",
         "browserToolbox.invoke",
         "browserToolbox.markdownAction",
+        "browserToolbox.tabFullTextSearchPopup",
         "browserToolbox.commandRegistry",
         "browserToolbox.runtimeMaintenance",
         "browserToolbox.configuration",
@@ -1920,6 +1982,8 @@ Utils.addChromeRuntimeOnMessageListener(
         "browserToolbox.configuration",
         "browserToolbox.runtimeMaintenance",
         "browserToolbox.message",
+        "browserToolbox.tabFullTextSearchSelected",
+        "browserToolbox.tabFullTextSearchPopup",
       ].includes(
         request.handler,
       )

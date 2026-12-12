@@ -31,7 +31,7 @@ context("命令契约的首次同步构造", () => {
     assert.isTrue(first === definitions.getCommand("scrollDown"));
     assert.equal(2, allocations);
     const commands = definitions.listCommands();
-    assert.equal(95, commands.length);
+    assert.equal(98, commands.length);
     for (const command of commands) {
       assert.isTrue(Object.isFrozen(command));
       assert.isTrue(Object.isFrozen(command.countPolicy));
@@ -44,7 +44,9 @@ context("命令契约的首次同步构造", () => {
 context("运行时替换的冻结契约", () => {
   should("默认键位与所有命令的参数、次数和执行位置不变", () => {
     assert.equal(fixture.defaultKeyMappings, defaultKeyMappings);
-    assert.equal(fixture.commands, JSON.parse(JSON.stringify(allCommands)));
+    const additions = new Set(["BrowserToolbox.openSmartSelection", "BrowserToolbox.smartSelectionFromDrag", "BrowserToolbox.openTabFullTextSearch"]);
+    assert.equal(fixture.commands, JSON.parse(JSON.stringify(allCommands.filter((entry) => !additions.has(entry.name)))));
+    assert.equal(3, allCommands.filter((entry) => additions.has(entry.name)).length);
   });
   for (const { input, result } of fixture.parserCases) {
     should(`原有映射语法保持既有输出：${input.replaceAll("\n", " / ")}`, () => {

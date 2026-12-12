@@ -83,6 +83,8 @@
         "lib/find_mode_history.js",
         "content_scripts/mode.js",
         "content_scripts/ui_component.js",
+        "content_scripts/browser_toolbox/smart_selection_source.js",
+        "content_scripts/browser_toolbox/smart_selection_surface.js",
         "content_scripts/link_hints.js",
         "content_scripts/vomnibar.js",
         "content_scripts/scroller.js",
@@ -164,6 +166,7 @@
       "resources": [
         "pages/vomnibar_page.html",
         "pages/command_panel_page.html",
+        "pages/smart_selection_page.html",
         "content_scripts/vimium.css",
         "pages/hud_page.html",
         "pages/help_dialog_page.html",

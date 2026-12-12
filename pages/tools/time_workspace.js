@@ -20,7 +20,7 @@ const recognized = {
   local: "toolTimeParsedLocal",
 };
 
-function mountClock(toolbar, copy) {
+function mountClock(toolbar, copy, signal) {
   const readouts = [
     ["local", "toolTimeNow", (ms) => time.formatLocalDate(ms, false)],
     ["seconds", "toolTimeUnixSeconds", (ms) => String(Math.floor(ms / 1000))],
@@ -54,7 +54,14 @@ function mountClock(toolbar, copy) {
   toolbar.append(toggle);
   tick();
   let timer = setInterval(tick, 100);
+  const stop = () => {
+    if (timer !== null) clearInterval(timer);
+    timer = null;
+  };
+  if (signal?.aborted) stop();
+  else signal?.addEventListener("abort", stop, { once: true });
   toggle.addEventListener("click", () => {
+    if (signal?.aborted) return;
     const paused = timer !== null;
     if (paused) {
       clearInterval(timer);
@@ -121,13 +128,26 @@ export function mountTime(ctx) {
   dock.append(status);
 
   const feedback = new WeakMap();
+  const feedbackTimers = new Set();
+  ctx.signal?.addEventListener("abort", () => {
+    for (const timer of feedbackTimers) clearTimeout(timer);
+    feedbackTimers.clear();
+  }, { once: true });
   async function copy(text, element) {
     if (!await ctx.copy(text)) return;
-    clearTimeout(feedback.get(element));
+    if (ctx.signal?.aborted) return;
+    const previous = feedback.get(element);
+    clearTimeout(previous);
+    feedbackTimers.delete(previous);
     element.classList.add("is-copied");
-    feedback.set(element, setTimeout(() => element.classList.remove("is-copied"), 1100));
+    const timer = setTimeout(() => {
+      feedbackTimers.delete(timer);
+      element.classList.remove("is-copied");
+    }, 1100);
+    feedbackTimers.add(timer);
+    feedback.set(element, timer);
   }
-  mountClock(toolbar, copy);
+  mountClock(toolbar, copy, ctx.signal);
   const parseModes = segments(
     "time-parse",
     t("toolTimeParseMode"),
@@ -179,7 +199,7 @@ export function mountTime(ctx) {
   let parsed;
   let values = {};
   const cards = [...board.querySelectorAll(".tc-card")];
-  const picker = mountZonePicker(cards[1], refresh, () => parsed?.milliseconds ?? Date.now());
+  const picker = mountZonePicker(cards[1], refresh, () => parsed?.milliseconds ?? Date.now(), ctx.signal);
   for (const card of cards) {
     card.querySelector(".tc-major").addEventListener(
       "click",
@@ -227,7 +247,7 @@ export function mountTime(ctx) {
     input.value = text;
     refresh();
   }
-  const renderMatrix = mountMatrix(board.querySelector("#time-world"), copy, shift, dayLabel);
+  const renderMatrix = mountMatrix(board.querySelector("#time-world"), copy, shift, dayLabel, ctx.signal);
 
   function refresh() {
     parsed = undefined;

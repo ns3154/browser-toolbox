@@ -82,4 +82,30 @@ context("BrowserToolbox tool input tokens", () => {
     }
     assert.isTrue(failed);
   });
+
+  should("bind one target and leave a token untouched when a different page asks for it", async () => {
+    const storage = fakeStorage();
+    const store = new BrowserToolboxToolInputTokenStore.ToolInputTokenStore(storage);
+    const token = await store.put({ toolId: "time.convert", input: "  123\n", smartSelection: true });
+    const target = { tabId: 18, windowId: 2, incognito: true };
+    assert.isTrue(await store.bindTarget(token, target));
+    assert.isFalse(await store.bindTarget(token, { ...target, tabId: 19 }));
+    const verify = (value) => value?.target?.tabId === 18 && value.target.incognito && value.smartSelection;
+    assert.equal(null, await store.consume(token, "time.convert", "selection", () => false));
+    const consumed = await store.consume(token, "time.convert", "selection", verify);
+    assert.equal("  123\n", consumed.input);
+    assert.equal(null, await store.consume(token, "time.convert", "selection", verify));
+  });
+
+  should("refuse expired bound tokens even for their intended page", async () => {
+    const storage = fakeStorage();
+    const store = new BrowserToolboxToolInputTokenStore.ToolInputTokenStore(storage);
+    const token = await store.put({ toolId: "json.format", input: "{}" });
+    await store.bindTarget(token, { tabId: 8, windowId: 3, incognito: false });
+    const key = `${BrowserToolboxToolInputTokenStore.TOKEN_PREFIX}${token}`;
+    const value = storage.values.get(key);
+    value.createdAt -= 61000;
+    value.expiresAt -= 61000;
+    assert.equal(null, await store.consume(token, "json.format", "selection", () => true));
+  });
 });

@@ -75,6 +75,24 @@ import * as userSearchEngines from "../user_search_engines.js";
      * @returns {Promise<BrowserToolboxCommandResult>} 执行结果。
      */
     async execute(invocation, sender) {
+      if (invocation.commandName === "BrowserToolbox.openTabFullTextSearch") {
+        const coordinator = globalThis.BrowserToolboxTabFullTextSearchInstance;
+        if (!coordinator?.openCommand) {
+          return invocationApi.createResult(false, "COMMAND_UNAVAILABLE");
+        }
+        // 页内面板的来源由后台复核；独立中心不信任地址里的 tabId，也不猜活动页。
+        const tab = Object.hasOwn(sender || {}, "fullTextPanelTab")
+          ? sender.fullTextPanelTab
+          : sender?.tab || null;
+        const originalSender = sender?.fullTextPanelSender || sender;
+        let popupSource = null;
+        if (!tab && originalSender && !originalSender.tab && coordinator.takePopupPanel) {
+          popupSource = await coordinator.takePopupPanel({ sender: originalSender });
+        }
+        return await coordinator.openCommand({
+          tab, sender: originalSender, ...(popupSource ? { popupSource } : {}),
+        });
+      }
       if (invocation.commandName === "BrowserToolbox.openTool" &&
         invocation.options?.toolId === "page.markdown") {
         if (invocation.options?.inputToken) {

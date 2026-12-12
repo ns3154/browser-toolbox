@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>智能划词合成测试</title>
+  <style>
+    body { margin: 30px; font: 20px/1.6 sans-serif; }
+    p { margin: 12px 0; }
+    #resize { width: 190px; height: 70px; resize: both; overflow: auto; border: 2px solid; }
+    #long, #oversize { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>智能划词合成测试</h1>
+  <p id="timestamp">1767225600</p>
+  <p id="milliseconds">1767225600000</p>
+  <p id="text">前段 <strong>跨节点🙂</strong> 后段</p>
+  <pre id="cross">  跨段开头
+  <strong>中间🙂</strong>
+  跨段结尾  </pre>
+  <p id="json">{"a":9007199254740993123,"a":1.0}</p>
+  <p id="percent">%E4%B8%AD%E6%96%87</p>
+  <p id="unicode">\u4e2d\u6587</p>
+  <p id="base64">SGVsbG8=</p>
+  <p id="url-plain">https://example.invalid/path</p>
+  <p id="url-encoded">https://example.invalid/a%20b</p>
+  <p id="sensitive">api_key=sk_test_012345678901234567890123456789</p>
+  <p id="marker">{"marker":"BT_SELECTION_PRIVATE_E2E_4fe612"}</p>
+  <p id="protected">跨越前 <input type="password" value="synthetic"> 跨越后</p>
+  <textarea id="editor">合成可编辑文字</textarea>
+  <div id="resize">右下角为原生调整大小区域</div>
+  <input id="file" type="file">
+  <div id="editable" contenteditable="true">合成编辑区</div>
+  <div id="long"></div><div id="oversize"></div>
+  <iframe title="子框架" src="/frame"></iframe>
+</body>
+</html>

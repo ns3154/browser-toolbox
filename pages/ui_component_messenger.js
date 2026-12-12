@@ -17,7 +17,7 @@ export function probeDocument(message, sender, sendResponse) {
   if (
     message?.name !== "BrowserToolboxProbeUiDocument" || sender?.id !== chrome.runtime.id ||
     chrome.extension?.inIncognitoContext !== true || document.prerendering ||
-    !["hud", "vomnibar", "help_dialog", "command_panel"].some((name) =>
+    !["hud", "vomnibar", "help_dialog", "command_panel", "smart_selection"].some((name) =>
       location.href.split(/[?#]/)[0] === chrome.runtime.getURL(`pages/${name}_page.html`)
     )
   ) return false;
@@ -98,6 +98,7 @@ export async function registerPortWithOwnerPage(event) {
     }
     return;
   }
+  if (globalThis.location?.pathname === "/pages/smart_selection_page.html") return;
   // DOM 测试与仍使用旧引擎协议的 Firefox 保留原秘密握手；Chrome 产品路径只接受组件授权。
   if (
     !globalThis.isUnitTests && !globalThis.vimiumDomTestsAreRunning &&

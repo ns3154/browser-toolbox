@@ -1,0 +1,578 @@
+#!/usr/bin/env -S deno run -A
+// SPDX-License-Identifier: GPL-3.0-or-later
+// 只使用合成网页、独立无头 profile 和本地网络，验证摘录与新手工稿的一次性交接。
+import {
+  assert,
+  clickReal,
+  focusSource,
+  startFixtureServer,
+  startIsolatedBrowser,
+  waitFor,
+  waitNormalMode,
+} from "./tab_full_text_test_helpers.js";
+import * as path from "@std/path";
+
+const fixture = await startFixtureServer();
+const blocked = [];
+const observed = new WeakMap();
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+let started, browser, extensionBase, worker;
+const downloadDirectory = await Deno.makeTempDir({ prefix: "browser-toolbox-full-text-download-" });
+
+async function observe(page) {
+  if (!page) return;
+  if (observed.has(page)) return await observed.get(page);
+  const ready = (async () => {
+    await page.setRequestInterception(true);
+    page.on("request", (request) => {
+      const url = request.url();
+      if (
+        url.startsWith(`${fixture.origin}/`) || url.startsWith(`${extensionBase}/`) ||
+        url === "about:blank" || url.startsWith("data:") || url.startsWith("blob:")
+      ) void request.continue().catch(() => {});
+      else {
+        blocked.push(true);
+        void request.abort().catch(() => {});
+      }
+    });
+  })();
+  observed.set(page, ready);
+  await ready;
+}
+
+async function openSearch(source) {
+  await focusSource(source);
+  await waitNormalMode(worker, source, ":", "BrowserToolbox.openCommandCenter");
+  const previous = new Set(browser.targets());
+  await source.keyboard.press(":");
+  const panel = await source.waitForFrame(
+    (item) => item.url() === `${extensionBase}/pages/command_panel_page.html`,
+    { timeout: 12000 },
+  );
+  await panel.waitForSelector("#command-center-search", { visible: true });
+  await source.keyboard.type("ft");
+  await panel.waitForFunction(
+    () =>
+      document.querySelector('[aria-selected="true"]')?.dataset.entryId ===
+        "command:BrowserToolbox.openTabFullTextSearch",
+    { timeout: 12000 },
+  );
+  await source.keyboard.press("Enter");
+  const target = await browser.waitForTarget(
+    (item) =>
+      !previous.has(item) && item.type() === "page" &&
+      item.url() === `${extensionBase}/pages/tab_full_text_search.html`,
+    { timeout: 15000 },
+  );
+  const page = await target.page();
+  await observe(page);
+  try {
+    await page.waitForFunction(() => !document.querySelector("#search-submit")?.disabled, {
+      timeout: 15000,
+    });
+  } catch (error) {
+    const ui = await page.evaluate(() => ({
+      state: document.body.dataset.sessionState,
+      scopeSet: Boolean(document.querySelector("#search-scope")?.value),
+      disabled: document.querySelector("#search-submit")?.disabled,
+      hasMessage: Boolean(document.querySelector("#search-message")?.textContent),
+    }));
+    const background = await worker.evaluate(async () => {
+      const tab = (await chrome.tabs.query({})).find((item) =>
+        item.url === chrome.runtime.getURL("pages/tab_full_text_search.html")
+      );
+      const page = globalThis.BrowserToolboxTabFullTextSearchInstance?.pages.get(tab?.id);
+      return {
+        registered: Boolean(page),
+        alive: Boolean(page?.alive),
+        bound: Number.isInteger(page?.sourceWindowId),
+        port: Boolean(page?.port),
+        document: Boolean(page?.documentId),
+      };
+    });
+    throw new Error(`结果页未就绪：${JSON.stringify({ ui, background })}`, { cause: error });
+  }
+  return page;
+}
+
+async function openDraft(search) {
+  const previous = new Set(browser.targets());
+  await clickReal(search, search, '[data-action="open-draft"]');
+  const target = await browser.waitForTarget((item) => {
+    if (previous.has(item) || item.type() !== "page") return false;
+    try {
+      const url = new URL(item.url());
+      return `${url.protocol}//${url.host}` === extensionBase &&
+        url.pathname === "/pages/tools/index.html" &&
+        url.searchParams.get("tool") === "page.markdown" &&
+        url.searchParams.get("source") === "fullTextDraft";
+    } catch (_) {
+      return false;
+    }
+  }, { timeout: 15000 });
+  const page = await target.page();
+  await observe(page);
+  await page.waitForSelector("#markdown-source", { visible: true, timeout: 15000 });
+  return page;
+}
+
+async function pauseDelivery() {
+  await worker.evaluate(() => {
+    const service = globalThis.BrowserToolboxTabFullTextDraftInstance;
+    if (!service || globalThis.__draftOriginalSourceCurrent) {
+      throw new Error("TEST_HOOK_UNAVAILABLE");
+    }
+    const original = service.sourceCurrent;
+    globalThis.__draftOriginalSourceCurrent = original;
+    service.sourceCurrent = async function (entry) {
+      if (entry.phase === "claiming" && !globalThis.__draftPauseUsed) {
+        globalThis.__draftPauseUsed = true;
+        await new Promise((resolve) => globalThis.__draftPauseRelease = resolve);
+      }
+      return await original.call(this, entry);
+    };
+  });
+}
+
+async function releaseDelivery() {
+  await worker.evaluate(() => {
+    globalThis.__draftPauseRelease?.();
+    const service = globalThis.BrowserToolboxTabFullTextDraftInstance;
+    if (service && globalThis.__draftOriginalSourceCurrent) {
+      service.sourceCurrent = globalThis.__draftOriginalSourceCurrent;
+    }
+    delete globalThis.__draftOriginalSourceCurrent;
+    delete globalThis.__draftPauseRelease;
+    delete globalThis.__draftPauseUsed;
+  });
+}
+
+try {
+  started = await startIsolatedBrowser(fixture.port);
+  browser = started.browser;
+  const browserSession = await browser.target().createCDPSession();
+  await browserSession.send("Browser.setDownloadBehavior", {
+    behavior: "allow",
+    downloadPath: downloadDirectory,
+    eventsEnabled: true,
+  });
+  const workerTarget = await browser.waitForTarget(
+    (item) =>
+      item.type() === "service_worker" && item.url().startsWith("chrome-extension://") &&
+      item.url().endsWith("/background_scripts/main.js"),
+    { timeout: 20000 },
+  );
+  const workerUrl = new URL(workerTarget.url());
+  extensionBase = `${workerUrl.protocol}//${workerUrl.host}`;
+  worker = await workerTarget.worker();
+  await waitFor(
+    () =>
+      worker.evaluate(() =>
+        typeof chrome !== "undefined" && typeof chrome.tabs?.query === "function" &&
+        typeof chrome.scripting?.executeScript === "function"
+      ),
+    "后台扩展 API 未就绪",
+  );
+  const network = await workerTarget.createCDPSession();
+  await network.send("Network.enable");
+  await network.send("Network.setBlockedURLs", { urls: ["http://*", "https://*"] });
+  network.on("Network.requestWillBeSent", ({ request }) => {
+    if (/^https?:/.test(request.url)) blocked.push(true);
+  });
+  browser.on("targetcreated", async (target) => {
+    if (target.type() !== "page") return;
+    try {
+      await observe(await target.page());
+    } catch (_) { /* 页面可能已关闭。 */ }
+  });
+  const source = await browser.newPage();
+  await observe(source);
+  const url = new URL(`${fixture.origin}/one.html`);
+  url.searchParams.set("token", "synthetic-private-value");
+  url.searchParams.set("chapter", "1");
+  url.hash = "state=synthetic-private-value";
+  await source.goto(url.href, { waitUntil: "load" });
+  await source.evaluate(() => {
+    document.title = `合成标题 ${location.href}`;
+    const main = document.querySelector("main");
+    main.replaceChildren();
+    for (
+      const value of [
+        "MATCH_SYNTHETIC 第一段\n![图片](https://outside.invalid/image.png) <script>bad</script>",
+        "MATCH_SYNTHETIC 第二段\n[伪链接](https://outside.invalid/target) `code`",
+        `MATCH_SYNTHETIC ${"x".repeat(17 * 1024)}`,
+        "UNSELECTED_SYNTHETIC",
+      ]
+    ) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = value;
+      main.append(paragraph);
+    }
+  });
+  const search = await openSearch(source);
+  await search.focus("#search-query");
+  await search.keyboard.type("MATCH_SYNTHETIC");
+  await clickReal(search, search, "#search-submit");
+  try {
+    await search.waitForFunction(
+      () =>
+        ["complete", "partial", "stopped", "disconnected"].includes(
+          document.querySelector("#search-results")?.dataset.state,
+        ),
+      { timeout: 30000 },
+    );
+    if (await search.$$eval(".result-block", (items) => items.length) < 3) {
+      throw new Error("匹配段数不足");
+    }
+  } catch (error) {
+    const ui = await search.evaluate(() => ({
+      state: document.querySelector("#search-results")?.dataset.state,
+      blocks: document.querySelectorAll(".result-block").length,
+      pages: document.querySelectorAll(".result-page").length,
+      queryEntered: Boolean(document.querySelector("#search-query")?.value),
+    }));
+    const background = await worker.evaluate(async () => {
+      const tab = (await chrome.tabs.query({})).find((item) =>
+        item.url === chrome.runtime.getURL("pages/tab_full_text_search.html")
+      );
+      const page = globalThis.BrowserToolboxTabFullTextSearchInstance?.pages.get(tab?.id);
+      return {
+        alive: Boolean(page?.alive),
+        session: Boolean(page?.session),
+        rows: page?.session?.pages?.map((row) => ({
+          status: row.status,
+          reason: row.reason,
+          blocks: row.blocks?.length,
+        })),
+      };
+    });
+    throw new Error(`搜索结果未就绪：${JSON.stringify({ ui, background })}`, { cause: error });
+  }
+  await clickReal(search, search, "#select-visible");
+  await clickReal(search, search, "#preview-excerpts");
+  await search.waitForFunction(() => {
+    const dialog = document.querySelector("#extract-dialog");
+    return dialog?.open && document.querySelector("#extract-content")?.value &&
+      document.querySelector("#extract-failures")?.children.length > 0;
+  }, { timeout: 20000 });
+  const preview = await search.$eval("#extract-content", (input) => input.value);
+  assert(
+    preview.includes("MATCH\\_SYNTHETIC") && preview.includes("\\!\\[") &&
+      preview.includes("&lt;script&gt;") && preview.includes("\\[伪链接\\]") &&
+      !preview.includes("UNSELECTED_SYNTHETIC") && !preview.includes("synthetic-private-value"),
+    "摘录未正确保留选中段、转义正文或清理来源",
+  );
+  assert(
+    await search.$eval('[data-action="open-draft"]', (button) => button.disabled),
+    "部分超限时未经确认即可打开手工稿",
+  );
+  await clickReal(search, search, '[data-action="use-valid-only"]');
+  await waitFor(
+    async () => !await search.$eval('[data-action="open-draft"]', (button) => button.disabled),
+    "确认有效段落后仍不能打开手工稿",
+  );
+  console.log("通过：来源清理、正文转义和超限部分确认");
+
+  await search.evaluate(() => {
+    globalThis.__draftClipboard = { attempts: 0, values: [], reject: false };
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        async writeText(value) {
+          const state = globalThis.__draftClipboard;
+          state.attempts++;
+          if (state.reject) throw new Error("synthetic clipboard refusal");
+          state.values.push(value);
+        },
+      },
+    });
+  });
+  await clickReal(search, search, '[data-action="copy-extract"]');
+  await waitFor(
+    () => search.evaluate(() => globalThis.__draftClipboard.attempts === 1),
+    "模拟复制未完成",
+  );
+  assert(
+    await search.evaluate(
+      (expected) => globalThis.__draftClipboard.values[0] === expected,
+      preview,
+    ),
+    "模拟剪贴板收到的摘录不一致",
+  );
+  await waitFor(
+    async () => !await search.$eval('[data-action="copy-extract"]', (button) => button.disabled),
+    "复制后控制未恢复",
+  );
+  await search.evaluate(() => globalThis.__draftClipboard.reject = true);
+  await clickReal(search, search, '[data-action="copy-extract"]');
+  await waitFor(
+    () => search.evaluate(() => globalThis.__draftClipboard.attempts === 2),
+    "拒绝复制路径未完成",
+  );
+  await waitFor(() =>
+    search.evaluate(() => {
+      const input = document.querySelector("#extract-content");
+      return document.activeElement === input && input.selectionStart === 0 &&
+        input.selectionEnd === input.value.length;
+    }), "模拟剪贴板拒绝后未提供完整手工选择");
+  await waitFor(
+    async () =>
+      !await search.$eval('[data-action="download-extract"]', (button) => button.disabled),
+    "拒绝复制后导出控制未恢复",
+  );
+  await clickReal(search, search, '[data-action="download-extract"]');
+  const downloaded = await waitFor(
+    async () => {
+      const files = [];
+      for await (const entry of Deno.readDir(downloadDirectory)) {
+        if (entry.isFile && entry.name.endsWith(".md")) files.push(entry.name);
+      }
+      return files.length === 1 ? files[0] : null;
+    },
+    "未在隔离目录收到 Markdown 下载",
+    15000,
+  );
+  assert(
+    await Deno.readTextFile(path.join(downloadDirectory, downloaded)) === preview,
+    "本地下载内容与预览不一致",
+  );
+  console.log("通过：模拟复制成功和拒绝回退，隔离目录下载内容一致");
+
+  const first = await openDraft(search);
+  await first.waitForFunction(
+    (expected) => document.querySelector("#markdown-source")?.value === expected,
+    { timeout: 15000 },
+    preview,
+  );
+  assert(
+    await first.$eval(
+      ".tool-workbench",
+      (element) => element.classList.contains("is-markdown-manual"),
+    ),
+    "新工作台没有进入手工稿模式",
+  );
+  const deniedMarkdownPort = await first.evaluate(async () =>
+    await new Promise((resolve) => {
+      const port = chrome.runtime.connect({ name: "BrowserToolbox.markdown.v1" });
+      const timer = setTimeout(() => {
+        port.disconnect();
+        resolve(false);
+      }, 3000);
+      port.onMessage.addListener(() => {
+        clearTimeout(timer);
+        port.disconnect();
+        resolve(false);
+      });
+      port.onDisconnect.addListener(() => {
+        clearTimeout(timer);
+        resolve(true);
+      });
+      try {
+        port.postMessage({
+          type: "HELLO",
+          version: 1,
+          instanceId: "00000000-0000-0000-0000-000000000000",
+        });
+      } catch (_) {
+        clearTimeout(timer);
+        resolve(true);
+      }
+    })
+  );
+  assert(deniedMarkdownPort, "手工稿错误继承了页面采集或附件端口");
+  assert(
+    await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      return Boolean(tab && !globalThis.BrowserToolboxMarkdownJobsInstance?.jobs.has(tab.id));
+    }),
+    "手工稿错误创建了网页采集任务",
+  );
+  await clickReal(first, first, "#markdown-source");
+  await first.keyboard.type("-edited");
+  const edited = await first.$eval("#markdown-source", (input) => input.value);
+  assert(edited !== preview && edited.includes("-edited"), "真实编辑未到达第一份手工稿");
+  await search.bringToFront();
+  await waitFor(
+    async () => !await search.$eval('[data-action="open-draft"]', (button) => button.disabled),
+    "第一份手工稿接收后未确认",
+  );
+  const second = await openDraft(search);
+  await second.waitForFunction(
+    (expected) => document.querySelector("#markdown-source")?.value === expected,
+    { timeout: 15000 },
+    preview,
+  );
+  assert(
+    await first.$eval("#markdown-source", (input, expected) => input.value === expected, edited),
+    "第二份手工稿覆盖了第一份已编辑内容",
+  );
+  console.log("通过：两份独立工作台与真实编辑不覆盖");
+
+  await search.bringToFront();
+  await waitFor(
+    async () => !await search.$eval('[data-action="open-draft"]', (button) => button.disabled),
+    "第二份手工稿接收后未确认",
+  );
+  await pauseDelivery();
+  const conflict = await openDraft(search);
+  await waitFor(
+    () => worker.evaluate(() => typeof globalThis.__draftPauseRelease === "function"),
+    "交接未进入受控等待",
+  );
+  assert(
+    await conflict.$eval("#markdown-source", (input) => input.value === ""),
+    "新工作台起始不是空稿",
+  );
+  await clickReal(conflict, conflict, "#markdown-source");
+  await conflict.keyboard.type("manual-during-handoff");
+  await releaseDelivery();
+  await search.bringToFront();
+  await waitFor(
+    async () => !await search.$eval('[data-action="open-draft"]', (button) => button.disabled),
+    "编辑冲突后未返回失败状态",
+  );
+  assert(
+    await conflict.$eval("#markdown-source", (input) => input.value === "manual-during-handoff"),
+    "交接覆盖了用户正在编辑的内容",
+  );
+  assert(
+    await search.$eval("#extract-content", (input, expected) => input.value === expected, preview),
+    "编辑冲突后未保留摘录预览",
+  );
+  console.log("通过：交接中真实编辑使接收拒绝，保留已编辑内容和预览");
+
+  for (const mode of ["reload", "close"]) {
+    await search.bringToFront();
+    await waitFor(
+      async () => !await search.$eval('[data-action="open-draft"]', (button) => button.disabled),
+      "中断前草稿按钮未恢复",
+    );
+    await pauseDelivery();
+    const interrupted = await openDraft(search);
+    await waitFor(
+      () => worker.evaluate(() => typeof globalThis.__draftPauseRelease === "function"),
+      "中断测试未进入受控等待",
+    );
+    if (mode === "reload") {
+      await interrupted.reload({ waitUntil: "load" });
+      await interrupted.waitForSelector("#markdown-source", { visible: true, timeout: 15000 });
+      assert(
+        await interrupted.$eval("#markdown-source", (input) => input.value === ""),
+        "刷新后的新文档错误领取了旧稿",
+      );
+    } else await interrupted.close();
+    await releaseDelivery();
+    await search.bringToFront();
+    await waitFor(
+      async () => !await search.$eval('[data-action="open-draft"]', (button) => button.disabled),
+      "工作台中断后未返回失败状态",
+    );
+    assert(
+      await search.$eval(
+        "#extract-content",
+        (input, expected) => input.value === expected,
+        preview,
+      ),
+      "工作台中断后未保留摘录预览",
+    );
+  }
+  console.log("通过：接收前刷新或关闭工作台不会错收或丢失预览");
+
+  await search.bringToFront();
+  await waitFor(
+    async () => !await search.$eval('[data-action="open-draft"]', (button) => button.disabled),
+    "第二份手工稿接收后未确认",
+  );
+  await pauseDelivery();
+  const expired = await openDraft(search);
+  await waitFor(
+    () => worker.evaluate(() => typeof globalThis.__draftPauseRelease === "function"),
+    "过期测试未进入受控等待",
+  );
+  await waitFor(
+    async () => await search.$eval('[data-action="open-draft"]', (button) => button.disabled),
+    "过期测试未进入等待状态",
+  );
+  const began = Date.now();
+  await waitFor(
+    async () => !await search.$eval('[data-action="open-draft"]', (button) => button.disabled),
+    "过期交接未结束",
+    38000,
+  );
+  assert(Date.now() - began >= 28000, "过期测试未等待实际超时");
+  assert(
+    await search.$eval("#extract-content", (input, expected) => input.value === expected, preview),
+    "过期后未保留摘录预览",
+  );
+  await releaseDelivery();
+  await sleep(300);
+  assert(
+    await expired.$eval("#markdown-source", (input) => input.value === ""),
+    "过期后迟到的工作台领取了旧稿",
+  );
+
+  for (const action of ["copy-extract", "download-extract", "open-draft"]) {
+    await search.bringToFront();
+    await clickReal(search, search, '[data-action="close-extract"]');
+    const oldBlock = await search.$eval(".result-block", (element) => element.dataset.blockId);
+    await source.evaluate(() => {
+      document.querySelector("main p").textContent = "MATCH_SYNTHETIC safe paragraph";
+    });
+    await clickReal(search, search, "#search-submit");
+    if (await search.$eval("#replace-dialog", (dialog) => dialog.open)) {
+      await clickReal(search, search, '[data-action="confirm-replace"]');
+    }
+    await search.waitForFunction(
+      (previous) => {
+        const first = document.querySelector(".result-block");
+        return first && first.dataset.blockId !== previous &&
+          ["complete", "partial"].includes(
+            document.querySelector("#search-results")?.dataset.state,
+          );
+      },
+      { timeout: 30000 },
+      oldBlock,
+    );
+    await clickReal(search, search, '.result-block [data-role="select-block"]');
+    await clickReal(search, search, "#preview-excerpts");
+    await waitFor(
+      async () =>
+        await search.$eval("#extract-content", (input) => Boolean(input.value)) &&
+        !await search.$eval(`[data-action="${action}"]`, (button) => button.disabled),
+      "新摘录预览未就绪",
+    );
+    const attempts = await search.evaluate(() => globalThis.__draftClipboard.attempts);
+    const downloads = [];
+    for await (const entry of Deno.readDir(downloadDirectory)) {
+      if (entry.isFile) downloads.push(entry.name);
+    }
+    const targets = new Set(browser.targets().filter((item) => item.type() === "page"));
+    await source.evaluate(() => document.querySelector("main p").append(" changed"));
+    await clickReal(search, search, `[data-action="${action}"]`);
+    await waitFor(
+      () => search.$eval("#extract-content", (input) => input.value === ""),
+      "变更后的旧摘录未被拒绝",
+    );
+    assert(
+      await search.evaluate((count) => globalThis.__draftClipboard.attempts === count, attempts),
+      "来源变化后仍执行了复制",
+    );
+    const afterDownloads = [];
+    for await (const entry of Deno.readDir(downloadDirectory)) {
+      if (entry.isFile) afterDownloads.push(entry.name);
+    }
+    assert(afterDownloads.length === downloads.length, "来源变化后仍执行了下载");
+    assert(
+      browser.targets().filter((item) => item.type() === "page" && !targets.has(item)).length === 0,
+      "来源变化后仍打开了手工稿",
+    );
+  }
+  console.log("通过：预览后来源变化，复制、下载和打开草稿均重新核验");
+  assert(blocked.length === 0, "检测到外部网络请求");
+  console.log("通过：真实过期后保留预览并拒绝迟到领取");
+  console.log("全文搜索摘录与手工稿 E2E 全部通过。");
+} finally {
+  await started?.close();
+  await fixture.close();
+  await Deno.remove(downloadDirectory, { recursive: true }).catch(() => {});
+}

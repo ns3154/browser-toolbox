@@ -67,7 +67,7 @@ function supportedId(id) {
   }
 }
 
-export function mountZonePicker(card, onChange, referenceTime) {
+export function mountZonePicker(card, onChange, referenceTime, signal) {
   const picker = card.querySelector(".tc-picker");
   const trigger = picker.querySelector("#time-zone");
   const pop = picker.querySelector(".tc-pop");
@@ -205,9 +205,13 @@ export function mountZonePicker(card, onChange, referenceTime) {
   picker.addEventListener("focusout", (event) => {
     if (!pop.hidden && !picker.contains(event.relatedTarget)) close();
   });
-  document.addEventListener("pointerdown", (event) => {
+  const onPointerDown = (event) => {
     if (!pop.hidden && !picker.contains(event.target)) close();
-  });
+  };
+  if (!signal?.aborted) {
+    document.addEventListener("pointerdown", onPointerDown);
+    signal?.addEventListener("abort", () => document.removeEventListener("pointerdown", onPointerDown), { once: true });
+  }
   updateSelection(selected);
   return {
     get value() {

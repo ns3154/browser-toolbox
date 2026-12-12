@@ -299,6 +299,23 @@ context("文档身份和组件授权", () => {
     await rejects(h.authority.claim(grant, h.child), "INVALID_UI_OWNER");
     assert.isTrue(h.authority.grants.has(grant.grantId));
   });
+  should("智能划词组件须由所属页面证明，不能提前完成或重放", async () => {
+    const h = harness();
+    h.child.url = h.api.runtime.getURL("pages/smart_selection_page.html");
+    await h.authority.register(h.owner, 1);
+    await rejects(h.authority.component(h.child), "UI_NOT_AUTHORIZED");
+    await rejects(h.authority.register(h.child, 1), "UI_NOT_AUTHORIZED");
+    const grant = await h.authority.authorize("smartSelection", crypto.randomUUID(), h.identity, h.owner);
+    const proof = await h.authority.claim(grant, h.child);
+    await rejects(h.authority.finalize(proof, h.child), "INVALID_UI_GRANT");
+    await rejects(h.authority.attest(proof, h.identity, { ...h.owner, documentId: "other" }), "PERMISSION_DENIED");
+    await h.authority.attest(proof, h.identity, h.owner);
+    const component = await h.authority.finalize(proof, h.child);
+    assert.equal("smartSelection", component.component);
+    await rejects(h.authority.finalize(proof, h.child), "INVALID_UI_GRANT");
+    await h.authority.register(h.owner, 2);
+    await rejects(h.authority.component(h.child), "UI_NOT_AUTHORIZED");
+  });
   should("所有者换代、缓存状态和过期授权立即失效，不能跨文档沿用身份", async () => {
     const h = harness();
     await h.authority.register(h.owner, 1);

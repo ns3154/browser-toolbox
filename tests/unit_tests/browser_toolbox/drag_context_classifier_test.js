@@ -125,6 +125,21 @@ context("Drag context classifier", () => {
     assert.equal("", textAtTarget(selection, selected));
   });
 
+  should("旧选区与按下位置同属一个段落时仍需命中实际文字片段", () => {
+    const doc = new jsdom.JSDOM("<p>选中的文字<span>其他位置</span></p>").window.document;
+    const paragraph = doc.querySelector("p");
+    const range = doc.createRange();
+    range.setStart(paragraph.firstChild, 0);
+    range.setEnd(paragraph.firstChild, 5);
+    range.getClientRects = () => [{ left: 10, right: 60, top: 10, bottom: 30 }];
+    const selection = doc.defaultView.getSelection();
+    selection.addRange(range);
+    const classify = BrowserToolboxDragContextClassifier.selectedTextAtTarget;
+    assert.equal("选中的文字", classify(selection, paragraph, [], { x: 25, y: 20 }));
+    assert.equal("", classify(selection, paragraph, [], { x: 90, y: 20 }));
+    assert.equal("", classify(selection, paragraph, [], { x: 25, y: 50 }));
+  });
+
   should("detect zoomed or pannable images while keeping normal images draggable", () => {
     const dom = new jsdom.JSDOM(`
       <img id="normal" src="https://example.com/normal.png">

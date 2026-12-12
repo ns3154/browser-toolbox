@@ -234,6 +234,30 @@ iframe.browser-toolbox-command-loading {
   pointer-events: none;
 }
 
+iframe.browser-toolbox-smart-selection-frame {
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 12px 34px rgb(15 23 42 / 22%), 0 2px 8px rgb(15 23 42 / 10%);
+  display: block;
+  height: var(--bt-selection-height, 200px);
+  left: var(--bt-selection-left, 8px);
+  margin: 0;
+  max-height: calc(100vh - 16px);
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  position: fixed;
+  top: var(--bt-selection-top, 8px);
+  width: var(--bt-selection-width, min(380px, calc(100vw - 16px)));
+  z-index: 2147483647;
+}
+
+iframe.browser-toolbox-smart-selection-loading {
+  opacity: 0;
+  pointer-events: none;
+}
+
 div.vimium-flash {
   box-shadow: 0px 0px 4px 2px #4183c4;
   padding: 1px;

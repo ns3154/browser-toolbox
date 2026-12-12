@@ -56,6 +56,7 @@
       this.lastDragMatch = null;
       this.pendingDragPointerDown = null;
       this.pendingDragMouseDown = null;
+      this.smartSelectionDragCaptured = false;
       this.captureElement = null;
       this.capturePointerId = null;
       this.renderFrameId = null;
@@ -105,6 +106,11 @@
           this.overlay?.setTheme?.(this.settings?.general?.theme);
           this.drag?.updateSettings(this.settings.superDrag);
           if (!this.effective("mouse") && this.gesture) this.cancelAll("settings-disabled");
+          if (this.drag && !this.effective("superDrag")) this.cancelSuperDrag();
+          if (this.smartSelectionDragCaptured && !this.smartSelectionEnabled()) {
+            globalThis.BrowserToolboxSmartSelection?.cancelDrag();
+            this.smartSelectionDragCaptured = false;
+          }
           this.applyCursor().catch(() => {});
         };
         if (runtimeSettings) runtimeSettings.addEventListener(this.settingsListener, { readonly: true });
@@ -169,6 +175,11 @@
         globalThis.BrowserToolboxRuntimeHostInstance?.maintenancePaused !== true &&
         this.settings?.effectiveModules?.[moduleName] !== false &&
         this.settings?.general?.enabled !== false;
+    }
+
+    smartSelectionEnabled() {
+      return this.effective("smartSelection") && this.settings?.tools?.enabled !== false &&
+        this.settings?.tools?.smartSelection?.enabled !== false;
     }
 
     async waitForSettings() {
@@ -373,7 +384,8 @@
       this.listen("pointercancel", (event) => this.onPointerCancel(event), capture);
       this.listen("dragstart", (event) => this.onDragStart(event), capture);
       this.listen("selectstart", (event) => {
-        if (this.gesture?.isActive() && this.gestureButton() === 0) {
+        if (this.gesture?.isActive() && this.gestureButton() === 0 ||
+            trusted(event) && this.shouldBlockSmartDragSelection()) {
           event.preventDefault();
         }
       }, capture);
@@ -410,6 +422,26 @@
     listen(name, listener, options) {
       this.document.addEventListener(name, listener, options);
       this.listeners.push(() => this.document.removeEventListener(name, listener, options));
+    }
+
+    shouldBlockSmartDragSelection() {
+      if (!this.drag?.active || !this.smartSelectionDragCaptured || !this.smartSelectionEnabled() ||
+          this.drag.context?.type !== "SELECTED_TEXT") return false;
+      const session = this.drag.session;
+      const points = session?.sampler?.getPoints?.() || [];
+      const last = points.at(-1);
+      if (!last || this.overlay?.isCancelPoint(last) === true) return false;
+      let pattern = session.lastPattern || [];
+      if (!pattern.length && points.length > 1) {
+        const first = points[0];
+        const direction = globalThis.BrowserToolboxDirectionQuantizer?.quantize(
+          last.x - first.x, last.y - first.y, this.drag.settings?.directionMode,
+        );
+        pattern = direction ? [direction] : [];
+      }
+      return pattern.length === 1 && pattern[0] === "U" &&
+        recognizer.find(pattern, this.drag.settings?.bindings, "SELECTED_TEXT").exact?.commandName ===
+          "BrowserToolbox.smartSelectionFromDrag";
     }
 
     onPointerDown(event) {
@@ -470,10 +502,13 @@
         return;
       }
       if (event.button === 0 && gestureButton !== 0 && this.effective("superDrag")) {
+        globalThis.BrowserToolboxSmartSelection?.cancelDrag();
+        this.smartSelectionDragCaptured = false;
         const selection = globalThis.BrowserToolboxDragContextClassifier.selectedTextAtTarget(
           this.document.defaultView?.getSelection?.(),
           event.target,
           event.composedPath?.(),
+          { x: event.clientX, y: event.clientY },
         );
         this.lastDragMatch = null;
         this.pendingDragPointerDown = null;
@@ -482,6 +517,16 @@
         if (!this.drag.pointerDown(event, selection, event.dataTransfer, this.cursor?.style)) {
           this.drag = null;
         } else {
+          const needsSelection = this.drag.context?.type === "SELECTED_TEXT" &&
+            this.smartSelectionEnabled() && this.settings?.superDrag?.bindings?.some((binding) =>
+              binding.enabled !== false && binding.context === "SELECTED_TEXT" &&
+              binding.commandName === "BrowserToolbox.smartSelectionFromDrag"
+            );
+          if (needsSelection) {
+            this.smartSelectionDragCaptured =
+              globalThis.BrowserToolboxSmartSelection?.captureDrag(event) === true;
+            // 部分文档不支持划词，其他方向的已有超级拖拽仍可继续。
+          }
           // 捕获阶段只进入超级拖拽候选态并保留事件传播，让页面自带的放大图片平移处理器优先声明接管。
           this.pendingDragPointerDown = event;
           this.suppressNativeDrag(event.target, this.drag.context?.type);
@@ -502,6 +547,8 @@
     }
 
     cancelSuperDrag() {
+      globalThis.BrowserToolboxSmartSelection?.cancelDrag();
+      this.smartSelectionDragCaptured = false;
       this.drag?.cancel();
       this.restoreNativeDrag();
       this.drag = null;
@@ -633,6 +680,11 @@
         }
       }
       if (this.drag) {
+        if (this.smartSelectionDragCaptured) {
+          if (globalThis.BrowserToolboxSmartSelection?.moveDrag(event) !== true) {
+            this.smartSelectionDragCaptured = false;
+          }
+        }
         const result = this.drag.pointerMove(event);
         if (this.drag.active) {
           event.preventDefault();
@@ -766,14 +818,40 @@
           let result = null;
           if (cancelled) this.drag.cancel();
           else result = this.drag.pointerUp(event.timeStamp || Date.now());
-          if (cancelled || result?.active) {
+          const smartBinding = result?.binding?.commandName === "BrowserToolbox.smartSelectionFromDrag";
+          const descriptor = smartBinding &&
+            globalThis.BrowserToolboxCommandDefinitions?.getCommand(result.binding.commandName);
+          const validSmartBinding = smartBinding && result?.active === true && this.smartSelectionDragCaptured &&
+            this.smartSelectionEnabled() && this.effective("superDrag") &&
+            result.context?.type === "SELECTED_TEXT" && result.binding.enabled !== false &&
+            typeof globalThis.BrowserToolboxPageExecutor === "function" &&
+            invocationApi.validateCommandMetadata(descriptor, {
+              source: "superDrag", contextType: result.context.type,
+              options: result.binding.options || {},
+            }).ok && globalThis.BrowserToolboxSmartSelection?.finishDrag(event) === true;
+          if (cancelled || result?.active && (!smartBinding || validSmartBinding)) {
             event.preventDefault();
             event.stopPropagation();
             this.suppressClickUntil = Date.now() + 500;
             if (result?.binding) {
-              this.dispatchBinding(result.binding, "superDrag", pageContext(result.context));
+              if (smartBinding) {
+                // 调用由页面执行器校验的本地命令，仅携带类型，不传分类截断文本。
+                const invocation = invocationApi.createInvocation(result.binding.commandName,
+                  result.binding.options || {}, { type: "superDrag" },
+                  pageContext({ selectionContext: "SELECTED_TEXT" }), 1);
+                Promise.resolve(globalThis.BrowserToolboxPageExecutor(invocation)).catch(() => {
+                  globalThis.BrowserToolboxSmartSelection?.cancelDrag();
+                });
+              } else {
+                globalThis.BrowserToolboxSmartSelection?.cancelDrag();
+                this.dispatchBinding(result.binding, "superDrag", pageContext(result.context));
+              }
             }
           }
+          if (!result?.binding || cancelled || !result?.active || smartBinding && !validSmartBinding) {
+            globalThis.BrowserToolboxSmartSelection?.cancelDrag();
+          }
+          this.smartSelectionDragCaptured = false;
           this.restoreNativeDrag();
           this.drag = null;
           this.lastDragMatch = null;
@@ -926,6 +1004,8 @@
     }
 
     cancelAll(reason, { preserveRocker = false } = {}) {
+      globalThis.BrowserToolboxSmartSelection?.cancelDrag();
+      this.smartSelectionDragCaptured = false;
       this.clearGestureTimeout();
       this.cancelPendingGestureRender();
       this.releaseGesturePointer();

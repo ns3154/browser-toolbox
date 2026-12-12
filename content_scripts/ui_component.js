@@ -30,6 +30,7 @@ class UIComponent {
     this.revision++;
     this.releaseAuthorization();
     this.showing = false;
+    clearTimeout(this.smartHandshakeTimer);
     this.resources?.dispose();
     this.removeFocusListener?.();
     this.observer?.disconnect();
@@ -75,6 +76,7 @@ class UIComponent {
     if (this.iframeFrameElement) throw new Error("init should only be called once.");
     this.messageHandler = messageHandler;
     const isDomTests = iframeUrl.includes("?dom_tests=true");
+    const smartSelection = iframeUrl.split(/[?#]/)[0] === "pages/smart_selection_page.html";
     this.iframeElement = DomUtils.createElement("iframe");
 
     // Allow Vimium's iframes to have clipboard access in Chrome. This is needed when triggering
@@ -84,7 +86,7 @@ class UIComponent {
     // console error "Potential permissions policy violation: clipboard-read is not allowed in this
     // document."
     if (!Utils.isFirefox()) {
-      this.iframeElement.allow = "clipboard-read; clipboard-write";
+      this.iframeElement.allow = smartSelection ? "clipboard-write" : "clipboard-read; clipboard-write";
     }
 
     const styleSheet = DomUtils.createElement("style");
@@ -130,12 +132,16 @@ class UIComponent {
 
     let authorization;
     const host = globalThis.BrowserToolboxRuntimeHostInstance;
-    if (host?.context.documentId && !isDomTests && !Utils.isFirefox()) {
+    if (smartSelection && (!host?.context?.documentId || isDomTests)) {
+      throw new Error("UI_AUTHORIZATION_FAILED");
+    }
+    if (host?.context.documentId && !isDomTests && (!Utils.isFirefox() || smartSelection)) {
       const component = {
         "pages/hud_page.html": "hud",
         "pages/vomnibar_page.html": "vomnibar",
         "pages/command_panel_page.html": "commandPanel",
         "pages/help_dialog_page.html": "help",
+        "pages/smart_selection_page.html": "smartSelection",
       }[iframeUrl.split(/[?#]/)[0]];
       this.ownerIdentity = {
         documentId: host.context.documentId,
@@ -145,7 +151,7 @@ class UIComponent {
       const response = await chrome.runtime.sendMessage(BrowserToolboxMessageProtocol.envelope(
         "ui",
         "authorize",
-        { component, componentId: crypto.randomUUID() },
+        { component, componentId: globalThis.BrowserToolboxUIAuthorization?.componentId?.() || crypto.randomUUID() },
         this.ownerIdentity,
       ));
       if (!response?.ok) throw new Error(response?.code || "UI_AUTHORIZATION_FAILED");
@@ -162,6 +168,11 @@ class UIComponent {
     }
     const { port1, port2 } = new MessageChannel();
     this.messageChannelPorts = [port1, port2];
+    if (smartSelection) {
+      // 失败的握手不能无限等待，也不能退回 Firefox 旧秘密协议。
+      this.smartHandshakeTimer = setTimeout(() => this.destroy(), 10000);
+      this.resources?.add(() => clearTimeout(this.smartHandshakeTimer));
+    }
     const onLoad = () => {
       if (this.disposed) return;
       // Get vimiumSecret so the iframe can determine that our message isn't the page
@@ -187,6 +198,7 @@ class UIComponent {
               BrowserToolboxMessageProtocol.envelope("ui", "attest", proof, this.ownerIdentity),
             ).then((result) => {
               if (!this.disposed) {
+                if (smartSelection) this.smartAttested = result?.ok === true;
                 port1.postMessage({
                   name: "uiAuthorizationComplete",
                   proofId: proof.proofId,
@@ -197,6 +209,8 @@ class UIComponent {
             break;
           }
           case "uiComponentIsReady":
+            if (smartSelection && !this.smartAttested) return;
+            if (smartSelection) clearTimeout(this.smartHandshakeTimer);
             // If this frame receives the focus, then hide the UI component.
             this.removeFocusListener?.();
             const onFocus = forTrusted((event) => {
@@ -224,6 +238,7 @@ class UIComponent {
           case "hide":
             return this.hide(undefined, event.data?.interactionId);
           default:
+            if (smartSelection && !this.smartAttested) return;
             this.messageHandler?.(event);
         }
       };
@@ -305,8 +320,9 @@ class UIComponent {
     this.setIframeVisible(true);
     if (this.focusOptions.focus) {
       this.focusingIframe = true;
+      this.smartSelectionFocus?.before();
       try { this.iframeElement.focus(); }
-      finally { this.focusingIframe = false; }
+      finally { this.smartSelectionFocus?.after(); this.focusingIframe = false; }
     }
     this.showing = true;
     return true;

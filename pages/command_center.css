@@ -110,3 +110,43 @@ button:focus-visible {
 
 #command-center-accept { font-weight: 650; }
 [hidden] { display: none !important; }
+
+@media (max-width: 320px) {
+  /* 超窄视口中将标题与输入框分行，避免长译文把搜索框挤到零宽。 */
+  .browser-toolbox-command-shell .bt-palette-search {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .browser-toolbox-command-shell .bt-palette-mode {
+    align-self: flex-start;
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .browser-toolbox-command-shell #command-center-search {
+    flex: none;
+    min-height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--bt-border);
+    border-radius: 7px;
+    background: var(--bt-surface-card);
+  }
+
+  #command-center-results li {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline-start: 8px;
+  }
+
+  #command-center-results .title {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  #command-center-results .bottom-half {
+    grid-column: 1;
+  }
+}

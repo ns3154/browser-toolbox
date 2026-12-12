@@ -1,11 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { mountWorkbench } from "./workbench.js";
-
 // 七个工作台与编码转换沿用同一条注册表路由。
-const registry = globalThis.BrowserToolboxToolRegistry;
-const runtime = globalThis.BrowserToolboxToolRuntime;
+let registry = globalThis.BrowserToolboxToolRegistry;
+let runtime = globalThis.BrowserToolboxToolRuntime;
 const message = (key) => globalThis.BrowserToolboxI18n.message(key);
 const byId = (id) => document.getElementById(id);
+
+// spanning 无痕后台无法枚举无痕扩展页；只向原生文档定向探测回应自己的身份。
+const isTopLevelToolPage = globalThis.location?.href.split(/[?#]/)[0] ===
+  chrome.runtime.getURL("pages/tools/index.html") && window.top === window;
+if (isTopLevelToolPage) chrome.runtime.onMessage?.addListener((request, sender, respond) => {
+  if (request?.name !== "BrowserToolboxProbeUiDocument" || sender?.id !== chrome.runtime.id ||
+    chrome.extension?.inIncognitoContext !== true || document.prerendering ||
+    location.href.split(/[?#]/)[0] !== chrome.runtime.getURL("pages/tools/index.html")) return false;
+  chrome.runtime.getContexts({ documentIds: [request.documentId], incognito: true }).then((items) => {
+    const item = items.find((value) => value.documentId === request.documentId && value.tabId === request.tabId &&
+      value.frameId === 0 && value.incognito === true &&
+      value.documentUrl?.split(/[?#]/)[0] === chrome.runtime.getURL("pages/tools/index.html"));
+    respond({ nonce: request.nonce, context: item ? { documentId: item.documentId, tabId: item.tabId,
+      frameId: item.frameId, incognito: true, documentUrl: item.documentUrl.split(/[?#]/)[0] } : null });
+  }).catch(() => respond({ nonce: request.nonce, context: null }));
+  return true;
+});
 
 function consumeInput(params, toolId) {
   return chrome.runtime.sendMessage({
@@ -16,12 +31,21 @@ function consumeInput(params, toolId) {
   });
 }
 
-function mountCodec(descriptor, implementation, params) {
+function acknowledgeInput(params) {
+  return chrome.runtime.sendMessage({ handler: "browserToolbox.ackToolInput", token: params.get("inputToken") })
+    .catch(() => false);
+}
+
+function mountCodec(descriptor, implementation, params, { root = document, initialInput, signal } = {}) {
+  const byId = (id) => root === document ? document.getElementById(id) : root.querySelector(`#${id}`);
   const header = byId("tool-title");
-  header.textContent = document.title = message(descriptor.titleKey);
+  header.textContent = message(descriptor.titleKey);
+  if (root === document) document.title = header.textContent;
   byId("tool-description").textContent = message(descriptor.descriptionKey);
-  document.body.dataset.toolId = descriptor.id;
-  document.body.classList.add("browser-toolbox-tool-is-codec");
+  if (root === document) {
+    document.body.dataset.toolId = descriptor.id;
+    document.body.classList.add("browser-toolbox-tool-is-codec");
+  }
   byId("tool-input-label").textContent = message("toolCodecInputLabel");
   const CODEC_TYPES = Object.freeze([
     {
@@ -142,7 +166,7 @@ function mountCodec(descriptor, implementation, params) {
 
   function buildCodecLayout() {
     const workspace = byId("tool-workspace");
-    const header = document.querySelector(".browser-toolbox-tools-header");
+    const header = root.querySelector(".browser-toolbox-tools-header");
     const toolbar = byId("tool-header-toolbar");
     const localNote = header.querySelector(".browser-toolbox-local-badge");
     localNote.dataset.i18n = "toolCodecLocalOnly";
@@ -161,7 +185,7 @@ function mountCodec(descriptor, implementation, params) {
     const inputPanel = document.createElement("section");
     inputPanel.className = "browser-toolbox-codec-input-panel";
     inputPanel.setAttribute("aria-labelledby", "tool-input-title");
-    const inputHeading = document.querySelector(".browser-toolbox-workspace-heading");
+    const inputHeading = root.querySelector(".browser-toolbox-workspace-heading");
     inputHeading.classList.add("browser-toolbox-codec-pane-heading");
     inputHeading.firstElementChild.classList.add("browser-toolbox-codec-pane-label");
     inputHeading.firstElementChild.append(byId("tool-input-label"));
@@ -170,7 +194,7 @@ function mountCodec(descriptor, implementation, params) {
 
     const inputActions = document.createElement("div");
     inputActions.className = "browser-toolbox-codec-actions";
-    const fileControl = document.querySelector(".browser-toolbox-tool-file");
+    const fileControl = root.querySelector(".browser-toolbox-tool-file");
     const fileButton = byId("tool-file-trigger");
     const fileLabel = document.createElement("span");
     fileLabel.textContent = message("toolFileChoose");
@@ -186,7 +210,7 @@ function mountCodec(descriptor, implementation, params) {
     inputActions.append(fileControl, clearButton);
     inputHeading.append(inputActions);
 
-    const inputGrid = document.querySelector(".browser-toolbox-tool-input-grid");
+    const inputGrid = root.querySelector(".browser-toolbox-tool-input-grid");
     const oldInputWrap = inputGrid.querySelector('label[for="tool-input"]');
     const inputWrap = document.createElement("div");
     inputWrap.className = oldInputWrap.className;
@@ -221,7 +245,7 @@ function mountCodec(descriptor, implementation, params) {
     byId("codec-statusbar").prepend(byId("tool-status"));
     byId("codec-statusbar").hidden = false;
     byId("codec-results").hidden = false;
-    document.querySelector(".browser-toolbox-tool-footer").hidden = true;
+    root.querySelector(".browser-toolbox-tool-footer").hidden = true;
     updateFileName();
   }
 
@@ -392,7 +416,8 @@ function mountCodec(descriptor, implementation, params) {
   async function copyCodecResult(direction) {
     const result = state.codecResults[direction];
     if (!result || result.binary) return;
-    const success = await runtime.copyText(result.output);
+    const success = await runtime.copyText(result.output, { signal });
+    if (signal?.aborted) return;
     if (result === state.codecResults[direction]) {
       setStatus(message(success ? "toolCopied" : "toolCopyUnavailable"), !success);
     }
@@ -421,6 +446,18 @@ function mountCodec(descriptor, implementation, params) {
     autoRunPending: false,
     inputRevision: 0,
   };
+  signal?.addEventListener("abort", () => {
+    clearTimeout(state.autoRunTimer);
+    state.autoRunTimer = null;
+    state.autoRunPending = false;
+    state.inputRevision++;
+    state.fileLoadRevision++;
+    state.originalSource = null;
+    state.source = null;
+    state.codecResults = { encode: null, decode: null };
+    const input = byId("tool-input");
+    if (input) input.value = "";
+  }, { once: true });
 
   function clearResult() {
     renderCodecResult("encode");
@@ -431,6 +468,7 @@ function mountCodec(descriptor, implementation, params) {
   }
 
   function scheduleAutoRun() {
+    if (signal?.aborted) return;
     if (state.autoRunTimer) globalThis.clearTimeout(state.autoRunTimer);
     state.autoRunTimer = globalThis.setTimeout(() => {
       state.autoRunTimer = null;
@@ -439,6 +477,7 @@ function mountCodec(descriptor, implementation, params) {
   }
 
   async function run(automatic = false) {
+    if (signal?.aborted) return;
     if (state.running) {
       if (automatic) state.autoRunPending = true;
       return;
@@ -460,7 +499,7 @@ function mountCodec(descriptor, implementation, params) {
     } finally {
       state.running = false;
       byId("tool-run").disabled = false;
-      if (state.autoRunPending || revision !== state.inputRevision) {
+      if (!signal?.aborted && (state.autoRunPending || revision !== state.inputRevision)) {
         state.autoRunPending = false;
         scheduleAutoRun();
       }
@@ -540,7 +579,10 @@ function mountCodec(descriptor, implementation, params) {
     buildCodecLayout();
     buildCodecControls();
     let tokenInvalid = false;
-    if (params.has("inputToken") && params.get("inputToken")) {
+    if (typeof initialInput === "string") {
+      state.originalSource = { text: initialInput };
+      showSource(state.originalSource);
+    } else if (params.has("inputToken") && params.get("inputToken")) {
       const consumed = await consumeInput(params, descriptor.id);
       tokenInvalid = !consumed || consumed.toolId !== descriptor.id;
       if (!tokenInvalid) {
@@ -548,6 +590,7 @@ function mountCodec(descriptor, implementation, params) {
           state.originalSource = { text: consumed.input };
           showSource(state.originalSource);
         }
+        await acknowledgeInput(params);
       }
     }
     updateCodecRestoreLabel();
@@ -576,6 +619,153 @@ function mountCodec(descriptor, implementation, params) {
   return setup();
 }
 
+const SELECTION_TOOLS = new Set(["json.format", "codec.transform", "time.convert", "text.diff"]);
+const SELECTION_STYLES = [
+  "pages/theme_tokens.css",
+  "pages/options.css",
+  "pages/tools/tools.css",
+  "pages/tools/workbench.css",
+  "pages/tools/time_workspace.css",
+];
+let selectionWorkbench = null;
+
+async function loadSelectionDependencies() {
+  if (!globalThis.BrowserToolboxToolContract) await import("../../lib/browser_toolbox/tools/tool_contract.js");
+  if (!globalThis.BrowserToolboxToolRegistry) await import("../../lib/browser_toolbox/tools/tool_registry.js");
+  if (!globalThis.BrowserToolboxToolIcons) await import("../../lib/browser_toolbox/tools/tool_icons.js");
+  if (!globalThis.BrowserToolboxDocumentFormatters) await import("../../lib/browser_toolbox/tools/document_formatters.js");
+  if (!globalThis.BrowserToolboxToolRuntime) await import("./tool_runtime.js");
+  if (!globalThis.BrowserToolboxJsonTool) await import("./json_tool.js");
+  if (!globalThis.BrowserToolboxDiffTool) await import("./diff_tool.js");
+  if (!globalThis.BrowserToolboxCodecTool) await import("./codec_tool.js");
+  if (!globalThis.BrowserToolboxTimeTool) await import("./time_tool.js");
+  if (!globalThis.BrowserToolboxToolLoader) await import("./tool_loader.js");
+  registry = globalThis.BrowserToolboxToolRegistry;
+  runtime = globalThis.BrowserToolboxToolRuntime;
+}
+
+function selectionCurrent(session) {
+  try { return selectionWorkbench === session && !session.controller.signal.aborted && session.isCurrent() === true; }
+  catch (_) { return false; }
+}
+
+function disposeSelectionWorkbench(session) {
+  if (!session || session.disposed) return;
+  session.disposed = true;
+  session.controller.abort();
+  for (const input of session.root?.querySelectorAll("input, textarea") || []) input.value = "";
+  session.root?.remove();
+  for (const link of session.styles) link.remove();
+  if (selectionWorkbench !== session) return;
+  selectionWorkbench = null;
+  for (const name of session.addedClasses) document.body.classList.remove(name);
+  if (session.previousToolId == null) document.body.removeAttribute("data-tool-id");
+  else document.body.setAttribute("data-tool-id", session.previousToolId);
+  document.title = session.previousTitle;
+}
+
+export function unmountSelectionWorkbench() {
+  disposeSelectionWorkbench(selectionWorkbench);
+}
+
+function loadSelectionStyle(session, file) {
+  return new Promise((resolve, reject) => {
+    const link = document.createElement("link");
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      session.controller.signal.removeEventListener("abort", aborted);
+      ok ? resolve() : reject(new Error("STYLE_UNAVAILABLE"));
+    };
+    const aborted = () => finish(false);
+    const timer = setTimeout(() => finish(false), 5000);
+    link.rel = "stylesheet";
+    link.href = chrome.runtime.getURL(file);
+    link.onload = () => finish(true);
+    link.onerror = () => finish(false);
+    session.controller.signal.addEventListener("abort", aborted, { once: true });
+    session.styles.push(link);
+    document.head.append(link);
+  });
+}
+
+export async function mountSelectionWorkbench({ toolId, input, isCurrent } = {}) {
+  const ownPage = globalThis.location?.href.split(/[?#]/)[0] ===
+    chrome.runtime.getURL("pages/smart_selection_page.html");
+  if (!ownPage || window.top === window || chrome.extension?.inIncognitoContext !== true ||
+    globalThis.BrowserToolboxUIAuthorization?.session?.component !== "smartSelection" ||
+    typeof isCurrent !== "function" || typeof input !== "string" || !input ||
+    input.length > 64 * 1024 || new TextEncoder().encode(input).byteLength > 64 * 1024 ||
+    !SELECTION_TOOLS.has(toolId)) return false;
+  try { if (isCurrent() !== true) return false; } catch (_) { return false; }
+  unmountSelectionWorkbench();
+  const session = selectionWorkbench = { controller: new AbortController(), isCurrent, styles: [], root: null,
+    addedClasses: [], previousToolId: document.body.getAttribute("data-tool-id"), previousTitle: document.title };
+  const current = () => selectionCurrent(session);
+  try {
+    await loadSelectionDependencies();
+    if (!current()) throw new Error("CANCELLED");
+    const descriptor = registry.get(toolId);
+    if (!descriptor?.allowedSources.includes("selection") || descriptor.inputMode === "none") {
+      throw new Error("INVALID_OPTIONS");
+    }
+    // deno-fmt-ignore
+    const response = await fetch(chrome.runtime.getURL("pages/tools/index.html"), { signal: session.controller.signal });
+    if (!response.ok) throw new Error("TEMPLATE_UNAVAILABLE");
+    const source = new DOMParser().parseFromString(await response.text(), "text/html");
+    if (!current()) throw new Error("CANCELLED");
+    const main = source.querySelector("main[data-tool-page]");
+    const workbench = source.querySelector("#tool-workbench-template");
+    const time = source.querySelector("#time-workspace-template");
+    if (!main || !workbench?.content || !time?.content ||
+      main.querySelector("script, iframe, object, embed") ||
+      workbench.content.querySelector("script, iframe, object, embed") ||
+      time.content.querySelector("script, iframe, object, embed")) throw new Error("INVALID_TEMPLATE");
+    const root = session.root = document.createElement("section");
+    root.className = "smart-selection-workbench";
+    root.hidden = true;
+    root.append(document.importNode(main, true), document.importNode(workbench, true), document.importNode(time, true));
+    document.body.append(root);
+    for (const name of toolId === "codec.transform"
+      ? ["browser-toolbox-tools-document", "browser-toolbox-tool-is-codec"] : ["tool-workbench-document"]) {
+      if (!document.body.classList.contains(name)) {
+        document.body.classList.add(name);
+        session.addedClasses.push(name);
+      }
+    }
+    document.body.dataset.toolId = toolId;
+    await Promise.all(SELECTION_STYLES.map((file) => loadSelectionStyle(session, file)));
+    if (!current()) throw new Error("CANCELLED");
+    const params = new URLSearchParams({ source: "selection", notice: "" });
+    const implementation = globalThis.BrowserToolboxToolLoader.load(toolId);
+    if (toolId === "codec.transform") {
+      globalThis.BrowserToolboxI18n.apply(root);
+      await mountCodec(descriptor, implementation, params, { root, initialInput: input, signal: session.controller.signal });
+    } else {
+      const { mountWorkbench } = await import("./workbench.js");
+      if (!current()) throw new Error("CANCELLED");
+      await mountWorkbench(descriptor, implementation, params, () => null, () => {},
+        { root, initialInput: input, signal: session.controller.signal, isCurrent: current });
+    }
+    if (!current()) throw new Error("CANCELLED");
+    const renderedInput = root.querySelector(toolId === "time.convert" ? "#time-input" : "#tool-input");
+    const expected = input.replace(/\r\n?/g, "\n");
+    if (!renderedInput || renderedInput.value !== expected) throw new Error("INPUT_UNAVAILABLE");
+    // 无痕内嵌页面不能导航到扩展顶层；保留工具栏文字，避免产生失效跳转。
+    const link = root.querySelector(".workbench-breadcrumb a");
+    if (link) { link.removeAttribute("href"); link.setAttribute("aria-disabled", "true"); }
+    root.hidden = false;
+    renderedInput.focus({ preventScroll: true });
+    if (!current()) throw new Error("CANCELLED");
+    return true;
+  } catch (_) {
+    disposeSelectionWorkbench(session);
+    return false;
+  }
+}
+
 async function init() {
   await globalThis.BrowserToolboxI18n.applyStoredLocale(document);
   await globalThis.BrowserToolboxTheme.applyStoredTheme(document);
@@ -586,17 +776,19 @@ async function init() {
   if (descriptor.id === "codec.transform") {
     await mountCodec(descriptor, implementation, params);
   } else {
+    const { mountWorkbench } = await import("./workbench.js");
     await mountWorkbench(
       descriptor,
       implementation,
       params,
       () => consumeInput(params, descriptor.id),
+      () => acknowledgeInput(params),
     );
   }
   document.body.dataset.toolReady = "true";
 }
 
-document.addEventListener("DOMContentLoaded", () =>
+if (isTopLevelToolPage) document.addEventListener("DOMContentLoaded", () =>
   init().catch((error) => {
     byId("tool-status").textContent = error.message;
     console.error(error);

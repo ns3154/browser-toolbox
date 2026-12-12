@@ -14,12 +14,15 @@
     return input;
   }
 
-  async function copyText(value) {
+  async function copyText(value, { signal } = {}) {
+    if (signal?.aborted) return false;
     const text = String(value);
     try {
       await navigator.clipboard.writeText(text);
-      return true;
+      return !signal?.aborted;
     } catch (_) {
+      // 选区授权撤销后，不再把迟到的失败转成第二次复制。
+      if (signal?.aborted) return false;
       const textarea = document.createElement("textarea");
       textarea.value = text;
       textarea.setAttribute("readonly", "");

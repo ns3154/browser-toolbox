@@ -94,7 +94,9 @@ class NormalMode extends KeyHandlerMode {
         registryEntry.command,
         registryEntry.options || {},
         { type: "keyboard" },
-        { pageUrl: globalThis.location?.href || "", topFrame: frameId === 0 },
+        registryEntry.command === "BrowserToolbox.openTabFullTextSearch"
+          ? { topFrame: frameId === 0 }
+          : { pageUrl: globalThis.location?.href || "", topFrame: frameId === 0 },
         count,
       );
       chrome.runtime.sendMessage({ handler: "browserToolbox.invoke", invocation });

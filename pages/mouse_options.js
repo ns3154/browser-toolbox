@@ -706,6 +706,8 @@
   function writeForm() {
     sectionsApi?.writeForm(settings);
     toolSettingsApi?.writeForm(settings);
+    const bindStatus = document.querySelector("#smart-selection-bind-status");
+    if (bindStatus) bindStatus.textContent = "";
     renderDocumentLimits();
     renderAllBindings();
     renderSiteRules();
@@ -2148,6 +2150,7 @@
         configurationStatus.textContent = message(
           summary.code
             ? conflict ? "configurationConflict" : "configurationUnavailable"
+            : action === "rollback" ? "configurationRollbackPrepared"
             : "configurationStatus",
         ).replace("$1", String(summary.revision));
         if (conflict) {
@@ -2172,8 +2175,15 @@
           writeForm();
           applySettingsLocale();
         }
-      } catch (_) {
-        configurationStatus.textContent = message("configurationUnavailable");
+      } catch (failure) {
+        if (failure?.code === "CONFIGURATION_ROLLBACK_INCOMPATIBLE") {
+          const fields = Array.isArray(failure.conflicts)
+            ? failure.conflicts.filter((item) => typeof item === "string").join(", ")
+            : "";
+          configurationStatus.textContent = `${message("configurationRollbackIncompatible")} ${fields}`;
+        } else {
+          configurationStatus.textContent = message("configurationUnavailable");
+        }
       } finally {
         configurationButtons.forEach((button) => button.disabled = false);
       }
@@ -2301,6 +2311,40 @@
       });
       bindingEditor?.render("superDrag");
       markDraftDirty();
+    });
+    document.querySelector("#smart-selection-bind-up").addEventListener("click", () => {
+      readForm();
+      const result = bindingEditorApi.bindSmartSelectionUp(settings, siteRulesApi.newId);
+      const lines = [];
+      if (result.code === "added") {
+        bindingEditor?.render("superDrag");
+        markDraftDirty();
+        lines.push(message("smartSelectionBindAdded"));
+      } else if (result.code === "already") {
+        lines.push(message("smartSelectionBindAlready"));
+      } else {
+        for (const conflict of result.conflicts) {
+          if (conflict.type === "superDragDisabled") {
+            lines.push(message("smartSelectionBindSuperDragDisabled"));
+          } else if (conflict.type === "mouseLeft") {
+            lines.push(message("smartSelectionBindConflictMouseLeft"));
+          } else {
+            const binding = conflict.binding;
+            const command = registry?.getCommand(binding.commandName);
+            const title = command ? commandLabel(command) : binding.commandName;
+            const disabled = binding.enabled === false ? ` (${message("smartSelectionBindConflictDisabled")})` : "";
+            const pattern = quantizer.formatPattern(conflict.pattern);
+            const key = conflict.type === "same"
+              ? "smartSelectionBindConflictSame"
+              : "smartSelectionBindConflictPrefix";
+            lines.push(`${message(key)}: ${pattern} — ${title}${disabled}`);
+          }
+        }
+      }
+      for (const warning of result.warnings) {
+        lines.push(`${message("smartSelectionBindConflictSiteMouseLeft")}: ${warning.pattern}`);
+      }
+      document.querySelector("#smart-selection-bind-status").textContent = lines.join(" · ");
     });
     document.querySelector("#add-wheel-binding").addEventListener("click", () => {
       settings.wheel.bindings.push({

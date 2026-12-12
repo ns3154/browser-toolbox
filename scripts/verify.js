@@ -198,6 +198,16 @@ try {
   for (
     const [name, script] of [
       ["快捷工具 E2E", "scripts/e2e_quick_tools.js"],
+      ["智能划词 E2E", "scripts/e2e_smart_selection.js"],
+      ["智能划词同 ID 升级 E2E", "scripts/e2e_smart_selection_upgrade.js"],
+      ["智能划词来源与开关 E2E", "scripts/e2e_smart_selection_guards.js"],
+      ["智能划词选区保真 E2E", "scripts/e2e_smart_selection_fidelity.js"],
+      ["智能划词授权与生命周期 E2E", "scripts/e2e_smart_selection_lifecycle.js"],
+      ["智能划词与全文搜索交接 E2E", "scripts/e2e_smart_selection_handoff.js"],
+      ["跨标签正文搜索 E2E", "scripts/e2e_tab_full_text_search.js"],
+      ["跨标签正文搜索生命周期 E2E", "scripts/e2e_tab_full_text_lifecycle.js"],
+      ["跨标签正文搜索摘录手稿 E2E", "scripts/e2e_tab_full_text_draft.js"],
+      ["跨标签正文搜索性能 E2E", "scripts/e2e_tab_full_text_performance.js"],
       ["网页转 Markdown E2E", "scripts/e2e_markdown.js"],
       ["网页转 Markdown 编辑器 E2E", "scripts/e2e_markdown_editor.js"],
       ["网页转 Markdown 模板 E2E", "scripts/e2e_markdown_templates.js"],

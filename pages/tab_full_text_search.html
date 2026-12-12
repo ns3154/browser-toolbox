@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en" class="browser-toolbox-themed">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title data-i18n="tabFullTextTitle">Search open tabs</title>
+    <link rel="stylesheet" href="theme_tokens.css">
+    <link rel="stylesheet" href="tab_full_text_search.css">
+    <script src="../lib/browser_toolbox/value_utils.js"></script>
+    <script src="../background_scripts/browser_toolbox/settings_storage.js"></script>
+    <script src="../lib/i18n.js"></script>
+    <script src="../lib/browser_toolbox/theme.js"></script>
+    <script type="module" src="tab_full_text_search.js"></script>
+  </head>
+  <body data-session-state="idle">
+    <main class="search-shell">
+      <header class="page-heading">
+        <div class="page-breadcrumb">
+          <a href="mouse_options.html#general" target="_blank" rel="noopener"
+            data-i18n="browserToolbox">Browser Toolbox</a>
+          <span class="page-slash" aria-hidden="true">/</span>
+          <a href="mouse_options.html#toolsOverview" target="_blank" rel="noopener"
+            data-i18n="allTools">All tools</a>
+          <span class="page-slash" aria-hidden="true">/</span>
+          <h1 data-i18n="tabFullTextTitle">Search open tabs</h1>
+        </div>
+        <p class="muted"
+          data-i18n="tabFullTextSubtitle">Search the text of open pages locally.</p>
+      </header>
+      <section class="search-panel" aria-labelledby="search-label">
+        <form id="search-form" autocomplete="off">
+          <label id="search-label" for="search-query"
+            data-i18n="tabFullTextQuery">Search text</label>
+          <p id="handoff-rules" class="notice" hidden
+            data-i18n="tabFullTextHandoffRules">Text is matched literally; consecutive whitespace is collapsed. Review it before searching.</p>
+          <div class="search-row">
+            <textarea id="search-query" role="searchbox" aria-multiline="true" rows="1"
+              autocomplete="off" autocapitalize="off"
+              spellcheck="false" data-i18n-placeholder="tabFullTextQueryHint"
+              aria-describedby="search-message handoff-rules"></textarea>
+            <button id="search-submit" class="primary" type="submit" disabled
+              data-i18n="tabFullTextSearchButton">Search</button>
+            <button id="search-stop" type="button" data-i18n="tabFullTextStop" hidden>Stop</button>
+          </div>
+          <div class="search-options">
+            <label for="search-scope" data-i18n="tabFullTextScope">Scope</label>
+            <div class="scope-control">
+              <select id="search-scope">
+                <option value="" data-i18n="tabFullTextChooseScope">Choose a scope</option>
+                <option value="current" data-i18n="tabFullTextScopeCurrent">Current window</option>
+                <option value="all" data-i18n="tabFullTextScopeAll">All windows</option>
+                <option value="selected" data-i18n="tabFullTextScopeSelected">Selected tabs</option>
+              </select>
+              <span id="search-scope-value" class="scope-value" aria-hidden="true"></span>
+              <span class="scope-chevron" aria-hidden="true"></span>
+            </div>
+            <label class="check-label"><input id="search-match-case" type="checkbox">
+              <span data-i18n="tabFullTextMatchCase">Match case</span></label>
+            <span id="selected-scope-count" class="muted"></span>
+          </div>
+          <div id="selection-offer" class="offer" hidden>
+            <span id="selection-offer-message"></span>
+            <button type="button" data-action="accept-selection"
+              data-i18n="tabFullTextAcceptSelection">Use selected tabs</button>
+            <button type="button" data-action="keep-selection"
+              data-i18n="tabFullTextKeepSelection">Keep current scope</button>
+          </div>
+          <div id="handoff-slot">
+            <div id="handoff-offer" class="offer" data-state="idle" hidden>
+              <span id="handoff-status" role="status" aria-live="polite"></span>
+              <button type="button" data-action="keep-handoff"
+                data-i18n="tabFullTextHandoffKeep">Keep current results</button>
+              <button type="button" class="primary" data-action="accept-handoff"
+                data-i18n="tabFullTextHandoffAccept">Start a new search</button>
+              <button type="button" data-action="dismiss-handoff" hidden
+                data-i18n="tabFullTextClose">Close</button>
+            </div>
+          </div>
+          <p id="search-message" class="status-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+      <section class="result-area" aria-label="Results" data-i18n-aria-label="tabFullTextResults">
+        <div class="results-heading">
+          <div>
+            <h2 data-i18n="tabFullTextResults">Results</h2>
+            <p id="search-progress" role="status" aria-live="polite"></p>
+          </div>
+          <button id="clear-results" type="button" data-i18n="tabFullTextClear"
+            disabled>Clear results</button>
+        </div>
+        <p id="search-stale" class="notice stale-notice" hidden
+          data-i18n="tabFullTextStale">The results below are from the previous search.</p>
+        <div id="search-summary" class="summary" aria-live="off"></div>
+        <div id="search-results" data-state="idle">
+          <div id="matched-pages"></div>
+          <details id="unfinished-results" hidden>
+            <summary id="unfinished-summary"></summary>
+            <div id="unfinished-counts" class="summary-group"></div>
+            <ul id="unfinished-reasons"></ul>
+            <div id="unfinished-pages"></div>
+          </details>
+        </div>
+        <div id="search-empty" class="empty-state">
+          <div class="empty-icon" aria-hidden="true">⌕</div>
+          <strong data-i18n="tabFullTextEmptyTitle">Start a local search</strong>
+          <p data-i18n="tabFullTextEmptyHint">Pages are read only after you submit.</p>
+        </div>
+      </section>
+      <aside class="selection-bar" aria-label="Selection"
+        data-i18n-aria-label="tabFullTextSelection">
+        <label class="check-label"><input id="select-visible" type="checkbox" disabled>
+          <span data-i18n="tabFullTextSelectVisible">Select visible passages</span></label>
+        <span id="selected-count" class="muted"></span>
+        <span id="selection-status" class="selection-status" role="status"
+          aria-live="polite"></span>
+        <div class="bar-actions">
+          <button id="preview-excerpts" type="button" disabled
+            data-i18n="tabFullTextPreview">Preview excerpts</button>
+          <button id="edit-draft" type="button" disabled
+            data-i18n="tabFullTextEditDraft">Edit Markdown</button>
+        </div>
+      </aside>
+    </main>
+    <dialog id="replace-dialog" aria-labelledby="replace-title" aria-describedby="replace-warning">
+      <h2 id="replace-title" data-i18n="tabFullTextReplaceTitle">Keep the current results?</h2>
+      <p id="replace-warning"
+        data-i18n="tabFullTextDiscardWarning">Continuing will discard unexported selections.</p>
+      <div class="dialog-actions">
+        <button type="button" data-action="cancel-replace"
+          data-i18n="tabFullTextKeepResults">Keep results</button>
+        <button class="primary" type="button" data-action="confirm-replace"
+          data-i18n="tabFullTextDiscardConfirm">Continue</button>
+      </div>
+    </dialog>
+    <dialog id="extract-dialog" aria-labelledby="extract-title" aria-describedby="extract-warning">
+      <div
+        class="dialog-head"><h2 id="extract-title" data-i18n="tabFullTextPreviewTitle">Markdown with sources</h2>
+        <button type="button" data-action="close-extract" data-i18n="tabFullTextClose">Close</button></div>
+      <p id="extract-warning" class="notice"
+        data-i18n="tabFullTextPreviewWarning">Check the text for personal information.</p>
+      <p id="extract-status" role="status" aria-live="polite"></p>
+      <ul id="extract-failures"></ul>
+      <div class="dialog-actions partial-actions" hidden>
+        <button type="button" data-action="retry-extract"
+          data-i18n="tabFullTextRetryFailed">Retry unavailable passages</button>
+        <button type="button" data-action="remove-invalid"
+          data-i18n="tabFullTextRemoveInvalid">Remove unavailable passages</button>
+        <button type="button" data-action="use-valid-only"
+          data-i18n="tabFullTextUseValidOnly">Use valid passages only</button>
+      </div>
+      <label for="extract-content" data-i18n="tabFullTextPreviewTitle">Markdown with sources</label>
+      <textarea id="extract-content" readonly spellcheck="false" autocomplete="off"></textarea>
+      <div class="dialog-actions">
+        <button type="button" data-action="select-text"
+          data-i18n="tabFullTextSelectText">Select text</button>
+        <button type="button" data-action="copy-extract"
+          data-i18n="tabFullTextCopyMarkdown">Copy Markdown</button>
+        <button type="button" data-action="download-extract"
+          data-i18n="tabFullTextDownloadMarkdown">Save Markdown</button>
+        <button type="button" data-action="open-draft" class="primary"
+          data-i18n="tabFullTextOpenDraft">Open new draft</button>
+      </div>
+    </dialog>
+  </body>
+</html>

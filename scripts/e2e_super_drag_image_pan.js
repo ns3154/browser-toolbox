@@ -11,6 +11,7 @@ const root = path.resolve(path.dirname(path.fromFileUrl(import.meta.url)), "..")
 const extension = Deno.env.get("BROWSER_TOOLBOX_E2E_EXTENSION_PATH") ||
   path.join(root, "dist/browser-toolbox");
 const executablePath = Deno.env.get("PUPPETEER_EXECUTABLE_PATH") || puppeteer.executablePath();
+const expectedManifest = JSON.parse(await Deno.readTextFile(path.join(extension, "manifest.json")));
 const fixture = await Deno.readTextFile(path.join(root, "tests/fixtures/super-drag-image-pan.html"));
 const sampleSvg =
   `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
@@ -58,9 +59,44 @@ try {
     ],
   });
   const workerTarget = await browser.waitForTarget((target) =>
-    target.type() === "service_worker" && target.url().endsWith("/background_scripts/main.js")
+    target.type() === "service_worker" && target.url().startsWith("chrome-extension://") &&
+    target.url().endsWith("/background_scripts/main.js")
   );
   const worker = await workerTarget.worker();
+  assert(worker, "没有找到扩展 Service Worker");
+  // worker target 可能先于扩展 API 注入出现；仅等待必需 API，不吞掉其他执行错误。
+  let runtime = null;
+  for (let attempt = 0; attempt < 50 && !runtime; attempt++) {
+    runtime = await worker.evaluate((expectedName) => {
+      const api = globalThis.chrome;
+      const localizedName = /^__MSG_([A-Za-z0-9_]+)__$/.exec(expectedName)?.[1];
+      if (
+        !api?.runtime?.id || typeof api.runtime.getManifest !== "function" ||
+        typeof api.tabs?.query !== "function" || typeof api.scripting?.executeScript !== "function" ||
+        localizedName && typeof api.i18n?.getMessage !== "function"
+      ) return null;
+      const manifest = api.runtime.getManifest();
+      return {
+        id: api.runtime.id,
+        nameMatches: manifest.name ===
+          (localizedName ? api.i18n.getMessage(localizedName) : expectedName),
+        version: manifest.version,
+        serviceWorker: manifest.background?.service_worker,
+      };
+    }, expectedManifest.name);
+    if (!runtime) await delay(100);
+  }
+  assert(runtime, "扩展 Service Worker 的必要 API 未就绪");
+  const identity = {
+    id: runtime.id === new URL(workerTarget.url()).hostname,
+    name: runtime.nameMatches,
+    version: runtime.version === expectedManifest.version,
+    serviceWorker: runtime.serviceWorker === expectedManifest.background?.service_worker,
+  };
+  assert(
+    Object.values(identity).every(Boolean),
+    `Service Worker 与本次加载的扩展不匹配：${JSON.stringify(identity)}`,
+  );
   const page = await browser.newPage();
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));

@@ -20,13 +20,33 @@ const roots = [
   "content_scripts/marks.js",
   "pages/vomnibar_page.js",
   "pages/action.js",
+  "pages/action.html",
+  "pages/action.css",
   "pages/command_center.js",
+  "pages/command_center.html",
+  "pages/command_center.css",
+  "pages/command_center_page.js",
+  "pages/command_panel_page.html",
+  "pages/command_panel_page.js",
+  "pages/smart_selection_page.html",
+  "pages/smart_selection_page.js",
+  "pages/smart_selection_page.css",
+  "pages/tab_full_text_search.html",
+  "pages/tab_full_text_search.css",
+  "pages/tab_full_text_search.js",
+  "pages/tab_full_text_search",
   "pages/tool_settings.js",
+  "pages/tool_settings.css",
+  "pages/binding_editor.js",
   "pages/browser_toolbox",
   "pages/ui_component_messenger.js",
   "pages/hud_page.js",
   "pages/mouse_options.js",
+  "pages/mouse_options.html",
+  "pages/gesture_editor.css",
   "pages/tab_list.js",
+  "pages/tab_list.html",
+  "pages/tab_list.css",
   "pages/tools",
   "vendor/yaml.js",
 ];
@@ -42,6 +62,14 @@ const patterns = [
 // 固定文件和完整语句逐项登记；同一行追加其他调用也不能通过。
 // deno-fmt-ignore
 const allowed = [
+  // 既有帮助链接、搜索示例和 SVG 命名空间只是静态内容，不属于网络调用。
+  { file: "pages/action.html", text: "<p><a href=\"https://github.com/philc/vimium/wiki/Permissions\"" },
+  { file: "pages/mouse_options.html", text: "<p data-i18n=\"searchStep1Desc\">One entry per line as \"keyword: search_url [name]\" (e.g. g: https://google.com/search?q=%s Google), then click Save settings.</p>" },
+  { file: "pages/mouse_options.html", text: "placeholder=\"g: https://google.com/search?q=%s Google\"></textarea>" },
+  { file: "pages/mouse_options.html", text: "<dd data-i18n=\"searchSyntaxFormatDesc\">Format: keyword: URL [display name] (e.g. g: https://google.com/search?q=%s Google). %s is replaced with the URL-encoded query, %S keeps the raw query, or it is appended if omitted.</dd>" },
+  { file: "pages/binding_editor.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
+  { file: "pages/gesture_editor.css", text: "background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%238D96AA' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E\");" },
+  { file: "background_scripts/browser_toolbox/tool_context_menu_manager.js", text: 'documentUrlPatterns: ["http://*/*", "https://*/*"],' },
   { file: "background_scripts/browser_toolbox/completion_suggestions.js", text: "constructor({ fetcher = fetch, engines = adapters, now = Date.now, delay = null } = {}) {" },
   { file: "background_scripts/browser_toolbox/completion_suggestions.js", text: "const response = await this.fetcher(engine.getUrl(sent), { signal: controller.signal });" },
   { file: "content_scripts/ui_component.js", text: "const response = await fetch(chrome.runtime.getURL(\"content_scripts/vimium.css\"));" },
@@ -73,11 +101,18 @@ const archiveRequest = 'const response = await fetch(record.info.requestUrl, { m
 const legacyCssFile = "background_scripts/main.js";
 const legacyCssSource = 'const url = chrome.runtime.getURL("content_scripts/vimium.css");';
 const legacyCssFetch = "fetch(url).then(async (response) => {";
+const embeddedWorkbenchFile = "pages/tools/index.js";
+// deno-fmt-ignore
+const embeddedWorkbenchFetch = 'const response = await fetch(chrome.runtime.getURL("pages/tools/index.html"), { signal: session.controller.signal });';
+const commandPanelFile = "pages/command_panel_page.js";
+const commandPanelFetch = 'fetch(chrome.runtime.getURL("pages/command_center.html")).then((response) => response.text()),';
 
 export function auditNetworkLines(file, contents) {
   const findings = [];
   let archiveRequests = 0;
   let legacyCssRequests = 0;
+  let embeddedWorkbenchRequests = 0;
+  let commandPanelRequests = 0;
   const lines = contents.split("\n");
   lines.forEach((line, index) => {
     for (const [regexp, label] of patterns) {
@@ -90,14 +125,22 @@ export function auditNetworkLines(file, contents) {
       const isLegacyCss = label === "fetch" && file === legacyCssFile &&
         line.trim() === legacyCssFetch && lines[index - 1]?.trim() === legacyCssSource;
       if (isLegacyCss) legacyCssRequests++;
-      const isAllowed = isArchiveRequest || isLegacyCss ||
+      const isEmbeddedWorkbench = label === "fetch" && file === embeddedWorkbenchFile &&
+        line.trim() === embeddedWorkbenchFetch;
+      if (isEmbeddedWorkbench) embeddedWorkbenchRequests++;
+      const isCommandPanel = label === "fetch" && file === commandPanelFile &&
+        line.trim() === commandPanelFetch;
+      if (isCommandPanel) commandPanelRequests++;
+      const isAllowed = isArchiveRequest || isLegacyCss || isEmbeddedWorkbench || isCommandPanel ||
         allowed.some((item) => item.file === file && line.trim() === item.text);
       if (!isAllowed) findings.push(`${file}:${index + 1}: ${label}`);
     }
   });
   if (archiveRequests > 1) findings.push(`${file}: 附件请求调用点重复`);
   if (legacyCssRequests > 1) findings.push(`${file}: 本地样式请求调用点重复`);
-  return { findings, archiveRequests, legacyCssRequests };
+  if (embeddedWorkbenchRequests > 1) findings.push(`${file}: 本地工作台模板调用点重复`);
+  if (commandPanelRequests > 1) findings.push(`${file}: 命令面板模板调用点重复`);
+  return { findings, archiveRequests, legacyCssRequests, embeddedWorkbenchRequests, commandPanelRequests };
 }
 
 async function collect(root, files) {
@@ -119,14 +162,20 @@ if (import.meta.main) {
   const findings = [];
   let archiveRequests = 0;
   let legacyCssRequests = 0;
+  let embeddedWorkbenchRequests = 0;
+  let commandPanelRequests = 0;
   for (const file of files) {
     const result = auditNetworkLines(file, await Deno.readTextFile(file));
     findings.push(...result.findings);
     archiveRequests += result.archiveRequests;
     legacyCssRequests += result.legacyCssRequests;
+    embeddedWorkbenchRequests += result.embeddedWorkbenchRequests;
+    commandPanelRequests += result.commandPanelRequests;
   }
   if (archiveRequests !== 1) findings.push("附件请求调用点必须恰好一处");
   if (legacyCssRequests !== 1) findings.push("原有本地样式请求调用点必须恰好一处");
+  if (embeddedWorkbenchRequests !== 1) findings.push("本地工作台模板调用点必须恰好一处");
+  if (commandPanelRequests !== 1) findings.push("命令面板模板调用点必须恰好一处");
   if (findings.length > 0) {
     console.error("发现未列入白名单的新增网络调用：");
     console.error(findings.join("\n"));

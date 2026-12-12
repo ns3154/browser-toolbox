@@ -9,6 +9,7 @@ import "../lib/browser_toolbox/tools/tool_registry_validator.js";
 import "../lib/browser_toolbox/command_invocation.js";
 import "../lib/browser_toolbox/command_center.js";
 import "./settings_sections.js";
+import { capturePopupSource } from "./tab_full_text_search/popup_source.js";
 
 const api = globalThis.BrowserToolboxCommandCenter;
 const tools = globalThis.BrowserToolboxToolRegistry;
@@ -24,6 +25,22 @@ const rangePrompts = {
   closeTabsOnRight: "commandCenterConfirmRight",
   closeOtherTabs: "commandCenterConfirmOther",
 };
+
+// 只在面板初始化时捕获候选；后台仍以原生 POPUP 文档及标签身份复核。
+export async function captureFullTextPopupSource(api = chrome, expectedTabId = null, onCaptured = null) {
+  try {
+    const [tab] = await api.tabs.query({ active: true, currentWindow: true });
+    // 地址里的标签号只能缩小范围，不能为来源提供授权。
+    if (Number.isInteger(expectedTabId) && tab?.id !== expectedTabId) {
+      return { source: null, code: "SOURCE_CHANGED" };
+    }
+    const result = await capturePopupSource(tab, api);
+    if (result.source && onCaptured) onCaptured(result.source, tab.url);
+    return result;
+  } catch (_) {
+    return { source: null, code: "DOCUMENT_ID_UNAVAILABLE" };
+  }
+}
 
 function settingsEntries() {
   const { GROUPS, SECTIONS } = globalThis.BrowserToolboxSettingsSections;
@@ -45,14 +62,17 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
   const input = byId("search"), list = byId("results"), status = byId("status");
   const confirm = byId("confirm"), accept = byId("accept");
   let target, entries = [], filtered = [], index = 0, generation = 0;
-  let commands, tabState, markdownBinding;
+  let commands, tabState, markdownBinding, smartSelectionInteractionId, smartSelectionAvailable;
   let pending, busy = false, composing = false, enabled = false, visible = false;
+  let fullTextPopupSourceError = null;
   const send = (action, data = {}) =>
     chrome.runtime.sendMessage({
       handler: "browserToolbox.commandPanel",
       action,
       target,
       markdownBinding,
+      smartSelectionInteractionId,
+      smartSelectionAvailable,
       ...data,
     });
   const themeReady = BrowserToolboxTheme.applyStoredTheme(document);
@@ -153,12 +173,20 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
     onLayout();
   }
 
-  function fail(code) {
-    showStatus(msg(
-      code === "NO_ACTIVE_TAB" || code === "STALE_DOCUMENT"
-        ? "commandCenterTargetChanged"
-        : "commandCenterExecuteFailed",
-    ), true, true);
+  function fail(code, fullText = false) {
+    const fullTextKey = {
+      INCOGNITO_UNAVAILABLE: "tabFullTextIncognitoUnavailable",
+      TOOLS_DISABLED: "tabFullTextDisabled",
+      DISABLED: "tabFullTextDisabled",
+      SOURCE_CHANGED: "tabFullTextEntrySourceChanged",
+      RESTRICTED: "tabFullTextEntryRestricted",
+      DOCUMENT_ID_UNAVAILABLE: "tabFullTextEntryRestricted",
+      NO_SOURCE: "tabFullTextEntryRestricted",
+    }[code];
+    const key = fullText && fullTextKey ||
+      (code === "NO_ACTIVE_TAB" || code === "STALE_DOCUMENT"
+        ? "commandCenterTargetChanged" : "commandCenterExecuteFailed");
+    showStatus(msg(key), true, true);
     onLayout();
   }
 
@@ -167,6 +195,9 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
     const revision = generation;
     busy = true;
     try {
+      if (entry.commandName === "BrowserToolbox.openTabFullTextSearch" && fullTextPopupSourceError) {
+        return fail(fullTextPopupSourceError, true);
+      }
       if (entry.dangerous && !confirmed) {
         let tabIds;
         if (rangePrompts[entry.commandName]) {
@@ -195,7 +226,8 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
         }
         if (!result?.ok) {
           if (pending) confirmation(null);
-          return fail(result?.message === "NO_ACTIVE_TAB" ? result.message : result?.code);
+          return fail(result?.message === "NO_ACTIVE_TAB" ? result.message : result?.code,
+            entry.commandName === "BrowserToolbox.openTabFullTextSearch");
         }
       }
       if (revision === generation) close(entry.kind === "command" && !entry.interactive);
@@ -211,6 +243,9 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
     generation++;
     visible = busy = composing = false;
     pending = target = commands = tabState = markdownBinding = null;
+    smartSelectionInteractionId = null;
+    smartSelectionAvailable = false;
+    fullTextPopupSourceError = null;
     entries = filtered = [];
     index = 0;
     input.value = "";
@@ -244,15 +279,20 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
     updateEntries();
   }
 
-  async function open(source) {
+  async function open(source, selection = {}, {
+    fullTextPopupSource = null, fullTextPopupSourceError: captureError = null,
+  } = {}) {
     reset();
     visible = true;
+    fullTextPopupSourceError = fullTextPopupSource ? null : captureError;
     target = source;
+    smartSelectionInteractionId = selection.interactionId || null;
+    smartSelectionAvailable = selection.available === true;
     const revision = generation;
     input.focus({ preventScroll: true });
     try {
       const [result] = await Promise.all([
-        send("open"),
+        send("open", { fullTextPopupSource }),
         i18n.applyStoredLocale(document),
         themeReady,
       ]);

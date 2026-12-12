@@ -5240,5 +5240,953 @@
   "toolMarkdownBlankSaveHint": {
     "message": "下書きはこのタブにのみ保持されます。閉じる前にダウンロードして保存してください。",
     "description": "Markdown 手写草稿提示"
+  },
+  "command_BrowserToolbox_openSmartSelection": {
+    "message": "スマート選択を開く",
+    "description": "智能划词"
+  },
+  "command_BrowserToolbox_smartSelectionFromDrag": {
+    "message": "スマート選択：選択した文字をドラッグ",
+    "description": "智能划词"
+  },
+  "smartSelectionMenu": {
+    "message": "スマート選択",
+    "description": "智能划词"
+  },
+  "smartSelection": {
+    "message": "スマート選択",
+    "description": "智能划词"
+  },
+  "smartSelectionEnabled": {
+    "message": "スマート選択を有効にする",
+    "description": "智能划词"
+  },
+  "smartSelectionEnabledHint": {
+    "message": "明示的な操作でのみ起動し、選択した文字列をローカルで処理します。",
+    "description": "智能划词"
+  },
+  "smartSelectionContextMenu": {
+    "message": "コンテキストメニューにスマート選択を表示",
+    "description": "智能划词"
+  },
+  "smartSelectionContextMenuHint": {
+    "message": "ツールとコンテキストメニューの設定に従い、テキスト選択時のみ使用できます。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindUp": {
+    "message": "選択した文字の上ドラッグ ↑ を割り当て",
+    "description": "智能划词"
+  },
+  "smartSelectionBindHint": {
+    "message": "下書きに追加し、保存後に適用します。既存の割り当ては上書きしません。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindAdded": {
+    "message": "上ドラッグを追加しました。設定を保存してください。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindAlready": {
+    "message": "文字の上ドラッグはすでにスマート選択に割り当てられています。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictSame": {
+    "message": "文字の上ドラッグには別の割り当てがあります。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictPrefix": {
+    "message": "上ドラッグは既存の複数段階の割り当ての先頭です。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictDisabled": {
+    "message": "無効",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictMouseLeft": {
+    "message": "マウスジェスチャーが左ボタンを使用しているため、スーパードラッグは使用できません。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindConflictSiteMouseLeft": {
+    "message": "サイトのルールで左ボタンのマウスジェスチャーが使われています。",
+    "description": "智能划词"
+  },
+  "smartSelectionBindSuperDragDisabled": {
+    "message": "先にスーパードラッグを有効にしてください。",
+    "description": "智能划词"
+  },
+  "smartSelectionTitle": {
+    "message": "スマート選択",
+    "description": "智能划词"
+  },
+  "smartSelectionClose": {
+    "message": "閉じる",
+    "description": "智能划词"
+  },
+  "smartSelectionOriginal": {
+    "message": "元のテキスト",
+    "description": "智能划词"
+  },
+  "smartSelectionCopyOriginal": {
+    "message": "元のテキストをコピー",
+    "description": "智能划词"
+  },
+  "smartSelectionCopyResult": {
+    "message": "結果をコピー",
+    "description": "智能划词"
+  },
+  "smartSelectionQuote": {
+    "message": "出典付きでコピー",
+    "description": "智能划词"
+  },
+  "smartSelectionMore": {
+    "message": "その他",
+    "description": "智能划词"
+  },
+  "smartSelectionBack": {
+    "message": "戻る",
+    "description": "智能划词"
+  },
+  "smartSelectionCopied": {
+    "message": "コピーしました",
+    "description": "智能划词"
+  },
+  "smartSelectionCopyFailed": {
+    "message": "クリップボードを使用できません。テキストを選択して手動でコピーしてください。",
+    "description": "智能划词"
+  },
+  "smartSelectionSelectText": {
+    "message": "テキストを選択",
+    "description": "智能划词"
+  },
+  "smartSelectionQuotePreview": {
+    "message": "出典付き Markdown のプレビュー",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteWarning": {
+    "message": "本文に個人情報がないか確認してください。URL を整理しても本文の情報は削除されません。",
+    "description": "智能划词"
+  },
+  "smartSelectionConfirmCopy": {
+    "message": "コピーを確認",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalSearch": {
+    "message": "タブの本文を検索",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalScope": {
+    "message": "現在のウィンドウ · ローカル",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalConfirmHint": {
+    "message": "検索ページで確認を待ちます。すぐには検索しません。",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalTrimHint": {
+    "message": "検索時は選択範囲の先頭と末尾の空白を無視します。",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalBlocked": {
+    "message": "選択したテキストが空か長すぎるか、機密情報が含まれている可能性があります。タブ本文検索で手入力してください。",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalPending": {
+    "message": "タブ本文検索に引き渡しています…",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalOutcomeUnknown": {
+    "message": "受信を確認できません。検索ページを確認してください。",
+    "description": "智能划词"
+  },
+  "smartSelectionLocalExpandOriginal": {
+    "message": "元のテキストを全文表示",
+    "description": "智能划词"
+  },
+  "smartSelectionSearch": {
+    "message": "ブラウザの既定の検索エンジンで検索",
+    "description": "智能划词"
+  },
+  "smartSelectionSearchPreview": {
+    "message": "以下の内容全体がブラウザの既定の検索エンジンに送信されます。",
+    "description": "智能划词"
+  },
+  "smartSelectionConfirmSearch": {
+    "message": "検索を確認",
+    "description": "智能划词"
+  },
+  "smartSelectionOpenTool": {
+    "message": "完全なツールを開く",
+    "description": "智能划词"
+  },
+  "smartSelectionCount": {
+    "message": "文字数",
+    "description": "智能划词"
+  },
+  "smartSelectionLines": {
+    "message": "行",
+    "description": "智能划词"
+  },
+  "smartSelectionGraphemes": {
+    "message": "書記素",
+    "description": "智能划词"
+  },
+  "smartSelectionCodePoints": {
+    "message": "コードポイント",
+    "description": "智能划词"
+  },
+  "smartSelectionUnitGrapheme": {
+    "message": "書記素",
+    "description": "智能划词"
+  },
+  "smartSelectionUnitCodePoint": {
+    "message": "コードポイント",
+    "description": "智能划词"
+  },
+  "smartSelectionExpandBase64": {
+    "message": "Base64 として解釈する",
+    "description": "智能划词"
+  },
+  "smartSelectionInvalidSelection": {
+    "message": "選択範囲が無効になりました。もう一度選択してください。",
+    "description": "智能划词"
+  },
+  "smartSelectionActionFailed": {
+    "message": "操作に失敗しました。ページを確認して再試行してください。",
+    "description": "智能划词"
+  },
+  "smartSelectionOutcomeUnknown": {
+    "message": "操作が完了したか確認できません。再試行する前に開いたページを確認してください。",
+    "description": "智能划词"
+  },
+  "smartSelectionPreviewTruncated": {
+    "message": "プレビューを折りたたみました",
+    "description": "智能划词"
+  },
+  "smartSelectionLoading": {
+    "message": "準備中…",
+    "description": "智能划词"
+  },
+  "smartSelectionConfirm": {
+    "message": "続行",
+    "description": "智能划词"
+  },
+  "smartSelectionCancel": {
+    "message": "キャンセル",
+    "description": "智能划词"
+  },
+  "smartSelectionChooseZone": {
+    "message": "タイムゾーンを選択",
+    "description": "智能划词"
+  },
+  "smartSelectionSystemZone": {
+    "message": "ローカルタイムゾーン",
+    "description": "智能划词"
+  },
+  "smartSelectionUtcZone": {
+    "message": "UTC",
+    "description": "智能划词"
+  },
+  "smartSelectionUseZone": {
+    "message": "タイムゾーンを確認",
+    "description": "智能划词"
+  },
+  "smartSelectionSourceOmitted": {
+    "message": "安全でない出典リンクを省略しました。",
+    "description": "智能划词"
+  },
+  "smartSelectionKindText": {
+    "message": "プレーンテキスト",
+    "description": "智能划词"
+  },
+  "smartSelectionKindTimestamp": {
+    "message": "タイムスタンプの可能性",
+    "description": "智能划词"
+  },
+  "smartSelectionKindDate": {
+    "message": "日付または時刻",
+    "description": "智能划词"
+  },
+  "smartSelectionKindJson": {
+    "message": "JSON",
+    "description": "智能划词"
+  },
+  "smartSelectionKindUrl": {
+    "message": "URL",
+    "description": "智能划词"
+  },
+  "smartSelectionKindPercent": {
+    "message": "パーセントエンコーディング",
+    "description": "智能划词"
+  },
+  "smartSelectionKindUnicode": {
+    "message": "Unicode エスケープ",
+    "description": "智能划词"
+  },
+  "smartSelectionKindBase64": {
+    "message": "Base64 の可能性",
+    "description": "智能划词"
+  },
+  "smartSelectionResultLocalTime": {
+    "message": "ローカル時刻",
+    "description": "智能划词"
+  },
+  "smartSelectionResultUtc": {
+    "message": "UTC",
+    "description": "智能划词"
+  },
+  "smartSelectionResultJsonFormatted": {
+    "message": "整形した JSON",
+    "description": "智能划词"
+  },
+  "smartSelectionResultJsonCompact": {
+    "message": "圧縮した JSON",
+    "description": "智能划词"
+  },
+  "smartSelectionResultDecoded": {
+    "message": "デコード結果",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusNeedsTimeZone": {
+    "message": "先にタイムゾーンを選択してください。",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusAmbiguousTime": {
+    "message": "選択したタイムゾーンではこの時刻が重複します。時間ツールで確認してください。",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusInvalidTime": {
+    "message": "選択したタイムゾーンにこの時刻が存在しないか、タイムゾーンが無効です。時間ツールで確認してください。",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusTooLarge": {
+    "message": "選択範囲が上限を超えています。範囲を縮めてください。",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusRecognitionLimit": {
+    "message": "自動認識の上限を超えています。元のテキストをコピーするか、完全なツールを開いてください。",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusOutputLimit": {
+    "message": "結果全体が上限を超えています。元のテキストをコピーするか、完全なツールを開いてください。",
+    "description": "智能划词"
+  },
+  "smartSelectionSensitive": {
+    "message": "機密情報の可能性があるため、共有と検索を非表示にしました。",
+    "description": "智能划词"
+  },
+  "smartSelectionStatusUnavailable": {
+    "message": "ローカル変換を使用できません。完全なツールを開くか、元のテキストをコピーしてください。",
+    "description": "智能划词"
+  },
+  "smartSelectionViewOriginal": {
+    "message": "元のテキスト全体を表示",
+    "description": "智能划词"
+  },
+  "smartSelectionViewUrlDecode": {
+    "message": "デコードした URL を表示",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteInvalidUrl": {
+    "message": "出典 URL を利用できないため、リンクを省略しました。",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteUnsafePath": {
+    "message": "出典パスに個人情報が含まれる可能性があるため、リンクを省略しました。",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteInputLimit": {
+    "message": "選択範囲が長すぎます。範囲を縮めて再試行してください。",
+    "description": "智能划词"
+  },
+  "smartSelectionQuoteOutputLimit": {
+    "message": "引用全体が長すぎます。範囲を縮めて再試行してください。",
+    "description": "智能划词"
+  },
+  "smartSelectionTimestampSeconds": {
+    "message": "秒",
+    "description": "智能划词"
+  },
+  "smartSelectionTimestampMilliseconds": {
+    "message": "ミリ秒",
+    "description": "智能划词"
+  },
+  "smartSelectionViewResult": {
+    "message": "結果全体を表示",
+    "description": "智能划词"
+  },
+  "configurationRollbackIncompatible": {
+    "message": "現在の設定には旧バージョンで安全に保持できない項目があるため、ロールバックを準備しませんでした。設定とショートカットは保持されています。復元用設定をエクスポートし、以下の項目を確認してください：",
+    "description": "配置兼容回退"
+  },
+  "configurationRollbackPrepared": {
+    "message": "現在の設定をバックアップしました。設定形式の第 9 版を使用する互換バージョン（0603cf00）に戻せます。それ以前のバージョンでは、この設定を読み取れない場合があります。",
+    "description": "配置兼容回退"
+  },
+  "command_BrowserToolbox_openTabFullTextSearch": {
+    "message": "タブを横断して全文検索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextAction": {
+    "message": "全文検索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearchSelected": {
+    "message": "選択したページを検索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectionChanged": {
+    "message": "選択したタブが変更されました。もう一度選択してください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextOpenFailed": {
+    "message": "全文検索を開けませんでした。もう一度お試しください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearch": {
+    "message": "タブを横断して全文検索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearchEnabled": {
+    "message": "タブ横断の全文検索を有効にする",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearchEnabledHint": {
+    "message": "明示的に検索したときだけ、選択した範囲のアクセス可能なページ本文を読み取ります。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextTitle": {
+    "message": "タブを横断して全文検索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSubtitle": {
+    "message": "開いているページの本文をローカルで検索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextQuery": {
+    "message": "検索語",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextQueryHint": {
+    "message": "検索する文字を入力",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearchButton": {
+    "message": "検索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextStop": {
+    "message": "停止",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextMatchCase": {
+    "message": "大文字と小文字を区別",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScope": {
+    "message": "検索範囲",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffConflict": {
+    "message": "検索結果または編集中の内容があります。現在の結果を保持するか、新しい検索語を使用してください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffKeep": {
+    "message": "現在の結果を保持",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffAccept": {
+    "message": "新しい検索を開始",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffSearching": {
+    "message": "現在の検索は進行中です。新しい検索を開始すると、現在の検索が置き換わります。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffReplaceWarning": {
+    "message": "続行すると、現在の検索結果と選択が消去されます。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffReceiving": {
+    "message": "選択したテキストを受信しています…",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffRules": {
+    "message": "文字どおりに一致させ、連続する空白をまとめます。確認してから検索してください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHandoffUnconfirmed": {
+    "message": "受信を確認できません。検索ページを確認してください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeCurrent": {
+    "message": "現在のウィンドウ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeAll": {
+    "message": "同じ種類のすべてのウィンドウ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeSelected": {
+    "message": "選択したタブ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeSelectedCount": {
+    "message": "選択済みタブ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeMissing": {
+    "message": "元のウィンドウを利用できません。検索範囲を選択してください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextQueryRequired": {
+    "message": "検索語を入力してください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextQueryTooLong": {
+    "message": "検索語が上限を超えています。短くしてください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearching": {
+    "message": "検索中…",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextComplete": {
+    "message": "検索完了",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPartial": {
+    "message": "一部の結果",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextStopped": {
+    "message": "停止しました",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDisconnected": {
+    "message": "接続が切断されました。このページを閉じて、ブラウザーツールボックスから開き直してください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextStale": {
+    "message": "以下には前回の検索結果が表示されています。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNoResults": {
+    "message": "一致する内容はありません",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNoEligible": {
+    "message": "検索できるページはありません",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNoResultsPartial": {
+    "message": "検索済みのページに一致はありません。他のページは完了していません。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCandidates": {
+    "message": "検索対象ページ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextProcessed": {
+    "message": "処理済み",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextMatchedPages": {
+    "message": "一致したページ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextMatchedBlocks": {
+    "message": "一致した段落",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHits": {
+    "message": "一致件数",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSkipped": {
+    "message": "スキップ済み",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextLowerBound": {
+    "message": "少なくとも",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSkipReasons": {
+    "message": "スキップまたは未完了の理由",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextRetry": {
+    "message": "再試行",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextExpand": {
+    "message": "展開",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCollapse": {
+    "message": "折りたたむ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextLocate": {
+    "message": "元の場所に移動",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectPage": {
+    "message": "このページで表示中の段落を選択",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectBlock": {
+    "message": "この段落を選択",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectVisible": {
+    "message": "表示中の段落をすべて選択",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelected": {
+    "message": "選択済み段落",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPreview": {
+    "message": "抜粋をプレビュー",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEditDraft": {
+    "message": "Markdown を編集",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextClear": {
+    "message": "結果を消去",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReplaceTitle": {
+    "message": "現在の結果を保持しますか？",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReplaceWarning": {
+    "message": "新しく検索すると、未出力の選択項目は破棄されます。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReplaceConfirm": {
+    "message": "新しく検索",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextKeepResults": {
+    "message": "現在の結果を保持",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPreviewTitle": {
+    "message": "出典付き Markdown",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPreviewWarning": {
+    "message": "本文に個人情報がないか確認してください。URL を整理しても本文の情報は削除されません。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSourceOmitted": {
+    "message": "安全でない出典リンクを省略しました。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextExtractPartial": {
+    "message": "一部の段落を利用できません。再試行、削除、有効な段落のみの使用を選択してください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextExtractNone": {
+    "message": "出力できる有効な段落はありません",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextRetryFailed": {
+    "message": "利用できない段落を再試行",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextRemoveInvalid": {
+    "message": "利用できない段落を削除",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextUseValidOnly": {
+    "message": "有効な段落のみ使用",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCopyMarkdown": {
+    "message": "Markdown をコピー",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDownloadMarkdown": {
+    "message": "Markdown を保存",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextOpenDraft": {
+    "message": "新しい下書きを開く",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextClose": {
+    "message": "閉じる",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCopied": {
+    "message": "コピーしました",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCopyFailed": {
+    "message": "クリップボードを使用できません。テキストを選択して手動でコピーしてください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectText": {
+    "message": "すべてのテキストを選択",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSourceChanged": {
+    "message": "元のページが変更されました。もう一度検索してください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextActionFailed": {
+    "message": "操作に失敗しました。もう一度お試しください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextOutcomeUnknown": {
+    "message": "受信を確認できませんでした。再試行する前に開いたページを確認してください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextLoading": {
+    "message": "準備中…",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPagePartial": {
+    "message": "このページの一部の結果",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPageFailed": {
+    "message": "このページは完了していません",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPageSkipped": {
+    "message": "このページはスキップされました",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPageCancelled": {
+    "message": "このページは停止されました",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHitIndex": {
+    "message": "一致番号",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextShowAll": {
+    "message": "すべての段落",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextShowLess": {
+    "message": "余分な段落を折りたたむ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextRemove": {
+    "message": "削除",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEmptyTitle": {
+    "message": "ローカル検索を開始",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEmptyHint": {
+    "message": "検索を実行するまでページ本文は読み取られません。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPrevious": {
+    "message": "前の一致",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNext": {
+    "message": "次の一致",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReturn": {
+    "message": "検索結果に戻る",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonUnloaded": {
+    "message": "未読み込みまたは休止中",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonRestricted": {
+    "message": "ブラウザによる制限",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonDisabled": {
+    "message": "機能またはサイトが無効",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonSourceChanged": {
+    "message": "元のページが変更されました",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonLimit": {
+    "message": "上限に達しました",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonTimeout": {
+    "message": "タイムアウト",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonPermissionDenied": {
+    "message": "アクセス権限がありません",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonCancelled": {
+    "message": "停止しました",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonDocumentIdUnavailable": {
+    "message": "文書の識別情報を確認できません",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonUnsupported": {
+    "message": "このページには対応していません",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonResultUnknown": {
+    "message": "結果を確認できません。先に確認してください",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonInvalidOptions": {
+    "message": "オプションが無効です",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonBusy": {
+    "message": "処理中",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonSessionEnded": {
+    "message": "セッションが終了しました",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonNoSource": {
+    "message": "元のウィンドウを利用できません",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonNotFound": {
+    "message": "元のページが閉じられたか利用できません",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextReasonFailed": {
+    "message": "完了できません",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextResults": {
+    "message": "結果",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelection": {
+    "message": "選択",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextOmittedLimit": {
+    "message": "件数の上限により、ほかのページは表示されていません。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextIncognitoUnavailable": {
+    "message": "このシークレット環境では全文検索を安全に開けません。通常のウィンドウで使用してください。通常とシークレットの内容は混在しません。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDisabled": {
+    "message": "全文検索は無効です。ツールとセッションの設定を確認してください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEntrySourceChanged": {
+    "message": "元のページが変更されました。元のページに戻って再試行してください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSearched": {
+    "message": "検索済み",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextUnfinishedPages": {
+    "message": "未完了のページ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextHitChoice": {
+    "message": "一致位置を選択",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDraftOpened": {
+    "message": "下書きを開きました",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectionLimit": {
+    "message": "選択できるのは最大 100 段落です。選択数を減らしてください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeAllNormal": {
+    "message": "すべての通常ウィンドウ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextScopeAllIncognito": {
+    "message": "すべてのシークレットウィンドウ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDownloadStarted": {
+    "message": "ダウンロードを開始しました",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDraftUnavailable": {
+    "message": "抜粋の受け渡しを確認できませんでした。検索ページに戻って確認するか、手動でコピーしてください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDraftConflict": {
+    "message": "ワークスペースは編集済みです。既存の内容は上書きされませんでした。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextChooseScope": {
+    "message": "検索範囲を選択してください",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextSelectionOffered": {
+    "message": "新しい選択済みタブの範囲を受け取りました",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextAcceptSelection": {
+    "message": "新しい範囲に切り替える",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextKeepSelection": {
+    "message": "現在の範囲を保持",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDiscardWarning": {
+    "message": "続行すると、まだエクスポートしていない選択が破棄されます。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextDiscardConfirm": {
+    "message": "破棄して続行",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextExpired": {
+    "message": "長時間操作がなかったため、検索セッションが終了しました。このページを閉じて、ブラウザーツールボックスから開き直してください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextMarkdownBatchLimit": {
+    "message": "Markdown の一括変換は最大 20 ページです。全文検索では、より多くのページを選択できます。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCompletePages": {
+    "message": "完了したページ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextPartialPages": {
+    "message": "一部のページ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextFailedPages": {
+    "message": "失敗したページ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextCancelledPages": {
+    "message": "停止したページ",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextEntryRestricted": {
+    "message": "現在のページの出所を確認できません。アクセス可能なページに切り替えて、もう一度お試しください。",
+    "description": "跨标签页全文搜索"
+  },
+  "tabFullTextNavigationFailed": {
+    "message": "位置を表示できません。結果ページに戻って検索し直してください。",
+    "description": "跨标签页全文搜索"
   }
 }

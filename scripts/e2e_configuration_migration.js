@@ -156,34 +156,46 @@ async function ready(version) {
       const state = local.browserToolboxKeyboardMigrationState;
       return {
         error: document.querySelector("#settings-error")?.textContent,
-        hasSettings: Settings.isLoaded(),
+        hasSettings: globalThis.Settings?.isLoaded?.(),
         pageReady: document.querySelector("main")?.dataset.settingsReady,
         visibility: document.visibilityState,
         state: state?.phase,
         code: state?.code,
         revision: state?.committedIndex?.revision,
         formatVersion: local.browserToolboxKeyboardSettings?.formatVersion,
-        repositoryLoaded: !!BrowserToolboxSettingsRepositoryInstance.settings,
-        repositoryLoading: !!BrowserToolboxSettingsRepositoryInstance.loadingPromise,
-        repositoryArea: BrowserToolboxSettingsRepositoryInstance.storageArea,
-        minimumRevision: BrowserToolboxConfigurationClientInstance.minimumRevision,
+        repositoryLoaded: !!globalThis.BrowserToolboxSettingsRepositoryInstance?.settings,
+        repositoryLoading: !!globalThis.BrowserToolboxSettingsRepositoryInstance?.loadingPromise,
+        repositoryArea: globalThis.BrowserToolboxSettingsRepositoryInstance?.storageArea,
+        minimumRevision: globalThis.BrowserToolboxConfigurationClientInstance?.minimumRevision,
+        syncSchema: (await chrome.storage.sync.get("browserToolboxSettings")).browserToolboxSettings?.schemaVersion,
+        localSchema: (await chrome.storage.local.get("browserToolboxSettings")).browserToolboxSettings?.schemaVersion,
       };
-    });
-    const rootClient = await browser.target().createCDPSession();
-    const targets = (await rootClient.send("Target.getTargets")).targetInfos;
-    const info = targets.find((item) => item.type === "service_worker" && item.url.includes(id));
-    const target = browser.targets().find((item) => item._targetId === info?.targetId);
-    if (target) {
-      const client = await target.createCDPSession();
-      const result = await client.send("Runtime.evaluate", {
-        returnByValue: true,
-        expression:
-          "({busy:BrowserToolboxConfigurationWriterInstance.busy,dirty:BrowserToolboxConfigurationWriterInstance.dirty,revision:BrowserToolboxConfigurationWriterInstance.lastSnapshot?.revision,loaded:Settings.isLoaded(),repositoryLoaded:!!BrowserToolboxSettingsRepositoryInstance.settings,repositoryLoading:!!BrowserToolboxSettingsRepositoryInstance.loadingPromise})",
-      });
-      report.backgroundReadiness = result.result.value;
-      await client.detach();
+    }).catch((error) => ({ diagnosticError: error.message }));
+    try {
+      const rootClient = await browser.target().createCDPSession();
+      try {
+        const targets = (await rootClient.send("Target.getTargets")).targetInfos;
+        const info = targets.find((item) => item.type === "service_worker" && item.url.includes(id));
+        const target = browser.targets().find((item) => item._targetId === info?.targetId);
+        if (target) {
+          const client = await target.createCDPSession();
+          try {
+            const result = await client.send("Runtime.evaluate", {
+              returnByValue: true,
+              expression:
+                "({busy:globalThis.BrowserToolboxConfigurationWriterInstance?.busy,dirty:globalThis.BrowserToolboxConfigurationWriterInstance?.dirty,revision:globalThis.BrowserToolboxConfigurationWriterInstance?.lastSnapshot?.revision,loaded:globalThis.Settings?.isLoaded?.(),repositoryLoaded:!!globalThis.BrowserToolboxSettingsRepositoryInstance?.settings,repositoryLoading:!!globalThis.BrowserToolboxSettingsRepositoryInstance?.loadingPromise})",
+            });
+            report.backgroundReadiness = result.result.value;
+          } finally {
+            await client.detach();
+          }
+        }
+      } finally {
+        await rootClient.detach();
+      }
+    } catch (diagnosticError) {
+      report.backgroundDiagnosticError = diagnosticError.message;
     }
-    await rootClient.detach();
     throw failure;
   }
   const actual = await options.evaluate(() => chrome.runtime.getManifest().version);
@@ -466,7 +478,68 @@ try {
     completedStepsAtStop: 1,
   });
 
+  // 先验证旧版无法表达的新设置会明确拒绝，且不会删掉用户映射或站点规则。
+  const compatible = await read();
+  const blockedToolbox = structuredClone(compatible.toolboxSource.value);
+  blockedToolbox.siteRules.push({ pattern: "https://example.invalid/*", modules: { smartSelection: false } });
+  await request("commit", { toolbox: blockedToolbox });
+  const rollbackRefusal = () => options.evaluate(async () => {
+    try {
+      await BrowserToolboxConfigurationClientInstance.request("rollback");
+      return { accepted: true };
+    } catch (error) {
+      return { code: error.code, conflicts: error.conflicts };
+    }
+  });
+  let refusal = await rollbackRefusal();
+  assert(refusal?.code === "CONFIGURATION_ROLLBACK_INCOMPATIBLE" &&
+    refusal.conflicts?.includes("siteRules.modules"),
+  `新版站点规则未阻止有损回退：${JSON.stringify({ code: refusal?.code, conflicts: refusal?.conflicts })}`);
+  assert((await read()).toolboxSource.value.siteRules.some((rule) => rule.modules?.smartSelection === false),
+    "拒绝回退后丢失划词站点规则");
+  await request("commit", { toolbox: compatible.toolboxSource.value });
+  await request("commit", { legacyPatch: { keyMappings: "map z BrowserToolbox.openSmartSelection" } });
+  refusal = await rollbackRefusal();
+  assert(refusal?.code === "CONFIGURATION_ROLLBACK_INCOMPATIBLE" &&
+    refusal.conflicts?.includes("keyboard.keyMappings"),
+  `新版自定义映射未阻止有损回退：${JSON.stringify({ code: refusal?.code, conflicts: refusal?.conflicts })}`);
+  assert((await read()).keyboard.keyMappings === "map z BrowserToolbox.openSmartSelection",
+    "拒绝回退后丢失自定义映射");
+  await request("commit", { legacyPatch: { keyMappings: "map latest scrollDown" } });
+
+  const beforeRollback = await read();
+  const withNewSettings = structuredClone(beforeRollback.toolboxSource.value);
+  withNewSettings.tools.smartSelection = { enabled: false, contextMenu: false, futureFlag: "synthetic" };
+  withNewSettings.tools.futureSection = { marker: "synthetic" };
+  saved = await request("commit", { toolbox: withNewSettings });
   await request("rollback");
+  const projection = await options.evaluate(async () => {
+    const store = globalThis.BrowserToolboxConfigurationStore;
+    const local = await chrome.storage.local.get(null);
+    const sync = await chrome.storage.sync.get("browserToolboxSettings");
+    const state = local[store.KEYS.state];
+    const backup = Object.entries(local).find(([key, value]) =>
+      key.startsWith(store.ROLLBACK_BACKUP_PREFIX) && value.snapshot?.revision === state.beforeSnapshot?.revision
+    )?.[1];
+    if (!backup) return { backupValid: false };
+    const { backupDigest, ...body } = backup;
+    const sourceDigest = await store.digest({
+      keyboard: backup.snapshot.keyboard,
+      toolbox: backup.snapshot.toolbox,
+      area: backup.snapshot.area,
+    });
+    return {
+      schema: sync.browserToolboxSettings?.schemaVersion,
+      smart: sync.browserToolboxSettings?.tools?.smartSelection,
+      future: sync.browserToolboxSettings?.tools?.futureSection,
+      committedSchema: state.afterSnapshot?.toolbox?.schemaVersion,
+      backupValid: await store.digest(body) === backupDigest && sourceDigest === backup.sourceDigest,
+    };
+  });
+  assert(projection.schema === 9 && projection.committedSchema === 9 && projection.backupValid &&
+    projection.smart?.enabled === false && projection.smart?.contextMenu === false &&
+    projection.smart?.futureFlag === "synthetic" && projection.future?.marker === "synthetic",
+    "旧版投影、权威代次或已校验恢复快照不完整");
   await upgrade(legacy, "1.3.2");
   const downgraded = await options.evaluate(async () => {
     await Settings.load();
@@ -496,9 +569,18 @@ try {
       reupgraded.keyboard.userDefinedLinkHintCss === css,
     "再次升级损失最新配置",
   );
-  const toolbox = reupgraded.toolboxSource.value;
+  assert(reupgraded.toolboxSource.value.schemaVersion === 11 &&
+    reupgraded.toolboxSource.value.tools.smartSelection?.enabled === false &&
+    reupgraded.toolboxSource.value.tools.smartSelection?.contextMenu === false &&
+    reupgraded.toolboxSource.value.tools.smartSelection?.futureFlag === "synthetic" &&
+    reupgraded.toolboxSource.value.tools.futureSection?.marker === "synthetic",
+    "再次升级损失新版划词设置或未知字段");
+  const toolbox = structuredClone(reupgraded.toolboxSource.value);
+  // 这两个合成未知字段已完成往返验证；后续场景专门验证支持字段的冲突观察。
+  delete toolbox.tools.smartSelection.futureFlag;
+  delete toolbox.tools.futureSection;
   toolbox.general.browserSyncEnabled = false;
-  await request("commit", { toolbox });
+  await request("commit", { toolbox, baseline: { toolbox: reupgraded.toolboxSource.value } });
   const switchState = await options.evaluate(async () => ({
     local:
       (await chrome.storage.local.get("browserToolboxSettings")).browserToolboxSettings?.general

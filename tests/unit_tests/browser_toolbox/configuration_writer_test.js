@@ -4,6 +4,7 @@ import "../test_helper.js";
 import "../../../lib/settings.js";
 import "../../../lib/browser_toolbox/value_utils.js";
 import "../../../lib/browser_toolbox/command_definitions.js";
+import "../../../lib/browser_toolbox/command_invocation.js";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
 import "../../../lib/browser_toolbox/settings_schema.js";
@@ -114,6 +115,403 @@ context("配置持久提交、配额与冲突", () => {
     if (code) assert.equal(code, caught.code);
     return caught;
   }
+
+  function versionedToolboxWriter(h, version, options = {}) {
+    const migrateToolbox = (input) => {
+      const value = BrowserToolboxSettingsMigrations.migrate(input);
+      value.schemaVersion = version;
+      if (version === 9 && !Object.hasOwn(input.tools || {}, "smartSelection")) delete value.tools.smartSelection;
+      if (version <= 10 && !Object.hasOwn(input.tools || {}, "tabFullTextSearch")) delete value.tools.tabFullTextSearch;
+      return value;
+    };
+    const validateToolbox = (input) => {
+      if (input.schemaVersion !== version) throw new Error("旧版 schema 不匹配");
+      const upgraded = clone(input);
+      upgraded.schemaVersion = 11;
+      const value = BrowserToolboxSettingsValidator.assertValid(upgraded);
+      value.schemaVersion = version;
+      if (version === 9 && !Object.hasOwn(input.tools || {}, "smartSelection")) delete value.tools.smartSelection;
+      if (version <= 10 && !Object.hasOwn(input.tools || {}, "tabFullTextSearch")) delete value.tools.tabFullTextSearch;
+      return value;
+    };
+    return h.create({ migrateToolbox, validateToolbox, ...options });
+  }
+
+  function oldToolbox({ local = false } = {}) {
+    const value = clone(BrowserToolboxSettingsSchema.DEFAULT_SETTINGS);
+    value.schemaVersion = 9;
+    value.general.browserSyncEnabled = !local;
+    value.superDrag.bindings = [];
+    delete value.tools.smartSelection;
+    delete value.tools.tabFullTextSearch;
+    return value;
+  }
+
+  should("已提交 v9 在核验原代次后升级，备份原值并且重复读取不再写入", async () => {
+    for (const local of [false, true]) {
+      const old = oldToolbox({ local });
+      const area = local ? "local" : "sync";
+      const h = harness({ [area]: { browserToolboxSettings: old } });
+      if (local) delete h.storage.sync.values.browserToolboxSettings;
+      await versionedToolboxWriter(h, 9).read();
+      const prior = clone(h.storage[area].values.browserToolboxSettings);
+      assert.equal(9, prior.schemaVersion);
+      assert.isFalse(Object.hasOwn(h.storage.local.values, config.KEYS.legacyBackup));
+      h.writes.length = 0;
+      const upgraded = await h.create().read();
+      assert.equal(11, upgraded.toolboxSource.value.schemaVersion);
+      assert.equal([], upgraded.toolboxSource.value.superDrag.bindings);
+      assert.equal(11, h.storage[area].values.browserToolboxSettings.schemaVersion);
+      assert.equal(prior, h.storage.local.values[config.KEYS.legacyBackup]);
+      if (local) assert.isFalse(Object.hasOwn(h.storage.sync.values, config.KEYS.toolbox));
+      const count = h.writes.length;
+      const again = await h.create().read();
+      assert.equal(upgraded, again);
+      assert.equal(count, h.writes.length);
+    }
+  });
+
+  should("已有旧版备份不被 v9 升级覆盖", async () => {
+    const old = oldToolbox();
+    const preserved = { schemaVersion: 3, general: { enabled: false } };
+    const h = harness({
+      sync: { browserToolboxSettings: old },
+      local: { [config.KEYS.legacyBackup]: preserved },
+    });
+    await versionedToolboxWriter(h, 9).read();
+    await h.create().read();
+    assert.equal(preserved, h.storage.local.values[config.KEYS.legacyBackup]);
+  });
+
+  should("已提交 v10 升级保留划词与未知字段，重复读取不重写", async () => {
+    for (const local of [false, true]) {
+      const old = oldToolbox({ local });
+      old.schemaVersion = 10;
+      old.tools.smartSelection = { enabled: false, contextMenu: false, futureFlag: "keep" };
+      old.tools.futureSection = { marker: "keep" };
+      const area = local ? "local" : "sync";
+      const h = harness({ [area]: { browserToolboxSettings: old } });
+      if (local) delete h.storage.sync.values.browserToolboxSettings;
+      const previous = await versionedToolboxWriter(h, 10).read();
+      const upgraded = await h.create().read();
+      assert.equal(11, upgraded.toolboxSource.value.schemaVersion);
+      assert.equal(previous.toolboxSource.value.tools.smartSelection, upgraded.toolboxSource.value.tools.smartSelection);
+      assert.equal({ marker: "keep" }, upgraded.toolboxSource.value.tools.futureSection);
+      assert.equal({ enabled: true }, upgraded.toolboxSource.value.tools.tabFullTextSearch);
+      assert.equal(10, h.storage.local.values[config.KEYS.legacyBackup].schemaVersion);
+      const writes = h.writes.length;
+      assert.equal(upgraded, await h.create().read());
+      assert.equal(writes, h.writes.length);
+    }
+  });
+
+  should("v10 中断先恢复原事务，损坏或超额只读且保留划词", async () => {
+    for (const mode of ["interrupted", "damaged", "quota"]) {
+      const value = oldToolbox();
+      value.schemaVersion = 10;
+      value.tools.smartSelection = { enabled: false, contextMenu: false };
+      const h = harness({ sync: { browserToolboxSettings: value } });
+      const old = versionedToolboxWriter(h, 10);
+      if (mode === "interrupted") {
+        old.afterStep = (step) => {
+          if (step === 0) throw Object.assign(new Error("合成中断"), { simulatedTermination: true });
+        };
+        await rejects(old.read());
+      } else {
+        await old.read();
+        if (mode === "damaged") {
+          const index = h.storage.local.values[config.KEYS.index];
+          h.storage.local.values[index.fields.toolbox.chunks[0]].text += "corrupt";
+        } else h.storage.sync.QUOTA_BYTES_PER_ITEM = 10;
+      }
+      const physical = clone(h.storage.sync.values.browserToolboxSettings);
+      const reader = h.create();
+      const view = await reader.read();
+      assert.equal(11, view.toolboxSource.value.schemaVersion);
+      assert.equal(value.tools.smartSelection, view.toolboxSource.value.tools.smartSelection);
+      if (mode === "interrupted") {
+        assert.equal(11, h.storage.sync.values.browserToolboxSettings.schemaVersion);
+        assert.equal(10, h.storage.local.values[config.KEYS.legacyBackup].schemaVersion);
+      } else {
+        assert.equal(physical, h.storage.sync.values.browserToolboxSettings);
+        assert.isTrue(Boolean((await reader.preview()).code));
+        await rejects(reader.commit({ legacyPatch: { scrollStepSize: 83 } }));
+        assert.equal(physical, h.storage.sync.values.browserToolboxSettings);
+      }
+    }
+  });
+
+  should("第一阶段 v10 兼容标记跨升级与中断保留备份和划词", async () => {
+    for (const phase of ["before-transaction", "prepared", "old-edited"]) {
+      const input = oldToolbox();
+      input.schemaVersion = 10;
+      input.tools.smartSelection = { enabled: false, contextMenu: false };
+      input.tools.futureSection = { marker: "keep" };
+      const h = harness({ sync: { browserToolboxSettings: input } });
+      const old = versionedToolboxWriter(h, 10);
+      await old.read();
+      const previous = await old.recover();
+      const current = await old.loadCommitted(previous.state, previous.index);
+      const source = await old.source();
+      const prepared = await old.createLegacyRollbackBackup();
+      const backup = h.storage.local.values[prepared.key];
+      const projection = clone(current.toolbox);
+      projection.schemaVersion = 9;
+      const body = {
+        formatVersion: 1, target: "0603cf00", backupKey: prepared.key,
+        backupDigest: backup.backupDigest, projectionDigest: await config.digest(projection),
+        preparedRevision: current.revision + 1,
+      };
+      const marker = { ...body, integrityDigest: await config.digest(body) };
+      if (phase === "before-transaction") {
+        old.afterStep = (step) => {
+          if (step === "schema9-backup") {
+            throw Object.assign(new Error("合成中断"), { simulatedTermination: true });
+          }
+        };
+      }
+      const commit = old.commitInternal({ toolbox: current.toolbox }, source, previous, {
+        physicalProjection: projection, compatibilityMarker: marker,
+      });
+      if (phase === "before-transaction") await rejects(commit);
+      else await commit;
+      if (phase === "old-edited") {
+        const legacy = versionedToolboxWriter(h, 9);
+        const oldSource = await legacy.source();
+        const oldPrevious = await legacy.recover();
+        const edited = clone(oldSource.toolbox);
+        edited.mouse.showTrail = !edited.mouse.showTrail;
+        await legacy.commitInternal({ toolbox: edited }, oldSource, oldPrevious);
+      }
+      const reader = h.create();
+      const view = await reader.read();
+      assert.equal(11, view.toolboxSource.value.schemaVersion);
+      assert.equal(input.tools.smartSelection, view.toolboxSource.value.tools.smartSelection);
+      assert.equal(input.tools.futureSection, view.toolboxSource.value.tools.futureSection);
+      assert.equal({ enabled: true }, view.toolboxSource.value.tools.tabFullTextSearch);
+      assert.equal(null, (await reader.preview()).code);
+      if (phase === "prepared") {
+        assert.equal(9, h.storage.sync.values.browserToolboxSettings.schemaVersion);
+        assert.isTrue(Boolean(h.storage.local.values[config.KEYS.schema9Projection]));
+        await reader.commit({ legacyPatch: { scrollStepSize: 83 } });
+      }
+      assert.equal(11, h.storage.sync.values.browserToolboxSettings.schemaVersion);
+      assert.equal(undefined, h.storage.local.values[config.KEYS.schema9Projection]);
+      assert.equal(backup, h.storage.local.values[prepared.key]);
+      if (phase === "old-edited") assert.isFalse(view.toolboxSource.value.mouse.showTrail);
+    }
+  });
+
+  should("v9 与旧默认搜索规则同时升级，保留缺失同步键并备份 v9", async () => {
+    const h = harness({ sync: { browserToolboxSettings: oldToolbox() } });
+    const oldSearch = "bd: https://www.baidu.com/s?wd=%s 百度";
+    const old = versionedToolboxWriter(h, 9, {
+      defaults: () => ({ ...Settings.defaultOptions, searchEngines: oldSearch }),
+    });
+    const previous = await old.read();
+    assert.equal(oldSearch, previous.keyboard.searchEngines);
+    assert.isFalse(Object.hasOwn(h.storage.sync.values, "searchEngines"));
+    const writer = h.create();
+    const next = await writer.read();
+    assert.equal(Settings.defaultOptions.searchEngines, next.keyboard.searchEngines);
+    assert.equal(11, next.toolboxSource.value.schemaVersion);
+    assert.equal(11, h.storage.sync.values.browserToolboxSettings.schemaVersion);
+    assert.equal(9, h.storage.local.values[config.KEYS.legacyBackup].schemaVersion);
+    assert.isFalse(Object.hasOwn(h.storage.sync.values, "searchEngines"));
+    assert.equal(null, (await writer.preview()).code);
+    const count = h.writes.length;
+    assert.equal(next, await h.create().read());
+    assert.equal(count, h.writes.length);
+  });
+
+  should("v9 物理配置与已提交代次不同或升级超过限额时不覆盖", async () => {
+    for (const mode of ["conflict", "quota"]) {
+      const h = harness({ sync: { browserToolboxSettings: oldToolbox() } });
+      await versionedToolboxWriter(h, 9).read();
+      if (mode === "conflict") {
+        h.storage.sync.values.browserToolboxSettings.superDrag.bindings = [{
+          id: "external", context: "SELECTED_TEXT", pattern: ["U"], enabled: true,
+          commandName: "BrowserToolbox.copySelection", options: {},
+        }];
+      } else {
+        h.storage.sync.QUOTA_BYTES_PER_ITEM = 10;
+      }
+      const before = clone(h.storage.sync.values.browserToolboxSettings);
+      const writer = h.create();
+      const view = await writer.read();
+      assert.equal(11, view.toolboxSource.value.schemaVersion);
+      assert.equal(before, h.storage.sync.values.browserToolboxSettings);
+      assert.isTrue(Boolean((await writer.preview()).code));
+      await rejects(writer.commit({ legacyPatch: { smoothScroll: false } }));
+      assert.equal(before, h.storage.sync.values.browserToolboxSettings);
+    }
+  });
+
+  should("先恢复 v9 未完成事务，再独立升级", async () => {
+    const h = harness({ sync: { browserToolboxSettings: oldToolbox() } });
+    const stop = Object.assign(new Error("合成中断"), { simulatedTermination: true });
+    const old = versionedToolboxWriter(h, 9, {
+      afterStep: (step) => { if (step === 0) throw stop; },
+    });
+    await rejects(old.read());
+    assert.equal("APPLYING", h.storage.local.values[config.KEYS.state].phase);
+    const result = await h.create().read();
+    assert.equal(11, result.toolboxSource.value.schemaVersion);
+    assert.equal([], result.toolboxSource.value.superDrag.bindings);
+    assert.equal("COMMITTED", h.storage.local.values[config.KEYS.state].phase);
+    assert.equal(9, h.storage.local.values[config.KEYS.legacyBackup].schemaVersion);
+  });
+
+  should("v9 已提交代次损坏时只读校验快照，不启动升级写入", async () => {
+    const h = harness({ sync: { browserToolboxSettings: oldToolbox() } });
+    await versionedToolboxWriter(h, 9).read();
+    const index = h.storage.local.values[config.KEYS.index];
+    const chunk = index.fields.toolbox.chunks[0];
+    h.storage.local.values[chunk].text += "corrupt";
+    const before = clone(h.storage.sync.values.browserToolboxSettings);
+    h.writes.length = 0;
+    const writer = h.create();
+    const view = await writer.read();
+    assert.equal(11, view.toolboxSource.value.schemaVersion);
+    assert.equal(before, h.storage.sync.values.browserToolboxSettings);
+    assert.equal([], h.writes);
+    assert.isTrue(Boolean((await writer.preview()).code));
+    await rejects(writer.commit({ legacyPatch: { smoothScroll: false } }));
+    assert.equal(before, h.storage.sync.values.browserToolboxSettings);
+  });
+
+  should("摘要相符但原始已提交对象或版本损坏时不回退成默认值", async () => {
+    for (const malformed of [null, { general: { enabled: false } }]) {
+      const h = harness({ sync: { browserToolboxSettings: oldToolbox() } });
+      const prior = await versionedToolboxWriter(h, 9).read();
+      const keyboard = Object.fromEntries(
+        Object.keys(Settings.defaultOptions).map((key) => [key, prior.keyboard[key]]),
+      );
+      const generation = await config.createGeneration(
+        { ...keyboard, toolbox: malformed }, "synthetic-malformed", prior.revision,
+      );
+      Object.assign(h.storage.local.values, generation.chunks);
+      h.storage.local.values[config.KEYS.index] = generation.index;
+      h.storage.local.values[config.KEYS.state].committedIndex = clone(generation.index);
+      h.storage.local.values[config.KEYS.state].afterSnapshot.toolbox = malformed;
+      const before = clone(h.storage.sync.values);
+      h.writes.length = 0;
+      await rejects(h.create().read(), "INVALID_CONFIGURATION_RECOVERY");
+      assert.equal(before, h.storage.sync.values);
+      assert.equal([], h.writes);
+    }
+  });
+
+  should("schema 9 的回退和导入前备份先校验原始摘要，升级后仍可恢复", async () => {
+    const original = oldToolbox();
+    original.tools.futureSection = { marker: "keep" };
+    const h = harness({ sync: { browserToolboxSettings: original, keyMappings: "map z scrollDown" } });
+    const old = versionedToolboxWriter(h, 9);
+    const before = await old.read();
+    const rollback = await old.createLegacyRollbackBackup();
+    await old.importConfiguration({ legacyPatch: { scrollStepSize: 85 } });
+    const importedKey = Object.keys(h.storage.local.values).find((key) => key.startsWith(config.IMPORT_BACKUP_PREFIX));
+    const originalRollback = clone(h.storage.local.values[rollback.key]);
+    const originalImport = clone(h.storage.local.values[importedKey]);
+    assert.equal(9, originalRollback.snapshot.toolbox.schemaVersion);
+    assert.equal(9, originalImport.snapshot.toolbox.schemaVersion);
+    const writer = h.create();
+    await writer.read();
+    const inspected = await writer.inspectLegacyRollbackBackup(originalRollback);
+    assert.equal(originalRollback.snapshot, inspected.snapshot);
+    assert.equal(originalImport, await writer.readImportBackup(importedKey));
+    assert.equal("valid", (await writer.listImportBackups()).find((item) => item.key === importedKey).status);
+    const restored = await writer.restoreImportBackup(importedKey, { expectedBackupDigest: originalImport.backupDigest });
+    assert.equal(before.keyboard, restored.snapshot.keyboard);
+    assert.equal(11, restored.snapshot.toolboxSource.value.schemaVersion);
+    assert.equal({ marker: "keep" }, restored.snapshot.toolboxSource.value.tools.futureSection);
+    assert.equal(originalRollback, h.storage.local.values[rollback.key]);
+    assert.equal(originalImport, h.storage.local.values[importedKey]);
+  });
+
+  should("旧版恢复备份拒绝被篡改摘要及迁移会丢失的字段", async () => {
+    const h = harness({ sync: { browserToolboxSettings: oldToolbox() } });
+    const old = versionedToolboxWriter(h, 9);
+    await old.read();
+    const rollback = await old.createLegacyRollbackBackup();
+    await old.importConfiguration({ legacyPatch: { scrollStepSize: 85 } });
+    const importedKey = Object.keys(h.storage.local.values).find((key) => key.startsWith(config.IMPORT_BACKUP_PREFIX));
+    const writer = h.create();
+    for (const [key, inspect] of [
+      [rollback.key, (value) => writer.inspectLegacyRollbackBackup(value)],
+      [importedKey, (value) => writer.inspectImportBackup(value)],
+    ]) {
+      const saved = clone(h.storage.local.values[key]);
+      const corrupt = clone(saved);
+      corrupt.snapshot.toolbox.tools.enabled = false;
+      await rejects(inspect(corrupt), "CONFIGURATION_DIGEST_MISMATCH");
+      const wrongSource = clone(saved);
+      wrongSource.sourceDigest = "0".repeat(64);
+      const { backupDigest: _ignored, ...sourceBody } = wrongSource;
+      wrongSource.backupDigest = await config.digest(sourceBody);
+      await rejects(inspect(wrongSource), "CONFIGURATION_DIGEST_MISMATCH");
+      const invalid = clone(saved);
+      invalid.snapshot.toolbox.tools.enabled = "yes";
+      invalid.sourceDigest = await config.digest({
+        keyboard: invalid.snapshot.keyboard, toolbox: invalid.snapshot.toolbox, area: invalid.snapshot.area,
+      });
+      const { backupDigest: _old, ...body } = invalid;
+      invalid.backupDigest = await config.digest(body);
+      await rejects(inspect(invalid), "UNSUPPORTED_CONFIGURATION_FIELDS");
+      assert.equal(saved, h.storage.local.values[key]);
+    }
+  });
+
+  should("v10 恢复备份先核验原摘要再迁移，划词和未知字段可无损恢复", async () => {
+    const value = oldToolbox();
+    value.schemaVersion = 10;
+    value.tools.smartSelection = { enabled: false, contextMenu: false, futureFlag: "keep" };
+    value.tools.futureSection = { marker: "keep" };
+    const h = harness({ sync: { browserToolboxSettings: value } });
+    const old = versionedToolboxWriter(h, 10);
+    await old.read();
+    const rollback = await old.createLegacyRollbackBackup();
+    await old.importConfiguration({ legacyPatch: { scrollStepSize: 85 } });
+    const importedKey = Object.keys(h.storage.local.values).find((key) => key.startsWith(config.IMPORT_BACKUP_PREFIX));
+    const originalRollback = clone(h.storage.local.values[rollback.key]);
+    const originalImport = clone(h.storage.local.values[importedKey]);
+    const writer = h.create();
+    await writer.read();
+    assert.equal(originalRollback.snapshot.toolbox, (await writer.inspectLegacyRollbackBackup(originalRollback)).snapshot.toolbox);
+    assert.equal(originalImport, await writer.readImportBackup(importedKey));
+    const restored = await writer.restoreImportBackup(importedKey, { expectedBackupDigest: originalImport.backupDigest });
+    assert.equal(11, restored.snapshot.toolboxSource.value.schemaVersion);
+    assert.equal(value.tools.smartSelection, restored.snapshot.toolboxSource.value.tools.smartSelection);
+    assert.equal(value.tools.futureSection, restored.snapshot.toolboxSource.value.tools.futureSection);
+    assert.equal({ enabled: true }, restored.snapshot.toolboxSource.value.tools.tabFullTextSearch);
+    for (const [saved, inspect] of [
+      [originalRollback, (item) => writer.inspectLegacyRollbackBackup(item)],
+      [originalImport, (item) => writer.inspectImportBackup(item)],
+    ]) {
+      const corrupt = clone(saved);
+      corrupt.snapshot.toolbox.tools.smartSelection.enabled = true;
+      await rejects(inspect(corrupt), "CONFIGURATION_DIGEST_MISMATCH");
+      const wrongSource = clone(saved);
+      wrongSource.sourceDigest = "0".repeat(64);
+      const { backupDigest: _ignored, ...body } = wrongSource;
+      wrongSource.backupDigest = await config.digest(body);
+      await rejects(inspect(wrongSource), "CONFIGURATION_DIGEST_MISMATCH");
+    }
+    assert.equal(originalRollback, h.storage.local.values[rollback.key]);
+    assert.equal(originalImport, h.storage.local.values[importedKey]);
+  });
+
+  should("未来版本的已提交代次不可读取为当前配置或写入", async () => {
+    const future = oldToolbox();
+    future.schemaVersion = 12;
+    const h = harness({ sync: { browserToolboxSettings: future } });
+    await versionedToolboxWriter(h, 12).read();
+    const before = clone(h.storage.sync.values);
+    h.writes.length = 0;
+    await rejects(h.create().read());
+    assert.equal(before, h.storage.sync.values);
+    assert.equal([], h.writes);
+  });
 
   async function installSyntheticKeyboardGeneration(h, keyboard, revision = 1) {
     const generation = await config.createGeneration(keyboard, "synthetic-remote", revision);
@@ -943,7 +1341,7 @@ context("配置持久提交、配额与冲突", () => {
         backup.includes("仅合成令牌"),
     );
     assert.equal("仅合成哨兵", h.storage.sync.values.unknownSecret);
-    assert.equal(9, h.storage.sync.values.browserToolboxSettings.schemaVersion);
+    assert.equal(11, h.storage.sync.values.browserToolboxSettings.schemaVersion);
   });
 
   should("只读预演从最新已提交配置反向投影，保留显式空值与关闭项", async () => {
@@ -3189,7 +3587,7 @@ context("配置持久提交、配额与冲突", () => {
     assert.isFalse(Object.hasOwn(h.storage.local.values, config.KEYS.state));
   });
 
-  should("仅旧标识迁移到 schema 9 后仍保留原旧键", async () => {
+  should("仅旧标识迁移到当前 schema 后仍保留原旧键", async () => {
     const h = harness({
       local: {
         openKeyMouseSettings: {
@@ -3200,7 +3598,7 @@ context("配置持久提交、配额与冲突", () => {
     });
     delete h.storage.sync.values.browserToolboxSettings;
     const view = await h.create().read();
-    assert.equal(9, view.toolboxSource.value.schemaVersion);
+    assert.equal(11, view.toolboxSource.value.schemaVersion);
     assert.equal("goBack", view.toolboxSource.value.mouse.bindings[0].commandName);
     assert.isFalse(Object.hasOwn(view.toolboxSource.value, "gestureBindings"));
     assert.equal("goBack", h.storage.local.values[config.KEYS.legacyBackup].gestureBindings[0].commandName);
@@ -4701,6 +5099,238 @@ context("配置持久提交、配额与冲突", () => {
       "map a scrollDown",
       h.storage.local.values[config.KEYS.backup].baseline.keyboard.keyMappings,
     );
+  });
+
+  should("兼容回退保留新版快照与未知字段，并在下次保存恢复物理 schema 11", async () => {
+    for (const local of [false, true]) {
+      const toolbox = oldToolbox({ local });
+      toolbox.schemaVersion = 10;
+      toolbox.tools.smartSelection = { enabled: false, contextMenu: false, futureFlag: "keep" };
+      toolbox.tools.futureSection = { marker: "keep" };
+      toolbox.tools.contextMenu.toolIds = ["json.format", "codec.transform"];
+      const area = local ? "local" : "sync";
+      const h = harness({ [area]: { browserToolboxSettings: toolbox }, sync: { keyMappings: "map z scrollDown" } });
+      if (!local) h.storage.sync.values.browserToolboxSettings = clone(toolbox);
+      else delete h.storage.sync.values.browserToolboxSettings;
+      const writer = h.create();
+      const before = await writer.read();
+      const rolled = await writer.rollback();
+      const physical = h.storage[area].values.browserToolboxSettings;
+      assert.equal(9, physical.schemaVersion);
+      assert.equal(toolbox.tools.smartSelection, physical.tools.smartSelection);
+      assert.equal(toolbox.tools.futureSection, physical.tools.futureSection);
+      assert.equal(11, rolled.toolboxSource.value.schemaVersion);
+      assert.equal(before.keyboard, rolled.keyboard);
+      const state = h.storage.local.values[config.KEYS.state];
+      assert.equal(9, state.afterSnapshot.toolbox.schemaVersion);
+      assert.isTrue(Boolean(h.storage.local.values[config.KEYS.schema9Projection]));
+      const backups = Object.keys(h.storage.local.values).filter((key) => key.startsWith(config.ROLLBACK_BACKUP_PREFIX));
+      assert.equal(1, backups.length);
+      const backup = await writer.inspectLegacyRollbackBackup(h.storage.local.values[backups[0]]);
+      assert.equal(before.toolboxSource.value, backup.snapshot.toolbox);
+      const next = await h.create().read();
+      assert.equal(11, next.toolboxSource.value.schemaVersion);
+      assert.equal(9, h.storage[area].values.browserToolboxSettings.schemaVersion);
+      await h.create().commit({ legacyPatch: { scrollStepSize: 83 } });
+      assert.equal(11, h.storage[area].values.browserToolboxSettings.schemaVersion);
+      assert.equal(toolbox.tools.smartSelection, h.storage[area].values.browserToolboxSettings.tools.smartSelection);
+      assert.equal(toolbox.tools.futureSection, h.storage[area].values.browserToolboxSettings.tools.futureSection);
+      assert.equal("map z scrollDown", h.storage.sync.values.keyMappings);
+      assert.equal(undefined, h.storage.local.values[config.KEYS.schema9Projection]);
+      await h.create().rollback();
+      assert.equal(9, h.storage[area].values.browserToolboxSettings.schemaVersion);
+    }
+  });
+
+  should("无法无损投影的绑定、站点、工具或键位明确拒绝且不写入", async () => {
+    const cases = [
+      ["siteRules.modules", (value) => value.toolbox.siteRules.push({
+        pattern: "https://example.test/*", modules: { smartSelection: false },
+      })],
+      ["siteRules.modules", (value) => value.toolbox.siteRules.push({
+        pattern: "https://example.test/*", modules: { tabFullTextSearch: false },
+      })],
+      ["superDrag.bindings", (value) => value.toolbox.superDrag.bindings.push({
+        id: "smart", context: "SELECTED_TEXT", pattern: ["U"], enabled: false,
+        commandName: "BrowserToolbox.smartSelectionFromDrag", options: {},
+      })],
+      ["keyboard.keyMappings", (value) => value.keyboard.keyMappings =
+        "map z BrowserToolbox.openSmartSelection"],
+      ["keyboard.keyMappings", (value) => value.keyboard.keyMappings =
+        "map z BrowserToolbox.openTabFullTextSearch"],
+    ];
+    for (const [expected, configure] of cases) {
+      const value = { toolbox: oldToolbox(), keyboard: clone(Settings.defaultOptions) };
+      value.toolbox.schemaVersion = 10;
+      value.toolbox.tools.smartSelection = { enabled: true, contextMenu: true };
+      value.toolbox.tools.contextMenu.toolIds = ["json.format", "codec.transform"];
+      configure(value);
+      const h = harness({ sync: { browserToolboxSettings: value.toolbox, keyMappings: value.keyboard.keyMappings } });
+      const writer = h.create();
+      await writer.read();
+      const beforeSync = clone(h.storage.sync.values);
+      const beforeLocal = clone(h.storage.local.values);
+      const writes = h.writes.length;
+      const failure = await rejects(writer.rollback(), "CONFIGURATION_ROLLBACK_INCOMPATIBLE");
+      assert.isTrue(failure.conflicts.includes(expected));
+      assert.equal(beforeSync, h.storage.sync.values);
+      assert.equal(beforeLocal, h.storage.local.values);
+      assert.equal(writes, h.writes.length);
+    }
+  });
+
+  should("兼容标记写入后事务未开始即中断，核验原代次和备份后可再次准备", async () => {
+    const h = harness();
+    const writer = h.create();
+    const before = await writer.read();
+    const stop = Object.assign(new Error("合成中断"), { simulatedTermination: true });
+    writer.afterStep = (step) => { if (step === "schema9-backup") throw stop; };
+    await rejects(writer.rollback());
+    assert.isTrue(Boolean(h.storage.local.values[config.KEYS.schema9Projection]));
+    assert.equal(before.revision, h.storage.local.values[config.KEYS.index].revision);
+    const restarted = h.create();
+    assert.equal(before, await restarted.read());
+    assert.equal(undefined, h.storage.local.values[config.KEYS.schema9Projection]);
+    await restarted.rollback();
+    assert.equal(9, h.storage.sync.values.browserToolboxSettings.schemaVersion);
+  });
+
+  should("新版提交后清理标记中断，重启复核后恢复并可再次准备", async () => {
+    for (const local of [false, true]) {
+      const toolbox = oldToolbox({ local });
+      toolbox.schemaVersion = 10;
+      toolbox.tools.smartSelection = { enabled: false, contextMenu: false, futureFlag: "keep" };
+      toolbox.tools.contextMenu.toolIds = ["json.format", "codec.transform"];
+      const area = local ? "local" : "sync";
+      const h = harness({ [area]: { browserToolboxSettings: toolbox } });
+      if (local) delete h.storage.sync.values.browserToolboxSettings;
+      const writer = h.create();
+      await writer.read();
+      await writer.rollback();
+      h.controls.fail = (name, action, keys) =>
+        name === "local" && action === "remove" && keys === config.KEYS.schema9Projection;
+      const saved = await writer.commit({ legacyPatch: { scrollStepSize: 83 } });
+      assert.equal(83, saved.keyboard.scrollStepSize);
+      assert.equal(11, h.storage[area].values.browserToolboxSettings.schemaVersion);
+      assert.isTrue(Boolean(h.storage.local.values[config.KEYS.schema9Projection]));
+      h.controls.fail = null;
+      const restarted = h.create();
+      const recovered = await restarted.read();
+      assert.equal(83, recovered.keyboard.scrollStepSize);
+      assert.equal(toolbox.tools.smartSelection, recovered.toolboxSource.value.tools.smartSelection);
+      assert.equal(undefined, h.storage.local.values[config.KEYS.schema9Projection]);
+      await restarted.rollback();
+      assert.equal(9, h.storage[area].values.browserToolboxSettings.schemaVersion);
+    }
+  });
+
+  should("残留兼容标记的备份、权威代次或物理来源受损时保留标记并拒绝写入", async () => {
+    for (const damaged of ["backup", "index", "physical"]) {
+      const h = harness();
+      const writer = h.create();
+      await writer.read();
+      await writer.rollback();
+      h.controls.fail = (name, action, keys) =>
+        name === "local" && action === "remove" && keys === config.KEYS.schema9Projection;
+      await writer.commit({ legacyPatch: { scrollStepSize: 83 } });
+      h.controls.fail = null;
+      const marker = h.storage.local.values[config.KEYS.schema9Projection];
+      if (damaged === "backup") h.storage.local.values[marker.backupKey].backupDigest = "0".repeat(64);
+      else if (damaged === "index") h.storage.local.values[config.KEYS.index].revision++;
+      else h.storage.sync.values.browserToolboxSettings.general.showHud = false;
+      const beforeSync = clone(h.storage.sync.values);
+      const reader = h.create();
+      await reader.read();
+      assert.equal("CONFIGURATION_EXTERNAL_CONFLICT", (await reader.preview()).code);
+      await rejects(reader.commit({ legacyPatch: { scrollStepSize: 84 } }), "CONFIGURATION_EXTERNAL_CONFLICT");
+      assert.equal(marker, h.storage.local.values[config.KEYS.schema9Projection]);
+      assert.equal(beforeSync, h.storage.sync.values);
+    }
+  });
+
+  should("兼容标记存在但提交状态或索引缺失时只读展示备份，不写入默认配置", async () => {
+    for (const missing of ["state", "index", "both"]) {
+      const h = harness();
+      const writer = h.create();
+      const original = await writer.read();
+      await writer.rollback();
+      if (missing !== "index") delete h.storage.local.values[config.KEYS.state];
+      if (missing !== "state") delete h.storage.local.values[config.KEYS.index];
+      const beforeLocal = clone(h.storage.local.values);
+      const beforeSync = clone(h.storage.sync.values);
+      const writes = h.writes.length;
+      const reader = h.create();
+      const view = await reader.read();
+      assert.equal(original.toolboxSource.value, view.toolboxSource.value);
+      assert.equal("CONFIGURATION_EXTERNAL_CONFLICT", (await reader.preview()).code);
+      await rejects(reader.commit({ legacyPatch: { scrollStepSize: 83 } }), "CONFIGURATION_EXTERNAL_CONFLICT");
+      assert.equal(beforeLocal, h.storage.local.values);
+      assert.equal(beforeSync, h.storage.sync.values);
+      assert.equal(writes, h.writes.length);
+    }
+  });
+
+  should("旧版改动投影后再次升级进入冲突保护，两个版本的设置都保留", async () => {
+    const toolbox = oldToolbox();
+    toolbox.schemaVersion = 10;
+    toolbox.tools.smartSelection = { enabled: false, contextMenu: false };
+    toolbox.tools.contextMenu.toolIds = ["json.format", "codec.transform"];
+    const h = harness({ sync: { browserToolboxSettings: toolbox } });
+    const writer = h.create();
+    const before = await writer.read();
+    await writer.rollback();
+    const oldSettings = h.storage.sync.values.browserToolboxSettings;
+    delete oldSettings.tools.smartSelection;
+    oldSettings.general.showHud = !oldSettings.general.showHud;
+    const physicalBefore = clone(oldSettings);
+    const restarted = h.create();
+    const view = await restarted.read();
+    assert.equal(before.toolboxSource.value, view.toolboxSource.value);
+    assert.equal("CONFIGURATION_EXTERNAL_CONFLICT", (await restarted.preview()).code);
+    await rejects(restarted.commit({ legacyPatch: { scrollStepSize: 83 } }), "CONFIGURATION_EXTERNAL_CONFLICT");
+    assert.equal(physicalBefore, h.storage.sync.values.browserToolboxSettings);
+    const key = Object.keys(h.storage.local.values).find((name) => name.startsWith(config.ROLLBACK_BACKUP_PREFIX));
+    assert.equal(before.toolboxSource.value, (await restarted.inspectLegacyRollbackBackup(h.storage.local.values[key])).snapshot.toolbox);
+  });
+
+  should("兼容投影每步中断均可恢复完整代次，不抹掉权威备份", async () => {
+    for (const local of [false, true]) {
+      const toolbox = oldToolbox({ local });
+      toolbox.schemaVersion = 10;
+      toolbox.tools.smartSelection = { enabled: false, contextMenu: false };
+      toolbox.tools.contextMenu.toolIds = ["json.format", "codec.transform"];
+      const area = local ? "local" : "sync";
+      const createHarness = () => {
+        const h = harness({ [area]: { browserToolboxSettings: toolbox } });
+        if (local) delete h.storage.sync.values.browserToolboxSettings;
+        return h;
+      };
+      const probe = createHarness();
+      const first = probe.create();
+      await first.read();
+      await first.rollback();
+      const count = probe.storage.local.values[config.KEYS.state].steps.length;
+      for (let position = 0; position < count; position++) {
+        const h = createHarness();
+        const stop = Object.assign(new Error("合成中断"), { simulatedTermination: true });
+        const writer = h.create();
+        const before = await writer.read();
+        writer.afterStep = (step) => { if (step === position) throw stop; };
+        await rejects(writer.rollback());
+        assert.equal("APPLYING", h.storage.local.values[config.KEYS.state].phase);
+        const restarted = h.create();
+        const recovered = await restarted.read();
+        assert.equal(before.toolboxSource.value, recovered.toolboxSource.value);
+        assert.equal(before.keyboard, recovered.keyboard);
+        assert.equal(9, h.storage[area].values.browserToolboxSettings.schemaVersion);
+        assert.equal("COMMITTED", h.storage.local.values[config.KEYS.state].phase);
+        const key = Object.keys(h.storage.local.values).find((name) => name.startsWith(config.ROLLBACK_BACKUP_PREFIX));
+        assert.equal(before.toolboxSource.value, (await restarted.inspectLegacyRollbackBackup(h.storage.local.values[key])).snapshot.toolbox);
+        const writes = h.writes.length;
+        await restarted.read();
+        assert.equal(writes, h.writes.length);
+      }
+    }
   });
 
   should("每个落盘步骤中断后由全新后台实例恢复，不重复提交 revision", async () => {

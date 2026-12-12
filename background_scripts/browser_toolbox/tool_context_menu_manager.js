@@ -6,6 +6,7 @@
   const ROOT_ID = "browser-toolbox.root";
   const ALL_TOOLS_ID = "browser-toolbox.all-tools";
   const MANAGE_ID = "browser-toolbox.manage-tools";
+  const SMART_SELECTION_ID = "browser-toolbox.smart-selection";
   const SEPARATOR_ID = "browser-toolbox.separator.primary";
   const toolIdForMenu = (toolId) => `browser-toolbox.tool.${toolId}`;
   const configuredToolIdForMenu = (toolId) => `browser-toolbox.configured-tool.${toolId}`;
@@ -96,6 +97,16 @@
         title: globalThis.BrowserToolboxI18n?.message("browserToolbox") || "Browser Toolbox",
         contexts: ["all"],
       }));
+      if (settings?.tools?.enabled === true && settings?.tools?.contextMenu?.enabled === true &&
+        settings?.tools?.smartSelection?.enabled === true && settings?.tools?.smartSelection?.contextMenu === true) {
+        await this.create(menuProperties({
+          id: SMART_SELECTION_ID,
+          parentId: ROOT_ID,
+          title: globalThis.BrowserToolboxI18n?.message("smartSelectionMenu") || "Smart selection",
+          contexts: ["selection"],
+          documentUrlPatterns: ["http://*/*", "https://*/*"],
+        }));
+      }
       for (const toolId of selected) {
         if (toolId === "page.markdown") {
           await this.createMarkdownEntries(ROOT_ID, "browser-toolbox.configured-tool.",
@@ -168,6 +179,7 @@
     }
 
     async handleClick(info = {}, tab = {}) {
+      if (info.menuItemId === SMART_SELECTION_ID) return this.handleSmartSelection(info, tab);
       const match = /^browser-toolbox\.(configured-tool|tool)\.page\.markdown\.(page|selection)$/.exec(
         typeof info.menuItemId === "string" ? info.menuItemId : "",
       );
@@ -200,6 +212,38 @@
       return launcher.open(toolId, { token, notice, source: "selection", tab });
     }
 
+    async handleSmartSelection(info, originalTab) {
+      if (!Number.isInteger(originalTab?.id) || info.frameId > 0 || info.editable ||
+        typeof info.selectionText !== "string" || !info.selectionText) return;
+      const api = globalThis.chrome;
+      try {
+        const [tab, frame] = await Promise.all([
+          api.tabs.get(originalTab.id),
+          api.webNavigation.getFrame({ tabId: originalTab.id, frameId: 0 }),
+        ]);
+        if (!tab?.active || tab.discarded || tab.status === "loading" || !frame?.documentId ||
+          frame.documentLifecycle && frame.documentLifecycle !== "active" ||
+          tab.windowId !== originalTab.windowId || Boolean(tab.incognito) !== Boolean(originalTab.incognito) ||
+          !/^https?:\/\//i.test(tab.url || "") || frame.url !== tab.url ||
+          info.pageUrl && info.pageUrl !== tab.url || info.frameUrl && info.frameUrl !== tab.url) return;
+        const window = await api.windows.get(tab.windowId);
+        if (!window?.focused) return;
+        await this.settingsRepository.ensureLoaded(globalThis.BrowserToolboxCommandRegistry);
+        const settings = this.settingsRepository.getEffectiveSettings(tab.url);
+        if (settings?.tools?.enabled !== true || settings?.tools?.contextMenu?.enabled !== true ||
+          settings?.tools?.smartSelection?.enabled !== true || settings?.tools?.smartSelection?.contextMenu !== true ||
+          settings?.effectiveModules?.enabled !== true || settings?.effectiveModules?.smartSelection !== true) return;
+        const tooLarge = info.selectionText.length > 64 * 1024 ||
+          new TextEncoder().encode(info.selectionText).byteLength > 64 * 1024;
+        await api.tabs.sendMessage(tab.id, {
+          handler: "browserToolbox.openSmartSelection", trigger: "contextMenu",
+          ...(tooLarge ? { selectionTooLarge: true } : { selectionText: info.selectionText }),
+        }, { documentId: frame.documentId });
+      } catch (_) {
+        // 失焦、导航、禁权或内容脚本不可用时不转而读取其他标签。
+      }
+    }
+
     async handleMarkdown(info, tab, branch, scope) {
       const jobs = globalThis.BrowserToolboxMarkdownJobsInstance;
       const capture = globalThis.BrowserToolboxMarkdownCaptureInstance;
@@ -225,6 +269,7 @@
     ROOT_ID,
     ALL_TOOLS_ID,
     MANAGE_ID,
+    SMART_SELECTION_ID,
     SEPARATOR_ID,
     toolIdForMenu,
     configuredToolIdForMenu,

@@ -50,7 +50,10 @@ messenger.registerHandler(async ({ data }) => {
     setAvailableHeight(data.availableHeight);
     if (!panel) panel = await (loading ||= createPanel());
     if (interactionId === data.interactionId) {
-      await panel.open({ frameId: data.sourceFrameId, documentId: data.sourceDocumentId });
+      await panel.open(
+        { frameId: data.sourceFrameId, documentId: data.sourceDocumentId },
+        { interactionId: data.interactionId, available: data.smartSelectionAvailable },
+      );
     }
   } else if (closingId && data?.name === "hidden" && data.interactionId === closingId) {
     closingId = null;

@@ -142,6 +142,15 @@
   }
 
   function render(settings, root = document) {
+    const searchEnabled = root.querySelector("#tool-tab-full-text-search-enabled");
+    if (searchEnabled) searchEnabled.checked = settings?.tools?.tabFullTextSearch?.enabled !== false;
+    for (const [id, key] of [
+      ["smart-selection-enabled", "enabled"],
+      ["smart-selection-context-menu", "contextMenu"],
+    ]) {
+      const input = root.querySelector(`#${id}`);
+      if (input) input.checked = settings?.tools?.smartSelection?.[key] !== false;
+    }
     for (const group of groups) {
       const container = root.querySelector(`#${group.id}`);
       if (!container) continue;
@@ -195,6 +204,20 @@
 
   function readForm(settings, root = document) {
     settings.tools ||= {};
+    const searchEnabled = root.querySelector("#tool-tab-full-text-search-enabled");
+    if (searchEnabled) {
+      settings.tools.tabFullTextSearch ||= {};
+      settings.tools.tabFullTextSearch.enabled = searchEnabled.checked;
+    }
+    for (const [id, key] of [
+      ["smart-selection-enabled", "enabled"],
+      ["smart-selection-context-menu", "contextMenu"],
+    ]) {
+      const input = root.querySelector(`#${id}`);
+      if (!input) continue;
+      settings.tools.smartSelection ||= {};
+      settings.tools.smartSelection[key] = input.checked;
+    }
     for (const group of groups) {
       const container = root.querySelector(`#${group.id}`);
       if (!container) continue;

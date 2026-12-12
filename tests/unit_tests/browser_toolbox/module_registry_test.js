@@ -8,7 +8,7 @@ import "../../../lib/browser_toolbox/module_registry.js";
 context("BrowserToolbox module registry", () => {
   should("keep site-rule and session capabilities aligned", () => {
     assert.equal(
-      ["keyboard", "mouse", "superDrag", "wheel", "rocker", "cursor", "documentFormatter"],
+      ["keyboard", "mouse", "superDrag", "wheel", "rocker", "cursor", "documentFormatter", "smartSelection", "tabFullTextSearch"],
       BrowserToolboxModuleRegistry.ids({ siteRule: true }),
     );
     assert.equal(
@@ -34,6 +34,8 @@ context("BrowserToolbox module registry", () => {
         rocker: true,
         cursor: true,
         documentFormatter: false,
+        smartSelection: true,
+        tabFullTextSearch: true,
       },
       defaults,
     );
@@ -47,6 +49,8 @@ context("BrowserToolbox module registry", () => {
         rocker: false,
         cursor: false,
         documentFormatter: false,
+        smartSelection: false,
+        tabFullTextSearch: false,
       },
       defaults,
     );

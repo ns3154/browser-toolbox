@@ -10,6 +10,10 @@ const contentExactKeys = new Set([
   "gestureCancelled",
   "gestureUnrecognized",
   "markUnavailable",
+  "smartSelectionInvalidSelection",
+  "smartSelectionCopied",
+  "smartSelectionStatusTooLarge",
+  "smartSelectionLocalOutcomeUnknown",
 ]);
 
 function isContentKey(key) {

@@ -52,20 +52,37 @@
       : null) || target;
   }
 
-  function selectedTextAtTarget(selection, target, composedPath = []) {
+  function selectedTextAtTarget(selection, target, composedPath = [], point = null) {
     const text = selection?.toString?.() || "";
     const actualTarget = eventTarget(target, composedPath);
     if (!text || !actualTarget) return "";
     // 旧选区不能把在其他控件上开始的普通拖动误判为文字拖拽。
     if (typeof selection.getRangeAt === "function" && Number.isInteger(selection.rangeCount)) {
       let intersects = false;
+      let measured = false;
+      let containsPoint = false;
       for (let index = 0; index < selection.rangeCount; index++) {
-        if (selection.getRangeAt(index).intersectsNode(actualTarget)) {
+        const range = selection.getRangeAt(index);
+        if (range.intersectsNode(actualTarget)) {
           intersects = true;
-          break;
+          if (Number.isFinite(point?.x) && Number.isFinite(point?.y) &&
+              typeof range.getClientRects === "function") {
+            measured = true;
+            for (const rect of range.getClientRects()) {
+              if (point.x >= rect.left && point.x <= rect.right &&
+                  point.y >= rect.top && point.y <= rect.bottom &&
+                  rect.right > rect.left && rect.bottom > rect.top) {
+                containsPoint = true;
+                break;
+              }
+            }
+            if (containsPoint) break;
+          }
         }
       }
       if (!intersects) return "";
+      // 同一个段落可能同时包含旧选区与其他控件；还须确认按下位置处于选中文本的可见片段。
+      if (Number.isFinite(point?.x) && Number.isFinite(point?.y) && (!measured || !containsPoint)) return "";
     }
     return text;
   }

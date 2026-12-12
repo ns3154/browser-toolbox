@@ -331,51 +331,79 @@ function commandPanelAvailableHeight() {
 }
 async function showCommandPanel({ sourceFrameId, sourceDocumentId }) {
   if (!DomUtils.isTopFrame() || BrowserToolboxRuntimeHostInstance.state !== "active") return { ok: false };
-  if (!commandPanel || commandPanel.disposed) {
-    const panel = commandPanel = new UIComponent();
-    await panel.load("pages/command_panel_page.html", "browser-toolbox-command-frame", async ({ data }) => {
-      if (data?.interactionId !== panel.interactionId) return;
-      if (data.name === "reopenCommandPanel" && panel.closing) {
-        await panel.closing;
-        if (!panel.disposed && !panel.showing && panel.interactionId === data.interactionId) {
-          await showCommandPanel(panel.source);
+  // 切焦前只绑定本次面板的范围引用，正文不进入面板或后台消息。
+  const interactionId = BrowserToolboxCommandInvocation.requestId();
+  const selection = globalThis.BrowserToolboxSmartSelection;
+  const smartSelectionAvailable = sourceFrameId === 0 &&
+    selection?.capturePanel(interactionId) === true;
+  try {
+    if (!commandPanel || commandPanel.disposed) {
+      const panel = commandPanel = new UIComponent();
+      const hide = panel.hide.bind(panel);
+      panel.hide = (restore, id) => {
+        if (!id || id === panel.interactionId) selection?.cancelPanel(panel.interactionId);
+        return hide(restore, id);
+      };
+      const destroy = panel.destroy.bind(panel);
+      panel.destroy = () => {
+        selection?.cancelPanel(panel.interactionId);
+        return destroy();
+      };
+      await panel.load("pages/command_panel_page.html", "browser-toolbox-command-frame", async ({ data }) => {
+        if (data?.interactionId !== panel.interactionId) return;
+        if (data.name === "reopenCommandPanel" && panel.closing) {
+          await panel.closing;
+          if (!panel.disposed && !panel.showing && panel.interactionId === data.interactionId) {
+            await showCommandPanel(panel.source);
+          }
+          return;
         }
-        return;
-      }
-      if (data.name === "commandPanelSize" && Number.isFinite(data.height)) {
-        if (!panel.showing) return;
-        panel.iframeElement.style.setProperty("--bt-command-height", `${Math.min(432, Math.max(1, data.height))}px`);
-        panel.iframeElement.classList.remove("browser-toolbox-command-loading");
-        return;
-      }
-      if (data.name !== "dismissCommandPanel") return;
-      const restore = data.restore && document.hasFocus();
-      const element = panel.previousElement;
-      panel.previousElement = null;
-      panel.closing = panel.hide(restore, data.interactionId).then(() => {
-        if (restore && !panel.showing && panel.interactionId === data.interactionId &&
-            element?.isConnected && document.hasFocus()) element.focus({ preventScroll: true });
+        if (data.name === "commandPanelSize" && Number.isFinite(data.height)) {
+          if (!panel.showing) return;
+          panel.iframeElement.style.setProperty("--bt-command-height", `${Math.min(432, Math.max(1, data.height))}px`);
+          panel.iframeElement.classList.remove("browser-toolbox-command-loading");
+          return;
+        }
+        if (data.name !== "dismissCommandPanel") return;
+        const restore = data.restore && document.hasFocus();
+        const element = panel.previousElement;
+        panel.previousElement = null;
+        panel.closing = panel.hide(restore, data.interactionId).then(() => {
+          if (restore && !panel.showing && panel.interactionId === data.interactionId &&
+              element?.isConnected && document.hasFocus()) element.focus({ preventScroll: true });
+        });
+        await panel.closing;
       });
-      await panel.closing;
-    });
-    panel.iframeElement?.setAttribute("title", BrowserToolboxI18n.message("command_BrowserToolbox_openCommandCenter"));
-    panel.resources?.listen(window, "resize", () => {
-      if (panel.showing) panel.postMessage({ name: "commandPanelViewport", interactionId: panel.interactionId,
-        availableHeight: commandPanelAvailableHeight() });
-    });
+      panel.iframeElement?.setAttribute("title", BrowserToolboxI18n.message("command_BrowserToolbox_openCommandCenter"));
+      panel.resources?.listen(window, "resize", () => {
+        if (panel.showing) panel.postMessage({ name: "commandPanelViewport", interactionId: panel.interactionId,
+          availableHeight: commandPanelAvailableHeight() });
+      });
+    }
+    const panel = commandPanel;
+    if (panel.closing) await panel.closing;
+    if (panel.disposed) {
+      selection?.cancelPanel(interactionId);
+      return { ok: false };
+    }
+    panel.closing = null;
+    panel.source = { sourceFrameId, sourceDocumentId };
+    panel.iframeElement?.classList.add("browser-toolbox-command-loading");
+    panel.previousElement = sourceFrameId === 0 ? document.activeElement : null;
+    panel.smartSelectionFocus = smartSelectionAvailable ? {
+      before: () => selection.beforePanelFocus(interactionId, panel),
+      after: () => selection.afterPanelFocus(interactionId, panel),
+    } : null;
+    const shown = await panel.show({
+      name: "activate", interactionId, sourceFrameId, sourceDocumentId, smartSelectionAvailable,
+      availableHeight: commandPanelAvailableHeight(),
+    }, { sourceFrameId, focus: true });
+    if (!shown) selection?.cancelPanel(interactionId);
+    return { ok: shown === true };
+  } catch (error) {
+    selection?.cancelPanel(interactionId);
+    throw error;
   }
-  const panel = commandPanel;
-  if (panel.closing) await panel.closing;
-  if (panel.disposed) return { ok: false };
-  panel.closing = null;
-  panel.source = { sourceFrameId, sourceDocumentId };
-  panel.iframeElement?.classList.add("browser-toolbox-command-loading");
-  panel.previousElement = sourceFrameId === 0 ? document.activeElement : null;
-  const shown = await panel.show({
-    name: "activate", interactionId: crypto.randomUUID(), sourceFrameId, sourceDocumentId,
-    availableHeight: commandPanelAvailableHeight(),
-  }, { sourceFrameId, focus: true });
-  return { ok: shown === true };
 }
 
 const messageHandlers = {

@@ -189,10 +189,10 @@ html::-webkit-scrollbar-thumb {
   gap: 4px;
   margin: 5px 14px 0;
   padding: 7px 11px;
-  border: 1px dashed var(--bt-border);
+  border: 1px solid var(--bt-border-subtle);
   border-left: 3px solid var(--bt-border-strong);
   border-radius: 8px;
-  background: var(--bt-surface-card);
+  background: var(--bt-surface-subtle);
 }
 .browser-toolbox-action-page .browser-toolbox-session-controls.is-session-paused {
   border-style: solid;
@@ -266,7 +266,7 @@ html::-webkit-scrollbar-thumb {
   order: 2;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 9px;
   margin: 8px 14px 0;
   padding: 8px 11px;
   border: 1px solid var(--bt-warning-border);
@@ -274,17 +274,23 @@ html::-webkit-scrollbar-thumb {
   background: var(--bt-warning-bg);
   color: var(--bt-warning-text);
 }
+/* 保持受限卡片显示时仍为横向弹性布局，避免内联 style="display: block" 将图标挤到标题上方 */
+.browser-toolbox-action-page .browser-toolbox-restricted-card:not([style*="none"]) {
+  display: flex !important;
+}
 .browser-toolbox-action-page:has(.browser-toolbox-restricted-card[style*="block"]) .browser-toolbox-session-controls {
   order: 3;
 }
 .browser-toolbox-action-page .browser-toolbox-restricted-icon {
   display: grid;
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
   place-items: center;
-  border-radius: 7px;
+  border-radius: 6px;
   background: color-mix(in srgb, var(--bt-warning-text) 14%, transparent);
+  font-size: 12px;
   font-weight: 700;
 }
 .browser-toolbox-action-page .browser-toolbox-restricted-card h2 {
@@ -526,11 +532,15 @@ html::-webkit-scrollbar-thumb {
   order: 5;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 3px 6px;
+  gap: 2px 6px;
   margin-top: auto;
-  padding: 6px 12px;
+  padding: 4px 12px;
   border-top: 1px solid var(--bt-border-subtle);
   background: var(--bt-surface-subtle);
+}
+/* 两列模式下让首个跨标签搜索入口占满首行，避免 5 项底栏出现右下孤立空位 */
+.browser-toolbox-action-page #browser-toolbox-open-full-text-search {
+  grid-column: 1 / -1;
 }
 .browser-toolbox-action-page .browser-toolbox-action-footer.has-scroll-bottom {
   box-shadow: 0 -3px 8px rgb(0 0 0 / 12%);
@@ -563,6 +573,12 @@ html::-webkit-scrollbar-thumb {
   overflow-wrap: break-word;
   word-break: normal;
 }
+.browser-toolbox-action-page #browser-toolbox-action-status {
+  grid-column: 1 / -1;
+  margin: 0 8px;
+  color: var(--bt-danger-text, var(--bt-danger));
+  overflow-wrap: anywhere;
+}
 .browser-toolbox-action-page .browser-toolbox-footer-link:hover:not(:disabled),
 .browser-toolbox-action-page .browser-toolbox-footer-link:focus-visible {
   background: var(--bt-surface-card);
@@ -590,6 +606,29 @@ html::-webkit-scrollbar-thumb {
 }
 .browser-toolbox-action-page .browser-toolbox-switch input:focus-visible {
   outline: none;
+}
+
+@media (min-width: 360px) and (min-height: 601px) {
+  /* 宽弹窗使用 6 列栅格：首行 3 项各占 2 列、次行 2 项各占 3 列，消除孤立空格 */
+  .browser-toolbox-action-page .browser-toolbox-action-footer {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .browser-toolbox-action-page #browser-toolbox-open-full-text-search {
+    grid-column: span 2;
+  }
+  .browser-toolbox-action-page .browser-toolbox-footer-link {
+    grid-column: span 2;
+    gap: 4px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-footer-link:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  /* 宽屏底栏次行右项靠右对齐，与外缘保持视觉对称 */
+  .browser-toolbox-action-page .browser-toolbox-footer-link:nth-child(5) {
+    justify-content: flex-end;
+  }
 }
 
 @media (max-width: 360px) {
@@ -639,5 +678,18 @@ html::-webkit-scrollbar-thumb {
   body.browser-toolbox-action-page {
     width: 316px;
     min-width: 316px;
+  }
+}
+
+@media (max-height: 600px) {
+  /* 为原生弹窗预留滚动条空间，避免提示出现时浏览器重新计算宽度。 */
+  html {
+    width: calc(320px + 100% - 100vw);
+    min-width: calc(320px + 100% - 100vw);
+  }
+  body.browser-toolbox-action-page {
+    width: 315px;
+    min-width: 315px;
+    max-width: 100%;
   }
 }

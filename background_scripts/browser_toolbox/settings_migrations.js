@@ -90,6 +90,8 @@
       "pinnedIds",
       "contextMenu",
       "documentFormatter",
+      "smartSelection",
+      "tabFullTextSearch",
       // 早期开发快照中的平铺字段只作为兼容输入读取，迁移后不会继续写回。
       "actionToolIds",
       "contextMenuToolIds",
@@ -97,6 +99,8 @@
   });
   const BROWSER_STARTUP_KEYS = new Set(["enabled", "url", "newTabEnabled"]);
   const TOOL_CONTEXT_MENU_KEYS = new Set(["enabled", "toolIds"]);
+  const TOOL_SMART_SELECTION_KEYS = new Set(["enabled", "contextMenu"]);
+  const TOOL_TAB_FULL_TEXT_SEARCH_KEYS = new Set(["enabled"]);
   const TOOL_DOCUMENT_FORMATTER_KEYS = new Set([
     "enabled",
     "autoFormat",
@@ -163,6 +167,8 @@
     "rocker",
     "cursor",
     "documentFormatter",
+    "smartSelection",
+    "tabFullTextSearch",
   ]);
   const EXCLUSION_RULE_KEYS = new Set(["pattern", "passKeys"]);
   const EXPORT_WRAPPER_KEYS = new Set([
@@ -289,6 +295,18 @@
     return next;
   }
 
+  function migrate9To10(input) {
+    const next = schema.mergeSettings(input);
+    next.schemaVersion = 10;
+    return next;
+  }
+
+  function migrate10To11(input) {
+    const next = schema.mergeSettings(input);
+    next.schemaVersion = 11;
+    return next;
+  }
+
   function normalizeToolIds(ids, defaults, max, source, surface) {
     const registry = globalThis.BrowserToolboxToolRegistry;
     const fallbackSources = new Map([
@@ -376,6 +394,12 @@
       "selection",
       "contextMenu",
     );
+    if (!isRecord(next.tools.smartSelection)) {
+      next.tools.smartSelection = schema.clone(defaults.smartSelection);
+    }
+    if (!isRecord(next.tools.tabFullTextSearch)) {
+      next.tools.tabFullTextSearch = schema.clone(defaults.tabFullTextSearch);
+    }
     const documentFormatter = source.documentFormatter;
     if (
       !next.tools.documentFormatter || typeof next.tools.documentFormatter !== "object" ||
@@ -500,6 +524,18 @@
     );
     const contextMenu = settings.tools?.contextMenu;
     collectObjectUnknownFields(contextMenu, TOOL_CONTEXT_MENU_KEYS, "tools.contextMenu", output);
+    collectObjectUnknownFields(
+      settings.tools?.smartSelection,
+      TOOL_SMART_SELECTION_KEYS,
+      "tools.smartSelection",
+      output,
+    );
+    collectObjectUnknownFields(
+      settings.tools?.tabFullTextSearch,
+      TOOL_TAB_FULL_TEXT_SEARCH_KEYS,
+      "tools.tabFullTextSearch",
+      output,
+    );
     const documentFormatter = settings.tools?.documentFormatter;
     collectObjectUnknownFields(
       documentFormatter,
@@ -683,6 +719,8 @@
       else if (version === 6) current = migrate6To7(current);
       else if (version === 7) current = migrate7To8(current);
       else if (version === 8) current = migrate8To9(current);
+      else if (version === 9) current = migrate9To10(current);
+      else if (version === 10) current = migrate10To11(current);
       else throw new Error(`Unsupported settings schema: ${version}`);
       version = current.schemaVersion;
     }
@@ -723,6 +761,7 @@
     migrate6To7,
     migrate7To8,
     migrate8To9,
+    migrate9To10,
     normalizeToolSettings,
     migrateCommandName,
     migrateCommandNamespaces,

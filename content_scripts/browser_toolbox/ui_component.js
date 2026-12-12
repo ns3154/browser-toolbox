@@ -6,6 +6,7 @@
     "pages/vomnibar_page.html": "vomnibar",
     "pages/command_panel_page.html": "commandPanel",
     "pages/help_dialog_page.html": "help",
+    "pages/smart_selection_page.html": "smartSelection",
   });
   class Component {
     constructor(controller) {
@@ -42,7 +43,9 @@
         const document = page.document;
         this.iframeElement = document.createElement("iframe");
         this.iframeElement.className = className;
-        this.iframeElement.allow = "clipboard-read; clipboard-write";
+        if (component !== "smartSelection" || !Utils.isFirefox()) {
+          this.iframeElement.allow = component === "smartSelection" ? "clipboard-write" : "clipboard-read; clipboard-write";
+        }
         const wrapper = document.createElement("div");
         wrapper.className = "vimium-reset";
         this.shadowDOM = wrapper.attachShadow({ mode: "open" });
@@ -58,7 +61,7 @@
         const response = await this.controller.send(BrowserToolboxMessageProtocol.envelope(
           "ui",
           "authorize",
-          { component, componentId: crypto.randomUUID() },
+          { component, componentId: globalThis.BrowserToolboxUIAuthorization?.componentId?.() || crypto.randomUUID() },
           this.ownerIdentity,
         ));
         if (!response?.ok || !response.grant) {
@@ -199,9 +202,11 @@
       this.showing = true;
       if (options.focus) {
         this.focusingIframe = true;
+        this.smartSelectionFocus?.before();
         try {
           this.iframeElement.focus();
         } finally {
+          this.smartSelectionFocus?.after();
           this.focusingIframe = false;
         }
       }

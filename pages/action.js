@@ -21,6 +21,7 @@ import "../background_scripts/browser_toolbox/settings_migrations.js";
 import "../background_scripts/browser_toolbox/settings_storage.js";
 import "../background_scripts/browser_toolbox/vimium_settings_adapter.js";
 import "../background_scripts/browser_toolbox/settings_repository.js";
+import { capturePopupSource, connectPopupFocusProof } from "./tab_full_text_search/popup_source.js";
 
 import * as bgUtils from "../background_scripts/bg_utils.js";
 
@@ -40,6 +41,13 @@ export const ActionPage = {
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
     const activeTab = tabs[0];
     this.tabUrl = activeTab?.url || "";
+    const fullText = await this.captureFullTextSource(activeTab);
+    this.fullTextSource = fullText.source;
+    this.fullTextSourceError = fullText.code;
+    this.fullTextFocusProof?.close();
+    this.fullTextFocusProof = fullText.source
+      ? connectPopupFocusProof(fullText.source, activeTab.url)
+      : null;
     await chrome.runtime.sendMessage({
       handler: "browserToolbox.markdownAction", action: "bind",
     }).catch(() => null);
@@ -159,6 +167,53 @@ export const ActionPage = {
       });
       globalThis.close();
     });
+    document.querySelector("#browser-toolbox-open-full-text-search")?.addEventListener(
+      "click",
+      async (event) => {
+        const button = event.currentTarget;
+        const status = document.querySelector("#browser-toolbox-action-status");
+        button.disabled = true;
+        if (status) status.hidden = true;
+        try {
+          if (this.fullTextSourceError) {
+            throw Object.assign(new Error("SOURCE_UNAVAILABLE"), { code: this.fullTextSourceError });
+          }
+          if (this.fullTextFocusProof && !this.fullTextFocusProof.connected &&
+            !this.fullTextFocusProof.reconnectAllowed) {
+            throw Object.assign(new Error("SOURCE_CHANGED"), { code: "SOURCE_CHANGED" });
+          }
+          if (this.fullTextSource && !this.fullTextFocusProof?.connected) {
+            // 后台休眠导致断连时，只重连本次弹窗初始化绑定的原来源。
+            this.fullTextFocusProof?.close();
+            this.fullTextFocusProof = connectPopupFocusProof(this.fullTextSource, this.tabUrl);
+          }
+          const result = await chrome.runtime.sendMessage({
+            handler: "browserToolbox.tabFullTextSearchPopup",
+            source: this.fullTextSource,
+          });
+          if (!result?.ok) throw Object.assign(new Error("OPEN_FAILED"), { code: result?.code });
+          globalThis.close();
+        } catch (error) {
+          if (status) {
+            const key = {
+              INCOGNITO_UNAVAILABLE: "tabFullTextIncognitoUnavailable",
+              TOOLS_DISABLED: "tabFullTextDisabled",
+              SOURCE_CHANGED: "tabFullTextEntrySourceChanged",
+              RESTRICTED: "tabFullTextEntryRestricted",
+              DOCUMENT_ID_UNAVAILABLE: "tabFullTextEntryRestricted",
+            }[error?.code] || "tabFullTextOpenFailed";
+            status.textContent = BrowserToolboxI18n.message(key);
+            status.hidden = false;
+          }
+        } finally {
+          button.disabled = false;
+        }
+      },
+    );
+  },
+
+  async captureFullTextSource(tab) {
+    return await capturePopupSource(tab);
   },
 
   async initSessionControls() {

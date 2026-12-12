@@ -10,6 +10,7 @@
     toolbox: "browserToolboxSettings",
     legacyToolbox: "openKeyMouseSettings",
     legacyBackup: "browserToolboxSettingsMigrationBackup",
+    schema9Projection: "browserToolboxSchema9Compatibility",
   });
   const CHUNK_PREFIX = "browserToolboxKeyboardData:";
   const ROLLBACK_BACKUP_PREFIX = "browserToolboxKeyboardRollbackBackup:";
@@ -25,6 +26,43 @@
   const MAX_BACKUP_BYTES = 4 * 1024 * 1024;
   const MAX_CONFLICT_REVIEW_FIELDS = 256;
   const MAX_CONFLICT_REVIEW_BYTES = 512 * 1024;
+  // schema 9 兼容目标为 0603cf00；命令名同样覆盖更早的 6b9508f 基线。
+  const SCHEMA9_COMMANDS = new Set([
+    "BrowserToolbox.closeWindow", "BrowserToolbox.copyImageUrl", "BrowserToolbox.copyLinkText", "BrowserToolbox.copyLinkUrl",
+    "BrowserToolbox.copySelection", "BrowserToolbox.downloadImage", "BrowserToolbox.maximizeWindow", "BrowserToolbox.minimizeWindow",
+    "BrowserToolbox.newWindow", "BrowserToolbox.openCommandCenter", "BrowserToolbox.openImageBackground", "BrowserToolbox.openImageForeground",
+    "BrowserToolbox.openLinkBackground", "BrowserToolbox.openLinkForeground", "BrowserToolbox.openSettings", "BrowserToolbox.openTool",
+    "BrowserToolbox.searchSelection", "BrowserToolbox.showTabList", "BrowserToolbox.toggleFullscreen", "BrowserToolbox.toggleKeyboard",
+    "BrowserToolbox.toggleMouseGestures", "BrowserToolbox.toggleSuperDrag", "LinkHints.activateMode", "LinkHints.activateModeToCopyLinkUrl",
+    "LinkHints.activateModeToDownloadLink", "LinkHints.activateModeToOpenInNewForegroundTab", "LinkHints.activateModeToOpenInNewTab", "LinkHints.activateModeToOpenIncognito",
+    "LinkHints.activateModeWithQueue", "Marks.activateCreateMode", "Marks.activateGotoMode", "Vomnibar.activate",
+    "Vomnibar.activateBookmarks", "Vomnibar.activateBookmarksInNewTab", "Vomnibar.activateEditUrl", "Vomnibar.activateEditUrlInNewTab",
+    "Vomnibar.activateInNewTab", "Vomnibar.activateTabSelection", "closeOtherTabs", "closeTabsOnLeft",
+    "closeTabsOnRight", "copyCurrentUrl", "createTab", "duplicateTab",
+    "enterFindMode", "enterInsertMode", "enterVisualLineMode", "enterVisualMode",
+    "findSelected", "findSelectedBackwards", "firstTab", "focusInput",
+    "goBack", "goForward", "goNext", "goPrevious",
+    "goToRoot", "goUp", "lastTab", "mainFrame",
+    "moveTabLeft", "moveTabRight", "moveTabToNewWindow", "nextFrame",
+    "nextTab", "openCopiedUrlInCurrentTab", "openCopiedUrlInNewTab", "passNextKey",
+    "performBackwardsFind", "performFind", "previousTab", "reload",
+    "removeTab", "restoreTab", "scrollDown", "scrollFullPageDown",
+    "scrollFullPageUp", "scrollLeft", "scrollPageDown", "scrollPageUp",
+    "scrollRight", "scrollToBottom", "scrollToLeft", "scrollToRight",
+    "scrollToTop", "scrollUp", "setZoom", "showHelp",
+    "toggleMuteTab", "togglePinTab", "toggleViewSource", "visitPreviousTab",
+    "zoomIn", "zoomOut", "zoomReset",
+  ]);
+  const SCHEMA9_POPUP_TOOLS = new Set([
+    "json.format", "config.convert", "text.diff", "codec.transform", "time.convert",
+    "id.generate", "password.generate", "page.markdown",
+  ]);
+  const SCHEMA9_MENU_TOOLS = new Set([
+    "json.format", "config.convert", "text.diff", "codec.transform", "time.convert", "table.convert", "page.markdown",
+  ]);
+  const SCHEMA9_SITE_MODULES = new Set([
+    "keyboard", "mouse", "superDrag", "wheel", "rocker", "cursor", "documentFormatter",
+  ]);
   const importBackupKeyPattern =
     /^browserToolboxConfigurationImportBackup:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
   const clone = (value) => structuredClone(value);
@@ -403,6 +441,7 @@
             KEYS.toolbox,
             KEYS.legacyToolbox,
             KEYS.index,
+            KEYS.schema9Projection,
             ROLLBACK_JOURNAL_KEY,
             SYNC_PUBLISH_JOURNAL_KEY,
           ]);
@@ -566,7 +605,7 @@
         legacyImplicitSearch,
         sourceVersion: syncKeyboard.settingsVersion || "pre-2.0",
         legacy: selected?.legacy || false,
-        legacyBackup: selected && selected.value.schemaVersion !== 9
+        legacyBackup: selected && selected.value.schemaVersion !== toolbox.schemaVersion
           ? Object.fromEntries(
             Object.entries(selected.value).filter(([key]) =>
               Object.hasOwn(this.migrateToolbox({}), key) || key === "gestureBindings"
@@ -647,12 +686,7 @@
           legacyLocalChunks: true,
         });
         const keyboard = this.validateKeyboard(fields);
-        const toolbox = this.validateToolbox(fields.toolbox);
-        return this.snapshot({
-          keyboard,
-          toolbox,
-          area: toolbox.general?.browserSyncEnabled === false ? "local" : "sync",
-        }, committedIndex.revision);
+        return this.committedSnapshot(keyboard, fields.toolbox, committedIndex.revision);
       } catch (failure) {
         // 分片不完整时只使用与已提交摘要逐项相符的快照，不能拿默认值或旧迁移基线顶替。
         for (const candidate of [this.lastSnapshot, state?.afterSnapshot, state?.beforeSnapshot]) {
@@ -666,12 +700,46 @@
           );
           if (!valid.every(Boolean)) continue;
           this.validateKeyboard(candidate.keyboard);
-          this.validateToolbox(candidate.toolbox);
+          const snapshot = this.committedSnapshot(
+            candidate.keyboard,
+            candidate.toolbox,
+            candidate.revision,
+          );
           this.generationFailure = failure.code || "CONFIGURATION_UNAVAILABLE";
-          return clone(candidate);
+          return snapshot;
         }
         throw failure;
       }
+    }
+
+    committedSnapshot(keyboard, rawToolbox, revision) {
+      if (!record(rawToolbox) || !Number.isSafeInteger(rawToolbox.schemaVersion) ||
+        rawToolbox.schemaVersion < 0) throw error("INVALID_CONFIGURATION_RECOVERY");
+      const migrate = this.migrateToolbox || globalThis.BrowserToolboxSettingsMigrations?.migrate;
+      const currentVersion = migrate ? migrate({}).schemaVersion : rawToolbox?.schemaVersion;
+      const oldVersion = rawToolbox.schemaVersion;
+      // 先由调用方核对原始代次摘要，再迁移旧设置；未来版本仍由校验器拒绝。
+      const toolbox = oldVersion < currentVersion
+        ? this.validateBackupToolbox(rawToolbox)
+        : this.validateToolbox(rawToolbox);
+      const result = this.snapshot({
+        keyboard,
+        toolbox,
+        area: toolbox.general?.browserSyncEnabled === false ? "local" : "sync",
+      }, revision);
+      if (oldVersion < currentVersion) {
+        Object.defineProperty(result, "rawToolbox", { value: clone(rawToolbox) });
+      }
+      return result;
+    }
+
+    physicalToolbox(source) {
+      for (const key of [KEYS.toolbox, KEYS.legacyToolbox]) {
+        for (const area of ["localToolbox", "syncToolbox"]) {
+          if (record(source.raw[area][key])) return source.raw[area][key];
+        }
+      }
+      return null;
     }
 
     async loadGuardedCommitted({ state, index, conflictPending }) {
@@ -1107,6 +1175,11 @@
         const oldSource = asObservation(source);
         oldSource.keyboard.searchEngines = OLD_SEARCH_DEFAULT;
         if (!equal(oldSource, asObservation(committed))) return false;
+        if (committed.rawToolbox) {
+          const physical = this.physicalToolbox(source);
+          if (!physical || this.hasAmbiguousPhysicalToolbox(source) ||
+            !equal(this.cleanToolbox(physical), committed.rawToolbox)) return false;
+        }
         if (keys.length) {
           if (!this.validCompatibilityConflictKey(keys[0])) return false;
           const saved = await this.inspectCompatibilityConflictObservation(
@@ -1121,8 +1194,15 @@
         archived = await this.archiveUserSaveObservations(previous, committed, source, plan, {
           legacySearchMigration: true,
         });
-        // 升级仅发布新的本机默认快照，不补写原本缺失的同步键。
-        await this.commitInternal({}, source, previous, { localOnly: true, beforeSnapshot: committed });
+        // 同时迁移旧版工具设置时写入其当前版本；默认搜索键仍按投影保持缺失。
+        const rawSnapshot = committed.rawToolbox
+          ? { ...committed, toolbox: clone(committed.rawToolbox) }
+          : committed;
+        await this.commitInternal({}, source, previous, {
+          localOnly: !committed.rawToolbox,
+          upgradeToolbox: Boolean(committed.rawToolbox),
+          beforeSnapshot: rawSnapshot,
+        });
         this.dirty = true;
         return true;
       } catch (failure) {
@@ -1393,20 +1473,30 @@
           await this.persist(state);
         }
         const actual = await this.source();
-        if (!equal(this.snapshot(actual, state.revision), state.afterSnapshot)) {
-          throw error("CONFIGURATION_RECOVERY_CONFLICT", { conflicts: ["configuration"] });
-        }
         const completed = await readGeneration(state.afterIndex, this.storage.local, {
           legacyLocalChunks: true,
         });
-        if (!equal(completed, { ...actual.keyboard, toolbox: actual.toolbox })) {
+        // 先用代次摘要和原始后像核验旧事务，再把双方迁移到当前版本比较。
+        if (!equal(completed, {
+          ...state.afterSnapshot.keyboard,
+          toolbox: state.afterSnapshot.toolbox,
+        })) {
           throw error("CONFIGURATION_READBACK_FAILED");
         }
+        const recovered = this.committedSnapshot(
+          this.validateKeyboard(completed), completed.toolbox, state.revision,
+        );
+        const physical = this.physicalToolbox(actual);
+        if (
+          state.afterSnapshot.area !== recovered.area ||
+          !equal(this.snapshot(actual, state.revision), recovered) ||
+          recovered.rawToolbox && (!physical || !equal(this.cleanToolbox(physical), recovered.rawToolbox))
+        ) throw error("CONFIGURATION_RECOVERY_CONFLICT", { conflicts: ["configuration"] });
         state.phase = "COMMITTED";
         state.committedIndex = clone(state.afterIndex);
         state.code = null;
         await this.persist(state);
-        this.lastSnapshot = clone(state.afterSnapshot);
+        this.lastSnapshot = recovered;
         this.dirty = false;
         await this.finishCleanup(state);
         await this.onCommit(this.view(this.lastSnapshot));
@@ -1536,19 +1626,78 @@
         this.lastReadCode = "CONFIGURATION_SOURCE_UNAVAILABLE";
         return this.view(snapshot);
       }
+      const marker = (await this.storage.local.get(KEYS.schema9Projection))[KEYS.schema9Projection];
+      if (!snapshot && marker !== undefined) {
+        // 有兼容备份而权威代次缺失时，绝不能当作首次安装并写入当前来源。
+        let guard;
+        try {
+          guard = await this.inspectSchema9Projection(marker);
+        } catch (_) {
+          throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+        }
+        this.lastSnapshot = guard.snapshot;
+        this.dirty = true;
+        this.lastReadCode = "CONFIGURATION_EXTERNAL_CONFLICT";
+        return this.view(this.lastSnapshot);
+      }
       if (!snapshot) {
         const result = await this.commitInternal({}, source, { state, index });
         return result;
       }
-      if (await this.migrateImplicitSearchDefault(previous, snapshot, source)) {
+      let projectionGuard = null;
+      let projectionPrepared = false;
+      if (marker !== undefined) {
+        try {
+          projectionGuard = await this.inspectSchema9Projection(marker);
+          if (state?.phase !== "COMMITTED" || state.code || !index ||
+            !equal(state.committedIndex, index)) {
+            throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+          }
+          if (snapshot.rawToolbox) {
+            const physical = this.physicalToolbox(source);
+            if (!physical || !equal(this.cleanToolbox(physical), snapshot.rawToolbox) ||
+              (snapshot.rawToolbox.schemaVersion === 9 &&
+                (snapshot.revision < marker.preparedRevision ||
+                  (snapshot.revision === marker.preparedRevision &&
+                    !equal(snapshot.rawToolbox, projectionGuard.projection)) ||
+                  !this.schema9PreservesNewFields(projectionGuard.snapshot.toolbox, snapshot.toolbox))) ||
+              (snapshot.rawToolbox.schemaVersion === 10 &&
+                (snapshot.revision < marker.preparedRevision - 1 ||
+                  (snapshot.revision === marker.preparedRevision - 1 &&
+                    !equal(snapshot, projectionGuard.snapshot)) ||
+                  !equal(projectionGuard.snapshot.toolbox.tools?.tabFullTextSearch,
+                    snapshot.toolbox.tools?.tabFullTextSearch)))) {
+              throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+            }
+            projectionPrepared = snapshot.rawToolbox.schemaVersion === 9 &&
+              snapshot.revision === marker.preparedRevision;
+          } else {
+            // 标记先于事务写入；若事务尚未开始，或 v10 已提交后清理被中断，
+            // 必须重新核对备份、代次及物理来源，再移除遗留标记。
+            await this.clearSchema9Projection(marker, snapshot.revision);
+            projectionGuard = null;
+          }
+        } catch (_) {
+          // 标记或旧版字段异常时只提供可核验的新版备份，保留旧版物理数据供复核。
+          this.lastSnapshot = projectionGuard?.snapshot || snapshot;
+          this.dirty = true;
+          this.lastReadCode = "CONFIGURATION_EXTERNAL_CONFLICT";
+          return this.view(this.lastSnapshot);
+        }
+      }
+      if (!projectionPrepared && await this.migrateImplicitSearchDefault(previous, snapshot, source)) {
         return await this.readInternal({ reconcile });
       }
+      const physical = this.physicalToolbox(source);
+      const rawChanged = snapshot.rawToolbox &&
+        (!physical || !equal(this.cleanToolbox(physical), snapshot.rawToolbox));
       // 不覆盖原恢复记录；追加观察或标记，并在没有安全解锁协议时持续阻止后续提交。
-      if (reconcile && !equal(this.snapshot(source, snapshot.revision), snapshot)) {
+      if (reconcile && (rawChanged || !equal(this.snapshot(source, snapshot.revision), snapshot))) {
         try {
           this.lastCaptureStatus = await this.saveCompatibilityConflictObservation(
             snapshot,
             source,
+            { forceMarker: Boolean(rawChanged) },
           );
         } catch (failure) {
           if (failure?.simulatedTermination) throw failure;
@@ -1561,6 +1710,36 @@
         this.dirty = true;
         this.lastReadCode = "CONFIGURATION_EXTERNAL_CONFLICT";
         return this.view(snapshot);
+      }
+      if (reconcile && snapshot.rawToolbox && !projectionPrepared && state?.phase === "COMMITTED") {
+        if (this.hasAmbiguousPhysicalToolbox(source)) {
+          this.lastSnapshot = snapshot;
+          this.dirty = true;
+          this.lastReadCode = "CONFIGURATION_CONFLICT_REVIEW_REQUIRED";
+          return this.view(snapshot);
+        }
+        try {
+          const rawSnapshot = { ...snapshot, toolbox: clone(snapshot.rawToolbox) };
+          const result = await this.commitInternal({}, source, previous, {
+            beforeSnapshot: rawSnapshot,
+            upgradeToolbox: true,
+          });
+          if (projectionGuard) {
+            try {
+              await this.clearSchema9Projection(marker, result.revision);
+            } catch (_) {
+              this.dirty = true;
+              this.lastReadCode = "CONFIGURATION_EXTERNAL_CONFLICT";
+            }
+          }
+          return result;
+        } catch (failure) {
+          if (failure?.simulatedTermination) throw failure;
+          this.lastSnapshot = snapshot;
+          this.dirty = true;
+          this.lastReadCode = failure.code || "CONFIGURATION_UNAVAILABLE";
+          return this.view(snapshot);
+        }
       }
       this.lastSnapshot = snapshot;
       this.dirty = false;
@@ -1988,28 +2167,36 @@
         beforeSnapshot = null,
         preferIncoming = false,
         restoredCursor = null,
+        upgradeToolbox = false,
+        physicalProjection = null,
+        compatibilityMarker = null,
       } = {},
     ) {
       const { nextKeyboard, nextToolbox } = this.planCommit(input, source, {
         backupBeforeImport,
         preferIncoming,
       });
+      if (physicalProjection && !equal(
+        this.cleanToolbox(this.validateBackupToolbox(physicalProjection)),
+        nextToolbox,
+      )) throw error("CONFIGURATION_ROLLBACK_INCOMPATIBLE");
       const revision = (previous.state?.committedIndex?.revision || previous.index?.revision || 0) +
         1;
       const operationId = restoredCursor?.operationId ?? crypto.randomUUID();
+      const committedToolbox = physicalProjection || nextToolbox;
       const afterSnapshot = this.snapshot({
         keyboard: nextKeyboard,
-        toolbox: nextToolbox,
+        toolbox: committedToolbox,
         area: nextToolbox.general?.browserSyncEnabled === false ? "local" : "sync",
       }, revision);
       const generation = await createGeneration(
-        { ...nextKeyboard, toolbox: nextToolbox },
+        { ...nextKeyboard, toolbox: committedToolbox },
         operationId,
         revision,
       );
       generation.index.sourceDigest = await digest({
         keyboard: nextKeyboard,
-        toolbox: nextToolbox,
+        toolbox: committedToolbox,
         area: afterSnapshot.area,
       });
       const beforeIndex = previous.state?.committedIndex || previous.index || null;
@@ -2040,14 +2227,18 @@
       if (!localOnly) addStep("sync", rawKeyboard, targetKeyboard);
       const targetArea = afterSnapshot.area;
       const otherArea = targetArea === "sync" ? "local" : "sync";
-      const writeToolbox = !localOnly && !this.hasAmbiguousPhysicalToolbox(source) && (previous.state?.phase !== "COMMITTED" ||
-        !equal(nextToolbox, source.toolbox) || targetArea !== source.area);
+      const physical = this.physicalToolbox(source);
+      const outdatedPhysical = physical && physical.schemaVersion !== nextToolbox.schemaVersion;
+      const writeToolbox = !localOnly && !this.hasAmbiguousPhysicalToolbox(source) && (
+        physicalProjection || upgradeToolbox || outdatedPhysical || previous.state?.phase !== "COMMITTED" ||
+        !equal(nextToolbox, source.toolbox) || targetArea !== source.area
+      );
       if (writeToolbox) addStep(
         targetArea,
         Object.hasOwn(source.raw[`${targetArea}Toolbox`], KEYS.toolbox)
           ? { [KEYS.toolbox]: source.raw[`${targetArea}Toolbox`][KEYS.toolbox] }
           : {},
-        { [KEYS.toolbox]: nextToolbox },
+        { [KEYS.toolbox]: physicalProjection || nextToolbox },
       );
       if (writeToolbox) addStep(
         otherArea,
@@ -2102,6 +2293,12 @@
       if (source.legacyBackup && !storedBackups[KEYS.legacyBackup]) {
         backup[KEYS.legacyBackup] = clone(source.legacyBackup);
       }
+      if (compatibilityMarker) {
+        if (Object.hasOwn(await this.storage.local.get(KEYS.schema9Projection), KEYS.schema9Projection)) {
+          throw error("CONFIGURATION_TRANSITION_PENDING");
+        }
+        backup[KEYS.schema9Projection] = clone(compatibilityMarker);
+      }
       let importKey, importBackup;
       if (backupBeforeImport) {
         importKey = `${IMPORT_BACKUP_PREFIX}${operationId}`;
@@ -2136,6 +2333,12 @@
         throw error("CONFIGURATION_EXTERNAL_CONFLICT");
       }
       if (Object.keys(backup).length) await this.storage.local.set(backup);
+      if (compatibilityMarker) {
+        const storedMarker = (await this.storage.local.get(KEYS.schema9Projection))[KEYS.schema9Projection];
+        if (!equal(storedMarker, compatibilityMarker)) throw error("CONFIGURATION_READBACK_FAILED");
+        await this.inspectSchema9Projection(storedMarker);
+        await this.afterStep("schema9-backup", clone(state));
+      }
       if (importKey) {
         const verify = async () => {
           const stored = (await this.storage.local.get(importKey))[importKey];
@@ -2165,6 +2368,23 @@
         await this.afterStep("import-backup", clone(state));
         await verify();
       }
+      if (upgradeToolbox || physicalProjection) {
+        const observed = await this.storage.local.get([
+          KEYS.state, KEYS.index, ROLLBACK_JOURNAL_KEY, SYNC_PUBLISH_JOURNAL_KEY,
+        ]);
+        if (
+          Object.hasOwn(observed, ROLLBACK_JOURNAL_KEY) ||
+          Object.hasOwn(observed, SYNC_PUBLISH_JOURNAL_KEY) ||
+          !equal(observed[KEYS.state], previous.state) ||
+          !equal(observed[KEYS.index], previous.index) ||
+          (await this.compatibilityConflictKeys()).length ||
+          !equal((await this.source()).raw, source.raw) ||
+          (compatibilityMarker && !equal(
+            (await this.storage.local.get(KEYS.schema9Projection))[KEYS.schema9Projection],
+            compatibilityMarker,
+          ))
+        ) throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+      }
       await this.persist(state);
       this.ownedChanges = new Map(
         steps.flatMap((step) =>
@@ -2182,17 +2402,20 @@
           await this.afterStep(position, clone(state));
         }
         const actual = await this.source();
-        if (!equal(this.snapshot(actual, revision), afterSnapshot)) {
+        const expectedSnapshot = physicalProjection
+          ? this.committedSnapshot(nextKeyboard, committedToolbox, revision)
+          : afterSnapshot;
+        if (!equal(this.snapshot(actual, revision), expectedSnapshot)) {
           throw error("CONFIGURATION_RECOVERY_CONFLICT", { conflicts: ["configuration"] });
         }
         const verified = await readGeneration(generation.index, this.storage.local);
-        if (!equal(verified, { ...nextKeyboard, toolbox: nextToolbox })) {
+        if (!equal(verified, { ...nextKeyboard, toolbox: committedToolbox })) {
           throw error("CONFIGURATION_READBACK_FAILED");
         }
         state.phase = "COMMITTED";
         state.committedIndex = generation.index;
         await this.persist(state);
-        this.lastSnapshot = afterSnapshot;
+        this.lastSnapshot = expectedSnapshot;
         this.dirty = false;
         await this.finishCleanup(state);
       } catch (failure) {
@@ -2216,8 +2439,10 @@
         throw error(previous.state.code, { conflicts: previous.state.conflicts || [] });
       }
       const explicitEdits = !backupBeforeImport && this.hasExplicitUserEdits(input);
+      const marker = (await this.storage.local.get(KEYS.schema9Projection))[KEYS.schema9Projection];
       if (this.dirty && this.lastReadCode &&
-        !(previous.conflictPending && explicitEdits && this.lastReadCode === "CONFIGURATION_EXTERNAL_CONFLICT")) {
+        !(marker === undefined && previous.conflictPending && explicitEdits &&
+          this.lastReadCode === "CONFIGURATION_EXTERNAL_CONFLICT")) {
         throw error(this.lastReadCode, { conflicts: ["keyboardGeneration"] });
       }
       if (previous.transitionPending) throw error("CONFIGURATION_TRANSITION_PENDING");
@@ -2229,18 +2454,31 @@
       }
       const plan = this.planCommit(input, source, { backupBeforeImport, preferIncoming: explicitEdits });
       this.assertPhysicalToolboxWritable(source, plan);
+      if (marker !== undefined) await this.inspectSchema9Projection(marker);
       let archived;
       if (previous.conflictPending || plan.conflicts.length) {
         archived = await this.archiveUserSaveObservations(previous, committed, source, plan);
       }
       try {
         // 仅覆盖用户相对于页面基线修改过的字段，未改字段沿用本次重读的来源。
-        return await this.commitInternal(input, source, previous, {
+        const result = await this.commitInternal(input, source, previous, {
           backupBeforeImport,
           restoredCursor,
           preferIncoming: explicitEdits,
-          beforeSnapshot: previous.conflictPending ? committed : null,
+          beforeSnapshot: committed?.rawToolbox
+            ? { ...committed, toolbox: clone(committed.rawToolbox) }
+            : previous.conflictPending ? committed : null,
         });
+        if (marker !== undefined) {
+          try {
+            await this.clearSchema9Projection(marker, result.revision);
+          } catch (_) {
+            // 设置已提交，标记暂留供下次安全恢复，不得误报为未保存。
+            this.dirty = true;
+            this.lastReadCode = "CONFIGURATION_EXTERNAL_CONFLICT";
+          }
+        }
+        return result;
       } catch (failure) {
         if (archived && !failure?.simulatedTermination) {
           await this.restoreUserSaveObservations(previous, archived.originals, archived.archives);
@@ -2371,6 +2609,152 @@
       });
     }
 
+    async inspectSchema9Projection(input) {
+      if (!record(input) || !equal(Object.keys(input).sort(), [
+        "backupDigest", "backupKey", "formatVersion", "integrityDigest", "preparedRevision",
+        "projectionDigest", "target",
+      ]) || input.formatVersion !== 1 || input.target !== "0603cf00" ||
+        typeof input.backupKey !== "string" || !input.backupKey.startsWith(ROLLBACK_BACKUP_PREFIX) ||
+        input.backupKey.length > 160 || !Number.isSafeInteger(input.preparedRevision) ||
+        ![input.backupDigest, input.projectionDigest, input.integrityDigest].every((value) =>
+          typeof value === "string" && /^[a-f0-9]{64}$/.test(value)
+        )) throw error("INVALID_CONFIGURATION_RECOVERY");
+      const { integrityDigest, ...body } = input;
+      if (await digest(body) !== integrityDigest) throw error("CONFIGURATION_DIGEST_MISMATCH");
+      const backup = (await this.storage.local.get(input.backupKey))[input.backupKey];
+      const inspected = await this.inspectLegacyRollbackBackup(backup);
+      if (backup.backupDigest !== input.backupDigest ||
+        ![10, 11].includes(inspected.snapshot.toolbox.schemaVersion) ||
+        input.preparedRevision !== inspected.revision + 1) {
+        throw error("INVALID_CONFIGURATION_RECOVERY");
+      }
+      const projection = clone(inspected.snapshot.toolbox);
+      projection.schemaVersion = 9;
+      if (await digest(projection) !== input.projectionDigest) {
+        throw error("CONFIGURATION_DIGEST_MISMATCH");
+      }
+      const snapshot = this.committedSnapshot(
+        inspected.snapshot.keyboard,
+        inspected.snapshot.toolbox,
+        inspected.revision,
+      );
+      if (snapshot.area !== inspected.snapshot.area) throw error("INVALID_CONFIGURATION_RECOVERY");
+      return { marker: clone(input), backup, projection, snapshot };
+    }
+
+    schema9PreservesNewFields(baseline, current) {
+      if (!equal(baseline.tools?.smartSelection, current.tools?.smartSelection)) return false;
+      if (!equal(baseline.tools?.tabFullTextSearch, current.tools?.tabFullTextSearch)) return false;
+      const collect = globalThis.BrowserToolboxSettingsMigrations?.collectSettingsUnknownFields;
+      if (typeof collect !== "function") return false;
+      const paths = collect(baseline);
+      // 报告被截断或路径不能精确定位时，不能猜测遗漏的字段。
+      if (paths.length >= 100) return false;
+      const field = (object, path) => {
+        if (!/^[a-zA-Z_$][\w$]*(?:\.[a-zA-Z_$][\w$]*|\[\d+\])*$/.test(path)) return null;
+        const parts = path.replace(/\[(\d+)\]/g, ".$1").split(".");
+        let value = object;
+        for (const part of parts) {
+          if (!value || typeof value !== "object" || !Object.hasOwn(value, part)) {
+            return { present: false };
+          }
+          value = value[part];
+        }
+        return { present: true, value };
+      };
+      return paths.every((path) => {
+        const before = field(baseline, path);
+        const after = field(current, path);
+        return before && after && equal(before, after);
+      });
+    }
+
+    async clearSchema9Projection(marker, expectedRevision) {
+      const guard = await this.inspectSchema9Projection(marker);
+      const keys = [KEYS.schema9Projection, KEYS.state, KEYS.index, marker.backupKey];
+      const stored = await this.storage.local.get(keys);
+      if (!equal(stored[KEYS.schema9Projection], marker) ||
+        !equal(stored[marker.backupKey], guard.backup) ||
+        stored[KEYS.state]?.phase !== "COMMITTED" || stored[KEYS.state]?.code ||
+        stored[KEYS.index]?.revision !== expectedRevision ||
+        !equal(stored[KEYS.state].committedIndex, stored[KEYS.index])) {
+        throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+      }
+      const snapshot = await this.loadCommitted(stored[KEYS.state], stored[KEYS.index]);
+      const source = await this.source();
+      const physical = this.physicalToolbox(source);
+      if (this.generationFailure || !snapshot || snapshot.rawToolbox ||
+        !physical || physical.schemaVersion !== snapshot.toolbox.schemaVersion ||
+        !equal(this.snapshot(source, expectedRevision), snapshot) ||
+        !equal(this.cleanToolbox(physical), snapshot.toolbox) ||
+        (expectedRevision < marker.preparedRevision &&
+          (expectedRevision !== marker.preparedRevision - 1 || !equal(snapshot, guard.snapshot))) ||
+        (expectedRevision === marker.preparedRevision &&
+          !(guard.backup.snapshot.toolbox.schemaVersion === 10 &&
+            equal(stored[KEYS.state].beforeSnapshot, guard.backup.snapshot))) ||
+        !equal((await this.source()).raw, source.raw) ||
+        !equal(await this.storage.local.get(keys), stored)) {
+        throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+      }
+      await this.storage.local.remove(KEYS.schema9Projection);
+    }
+
+    // 只投影旧版能无损读取的字段；任何无法证明的入口保留在当前版本并明确拒绝。
+    prepareSchema9Projection(source, current) {
+      const conflicts = new Set();
+      const physical = this.physicalToolbox(source);
+      if (!record(physical) || ![9, 10, 11].includes(physical.schemaVersion) ||
+        current.toolbox.schemaVersion !== 11 || this.hasAmbiguousPhysicalToolbox(source)) {
+        throw error("CONFIGURATION_ROLLBACK_INCOMPATIBLE", { conflicts: ["toolbox"] });
+      }
+      const settings = current.toolbox;
+      const normalizedPhysical = clone(physical);
+      normalizedPhysical.schemaVersion = 11;
+      if (!equal(normalizedPhysical, settings)) conflicts.add("toolbox");
+      const invocation = globalThis.BrowserToolboxCommandInvocation;
+      const definitions = globalThis.BrowserToolboxCommandDefinitions;
+      for (const [section, input] of [
+        ["mouse", "mouseGesture"], ["superDrag", "superDrag"], ["wheel", "wheel"], ["rocker", "rocker"],
+      ]) {
+        for (const binding of settings[section]?.bindings || []) {
+          const command = definitions?.getCommand?.(binding?.commandName);
+          if (!SCHEMA9_COMMANDS.has(binding?.commandName) || !invocation?.validateCommandMetadata ||
+            !invocation.validateCommandMetadata(command, {
+              source: input,
+              contextType: binding.context || null,
+              options: binding.options,
+            }).ok) conflicts.add(`${section}.bindings`);
+        }
+      }
+      for (const rule of settings.siteRules || []) {
+        if (Object.keys(rule.modules || {}).some((name) => !SCHEMA9_SITE_MODULES.has(name))) {
+          conflicts.add("siteRules.modules");
+        }
+      }
+      if ((settings.tools?.pinnedIds || []).some((id) => !SCHEMA9_POPUP_TOOLS.has(id))) {
+        conflicts.add("tools.pinnedIds");
+      }
+      if ((settings.tools?.contextMenu?.toolIds || []).some((id) => !SCHEMA9_MENU_TOOLS.has(id))) {
+        conflicts.add("tools.contextMenu.toolIds");
+      }
+      if (/BrowserToolbox\.(?:openSmartSelection|smartSelectionFromDrag|openTabFullTextSearch)\b/.test(current.keyboard.keyMappings)) {
+        conflicts.add("keyboard.keyMappings");
+      }
+      const projection = clone(settings);
+      projection.schemaVersion = 9;
+      try {
+        if (!equal(this.cleanToolbox(this.validateBackupToolbox(projection)), settings)) {
+          conflicts.add("toolbox");
+        }
+      } catch (_) {
+        conflicts.add("toolbox");
+      }
+      if (conflicts.size) {
+        throw error("CONFIGURATION_ROLLBACK_INCOMPATIBLE", { conflicts: [...conflicts].sort() });
+      }
+      return projection;
+    }
+
     rollback() {
       return this.enqueue(async () => {
         const view = await this.readInternal();
@@ -2384,10 +2768,39 @@
         const source = await this.source();
         const current = await this.loadCommitted(previous.state, previous.index);
         if (this.generationFailure) throw error(this.generationFailure);
+        if (!current || !equal(this.snapshot(source, current.revision), current)) {
+          throw error("CONFIGURATION_EXTERNAL_CONFLICT", { conflicts: ["keyboard", "toolbox"] });
+        }
+        const projection = this.prepareSchema9Projection(source, current);
+        if (Object.hasOwn(await this.storage.local.get(KEYS.schema9Projection), KEYS.schema9Projection)) {
+          throw error("CONFIGURATION_TRANSITION_PENDING");
+        }
+        const prepared = await this.prepareLegacyRollbackBackupInternal();
+        if (!equal(prepared.backup.snapshot, current)) throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+        await this.assertPreparationInputs(prepared.index, prepared.syncBefore, prepared.budgetBefore);
+        if (Object.hasOwn(await this.storage.local.get(prepared.key), prepared.key)) {
+          throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+        }
+        // 权威新版快照先独立保存并读回；随后才允许事务写入物理兼容投影。
+        await this.storage.local.set({ [prepared.key]: prepared.backup });
+        const storedBackup = (await this.storage.local.get(prepared.key))[prepared.key];
+        if (!equal(storedBackup, prepared.backup)) throw error("CONFIGURATION_READBACK_FAILED");
+        await this.inspectLegacyRollbackBackup(storedBackup);
+        await this.assertPreparationInputs(prepared.index, prepared.syncBefore, prepared.budgetBefore);
+        const markerBody = {
+          formatVersion: 1,
+          target: "0603cf00",
+          backupKey: prepared.key,
+          backupDigest: prepared.backup.backupDigest,
+          projectionDigest: await digest(projection),
+          preparedRevision: current.revision + 1,
+        };
+        const marker = { ...markerBody, integrityDigest: await digest(markerBody) };
         const result = await this.commitInternal(
           { legacyPatch: current.keyboard, toolbox: current.toolbox },
           source,
           previous,
+          { physicalProjection: projection, compatibilityMarker: marker },
         );
         if (!equal(result.keyboard, view.keyboard)) {
           throw error("CONFIGURATION_ROLLBACK_READBACK_FAILED");
@@ -2561,6 +2974,41 @@
       });
     }
 
+    // 旧备份先校验原始摘要，再仅接受可逐字段还原的 9→10→11 增补。
+    validateBackupToolbox(input) {
+      if (!record(input) || !Number.isSafeInteger(input.schemaVersion)) {
+        throw error("UNSUPPORTED_CONFIGURATION_FIELDS");
+      }
+      const migrate = this.migrateToolbox || globalThis.BrowserToolboxSettingsMigrations?.migrate;
+      if (!migrate) return this.validateToolbox(clone(input));
+      const version = migrate({}).schemaVersion;
+      if (input.schemaVersion === version) {
+        const validated = this.validateToolbox(clone(input));
+        if (!equal(validated, input)) throw error("UNSUPPORTED_CONFIGURATION_FIELDS");
+        return validated;
+      }
+      if (!(version === 10 && input.schemaVersion === 9) &&
+        !(version === 11 && [9, 10].includes(input.schemaVersion))) {
+        throw error("UNSUPPORTED_CONFIGURATION_FIELDS");
+      }
+      const migrated = migrate(clone(input));
+      const restored = clone(migrated);
+      restored.schemaVersion = input.schemaVersion;
+      if (record(input.tools) && !Object.hasOwn(input.tools, "smartSelection")) {
+        delete restored.tools.smartSelection;
+      }
+      if (record(input.tools) && !Object.hasOwn(input.tools, "tabFullTextSearch")) {
+        delete restored.tools.tabFullTextSearch;
+      }
+      if (record(input.general) && !Object.hasOwn(input.general, "theme")) {
+        delete restored.general.theme;
+      }
+      if (!equal(restored, input)) throw error("UNSUPPORTED_CONFIGURATION_FIELDS");
+      const validated = this.validateToolbox(migrated);
+      if (!equal(validated, migrated)) throw error("UNSUPPORTED_CONFIGURATION_FIELDS");
+      return validated;
+    }
+
     // 只验证备份内容和元数据，不读取或更改存储，也不表示来源经过认证。
     async inspectLegacyRollbackBackup(input) {
       let backup;
@@ -2596,11 +3044,6 @@
         !Number.isSafeInteger(snapshot.revision) || snapshot.revision < 1 ||
         !record(snapshot.toolbox)
       ) throw error("INVALID_CONFIGURATION");
-      this.validateCompleteKeyboard(snapshot.keyboard);
-      const toolbox = this.validateToolbox(clone(snapshot.toolbox));
-      if (!equal(toolbox, snapshot.toolbox)) throw error("UNSUPPORTED_CONFIGURATION_FIELDS");
-      const expectedArea = toolbox.general?.browserSyncEnabled === false ? "local" : "sync";
-      if (snapshot.area !== expectedArea) throw error("INVALID_CONFIGURATION");
       if (
         await digest({
           keyboard: snapshot.keyboard,
@@ -2609,6 +3052,10 @@
         }) !==
           backup.sourceDigest
       ) throw error("CONFIGURATION_DIGEST_MISMATCH");
+      this.validateCompleteKeyboard(snapshot.keyboard);
+      const toolbox = this.validateBackupToolbox(snapshot.toolbox);
+      const expectedArea = toolbox.general?.browserSyncEnabled === false ? "local" : "sync";
+      if (snapshot.area !== expectedArea) throw error("INVALID_CONFIGURATION");
       return { revision: snapshot.revision, sourceDigest: backup.sourceDigest, snapshot };
     }
 
@@ -2644,9 +3091,15 @@
         !Number.isSafeInteger(snapshot.revision) || snapshot.revision < 1 ||
         !record(snapshot.toolbox)
       ) throw error("INVALID_CONFIGURATION_RECOVERY");
+      if (
+        await digest({
+          keyboard: snapshot.keyboard,
+          toolbox: snapshot.toolbox,
+          area: snapshot.area,
+        }) !== backup.sourceDigest
+      ) throw error("CONFIGURATION_DIGEST_MISMATCH");
       this.validateCompleteKeyboard(snapshot.keyboard);
-      const toolbox = this.validateToolbox(clone(snapshot.toolbox));
-      if (!equal(toolbox, snapshot.toolbox)) throw error("UNSUPPORTED_CONFIGURATION_FIELDS");
+      const toolbox = this.validateBackupToolbox(snapshot.toolbox);
       const expectedArea = toolbox.general?.browserSyncEnabled === false ? "local" : "sync";
       if (snapshot.area !== expectedArea) throw error("INVALID_CONFIGURATION_RECOVERY");
       const id = snapshot.toolbox.cursor?.localAssetId;
@@ -2666,13 +3119,6 @@
               asset.value.length > Math.ceil(256 * 1024 * 4 / 3) + 64)
         ) throw error("INVALID_CONFIGURATION_RECOVERY");
       } else if (backup.cursorAsset !== null) throw error("INVALID_CONFIGURATION_RECOVERY");
-      if (
-        await digest({
-          keyboard: snapshot.keyboard,
-          toolbox: snapshot.toolbox,
-          area: snapshot.area,
-        }) !== backup.sourceDigest
-      ) throw error("CONFIGURATION_DIGEST_MISMATCH");
       return backup;
     }
 
@@ -3315,14 +3761,16 @@
         throw error("CONFIGURATION_UNAVAILABLE");
       }
       this.validateKeyboard(baseline.keyboard);
-      this.validateToolbox(baseline.toolbox);
       const actualDigest = await digest({
         keyboard: baseline.keyboard,
         toolbox: baseline.toolbox,
         area: baseline.area,
       });
       if (actualDigest !== backup.sourceDigest) throw error("CONFIGURATION_DIGEST_MISMATCH");
-      return { source: "baseline", snapshot: this.view(baseline) };
+      return {
+        source: "baseline",
+        snapshot: this.view(this.committedSnapshot(baseline.keyboard, baseline.toolbox, baseline.revision)),
+      };
     }
   }
 

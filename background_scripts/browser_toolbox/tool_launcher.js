@@ -20,6 +20,14 @@
     return url.href;
   }
 
+  function isUntouchedBlankTab(tab, target) {
+    return Boolean(tab && target && Number.isInteger(target.tabId) && Number.isInteger(target.windowId) &&
+      typeof target.incognito === "boolean" && tab.id === target.tabId && tab.windowId === target.windowId &&
+      tab.incognito === target.incognito && tab.active === false && tab.url === "about:blank" &&
+      (tab.pendingUrl == null || tab.pendingUrl === "about:blank") &&
+      (!Number.isInteger(target.index) || tab.index === target.index));
+  }
+
   class ToolLauncher {
     constructor({ tabs = chrome.tabs } = {}) {
       this.tabs = tabs;
@@ -49,6 +57,42 @@
         return invocationApi.createResult(false, invocationApi.ERROR_CODES.PERMISSION_DENIED);
       }
       const tab = options.tab;
+      if (options.token) {
+        // 先绑定由浏览器创建的目标标签，再导航到工作台，避免新页面抢在授权记录前领取。
+        const created = await this.tabs.create({
+          url: "about:blank",
+          active: false,
+          windowId: tab?.windowId,
+          index: tab?.index == null ? undefined : tab.index + 1,
+        });
+        const target = Object.freeze({ tabId: created.id, windowId: created.windowId,
+          incognito: created.incognito === true, index: created.index });
+        try {
+          if (tab && (target.windowId !== tab.windowId || target.incognito !== (tab.incognito === true))) {
+            throw new Error("TARGET_CHANGED");
+          }
+          if (!await globalThis.BrowserToolboxToolInputTokenStoreInstance.bindTarget(options.token, target)) {
+            throw new Error("TARGET_BIND_FAILED");
+          }
+          await options.onBound?.(target);
+          await options.beforeNavigate?.();
+          // 用户可能在异步授权期间移动或接管空白标签；只有原地未使用的目标才能继续导航。
+          const current = await this.tabs.get(created.id).catch(() => null);
+          if (!isUntouchedBlankTab(current, target)) throw new Error("TARGET_CHANGED");
+          await this.tabs.update(created.id, { url, active: options.active !== false });
+        } catch (error) {
+          await globalThis.BrowserToolboxToolInputTokenStoreInstance.discard(options.token);
+          const current = await this.tabs.get(created.id).catch(() => null);
+          if (isUntouchedBlankTab(current, target)) {
+            await this.tabs.remove(created.id).catch(() => {});
+          }
+          throw error;
+        }
+        return invocationApi.createResult(true, invocationApi.ERROR_CODES.OK, undefined, {
+          toolId,
+          tabId: created.id,
+        });
+      }
       const created = await this.tabs.create({
         url,
         active: options.active !== false,
@@ -62,6 +106,6 @@
     }
   }
 
-  globalThis.BrowserToolboxToolLauncher = Object.freeze({ ToolLauncher, createToolUrl });
+  globalThis.BrowserToolboxToolLauncher = Object.freeze({ ToolLauncher, createToolUrl, isUntouchedBlankTab });
   globalThis.BrowserToolboxToolLauncherInstance ||= new ToolLauncher();
 })();

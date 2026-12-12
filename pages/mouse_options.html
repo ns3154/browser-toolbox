@@ -441,6 +441,12 @@
               data-i18n="superDragSafety">The selected bypass modifier always keeps native dragging. File uploads, editors, password fields, custom draggable widgets, and invalid URLs are not intercepted.</p>
           </div>
           <div class="browser-toolbox-settings-subcard">
+            <h3 data-i18n="smartSelection">Smart selection</h3>
+            <p class="browser-toolbox-note" data-i18n="smartSelectionBindHint">Add an upward text drag to the draft without replacing an existing binding. Save settings to apply it.</p>
+            <button id="smart-selection-bind-up" type="button" data-i18n="smartSelectionBindUp">Bind upward text drag ↑</button>
+            <p id="smart-selection-bind-status" class="browser-toolbox-note" role="status" aria-live="polite"></p>
+          </div>
+          <div class="browser-toolbox-settings-subcard">
             <table class="browser-toolbox-table browser-toolbox-binding-cards-table">
               <thead>
                 <tr>
@@ -620,6 +626,21 @@
             <label class="browser-toolbox-tool-toggle">
               <input id="context-menu-enabled" type="checkbox">
               <span><strong data-i18n="contextMenuEnabled">Enable native context-menu tools</strong><small data-i18n="contextMenuEnabledHint">Show native tool entries when enabled; selected text is passed in when available.</small></span>
+              <i aria-hidden="true"></i>
+            </label>
+            <label class="browser-toolbox-tool-toggle">
+              <input id="smart-selection-enabled" type="checkbox">
+              <span><strong data-i18n="smartSelectionEnabled">Enable smart selection</strong><small data-i18n="smartSelectionEnabledHint">Process selected text locally when explicitly requested.</small></span>
+              <i aria-hidden="true"></i>
+            </label>
+            <label class="browser-toolbox-tool-toggle">
+              <input id="smart-selection-context-menu" type="checkbox">
+              <span><strong data-i18n="smartSelectionContextMenu">Show smart selection in the context menu</strong><small data-i18n="smartSelectionContextMenuHint">Requires tools and context-menu tools to be enabled; available for selected text.</small></span>
+              <i aria-hidden="true"></i>
+            </label>
+            <label class="browser-toolbox-tool-toggle">
+              <input id="tool-tab-full-text-search-enabled" type="checkbox">
+              <span><strong data-i18n="tabFullTextSearchEnabled">Enable cross-tab full-text search</strong><small data-i18n="tabFullTextSearchEnabledHint">Read accessible pages in the selected scope only after a search is submitted.</small></span>
               <i aria-hidden="true"></i>
             </label>
           </div>
