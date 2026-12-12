@@ -192,6 +192,7 @@ export function selectScope(snapshot, index, spec = {}, template = {}) {
     (snapshot.scope === "selection" && ["page", "article"].includes(kind))
   ) fail("INVALID_SCOPE");
   const selected = new Set(), warnings = [], candidates = articleChoices(index, template);
+  let applyPageExclusions = kind === "page";
   if (kind === "page" || kind === "selection") { for (const b of index.blocks) selected.add(b.id); }
   else if (kind === "article") {
     const choice = spec.blockId != null
@@ -206,6 +207,7 @@ export function selectScope(snapshot, index, spec = {}, template = {}) {
     ) {
       warnings.push({ code: "NO_ARTICLE", count: 1 });
       for (const b of index.blocks) selected.add(b.id);
+      applyPageExclusions = true;
     } else {
       subtree(index, choice.id, selected);
       for (const b of index.blocks) {
@@ -247,6 +249,15 @@ export function selectScope(snapshot, index, spec = {}, template = {}) {
     const table = index.byId.get(spec.blockId);
     if (!table || table.kind !== "table") fail("INVALID_SCOPE");
     selected.add(table.id);
+  }
+  if (applyPageExclusions && template.excludeRuleIds?.length) {
+    for (const b of index.blocks) {
+      if (selected.has(b.id) && b.kind === "group" && hasRule(b, template.excludeRuleIds)) {
+        const removed = new Set();
+        subtree(index, b.id, removed);
+        for (const id of removed) selected.delete(id);
+      }
+    }
   }
   addAncestors(index, selected);
   const blocks = index.blocks.filter((b) => selected.has(b.id));

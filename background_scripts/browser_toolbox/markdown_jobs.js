@@ -14,6 +14,7 @@ const ERROR_CODES = new Set([
   "NO_JOB",
   "INVALID_OPTIONS",
   "IMAGE_UNAVAILABLE",
+  "IMAGE_CROSS_ORIGIN",
   "PERMISSION_DENIED",
   "INVALID_RULES",
 ]);
@@ -91,13 +92,14 @@ export class MarkdownJobs {
       if (entry.ref.tabId === tabId) this.forget(this.panelBindings, key);
     }
     for (const preview of this.previews.values()) {
-      if (preview.rows.some((row) => row.ref?.tabId === tabId)) preview.changed = true;
+      if (preview.tabIds?.has(tabId) || preview.rows.some((row) => row.ref?.tabId === tabId)) {
+        preview.changed = true;
+      }
     }
     for (const job of this.jobs.values()) {
       for (const item of job.items) {
         if (item.ref?.tabId !== tabId) continue;
-        item.captureId = item.readerMarker = item.imageIds = null;
-        item.data = null;
+        this.releaseItem(item);
         if (["pending", "ready", "claiming"].includes(item.state)) {
           const claiming = item.state === "claiming";
           item.state = "failed";
@@ -225,22 +227,30 @@ export class MarkdownJobs {
 
   async previewBatch(sender, items, scope) {
     if (!this.validTabList(sender)) return { ok: false, code: "PERMISSION_DENIED" };
+    const key = this.senderKey(sender);
+    this.forget(this.previews, key);
     if (
       !Array.isArray(items) || !items.length || items.length > 20 ||
       !["page", "article"].includes(scope) ||
-      new Set(items.map((item) => item?.tabId)).size !== items.length
-    ) {
-      return { ok: false, code: "INVALID_OPTIONS" };
-    }
-    const rows = [];
-    for (const item of items) {
-      if (
+      new Set(items.map((item) => item?.tabId)).size !== items.length ||
+      items.some((item) =>
         !Number.isInteger(item?.tabId) || typeof item.url !== "string" ||
         typeof item.title !== "string" || !Number.isInteger(item.windowId) ||
         typeof item.incognito !== "boolean" || item.incognito !== Boolean(sender.tab.incognito)
-      ) {
-        return { ok: false, code: "INVALID_OPTIONS" };
-      }
+      )
+    ) {
+      return { ok: false, code: "INVALID_OPTIONS" };
+    }
+    // 新请求先占用预览，旧请求完成后不能重新覆盖已确认的范围。
+    const preview = {
+      rows: [],
+      scope,
+      tabIds: new Set(items.map((item) => item.tabId)),
+      pending: true,
+      changed: false,
+    };
+    this.remember(this.previews, key, preview, 120000, 64);
+    for (const item of items) {
       let ref = null;
       let code = null;
       try {
@@ -252,12 +262,17 @@ export class MarkdownJobs {
       } catch (error) {
         code = codeOf(error);
       }
-      rows.push({ ref, code, title: item.title, url: item.url, tabId: item.tabId });
+      if (this.previews.get(key) !== preview) return { ok: false, code: "SOURCE_CHANGED" };
+      preview.rows.push({ ref, code, title: item.title, url: item.url, tabId: item.tabId });
     }
-    this.remember(this.previews, this.senderKey(sender), { rows, scope }, 120000, 64);
+    if (preview.changed) {
+      this.forget(this.previews, key);
+      return { ok: false, code: "SOURCE_CHANGED" };
+    }
+    preview.pending = false;
     return {
       ok: true,
-      items: rows.map(({ tabId, title, url, code }) => ({ tabId, title, url, code })),
+      items: preview.rows.map(({ tabId, title, url, code }) => ({ tabId, title, url, code })),
     };
   }
 
@@ -267,7 +282,7 @@ export class MarkdownJobs {
     const preview = this.previews.get(key);
     this.forget(this.previews, key);
     if (
-      !preview || preview.changed || preview.deadline < this.now() ||
+      !preview || preview.pending || preview.changed || preview.deadline < this.now() ||
       preview.rows.some((row) => row.code === "SOURCE_CHANGED")
     ) return { ok: false, code: "SOURCE_CHANGED" };
     for (const row of preview.rows) {
@@ -393,9 +408,11 @@ export class MarkdownJobs {
         index: index == null ? undefined : index + 1,
       });
     } catch (_) {
+      this.dispose(job);
       return { ok: false, code: "RESTRICTED_PAGE" };
     }
     if (!Number.isInteger(tab?.id) || Boolean(tab.incognito) !== incognito) {
+      this.dispose(job);
       return { ok: false, code: "SOURCE_CHANGED" };
     }
     job.tabId = tab.id;
@@ -409,7 +426,7 @@ export class MarkdownJobs {
       try {
         await this.capture.verify(item.ref);
       } catch (_) {
-        item.data = null;
+        this.releaseItem(item);
         item.state = "failed";
         item.code = "SOURCE_CHANGED";
       }
@@ -614,7 +631,8 @@ export class MarkdownJobs {
       if (
         job.cancelled || state.dead || item.generation !== generation || item.state !== "claiming"
       ) return;
-      item.data = null;
+      this.releaseItem(item);
+      clearTimeout(item.timer);
       item.state = "failed";
       item.code = codeOf(error);
       item.reported = true;
@@ -646,13 +664,30 @@ export class MarkdownJobs {
   async image(job, state, item, message) {
     const id = message.assetId;
     const requestId = message.requestId;
-    if (item.state !== "complete" || !item.imageIds?.has(id) || typeof requestId !== "string") {
+    if (typeof requestId !== "string") return;
+    if (
+      item.state !== "complete" || !item.captureId || !item.readerMarker ||
+      !item.imageIds?.has(id)
+    ) {
+      const sourceChanged = item.code === "SOURCE_CHANGED" ||
+        ["delivered", "complete"].includes(item.state) && !item.captureId;
+      this.post(state, {
+        type: "IMAGE",
+        itemId: item.itemId,
+        generation: item.generation,
+        requestId,
+        code: sourceChanged ? "SOURCE_CHANGED" : "IMAGE_UNAVAILABLE",
+      });
       return;
     }
     const generation = item.generation;
+    const captureId = item.captureId;
     try {
-      const data = await this.capture.image(item.ref, item.captureId, id, item.readerMarker);
+      const data = await this.capture.image(item.ref, captureId, id, item.readerMarker);
       if (job.cancelled || state.dead || item.generation !== generation) return;
+      if (item.captureId !== captureId) {
+        throw Object.assign(new Error("SOURCE_CHANGED"), { code: "SOURCE_CHANGED" });
+      }
       this.post(state, { type: "IMAGE", itemId: item.itemId, generation, requestId, data });
     } catch (error) {
       if (!job.cancelled && !state.dead) {
@@ -661,7 +696,7 @@ export class MarkdownJobs {
           itemId: item.itemId,
           generation,
           requestId,
-          code: codeOf(error),
+          code: item.captureId === captureId ? codeOf(error) : "SOURCE_CHANGED",
         });
       }
     }
@@ -719,17 +754,21 @@ export class MarkdownJobs {
     clearTimeout(job.timer);
     for (const item of job.items) {
       clearTimeout(item.timer);
-      const captureId = item.captureId || item.data?.captureId;
-      if (captureId) this.capture.release(item.ref, captureId).catch(() => {});
-      item.data = null;
-      item.captureId = null;
-      item.readerMarker = null;
-      item.imageIds = null;
+      this.releaseItem(item);
       item.ref = null;
     }
     if (job.port) job.port.job = null;
     job.port = null;
     if (this.jobs.get(job.tabId) === job) this.jobs.delete(job.tabId);
+  }
+
+  releaseItem(item) {
+    const captureId = item.captureId || item.data?.captureId;
+    if (captureId && item.ref) this.capture.release(item.ref, captureId).catch(() => {});
+    item.data = null;
+    item.captureId = null;
+    item.readerMarker = null;
+    item.imageIds = null;
   }
 
   expireItem(job, item) {
@@ -740,8 +779,7 @@ export class MarkdownJobs {
         job.cancelled || item.generation !== generation ||
         !["ready", "claiming", "delivered"].includes(item.state)
       ) return;
-      item.data = null;
-      item.captureId = item.readerMarker = item.imageIds = null;
+      this.releaseItem(item);
       item.state = "failed";
       item.code = "JOB_EXPIRED";
       if (job.port) {

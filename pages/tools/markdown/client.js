@@ -39,7 +39,10 @@ export function createMarkdownClient(
     ) {
       jobId = message.jobId;
       for (const item of message.items) {
-        if (!Number.isInteger(item.itemId) || !Number.isInteger(item.generation)) continue;
+        if (
+          !Number.isInteger(item.itemId) || !Number.isInteger(item.generation) ||
+          generations.has(item.itemId)
+        ) continue;
         generations.set(item.itemId, item.generation);
         queue.push(item.itemId);
       }
@@ -54,6 +57,7 @@ export function createMarkdownClient(
       message.type === "SNAPSHOT" && message.jobId === jobId &&
       active?.itemId === message.itemId && active.generation === message.generation
     ) {
+      const claimed = active;
       try {
         await onSnapshot({
           itemId: message.itemId,
@@ -64,17 +68,23 @@ export function createMarkdownClient(
           capturedRules: message.capturedRules,
         });
       } catch (_) {
-        onFailure({
-          itemId: message.itemId,
-          generation: message.generation,
-          code: "WORKSPACE_FAILED",
-        });
+        if (active === claimed && !disposed) {
+          onFailure({
+            itemId: message.itemId,
+            generation: message.generation,
+            code: "WORKSPACE_FAILED",
+          });
+        }
       }
-      if (disposed) return;
+      // 失败消息可能在转换回调等待期间推进队列，旧回调不能结束新领取。
+      if (disposed || active !== claimed) return;
       send({ type: "ACK", jobId, itemId: message.itemId, generation: message.generation });
       active = null;
       next();
     } else if (message.type === "FAILED") {
+      if (message.itemId != null && generations.get(message.itemId) !== message.generation) return;
+      const queued = queue.indexOf(message.itemId);
+      if (queued >= 0) queue.splice(queued, 1);
       onFailure({
         itemId: message.itemId,
         generation: message.generation,
@@ -86,8 +96,13 @@ export function createMarkdownClient(
         next();
       }
     } else if (message.type === "ITEM_READY") {
-      if (!generations.has(message.itemId) || !Number.isInteger(message.generation)) return;
+      if (
+        !generations.has(message.itemId) || !Number.isInteger(message.generation) ||
+        message.generation <= generations.get(message.itemId)
+      ) return;
       generations.set(message.itemId, message.generation);
+      const queued = queue.indexOf(message.itemId);
+      if (queued >= 0) queue.splice(queued, 1);
       queue.push(message.itemId);
       next();
     } else if (message.type === "PROGRESS") onProgress(message);

@@ -3,6 +3,7 @@
 import { renderParts } from "./serialize.js";
 
 const snapshots = new WeakMap();
+const previewAnchors = new WeakMap();
 const MAX_DRAFT = 5 * 1024 * 1024;
 const notices = {
   en: "Image not archived",
@@ -480,7 +481,7 @@ export function prepareEditedDocument(doc, locale = "en") {
     i++;
   }
   flush();
-  return {
+  const prepared = {
     ...doc,
     result: { ...doc.result, markdown: text, parts, usedAssetIds: [...ids] },
     editedArchive: {
@@ -490,5 +491,60 @@ export function prepareEditedDocument(doc, locale = "en") {
         ? provenance.anchors.length - byStart.size
         : (doc.result?.usedAssetIds?.length || 0),
     },
+  };
+  // 只供当前准备结果的预览使用，避免从图片文本反推原始位置或重复扫描草稿。
+  previewAnchors.set(prepared, {
+    text,
+    anchors: [...byStart.values()].filter((anchor) => anchor.part.kind === "image").map(
+      (anchor) => ({
+        start: anchor.start,
+        end: anchor.end,
+        text: anchor.text,
+        id: anchor.part.id,
+        label: String(anchor.part.label || ""),
+      }),
+    ),
+  });
+  return prepared;
+}
+
+/** 把已有 Blob 绑定到可信原图位置；调用者须在离屏预览后检查标记是否残留。 */
+export function markPreviewImages(prepared, urls) {
+  const saved = previewAnchors.get(prepared);
+  if (!saved || prepared.draft !== saved.text || !(urls instanceof Map)) {
+    throw new Error("INVALID_PREVIEW_SOURCE");
+  }
+  const entries = saved.anchors.flatMap((anchor) => {
+    const src = urls.get(anchor.id);
+    return typeof src === "string" && src.startsWith("blob:") &&
+        saved.text.slice(anchor.start, anchor.end) === anchor.text
+      ? [{ ...anchor, src }]
+      : [];
+  }).sort((left, right) => left.start - right.start);
+  if (!entries.length) {
+    return { text: saved.text, resolveImage: () => null, hasMarker: () => false };
+  }
+  let prefix;
+  do {
+    const random = crypto.getRandomValues(new Uint32Array(4));
+    prefix = `BTBPREVIEW${
+      Array.from(random, (value) => value.toString(16).padStart(8, "0")).join("")
+    }X`;
+  } while (saved.text.includes(prefix));
+  const images = new Map(), chunks = [];
+  let position = 0;
+  for (let index = 0; index < entries.length; index++) {
+    const entry = entries[index];
+    if (entry.start < position) throw new Error("INVALID_PREVIEW_SOURCE");
+    const marker = `![](${prefix}${index}Z)`;
+    chunks.push(saved.text.slice(position, entry.start), marker);
+    images.set(marker, { src: entry.src, alt: entry.label });
+    position = entry.end;
+  }
+  chunks.push(saved.text.slice(position));
+  return {
+    text: chunks.join(""),
+    resolveImage: (token) => images.get(token) || null,
+    hasMarker: (value) => typeof value === "string" && value.includes(prefix),
   };
 }

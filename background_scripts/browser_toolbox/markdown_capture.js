@@ -236,18 +236,25 @@ export class MarkdownCapture {
     });
     if (response?.error) throw fail(response.error);
     const result = response?.result;
-    await this.verify(ref);
-    const contract = globalThis.BrowserToolboxMarkdownContract;
-    const validation = contract?.validateSnapshot(result?.snapshot, result?.targets);
-    if (
-      !validation?.ok || result?.snapshot?.scope !== scope || !Array.isArray(result?.targets) ||
-      typeof result?.captureId !== "string" || !/^[a-f0-9]{32}$/.test(result.captureId)
-    ) {
-      throw fail(
-        validation?.errors?.includes("LIMIT_EXCEEDED") ? "LIMIT_EXCEEDED" : "INVALID_SNAPSHOT",
-      );
+    try {
+      await this.verify(ref);
+      const contract = globalThis.BrowserToolboxMarkdownContract;
+      const validation = contract?.validateSnapshot(result?.snapshot, result?.targets);
+      if (
+        !validation?.ok || result?.snapshot?.scope !== scope || !Array.isArray(result?.targets) ||
+        typeof result?.captureId !== "string" || !/^[a-f0-9]{32}$/.test(result.captureId)
+      ) {
+        throw fail(
+          validation?.errors?.includes("LIMIT_EXCEEDED") ? "LIMIT_EXCEEDED" : "INVALID_SNAPSHOT",
+        );
+      }
+      return { ...result, readerMarker, template, capturedRules: rules };
+    } catch (error) {
+      if (typeof result?.captureId === "string" && /^[a-f0-9]{32}$/.test(result.captureId)) {
+        this.release(ref, result.captureId).catch(() => {});
+      }
+      throw error;
     }
-    return { ...result, readerMarker, template, capturedRules: rules };
   }
 
   async image(ref, captureId, assetId, readerMarker) {
@@ -276,7 +283,10 @@ export class MarkdownCapture {
       },
       args: [captureId, assetId, readerMarker],
     });
-    if (response?.error) throw fail(response.error);
+    if (response?.error) {
+      await this.verify(ref);
+      throw fail(response.error);
+    }
     const result = response?.result;
     await this.verify(ref);
     const chunks = result?.chunks;
@@ -363,11 +373,17 @@ export class MarkdownCapture {
   }
 
   async release(ref, captureId) {
-    if (!ref || typeof captureId !== "string") return;
-    await this.verify(ref);
+    if (!ref || typeof ref.marker !== "string" || typeof captureId !== "string") return;
+    // 即使同一文档的地址发生变化，也只在原文档标识仍匹配时清理旧会话。
     await this.execute(ref, {
-      func: (id) => globalThis.BrowserToolboxMarkdownReader?.release(id),
-      args: [captureId],
+      func: (id, marker) => {
+        const value = globalThis[Symbol.for("BrowserToolbox.markdownDocumentIdentity.v1")];
+        if (
+          value?.document === document && value.root === document.documentElement &&
+          value.value === marker
+        ) globalThis.BrowserToolboxMarkdownReader?.release(id);
+      },
+      args: [captureId, ref.marker],
     });
   }
 }

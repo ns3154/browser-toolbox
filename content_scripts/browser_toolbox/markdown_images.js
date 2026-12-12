@@ -27,7 +27,13 @@
           reject(error);
         }
       });
-    } catch (_) {
+    } catch (error) {
+      if (error?.name === "SecurityError") {
+        if (reader.imageElement({ captureId, assetId, expectedDocumentMarker }) !== image) {
+          throw failure("SOURCE_CHANGED");
+        }
+        throw failure("IMAGE_CROSS_ORIGIN");
+      }
       throw failure("IMAGE_UNAVAILABLE");
     }
     if (!blob || blob.type !== "image/png") throw failure("IMAGE_UNAVAILABLE");

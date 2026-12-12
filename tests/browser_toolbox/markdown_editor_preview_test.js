@@ -2,6 +2,12 @@
 import { JSDOM, ResourceLoader } from "jsdom";
 import puppeteer from "npm:puppeteer";
 import { renderEditedMarkdown } from "../../pages/tools/markdown/editor_preview.js";
+import {
+  createEditedDraftTracker,
+  markPreviewImages,
+  prepareEditedDocument,
+} from "../../pages/tools/markdown/edited_archive.js";
+import { convertSnapshot, renderParts } from "../../pages/tools/markdown/serialize.js";
 
 function assert(value, message = "断言失败") {
   if (!value) throw new Error(message);
@@ -105,6 +111,291 @@ Deno.test("活动 HTML、图片和链接只作为文字展示，绝不创建资�
       ),
     );
     assert(!dom.window.__ran && attempts.length === 0);
+  }));
+
+Deno.test("预览仅显示由工作台解析的本地图片，保持文字顺序并拒绝远程地址", () =>
+  withDocument((root) => {
+    const input =
+      "前 ![原图](https://cdn.example.com/a.png) 后 [图片不可外带：内嵌图] 和 ![未授权](https://other.example.com/b.png)";
+    const urls = new Map([
+      ["![原图](https://cdn.example.com/a.png)", "blob:https://extension.example/local-image"],
+      ["[图片不可外带：内嵌图]", "blob:https://extension.example/local-data"],
+      ["![未授权](https://other.example.com/b.png)", "https://other.example.com/b.png"],
+    ]);
+    const result = renderEditedMarkdown(root, input, {
+      t: () => "图片",
+      resolveImage: (token) => urls.get(token),
+    });
+    const images = [...root.querySelectorAll("img")];
+    assert(result.ok && images.length === 2);
+    assert(images.every((image) => image.src.startsWith("blob:")));
+    assert(images[0].alt === "原图");
+    assert(root.textContent.startsWith("前 ") && root.textContent.includes(" 后 "));
+    assert(root.textContent.includes("图片: 未授权"));
+  }));
+
+Deno.test("外链包裹的来源图片和临时图片可预览，手写图片仍保留占位", () =>
+  withDocument((root, _dom, attempts) => {
+    const token = renderParts([{
+      type: "asset",
+      id: 1,
+      kind: "image",
+      label: "原图[中]*_#\\",
+      href: "https://cdn.example.com/a.png",
+      access: "public",
+      locale: "zh_CN",
+    }]);
+    const temporary = "![](btb-preview-1)";
+    const input = `前 [${token}](https://link.example.com/a) 中 ` +
+      `[${temporary}](https://link.example.com/b) ` +
+      "[![手写\\*图](https://other.example.com/x.png)](https://other.example.com/) " +
+      "[普通链接](https://other.example.com/) 后";
+    const seen = [];
+    const result = renderEditedMarkdown(root, input, {
+      t: () => "图片",
+      resolveImage: (value) => {
+        seen.push(value);
+        if (value === token) return "blob:https://extension.example/source";
+        if (value === temporary) {
+          return { src: "blob:https://extension.example/temporary", alt: "可信原图" };
+        }
+        return null;
+      },
+    });
+    const images = [...root.querySelectorAll("img")];
+    assert(result.ok && images.length === 2);
+    assert(images[0].alt === "原图[中]*_#\\" && images[1].alt === "可信原图");
+    assert(images.every((image) => image.closest(".md-preview-link")));
+    assert(seen.includes(token) && seen.includes(temporary));
+    assert(root.textContent.includes("图片: 手写*图") && root.textContent.includes("普通链接"));
+    assert(root.textContent.startsWith("前 ") && root.textContent.endsWith(" 后"));
+    assert(!root.querySelector("a, [href]") && attempts.length === 0);
+  }));
+
+Deno.test("网页转换出的链接图片与手写链接图片混排时只展示来源图片", () =>
+  withDocument((root, _dom, attempts) => {
+    const result = convertSnapshot({
+      locale: "zh_CN",
+      snapshot: {
+        version: 1,
+        scope: "selection",
+        warnings: [],
+        assets: [{
+          id: 1,
+          kind: "image",
+          label: "原图[一]*",
+          access: "public",
+          publicHref: "https://cdn.example.com/a.png",
+        }],
+        blocks: [{
+          id: 1,
+          parent: null,
+          kind: "paragraph",
+          run: [{
+            kind: "image",
+            text: "原图[一]*",
+            assetId: 1,
+            href: "https://docs.example.com/details",
+          }],
+        }],
+      },
+    });
+    const part = result.parts.find((value) => typeof value !== "string" && value.kind === "image");
+    const token = renderParts([part]);
+    assert(result.markdown.includes(`[${token}](https://docs.example.com/details)`));
+    const text = result.markdown +
+      "\n[![手写](https://hand.example.com/b.png)](https://hand.example.com/)";
+    const rendered = renderEditedMarkdown(root, text, {
+      t: () => "图片",
+      resolveImage: (value) => value === token ? "blob:https://extension.example/source" : null,
+    });
+    assert(rendered.ok && root.querySelectorAll("img").length === 1);
+    assert(root.querySelector(".md-preview-link img")?.alt === "原图[一]*");
+    assert(root.textContent.includes("图片: 手写"));
+    assert(!root.querySelector("a, [href]") && attempts.length === 0);
+
+    const tracker = createEditedDraftTracker(result, 1);
+    const inserted = result.markdown.trim() + "\n\n";
+    tracker.beforeInput({ start: 0, end: 0, inputType: "insertText", value: result.markdown });
+    const draft = inserted + result.markdown;
+    tracker.input(draft);
+    const prepared = prepareEditedDocument({
+      result,
+      itemId: 1,
+      draft,
+      draftProvenance: tracker.snapshot(),
+    }, "zh_CN");
+    const marked = markPreviewImages(
+      prepared,
+      new Map([[1, "blob:https://extension.example/source"]]),
+    );
+    assert(
+      renderEditedMarkdown(root, marked.text, {
+        t: () => "图片",
+        resolveImage: marked.resolveImage,
+      }).ok,
+    );
+    const blocks = root.querySelectorAll(".md-preview-block");
+    assert(blocks.length === 2 && blocks[0].querySelector(".md-preview-image"));
+    assert(blocks[1].querySelector(".md-preview-link img")?.alt === "原图[一]*");
+    assert(root.querySelectorAll("img").length === 1 && !marked.hasMarker(root.textContent));
+    assert(!root.querySelector("a, [href]") && attempts.length === 0);
+  }));
+
+Deno.test("表格中的行内代码正确还原转换器转义的竖线和反斜杠", () =>
+  withDocument((root) => {
+    const cell = (kind, text, header = false) => ({
+      header,
+      rowSpan: 1,
+      colSpan: 1,
+      run: [{ kind, text }],
+    });
+    const snapshot = {
+      version: 1,
+      scope: "page",
+      title: "示例",
+      source: "https://docs.example/a",
+      warnings: [],
+      assets: [],
+      blocks: [{
+        id: 1,
+        parent: null,
+        kind: "table",
+        rows: [
+          [cell("text", "标题", true)],
+          [cell("code", "a|b")],
+          [cell("code", "c\\|d")],
+        ],
+      }],
+    };
+    const converted = convertSnapshot({
+      snapshot,
+      selectionSpec: { kind: "page" },
+      template: { includeTitle: false, includeSource: false },
+    });
+    assert(renderEditedMarkdown(root, converted.markdown).ok);
+    const values = [...root.querySelectorAll("table code")].map((code) => code.textContent);
+    assert(JSON.stringify(values) === JSON.stringify(["a|b", "c\\|d"]));
+    assert(renderEditedMarkdown(root, "| 表头 |\n| --- |\n| **`a\\|b`** |\n\n`c\\|d`").ok);
+    assert(root.querySelector("table strong code")?.textContent === "a|b");
+    assert(root.querySelector("p code")?.textContent === "c\\|d");
+  }));
+
+Deno.test("表格末尾的转义分隔符和反斜杠不会产生多余列", () =>
+  withDocument((root) => {
+    const cases = [
+      { line: "| 末\\\\|", text: "末\\" },
+      { line: "| 末\\|", text: "末|" },
+      { line: "| 一 | 多余 |", text: "一" },
+    ];
+    for (const { line, text } of cases) {
+      assert(renderEditedMarkdown(root, `| 标题 |\n| --- |\n${line}`).ok);
+      const cells = root.querySelectorAll("tbody td");
+      assert(cells.length === 1 && cells[0].textContent === text);
+    }
+  }));
+
+Deno.test("行末成对反斜杠与真正的硬换行分别呈现", () =>
+  withDocument((root) => {
+    assert(renderEditedMarkdown(root, "尾" + "\\".repeat(2) + "\n后").ok);
+    assert(!root.querySelector("br") && root.querySelector("p")?.textContent === "尾\\ 后");
+    assert(renderEditedMarkdown(root, "尾" + "\\".repeat(3) + "\n后").ok);
+    assert(root.querySelectorAll("br").length === 1);
+    assert(root.querySelector("p")?.textContent === "尾\\后");
+    assert(renderEditedMarkdown(root, "前  \n后").ok && root.querySelectorAll("br").length === 1);
+    assert(renderEditedMarkdown(root, "末尾\\").ok);
+    assert(root.querySelector("p")?.textContent === "末尾\\");
+    assert(renderEditedMarkdown(root, "末尾\\\n").ok && root.querySelectorAll("br").length === 1);
+  }));
+
+Deno.test("带空格的分隔线优先于列表，普通列表仍可显示", () =>
+  withDocument((root) => {
+    assert(renderEditedMarkdown(root, "* * *\n\n- - -\n\n_ _ _\n\n* 甲\n* 乙").ok);
+    assert(root.querySelectorAll("hr").length === 3);
+    assert(root.querySelectorAll("ul > li").length === 2);
+    assert(renderEditedMarkdown(root, "* 甲\n* * *\n* 乙").ok);
+    assert(root.querySelectorAll("hr").length === 1);
+    assert(root.querySelectorAll("ul").length === 2);
+  }));
+
+Deno.test("不同列表分隔符保留独立序号，连续序号仍归为同一列表", () =>
+  withDocument((root) => {
+    const markdown = "3. 三\n4. 四\n9) 九\n10) 十\n13. 十三\n\n- 甲\n+ 乙";
+    assert(renderEditedMarkdown(root, markdown).ok);
+    const ordered = [...root.querySelectorAll("ol")];
+    assert(JSON.stringify(ordered.map((list) => list.start)) === JSON.stringify([3, 9, 13]));
+    assert(
+      JSON.stringify(ordered.map((list) => list.children.length)) ===
+        JSON.stringify([2, 2, 1]),
+    );
+    assert(root.querySelectorAll("ul").length === 2);
+
+    const snapshot = {
+      version: 1,
+      scope: "page",
+      warnings: [],
+      assets: [],
+      blocks: [
+        { id: 1, parent: null, kind: "list", attrs: { ordered: true, start: 1 } },
+        { id: 2, parent: 1, kind: "item" },
+        { id: 3, parent: 2, kind: "paragraph", run: [{ kind: "text", text: "第一项" }] },
+        { id: 4, parent: 1, kind: "item" },
+        { id: 5, parent: 4, kind: "paragraph", run: [{ kind: "text", text: "第二项" }] },
+        { id: 6, parent: 1, kind: "item" },
+        { id: 7, parent: 6, kind: "paragraph", run: [{ kind: "text", text: "第三项" }] },
+        { id: 8, parent: 1, kind: "item" },
+        { id: 9, parent: 8, kind: "paragraph", run: [{ kind: "text", text: "第四项" }] },
+      ],
+    };
+    const converted = convertSnapshot({
+      snapshot,
+      selectionSpec: { kind: "region", includeIds: [4, 8] },
+    });
+    assert(renderEditedMarkdown(root, converted.markdown).ok);
+    const selected = [...root.querySelectorAll("ol")];
+    assert(JSON.stringify(selected.map((list) => list.start)) === JSON.stringify([2, 4]));
+    assert(
+      JSON.stringify(selected.map((list) => list.textContent)) ===
+        JSON.stringify(["第二项", "第四项"]),
+    );
+  }));
+
+Deno.test("代码块语言来自实际围栏，不受内部短围栏或引用影响", () =>
+  withDocument((root) => {
+    const markdown = [
+      "````js 标题",
+      "```伪围栏",
+      "内容",
+      "````",
+      "",
+      "```python",
+      "print(1)",
+      "```",
+      "",
+      "> ```shell",
+      "> echo hi",
+      "> ```",
+      "",
+      "~~~C++",
+      "示例",
+      "~~~",
+      "",
+      "```<script>",
+      "字面内容",
+      "```",
+      "",
+      "```" + "x".repeat(33),
+      "过长标记",
+      "```",
+    ].join("\n");
+    assert(renderEditedMarkdown(root, markdown).ok);
+    const code = [...root.querySelectorAll("pre")];
+    assert(
+      JSON.stringify(code.map((pre) => pre.dataset.language)) ===
+        JSON.stringify(["js", "python", "shell", "C++", "", ""]),
+    );
+    assert(code[0].textContent.includes("```伪围栏"));
+    assert(code[2].closest("blockquote") && !root.querySelector("script"));
   }));
 
 Deno.test("超限与异常输入不会留下旧预览，编辑器可以读取明确状态", () =>

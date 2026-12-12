@@ -68,7 +68,7 @@ context("BrowserToolbox static tool registry", () => {
       }),
     );
   });
-  should("仅 Markdown 工具允许明确确认后的附件网络策略", () => {
+  should("仅 Markdown 工具允许原图预览和确认后的附件网络策略", () => {
     const api = BrowserToolboxToolContract;
     const markdown = BrowserToolboxToolRegistry.get("page.markdown");
     const json = BrowserToolboxToolRegistry.get("json.format");
@@ -77,8 +77,9 @@ context("BrowserToolbox static tool registry", () => {
       { ...markdown, localOnly: true },
       { ...markdown, networkPolicy: undefined },
       { ...markdown, networkPolicy: "unrestricted" },
-      { ...json, localOnly: false, networkPolicy: "explicit-archive-assets" },
-      { ...json, networkPolicy: "explicit-archive-assets" },
+      { ...markdown, networkPolicy: "explicit-archive-assets" },
+      { ...json, localOnly: false, networkPolicy: "preview-original-images-and-confirmed-archive" },
+      { ...json, networkPolicy: "preview-original-images-and-confirmed-archive" },
     ]) assert.isTrue(api.validateDescriptor(changed).length > 0);
     assert.equal(2 * 1024 * 1024, markdown.maxInputBytes);
   });

@@ -2,7 +2,9 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**Browser Toolbox** combines fast browser control with practical tools in one free, ad-free extension: browse and manage tabs with **mouse gestures, super drag, and full keyboard shortcuts**, plus built-in tools for JSON formatting, Properties ↔ YAML conversion, text diff, encoding/decoding, timestamps, UUID/password generation, and converting web pages to Markdown—with no telemetry or data uploads to a project server.
+**Browser Toolbox** lets you browse and manage tabs with mouse gestures, super drag, and keyboard
+shortcuts. Its built-in tools process text and data in your browser. It is free and ad-free, with no
+telemetry or data uploads to a project server.
 
 [Install from the Chrome Web Store](https://chromewebstore.google.com/detail/browser-toolbox/alndedffffmbeaejeemaedkopmhaddfi) | [Install from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/biplcbjlkbfkfddbgcfebjinggapjaon)
 
@@ -154,18 +156,25 @@ Select **All tools** from the extension popup, or search for a tool in the Comma
 | ID generator | UUID v4, ULID-style, Snowflake-style, and NanoID-style IDs; generate 1, 5, or 10 values |
 | Password generator | Generate 12-, 20-, 32-, or 64-character random passwords with optional symbols |
 | CSV / TSV converter | Convert to Markdown, CSV, TSV, JSON, XML, MySQL `INSERT`, or PHP arrays |
-| Webpage to Markdown | Convert a chosen page or selection, or write and edit Markdown locally; then copy, save, or export a ZIP with selected attachments |
+| [Webpage to Markdown](#webpage-to-markdown) | Convert pages or selections, start a blank draft, edit, preview, and export |
 
-Tool inputs are processed locally in the browser, with copy and, where applicable, download actions.
-For page-to-Markdown, a single `.md` keeps shareable resource links and does not request attachments;
-an app that opens it may load those links. ZIP export shows the selected attachment hosts and requests
-resources only after confirmation. The host can see the request and IP address; requests omit cookies
-and referrers and do not follow redirects. Saved attachments use relative paths for offline reading;
-missing items and static image copies are identified in the export results.
-The tool directory shows categories, keywords, and entry points. **Quick tools** independently
-configures action-popup and native context-menu tools; any number of eligible tools can be selected,
-with no product-level three- or six-item cap. The context menu includes only tools that support that
-surface; ID and password generators remain available from the action popup and Command center.
+In **Quick tools**, select any number of eligible tools for the popup and the native context menu
+independently. ID and password generators are available from the popup and Command center.
+
+### Webpage to Markdown
+
+Press `:` on a page and search for `md`, or use the context menu on a selection. Start a batch from
+the tab list or a blank draft from **All tools**. Drafts stay in memory, so save before closing the
+workspace.
+
+- **Preview** automatically displays original images already loaded on the source page. If their
+  pixels cannot be read locally, the tool may request public HTTPS images from their hosts. New or
+  edited image links are not requested automatically.
+- **Save a single .md file** to keep shareable resource links without downloading attachments. Other
+  apps may load these links when opening the file.
+- **Export a ZIP** to review attachment hosts and confirm which resources to download. Saved
+  attachments use relative paths for offline reading. The results identify missing items and static
+  image copies.
 
 ### Document auto-formatting
 
@@ -231,8 +240,10 @@ and other modules. Built-in profiles include:
   configuration, or crash reporting.
 - Local tools, gesture paths, page content, and settings are processed in the browser and are not
   uploaded to a project server.
-- The page-to-Markdown ZIP action can request selected attachments directly from their hosts after
-  explicit confirmation. It does not add the page text or page address to those requests.
+- Markdown preview can contact public original image hosts automatically. After you confirm a ZIP
+  export, selected attachment hosts can also see the request and your IP address. These requests
+  omit cookies, authorization headers, and referrers. They do not follow
+  redirects.
 - Submitting a search sends the query to the selected search engine. Custom search rules that
   support suggestions may send search terms to the suggestion service over HTTPS before submission.
   The browser handles extension updates and built-in settings sync.
@@ -243,7 +254,8 @@ and other modules. Built-in profiles include:
 
 ## Project status, license, and feedback
 
-[Source version](manifest.json) · [Changelog](CHANGELOG.md)
+This guide covers the [current source](manifest.json). Check the [changelog](CHANGELOG.md) for
+changes that may not yet be in the store builds.
 
 Compatibility and accessibility verification are ongoing. Automated tests
 do not replace independent acceptance on Windows, Edge, Chrome Stable, authenticated sites, screen

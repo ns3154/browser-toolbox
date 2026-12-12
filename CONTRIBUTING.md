@@ -30,28 +30,30 @@
 
 3. 如自动发现的浏览器不完整或版本不合适，设置 `PUPPETEER_EXECUTABLE_PATH` 指向 Chrome for Testing
    的可执行文件。
-4. 在隔离的浏览器 profile 中加载扩展，避免改动日常浏览器配置和个人数据。
+4. 浏览器自动化使用独立 profile 和无头模式。不要连接日常浏览器、操作用户鼠标或抢占窗口焦点。
 
 ## 检查与测试
 
-完整检查入口：
+在项目根目录运行统一检查。
 
 ```sh
 ./make.js verify
 ```
 
-它运行单元和 DOM 测试、适配测试、本地化校验、权限/网络/技术标识审计、性能检查、临时构建内容校验，
-以及浏览器核心功能、超级拖拽和各运行时方案的 E2E 对照等。失败会返回非零退出码。
+检查范围见
+[scripts/verify.js](scripts/verify.js)，包括单元、DOM、适配、审计、构建和浏览器端到端测试。
+正式键盘使用 `vimium-compat`。自研键盘替换实验已冻结，隔离构建仍用于回归对照。
 
-需要保存机器可读的结果时：
+需要保存机器可读的结果时，可指定报告路径。
 
 ```sh
 deno run -A scripts/verify.js --report local-development/tracking/verify-result.json
 ```
 
 开发中可以运行 `./make.js test` 检查单元和 DOM，或使用 `deno run -A scripts/verify.js --skip-e2e`
-执行不含 E2E 的检查。跳过的项目会标记为 `SKIP`，
-不能据此声称完整验收通过。格式检查仅针对本次修改的文件运行 `deno fmt --check <文件路径>`。
+执行不含 E2E 的检查。失败会返回非零退出码。有跳过项且无失败时报告为 `partial`，须说明未覆盖范围。
+依赖有头窗口或原生焦点的专项默认跳过，单独获得授权后才运行。对本次修改的文件运行
+`deno fmt --check <文件路径>`。
 
 自动化通过后，还须将当前构建装入独立 profile 的 headed Google Chrome for Testing，
 实际检查修改的交互，并记录浏览器版本、加载目录、操作步骤、结果与未覆盖范围。
@@ -71,7 +73,7 @@ deno run -A scripts/verify.js --report local-development/tracking/verify-result.
 | 产物                                                        | 用途                                 |
 | ----------------------------------------------------------- | ------------------------------------ |
 | `dist/browser-toolbox/`                                     | 在扩展管理页中“加载已解压的扩展程序” |
-| `dist/chrome-store/browser-toolbox-chrome-store-<版本>.zip` | Chrome 商店包                        |
+| `dist/chrome-store/browser-toolbox-chrome-store-<版本>.zip` | Chrome 和 Edge 商店包                |
 | `dist/chrome-canary/browser-toolbox-canary-<版本>.zip`      | Chrome Canary 开发包                 |
 | `dist/firefox/browser-toolbox-firefox-<版本>.zip`           | Firefox 包                           |
 | `dist/browser-toolbox-source-<版本>.zip`                    | 源码包                               |
@@ -86,5 +88,14 @@ Git 提交的标题和正文一律使用英文。PR
 中说明具体问题、修改后的行为、复现和验证方法，以及仍待验证的范围。面向本项目提交 PR，
 不要把浏览器工具箱特有问题转交给 Vimium 上游。不得提交凭证、个人 profile、测试缓存或本机过程资料。
 
-每次向 Chrome 应用商店发布，都须在 GitHub 为同一发布提交创建对应版本的 Release。 Git 标签注释和
-Release 说明先写英文，再附中文。
+## 版本发布
+
+发版前核对 Vimium
+的[正式标签](https://github.com/philc/vimium/tags)和[更新日志](https://github.com/philc/vimium/blob/master/CHANGELOG.md)。
+由维护者逐项决定是否采纳，记录所查标签和结论。引入改动时回归默认键位、自定义映射和受影响的入口。
+
+人工验收确认后，从同一发布提交构建[商店安装包](#构建)，为该提交创建 `v<版本号>` 标签和 GitHub
+Release。 标签注释和 Release 说明先写英文，再附中文。
+
+同一版本分别上传到 Chrome 应用商店、Microsoft Edge 加载项和 Firefox 附加组件商店（AMO）并提交审核。
+逐店记录上传、送审和公开上架状态。一家受阻时记录原因和待办，继续处理其他商店。

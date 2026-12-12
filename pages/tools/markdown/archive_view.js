@@ -312,6 +312,10 @@ export function mountArchiveView(
   close.addEventListener("click", (event) => {
     if (isClick(event)) destroy();
   });
+  const onBackdropClick = (event) => {
+    if (event.target === container && isClick(event)) destroy();
+  };
+  container.addEventListener("click", onBackdropClick);
   panel.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -406,6 +410,7 @@ export function mountArchiveView(
   function destroy() {
     if (destroyed) return;
     destroyed = true;
+    container.removeEventListener("click", onBackdropClick);
     worker?.terminate();
     worker = null;
     session.destroy();

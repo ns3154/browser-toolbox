@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// 网页附件只在用户确认后按已交接的编号读取；原始地址只留在本次会话内存。
+// 按已交接的编号读取资源；ZIP 须确认，预览仅自动读取符合条件的原图。
 const MAX_ITEMS = 200;
 const MAX_ITEM_BYTES = 16 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 64 * 1024 * 1024;
@@ -225,7 +225,8 @@ async function readResponse(response, reserve, signal) {
     }
     if (signal.aborted) throw new Error("CANCELED");
   } catch (error) {
-    await reader.cancel().catch(() => {});
+    // 流的取消回调可能长期不结束；无需等待它才能中止请求并报告失败。
+    void reader.cancel().catch(() => {});
     throw error;
   } finally {
     reader.releaseLock();
@@ -264,7 +265,30 @@ function attachmentFileType(href, label) {
 }
 
 /** docs 只能来自已经绑定工作台的快照和转换结果；不从 Markdown 或消息读取下载地址。 */
-export function createAttachmentSession(docs, { readPageImage, onChange = () => {} } = {}) {
+export function createAttachmentSession(docs, options = {}) {
+  return createSession(docs, options, false);
+}
+
+export function createPreviewImageSession(doc, options = {}) {
+  if (
+    typeof options.readPageImage !== "function" || typeof options.shouldPreviewImage !== "function"
+  ) {
+    throw new Error("INVALID_PREVIEW_SOURCE");
+  }
+  return createSession([doc], options, true);
+}
+
+function createSession(
+  docs,
+  {
+    readPageImage,
+    onChange = () => {},
+    onPreviewImage = () => {},
+    onPreviewAttempt = () => {},
+    shouldPreviewImage = () => false,
+  } = {},
+  previewMode,
+) {
   if (!Array.isArray(docs) || !docs.length || docs.length > 20) throw new Error("DOCUMENT_LIMIT");
   const records = [];
   const usedDocIds = new Set();
@@ -311,6 +335,7 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
       if (
         !asset || !["image", "attachment"].includes(asset.kind) || !ACCESS_TYPES.has(asset.access)
       ) throw new Error("INVALID_ASSET");
+      if (previewMode && asset.kind !== "image") continue;
       const label = visibleLabel(labels.get(id) || asset.label);
       const fileType = asset.kind === "attachment" ? attachmentFileType(target?.href, label) : "";
       // 受限目标本来就可能没有交接；只列未保存，绝不从公开文本反推目标。
@@ -324,7 +349,7 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
           fileType,
           access: asset.access,
           host: "",
-          selected: false,
+          selected: previewMode && canUseStatic,
           allowed: canUseStatic,
           canUseStatic,
           state: canUseStatic ? "pending" : "missing",
@@ -347,10 +372,15 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
       const staticAllowed = asset.kind === "image" && target.loaded === true &&
         typeof readPageImage === "function";
       const allowed = Boolean(urlInfo || pageAllowed || staticAllowed);
-      const selected = Boolean(
-        urlInfo && asset.access === "public" && asset.kind === "image" &&
-          (target.loaded === true || sourceHost === urlInfo.host),
-      );
+      const previewInfo = previewMode && asset.access === "public" && target.loaded === true
+        ? urlInfo
+        : null;
+      const selected = previewMode
+        ? Boolean(target.loaded === true && (previewInfo || pageAllowed || staticAllowed))
+        : Boolean(
+          urlInfo && asset.access === "public" && asset.kind === "image" &&
+            (target.loaded === true || sourceHost === urlInfo.host),
+        );
       records.push({
         itemId: doc.itemId,
         id,
@@ -365,8 +395,8 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
         state: allowed ? "pending" : "missing",
         reason: allowed ? "" : "BLOCKED",
         static: false,
-        target: target.href,
-        info: urlInfo,
+        target: previewMode && asset.access !== "page" ? "" : target.href,
+        info: previewMode ? previewInfo : urlInfo,
         result: null,
       });
       if (records.length > MAX_ITEMS) throw new Error("ASSET_LIMIT");
@@ -430,7 +460,7 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
     ]);
   function select(itemId, id, selected) {
     if (
-      destroyed || running ||
+      previewMode || destroyed || running ||
       records.some((record) =>
         record.state === "saved" || record.state === "canceled" ||
         (record.state === "missing" && record.reason !== "BLOCKED")
@@ -456,34 +486,66 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
     notify();
   }
   async function run(event, { retry = false } = {}) {
-    if (!isTrustedClick(event) || destroyed || running) return false;
+    if (previewMode || !isTrustedClick(event)) return false;
+    return await runSelected({ retry });
+  }
+  async function startPreview() {
+    if (!previewMode) return false;
+    return await runSelected();
+  }
+  async function runSelected({ retry = false } = {}) {
+    if (destroyed || running) return false;
     running = true;
     const current = ++generation;
     failedUrls.clear();
+    // 一轮中复用已读取的网络响应，但每个资源仍须按自己的类型独立校验。
+    const downloadedUrls = new Map();
     for (const record of records) {
       if (
         !record.selected || !record.allowed ||
         (retry && !["missing", "canceled"].includes(record.state)) ||
         (!retry && record.state !== "pending")
       ) continue;
+      if (previewMode) {
+        let allowed = false;
+        try {
+          allowed = shouldPreviewImage({ itemId: record.itemId, id: record.id }) === true;
+        } catch (_) { /* 当前草稿无法核实时不读取。 */ }
+        if (!allowed) continue;
+      }
       record.state = "pending";
       record.reason = "";
       notify();
       controller = new AbortController();
       const thisController = controller;
+      if (previewMode) {
+        try {
+          onPreviewAttempt({ itemId: record.itemId, id: record.id });
+        } catch (_) { /* 记录失败不会扩大读取范围。 */ }
+      }
       let timedOut = false;
       const timeout = setTimeout(() => {
         timedOut = true;
         thisController.abort();
       }, TIMEOUT_MS);
+      let networkKey = null;
       try {
         let value;
-        if (record.info) {
+        if (previewMode && record.canUseStatic && !record.target.startsWith("data:")) {
+          try {
+            value = decodePageImage(await readStatic(record, thisController.signal));
+            reserve(value.bytes.byteLength);
+          } catch (error) {
+            if (error?.code !== "IMAGE_CROSS_ORIGIN" || !record.info) throw error;
+          }
+        }
+        if (!value && record.info) {
           const key = record.info.requestUrl;
-          value = successfulUrls.get(key);
+          value = successfulUrls.get(key) || downloadedUrls.get(key);
           if (!value) {
             const failure = failedUrls.get(key);
             if (failure) throw new Error(failure);
+            networkKey = key;
             if (!(await browserHasPermission(record.info.origin))) throw new Error("NO_PERMISSION");
             if (thisController.signal.aborted || current !== generation) {
               throw new Error("CANCELED");
@@ -491,11 +553,12 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
             // deno-fmt-ignore
             const response = await fetch(record.info.requestUrl, { method: "GET", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store", signal: thisController.signal });
             value = await readResponse(response, reserve, thisController.signal);
+            downloadedUrls.set(key, value);
           }
-        } else if (record.target.startsWith("data:")) {
+        } else if (!value && record.target.startsWith("data:")) {
           value = decodeDataImage(record.target);
           reserve(value.bytes.byteLength);
-        } else {
+        } else if (!value) {
           if (typeof readPageImage !== "function") throw new Error("STATIC_UNAVAILABLE");
           value = decodePageImage(await readStatic(record, thisController.signal));
           reserve(value.bytes.byteLength);
@@ -509,7 +572,8 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
         if (thisController.signal.aborted || current !== generation || destroyed) {
           throw new Error("CANCELED");
         }
-        if (record.info) successfulUrls.set(record.info.requestUrl, value);
+        // 页面画布仅代表当前元素，不能按 URL 共享给其他图片。
+        if (record.info && !value.static) successfulUrls.set(record.info.requestUrl, value);
         const sha256 = Array.from(
           new Uint8Array(digest),
           (byte) => byte.toString(16).padStart(2, "0"),
@@ -522,6 +586,16 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
         };
         record.static = value.static;
         record.state = "saved";
+        if (previewMode) {
+          try {
+            onPreviewImage({
+              itemId: record.itemId,
+              id: record.id,
+              bytes: value.bytes,
+              mime: checked.mime,
+            });
+          } catch (_) { /* 预览更新失败不扩大读取范围。 */ }
+        }
       } catch (error) {
         if (current !== generation || destroyed) break;
         const reason = thisController.signal.aborted
@@ -533,7 +607,11 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
               .test(reason)
             ? reason
             : "REQUEST_FAILED";
-        if (record.info) failedUrls.set(record.info.requestUrl, record.reason);
+        if (networkKey) {
+          // 响应头或状态已拒绝时，正文可能仍在接收，保留失败原因后立即停止请求。
+          if (!thisController.signal.aborted) thisController.abort();
+          failedUrls.set(networkKey, record.reason);
+        }
       } finally {
         clearTimeout(timeout);
         if (controller === thisController) controller = null;
@@ -569,7 +647,7 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
     failedUrls.clear();
   }
   async function useStatic(event, itemId, id) {
-    if (!isTrustedClick(event) || destroyed || running) return false;
+    if (previewMode || !isTrustedClick(event) || destroyed || running) return false;
     const record = records.find((item) => item.itemId === itemId && item.id === id);
     if (
       !record || !record.selected || !record.canUseStatic ||
@@ -577,6 +655,8 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
     ) return false;
     running = true;
     const current = ++generation;
+    record.state = "pending";
+    record.reason = "";
     controller = new AbortController();
     const thisController = controller;
     let timedOut = false;
@@ -607,14 +687,19 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
       record.static = true;
       record.state = "saved";
       record.reason = "";
-    } catch (_) {
+    } catch (error) {
       if (current === generation && !destroyed) {
-        record.state = "missing";
-        record.reason = timedOut
+        const reason = timedOut
           ? "TIMEOUT"
           : thisController.signal.aborted
           ? "CANCELED"
-          : "STATIC_UNAVAILABLE";
+          : String(error?.message || "STATIC_UNAVAILABLE");
+        record.state = reason === "CANCELED" ? "canceled" : "missing";
+        record.reason =
+          /^(?:TIMEOUT|CANCELED|ITEM_LIMIT|TOTAL_LIMIT|TYPE_MISMATCH|INVALID_DATA|STATIC_UNAVAILABLE)$/
+              .test(reason)
+            ? reason
+            : "STATIC_UNAVAILABLE";
       }
     } finally {
       clearTimeout(timeout);
@@ -626,5 +711,14 @@ export function createAttachmentSession(docs, { readPageImage, onChange = () => 
     }
     return current === generation && !destroyed && record.state === "saved";
   }
-  return Object.freeze({ plan: publicPlan, select, run, useStatic, cancel, results, destroy });
+  return Object.freeze({
+    plan: publicPlan,
+    select,
+    run,
+    startPreview,
+    useStatic,
+    cancel,
+    results,
+    destroy,
+  });
 }

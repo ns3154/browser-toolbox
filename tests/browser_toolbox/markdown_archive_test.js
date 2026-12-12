@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import {
   createAttachmentSession,
+  createPreviewImageSession,
   inspectAttachmentUrl,
   validateAttachmentBytes,
 } from "../../pages/tools/markdown/attachments.js";
@@ -102,10 +103,500 @@ Deno.test("未确认不会联网，缺失受限目标不阻断其他附件", asy
     assert.equal(plan[1].allowed, false);
     assert.equal(JSON.stringify(plan).includes(publicUrl), false);
     assert.equal(await session.run(new Event("click")), false);
+    assert.equal(await session.startPreview(), false);
     assert.equal(requests, 0);
     session.destroy();
   } finally {
     globalThis.fetch = original;
+  }
+});
+
+Deno.test("自动预览仅加载已绑定且已加载的原图，不请求其他目标", async () => {
+  const oldFetch = globalThis.fetch;
+  const chromeDescriptor = Object.getOwnPropertyDescriptor(globalThis, "chrome");
+  const requests = [], displayed = [], reads = [];
+  globalThis.fetch = async (url, options) => {
+    requests.push({ url, options });
+    return new Response(png, { headers: { "content-type": "image/png" } });
+  };
+  Object.defineProperty(globalThis, "chrome", {
+    configurable: true,
+    value: { permissions: { contains: async () => true } },
+  });
+  const assets = [
+    { id: 1, kind: "image", access: "public" },
+    { id: 2, kind: "image", access: "public" },
+    { id: 3, kind: "image", access: "temporary" },
+    { id: 4, kind: "image", access: "public" },
+    { id: 5, kind: "image", access: "blocked" },
+    { id: 6, kind: "attachment", access: "public" },
+    { id: 7, kind: "image", access: "public" },
+    { id: 8, kind: "image", access: "page" },
+    { id: 9, kind: "image", access: "public" },
+    { id: 10, kind: "image", access: "public" },
+  ];
+  const targets = [
+    { id: 1, kind: "image", access: "public", href: publicUrl, loaded: true },
+    {
+      id: 2,
+      kind: "image",
+      access: "public",
+      href: "https://cdn.example.com/unloaded.png",
+      loaded: false,
+    },
+    {
+      id: 3,
+      kind: "image",
+      access: "temporary",
+      href: "https://cdn.example.com/signed.png?signature=SECRET&expires=1",
+      loaded: true,
+    },
+    { id: 4, kind: "image", access: "public", href: "https://127.0.0.1/private.png", loaded: true },
+    {
+      id: 6,
+      kind: "attachment",
+      access: "public",
+      href: "https://cdn.example.com/file.pdf",
+      loaded: true,
+    },
+    {
+      id: 7,
+      kind: "image",
+      access: "public",
+      href: "https://cdn.example.com/canvas.png",
+      loaded: true,
+    },
+    {
+      id: 8,
+      kind: "image",
+      access: "page",
+      href: `data:image/png;base64,${btoa(String.fromCharCode(...png))}`,
+      loaded: true,
+    },
+    {
+      id: 9,
+      kind: "image",
+      access: "public",
+      href: "https://cdn.example.com/old.png",
+      loaded: true,
+    },
+    {
+      id: 10,
+      kind: "image",
+      access: "public",
+      href: "https://cdn.example.com/removed.png",
+      loaded: true,
+    },
+  ];
+  const doc = {
+    itemId: 10,
+    snapshot: { assets },
+    targets,
+    result: { usedAssetIds: assets.map((item) => item.id) },
+  };
+  const session = createPreviewImageSession(doc, {
+    readPageImage: async (_itemId, id) => {
+      reads.push(id);
+      if (id === 7) {
+        return {
+          mime: "image/png",
+          width: 1,
+          height: 1,
+          chunks: [btoa(String.fromCharCode(...png))],
+          static: true,
+        };
+      }
+      const code = id === 9 ? "SOURCE_CHANGED" : "IMAGE_CROSS_ORIGIN";
+      throw Object.assign(new Error(code), { code });
+    },
+    onPreviewImage: ({ id }) => displayed.push(id),
+    shouldPreviewImage: ({ id }) => id !== 10,
+  });
+  try {
+    assert.equal(session.select(10, 2, true), false);
+    assert.equal(await session.startPreview(), true);
+    assert.deepEqual(displayed, [1, 7, 8]);
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].url, publicUrl);
+    assert.equal(requests[0].options.credentials, "omit");
+    assert.equal(requests[0].options.referrerPolicy, "no-referrer");
+    assert.equal(requests[0].options.redirect, "error");
+    assert.equal(reads.includes(10), false);
+    assert.equal(session.plan().some((entry) => entry.id === 6), false);
+    assert.equal(session.plan().find((entry) => entry.id === 2).selected, false);
+  } finally {
+    session.destroy();
+    globalThis.fetch = oldFetch;
+    if (chromeDescriptor) Object.defineProperty(globalThis, "chrome", chromeDescriptor);
+    else delete globalThis.chrome;
+  }
+});
+
+Deno.test("关闭图片预览时中止请求，不发布迟到结果", async () => {
+  const oldFetch = globalThis.fetch;
+  const chromeDescriptor = Object.getOwnPropertyDescriptor(globalThis, "chrome");
+  let started, signal, displayed = 0;
+  const pending = new Promise((resolve) => started = resolve);
+  globalThis.fetch = (_url, options) => {
+    signal = options.signal;
+    started();
+    return new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => reject(new Error("CANCELED")), { once: true });
+    });
+  };
+  Object.defineProperty(globalThis, "chrome", {
+    configurable: true,
+    value: { permissions: { contains: async () => true } },
+  });
+  const doc = {
+    itemId: 1,
+    snapshot: { assets: [{ id: 1, kind: "image", access: "public" }] },
+    targets: [{ id: 1, kind: "image", access: "public", href: publicUrl, loaded: true }],
+    result: { usedAssetIds: [1] },
+  };
+  const session = createPreviewImageSession(doc, {
+    readPageImage: async () => {
+      throw Object.assign(new Error("IMAGE_CROSS_ORIGIN"), { code: "IMAGE_CROSS_ORIGIN" });
+    },
+    shouldPreviewImage: () => true,
+    onPreviewImage: () => displayed++,
+  });
+  try {
+    const running = session.startPreview();
+    await pending;
+    session.destroy();
+    assert.equal(await running, false);
+    assert.equal(signal.aborted, true);
+    assert.equal(displayed, 0);
+  } finally {
+    session.destroy();
+    globalThis.fetch = oldFetch;
+    if (chromeDescriptor) Object.defineProperty(globalThis, "chrome", chromeDescriptor);
+    else delete globalThis.chrome;
+  }
+});
+
+Deno.test("同一地址的页面像素各自读取，不能把一张静态图当作另一张原图", async () => {
+  const oldFetch = globalThis.fetch;
+  const chromeDescriptor = Object.getOwnPropertyDescriptor(globalThis, "chrome");
+  let requests = 0;
+  const displayed = [];
+  globalThis.fetch = async () => {
+    requests++;
+    return new Response(png, { headers: { "content-type": "image/png" } });
+  };
+  Object.defineProperty(globalThis, "chrome", {
+    configurable: true,
+    value: { permissions: { contains: async () => true } },
+  });
+  const doc = {
+    itemId: 1,
+    snapshot: { assets: [1, 2].map((id) => ({ id, kind: "image", access: "public" })) },
+    targets: [1, 2].map((id) => ({
+      id,
+      kind: "image",
+      access: "public",
+      href: publicUrl,
+      loaded: true,
+    })),
+    result: { usedAssetIds: [1, 2] },
+  };
+  const session = createPreviewImageSession(doc, {
+    readPageImage: async (_itemId, id) => {
+      if (id === 2) {
+        throw Object.assign(new Error("IMAGE_CROSS_ORIGIN"), { code: "IMAGE_CROSS_ORIGIN" });
+      }
+      return {
+        mime: "image/png",
+        width: 1,
+        height: 1,
+        chunks: [btoa(String.fromCharCode(...png))],
+        static: true,
+      };
+    },
+    shouldPreviewImage: () => true,
+    onPreviewImage: ({ id }) => displayed.push(id),
+  });
+  try {
+    assert.equal(await session.startPreview(), true);
+    assert.deepEqual(displayed, [1, 2]);
+    assert.equal(requests, 1);
+    assert.deepEqual(session.plan().map((item) => item.static), [true, false]);
+  } finally {
+    session.destroy();
+    globalThis.fetch = oldFetch;
+    if (chromeDescriptor) Object.defineProperty(globalThis, "chrome", chromeDescriptor);
+    else delete globalThis.chrome;
+  }
+});
+
+Deno.test("单张原图的画布读取失败不阻断同地址其他原图的公开回退", async () => {
+  const oldFetch = globalThis.fetch;
+  const chromeDescriptor = Object.getOwnPropertyDescriptor(globalThis, "chrome");
+  let requests = 0;
+  const displayed = [];
+  globalThis.fetch = async () => {
+    requests++;
+    return new Response(png, { headers: { "content-type": "image/png" } });
+  };
+  Object.defineProperty(globalThis, "chrome", {
+    configurable: true,
+    value: { permissions: { contains: async () => true } },
+  });
+  const doc = {
+    itemId: 1,
+    snapshot: { assets: [1, 2].map((id) => ({ id, kind: "image", access: "public" })) },
+    targets: [1, 2].map((id) => ({
+      id,
+      kind: "image",
+      access: "public",
+      href: publicUrl,
+      loaded: true,
+    })),
+    result: { usedAssetIds: [1, 2] },
+  };
+  const session = createPreviewImageSession(doc, {
+    readPageImage: async (_itemId, id) => {
+      const code = id === 1 ? "SOURCE_CHANGED" : "IMAGE_CROSS_ORIGIN";
+      throw Object.assign(new Error(code), { code });
+    },
+    shouldPreviewImage: () => true,
+    onPreviewImage: ({ id }) => displayed.push(id),
+  });
+  try {
+    assert.equal(await session.startPreview(), true);
+    assert.equal(requests, 1);
+    assert.deepEqual(displayed, [2]);
+    assert.deepEqual(session.plan().map(({ state }) => state), ["missing", "saved"]);
+  } finally {
+    session.destroy();
+    globalThis.fetch = oldFetch;
+    if (chromeDescriptor) Object.defineProperty(globalThis, "chrome", chromeDescriptor);
+    else delete globalThis.chrome;
+  }
+});
+
+Deno.test("同一地址的不同资源类型分别校验，不重复请求且失败不影响合法图片", async () => {
+  const oldFetch = globalThis.fetch;
+  const chromeDescriptor = Object.getOwnPropertyDescriptor(globalThis, "chrome");
+  let requests = 0;
+  globalThis.fetch = async () => {
+    requests++;
+    return new Response(png, { headers: { "content-type": "image/png" } });
+  };
+  Object.defineProperty(globalThis, "chrome", {
+    configurable: true,
+    value: { permissions: { contains: async () => true } },
+  });
+  const session = createAttachmentSession([{
+    itemId: 1,
+    snapshot: {
+      assets: [
+        { id: 1, kind: "attachment", access: "public" },
+        { id: 2, kind: "image", access: "public" },
+      ],
+    },
+    targets: [
+      { id: 1, kind: "attachment", access: "public", href: publicUrl, loaded: false },
+      { id: 2, kind: "image", access: "public", href: publicUrl, loaded: true },
+    ],
+    result: { usedAssetIds: [1, 2] },
+  }]);
+  try {
+    assert.equal(session.select(1, 1, true), true);
+    const click = new Event("click");
+    Object.defineProperty(click, "isTrusted", { value: true });
+    assert.equal(await session.run(click), true);
+    assert.equal(requests, 1);
+    assert.deepEqual(session.plan().map(({ state, reason }) => ({ state, reason })), [
+      { state: "missing", reason: "TYPE_MISMATCH" },
+      { state: "saved", reason: "" },
+    ]);
+  } finally {
+    session.destroy();
+    globalThis.fetch = oldFetch;
+    if (chromeDescriptor) Object.defineProperty(globalThis, "chrome", chromeDescriptor);
+    else delete globalThis.chrome;
+  }
+});
+
+Deno.test("响应头显示超出大小限制时中止请求并保留超限原因", async () => {
+  const oldFetch = globalThis.fetch;
+  const chromeDescriptor = Object.getOwnPropertyDescriptor(globalThis, "chrome");
+  let signal;
+  globalThis.fetch = async (_url, options) => {
+    signal = options.signal;
+    return new Response(new ReadableStream({ start() {} }), {
+      headers: { "content-type": "image/png", "content-length": String(16 * 1024 * 1024 + 1) },
+    });
+  };
+  Object.defineProperty(globalThis, "chrome", {
+    configurable: true,
+    value: { permissions: { contains: async () => true } },
+  });
+  const session = createAttachmentSession([{
+    itemId: 1,
+    snapshot: { assets: [{ id: 1, kind: "image", access: "public" }] },
+    targets: [{ id: 1, kind: "image", access: "public", href: publicUrl, loaded: true }],
+    result: { usedAssetIds: [1] },
+  }]);
+  try {
+    const click = new Event("click");
+    Object.defineProperty(click, "isTrusted", { value: true });
+    assert.equal(await session.run(click), true);
+    assert.equal(session.plan()[0].reason, "ITEM_LIMIT");
+    assert.equal(signal.aborted, true);
+  } finally {
+    session.destroy();
+    globalThis.fetch = oldFetch;
+    if (chromeDescriptor) Object.defineProperty(globalThis, "chrome", chromeDescriptor);
+    else delete globalThis.chrome;
+  }
+});
+
+Deno.test("取消响应流无需等待对方结束，超限后立即中止", async () => {
+  const oldFetch = globalThis.fetch;
+  const chromeDescriptor = Object.getOwnPropertyDescriptor(globalThis, "chrome");
+  let signal, finishCancel, running, notifyCancel, finished = false;
+  const cancelStarted = new Promise((resolve) => notifyCancel = resolve);
+  globalThis.fetch = async (_url, options) => {
+    signal = options.signal;
+    return new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new Uint8Array(16 * 1024 * 1024 + 1));
+        },
+        cancel() {
+          notifyCancel();
+          return new Promise((resolve) => finishCancel = resolve);
+        },
+      }),
+      { headers: { "content-type": "image/png" } },
+    );
+  };
+  Object.defineProperty(globalThis, "chrome", {
+    configurable: true,
+    value: { permissions: { contains: async () => true } },
+  });
+  const session = createAttachmentSession([{
+    itemId: 1,
+    snapshot: { assets: [{ id: 1, kind: "image", access: "public" }] },
+    targets: [{ id: 1, kind: "image", access: "public", href: publicUrl, loaded: true }],
+    result: { usedAssetIds: [1] },
+  }]);
+  try {
+    const click = new Event("click");
+    Object.defineProperty(click, "isTrusted", { value: true });
+    running = session.run(click).then((value) => {
+      finished = true;
+      return value;
+    });
+    await cancelStarted;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(finished, true);
+    assert.equal(session.plan()[0].reason, "ITEM_LIMIT");
+    assert.equal(signal.aborted, true);
+  } finally {
+    finishCancel?.();
+    await running;
+    session.destroy();
+    globalThis.fetch = oldFetch;
+    if (chromeDescriptor) Object.defineProperty(globalThis, "chrome", chromeDescriptor);
+    else delete globalThis.chrome;
+  }
+});
+
+Deno.test("静态补救超过总预算时报告总量限制", async () => {
+  const oldFetch = globalThis.fetch;
+  const chromeDescriptor = Object.getOwnPropertyDescriptor(globalThis, "chrome");
+  const bytes = new Uint8Array(16 * 1024 * 1024);
+  globalThis.fetch = async () => new Response(bytes, { headers: { "content-type": "image/png" } });
+  Object.defineProperty(globalThis, "chrome", {
+    configurable: true,
+    value: { permissions: { contains: async () => true } },
+  });
+  const ids = [1, 2, 3, 4];
+  const session = createAttachmentSession([{
+    itemId: 1,
+    snapshot: { assets: ids.map((id) => ({ id, kind: "image", access: "public" })) },
+    targets: ids.map((id) => ({
+      id,
+      kind: "image",
+      access: "public",
+      href: `https://cdn.example.com/${id}.png`,
+      loaded: true,
+    })),
+    result: { usedAssetIds: ids },
+  }], {
+    readPageImage: async () => ({
+      mime: "image/png",
+      width: 1,
+      height: 1,
+      chunks: [btoa(String.fromCharCode(...png))],
+      static: true,
+    }),
+  });
+  try {
+    const click = new Event("click");
+    Object.defineProperty(click, "isTrusted", { value: true });
+    assert.equal(await session.run(click), true);
+    assert.ok(session.plan().every((item) => item.reason === "TYPE_MISMATCH"));
+    assert.equal(await session.useStatic(click, 1, 1), false);
+    assert.equal(session.plan()[0].reason, "TOTAL_LIMIT");
+  } finally {
+    session.destroy();
+    globalThis.fetch = oldFetch;
+    if (chromeDescriptor) Object.defineProperty(globalThis, "chrome", chromeDescriptor);
+    else delete globalThis.chrome;
+  }
+});
+
+Deno.test("取消进行中的静态补救后保留取消状态，迟到结果不能覆盖", async () => {
+  const oldFetch = globalThis.fetch;
+  const chromeDescriptor = Object.getOwnPropertyDescriptor(globalThis, "chrome");
+  let finish, notifyStart;
+  const started = new Promise((resolve) => notifyStart = resolve);
+  globalThis.fetch = async () => new Response(null, { status: 403 });
+  Object.defineProperty(globalThis, "chrome", {
+    configurable: true,
+    value: { permissions: { contains: async () => true } },
+  });
+  const session = createAttachmentSession([{
+    itemId: 1,
+    snapshot: { assets: [{ id: 1, kind: "image", access: "public" }] },
+    targets: [{ id: 1, kind: "image", access: "public", href: publicUrl, loaded: true }],
+    result: { usedAssetIds: [1] },
+  }], {
+    readPageImage: () =>
+      new Promise((resolve) => {
+        finish = resolve;
+        notifyStart();
+      }),
+  });
+  try {
+    const click = new Event("click");
+    Object.defineProperty(click, "isTrusted", { value: true });
+    assert.equal(await session.run(click), true);
+    assert.equal(session.plan()[0].reason, "HTTP_403");
+    const running = session.useStatic(click, 1, 1);
+    await started;
+    session.cancel();
+    finish({
+      mime: "image/png",
+      width: 1,
+      height: 1,
+      chunks: [btoa(String.fromCharCode(...png))],
+      static: true,
+    });
+    assert.equal(await running, false);
+    assert.equal(session.plan()[0].state, "canceled");
+    assert.equal(session.plan()[0].reason, "CANCELED");
+    assert.equal(session.results()[0].bytes, undefined);
+  } finally {
+    session.destroy();
+    globalThis.fetch = oldFetch;
+    if (chromeDescriptor) Object.defineProperty(globalThis, "chrome", chromeDescriptor);
+    else delete globalThis.chrome;
   }
 });
 
@@ -217,6 +708,24 @@ Deno.test("网络审计只允许一个固定位置，阻止其他文件和第二
   assert.deepEqual(auditNetworkLines("content_scripts/ui_component.js", oldLine).findings, []);
   assert.ok(
     auditNetworkLines("content_scripts/ui_component.js", `${oldLine} fetch(other);`).findings
+      .length,
+  );
+  const namespace = 'const SVG_NS = "http://www.w3.org/2000/svg";';
+  assert.deepEqual(auditNetworkLines("pages/tools/markdown_workspace.js", namespace).findings, []);
+  assert.ok(auditNetworkLines("pages/tools/other.js", namespace).findings.length);
+  assert.ok(
+    auditNetworkLines("pages/tools/markdown_workspace.js", `${namespace} fetch(other);`).findings
+      .length,
+  );
+  const workspaceCss = await Deno.readTextFile("pages/tools/markdown_workspace.css");
+  const inlineSvg = workspaceCss.split("\n").find((line) =>
+    line.includes('url("data:image/svg+xml,')
+  );
+  assert.ok(inlineSvg);
+  assert.deepEqual(auditNetworkLines("pages/tools/markdown_workspace.css", inlineSvg).findings, []);
+  assert.ok(auditNetworkLines("pages/tools/other.css", inlineSvg).findings.length);
+  assert.ok(
+    auditNetworkLines("pages/tools/markdown_workspace.css", `${inlineSvg} fetch(other);`).findings
       .length,
   );
 });

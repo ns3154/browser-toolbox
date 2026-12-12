@@ -12,6 +12,12 @@ import {
   templateRulePreview,
 } from "../../pages/tools/markdown/templates.js";
 import { createMarkdownConverter } from "../../pages/tools/markdown/worker_client.js";
+import { JSDOM } from "jsdom";
+import { renderEditedMarkdown } from "../../pages/tools/markdown/editor_preview.js";
+import {
+  createEditedDraftTracker,
+  prepareEditedDocument,
+} from "../../pages/tools/markdown/edited_archive.js";
 const convert = (input) => convertSnapshot({ locale: "zh_CN", ...input });
 function assert(value, message = "断言失败") {
   if (!value) throw new Error(message);
@@ -512,4 +518,206 @@ Deno.test("拆分附件签名不进入 Markdown、ZIP、预览、目录、差异
     assert(!renderParts(rawParts, rewrite).includes(secret), "ZIP " + status + " 标签泄漏");
   }
   assert(!safeHref("https://files.example.org/#x=1&token=SYNTHETICSECRET"));
+});
+
+Deno.test("普通文本中的 Markdown 标记和跨节点编号保持原意", () => {
+  const snapshot = {
+    version: 1,
+    scope: "selection",
+    warnings: [],
+    assets: [],
+    blocks: [
+      {
+        id: 1,
+        parent: null,
+        kind: "paragraph",
+        run: [t("~~普通文字~~ &copy; !"), {
+          kind: "link",
+          text: "链接",
+          href: "https://docs.example.org/page",
+        }],
+      },
+      { id: 2, parent: null, kind: "paragraph", run: [t("~~~ 不应成为代码围栏")] },
+      { id: 3, parent: null, kind: "paragraph", run: [t("1"), t(". 不应成为列表")] },
+    ],
+  };
+  const { markdown } = convert({ snapshot });
+  const dom = new JSDOM("<div id='preview'></div>");
+  try {
+    const root = dom.window.document.querySelector("#preview");
+    assert(renderEditedMarkdown(root, markdown).ok);
+    eq(root.querySelectorAll("p").length, 3);
+    eq(root.querySelectorAll("s, pre, ol, .md-preview-image").length, 0);
+    eq(root.querySelector("p").textContent, "~~普通文字~~ &copy; !链接");
+    assert(root.querySelector(".md-preview-link")?.textContent === "链接");
+    assert(markdown.includes("1\\. 不应成为列表"));
+  } finally {
+    dom.window.close();
+  }
+});
+
+Deno.test("纯空格行内代码和带边缘空格的粗体保持内容", () => {
+  const snapshot = {
+    version: 1,
+    scope: "selection",
+    warnings: [],
+    assets: [],
+    blocks: [{
+      id: 1,
+      parent: null,
+      kind: "paragraph",
+      run: [t("代码"), { kind: "code", text: "   " }, t("前 "), {
+        kind: "text",
+        text: " 粗体 ",
+        marks: ["bold"],
+      }, t("后")],
+    }],
+  };
+  const { markdown } = convert({ snapshot });
+  assert(markdown.includes("`   `"), markdown);
+  assert(markdown.includes("前 **粗体** 后"), markdown);
+  const dom = new JSDOM("<div id='preview'></div>");
+  try {
+    const root = dom.window.document.querySelector("#preview");
+    assert(renderEditedMarkdown(root, markdown).ok);
+    eq(root.querySelector("code")?.textContent, "   ");
+    eq(root.querySelector("strong")?.textContent, "粗体");
+  } finally {
+    dom.window.close();
+  }
+});
+
+Deno.test("含 Unicode 行分隔符或仅空格的强调文本不会丢失或报错", () => {
+  const snapshot = {
+    version: 1,
+    scope: "selection",
+    warnings: [],
+    assets: [],
+    blocks: [{
+      id: 1,
+      parent: null,
+      kind: "paragraph",
+      run: [
+        { kind: "text", text: "多\u2028行\u2029文字", marks: ["bold"] },
+        { kind: "text", text: " ", marks: ["italic"] },
+        t("尾"),
+      ],
+    }],
+  };
+  eq(convert({ snapshot }).markdown, "**多\u2028行\u2029文字** 尾\n");
+});
+
+Deno.test("链接包住图片时分别保留外链和原图，失败时不生成嵌套链接", () => {
+  const snapshot = {
+    version: 1,
+    scope: "selection",
+    warnings: [],
+    assets: [{
+      id: 1,
+      kind: "image",
+      label: "图",
+      access: "public",
+      publicHref: "https://cdn.example.com/a.png",
+    }],
+    blocks: [{
+      id: 1,
+      parent: null,
+      kind: "paragraph",
+      run: [t("提示!"), {
+        kind: "image",
+        text: "图",
+        assetId: 1,
+        href: "https://docs.example.com/details",
+      }],
+    }],
+  };
+  const result = convert({ snapshot });
+  eq(
+    result.markdown,
+    "提示\\![![图](https://cdn.example.com/a.png)](https://docs.example.com/details)\n",
+  );
+  eq(result.usedAssetIds, [1]);
+  eq(result.parts.filter((part) => typeof part !== "string").length, 1);
+  const saved = renderParts(result.parts, { 1: { status: "saved", path: "./assets/a.png" } });
+  assert(saved.includes("[![图](./assets/a.png)](https://docs.example.com/details)"), saved);
+  const failed = renderParts(result.parts, { 1: { status: "failed" } });
+  assert(
+    failed.includes(
+      "[[图片未保存：图]](https://docs.example.com/details) ([原链接](https://cdn.example.com/a.png))",
+    ),
+    failed,
+  );
+
+  const tracker = createEditedDraftTracker(result, "page");
+  const oldHref = "https://docs.example.com/details";
+  const nextHref = "https://docs.example.com/other(review)";
+  const start = result.markdown.indexOf(oldHref);
+  tracker.beforeInput({
+    start,
+    end: start + oldHref.length,
+    inputType: "insertReplacementText",
+    value: result.markdown,
+  });
+  const draft = result.markdown.replace(oldHref, nextHref);
+  tracker.input(draft);
+  const prepared = prepareEditedDocument({
+    itemId: "page",
+    result,
+    draft,
+    draftProvenance: tracker.snapshot(),
+  }, "zh_CN");
+  eq(prepared.result.usedAssetIds, [1]);
+  const editedFailure = renderParts(prepared.result.parts, { 1: { status: "failed" } });
+  assert(editedFailure.includes(`](${nextHref}) ([原链接](`), editedFailure);
+});
+
+Deno.test("自选区域保留有序列表原来的起始号及不连续编号", () => {
+  const snapshot = {
+    version: 1,
+    scope: "page",
+    warnings: [],
+    assets: [],
+    blocks: [
+      { id: 1, parent: null, kind: "list", attrs: { ordered: true, start: 1 } },
+      { id: 2, parent: 1, kind: "item" },
+      { id: 3, parent: 2, kind: "paragraph", run: [t("第一项")] },
+      { id: 4, parent: 1, kind: "item" },
+      { id: 5, parent: 4, kind: "paragraph", run: [t("第二项")] },
+      { id: 6, parent: 1, kind: "item" },
+      { id: 7, parent: 6, kind: "paragraph", run: [t("第三项")] },
+      { id: 8, parent: 1, kind: "item" },
+      { id: 9, parent: 8, kind: "paragraph", run: [t("第四项")] },
+    ],
+  };
+  const region = (includeIds) =>
+    convert({
+      snapshot,
+      selectionSpec: { kind: "region", includeIds },
+    }).markdown;
+  eq(region([4, 6]), "2. 第二项\n3. 第三项\n");
+  eq(region([4, 8]), "2. 第二项\n4) 第四项\n");
+  eq(convert({ snapshot }).markdown, "1. 第一项\n2. 第二项\n3. 第三项\n4. 第四项\n");
+
+  snapshot.blocks[4].run = [t("  ")];
+  eq(convert({ snapshot }).markdown, "1. 第一项\n2. 第三项\n3. 第四项\n");
+
+  const wrapped = {
+    ...snapshot,
+    blocks: [
+      { id: 1, parent: null, kind: "list", attrs: { ordered: true } },
+      { id: 2, parent: 1, kind: "group", attrs: { role: "group", ruleIds: "r" } },
+      { id: 3, parent: 2, kind: "item" },
+      { id: 4, parent: 3, kind: "paragraph", run: [t("第一项")] },
+      { id: 5, parent: 1, kind: "group", attrs: { role: "group", ruleIds: "r" } },
+      { id: 6, parent: 5, kind: "item" },
+      { id: 7, parent: 6, kind: "paragraph", run: [t("第二项")] },
+    ],
+  };
+  eq(
+    convert({
+      snapshot: wrapped,
+      selectionSpec: { kind: "region", includeIds: [6] },
+    }).markdown,
+    "2. 第二项\n",
+  );
 });

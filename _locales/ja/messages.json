@@ -1089,7 +1089,7 @@
     "message": "選択数の上限"
   },
   "toolLocalOnly": {
-    "message": "ツールはローカルで実行されます。Markdown の ZIP 出力は確認後に選択した添付ファイルだけを取得します。"
+    "message": "ツールはローカルで動作します。Markdown プレビューは元画像を取得する場合があります。ZIP の添付ファイルは確認後にのみ取得します。"
   },
   "allTools": {
     "message": "すべてのツール"
@@ -4998,7 +4998,7 @@
     "description": "Markdown workspace"
   },
   "toolMarkdownNetworkNotice": {
-    "message": "変換と .md 出力では添付を取得しません。ZIP は先に一覧を表示します。",
+    "message": "プレビューは元画像を取得する場合があります。ZIP は先に添付ファイル一覧を表示します。",
     "description": "Markdown workspace"
   },
   "toolMarkdownWarningNoArticle": {

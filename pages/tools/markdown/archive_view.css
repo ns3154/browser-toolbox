@@ -1,44 +1,185 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 .markdown-archive {
-  border: 1px solid var(--border-color, #aaa);
-  border-radius: 8px;
-  padding: 1rem;
-  margin-block: 1rem;
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--bt-border);
+  border-radius: 14px;
+  padding: 22px 24px;
+  margin-block: 0;
+  background: var(--bt-surface-card);
+  color: var(--bt-text);
 }
+
 .markdown-archive h2 {
-  margin-block: 0 .5rem;
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--bt-border-subtle);
+  color: var(--bt-text);
+  font-size: 16px;
+  font-weight: 700;
 }
+
+.markdown-archive > p {
+  margin: 0;
+  color: var(--bt-muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
 .markdown-archive fieldset {
-  margin-block: .75rem;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--bt-border-subtle);
+  border-radius: 10px;
+  background: var(--bt-surface);
 }
+
+.markdown-archive fieldset legend {
+  padding: 0 6px;
+  color: var(--bt-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.markdown-archive-documents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+
 .markdown-archive-documents label {
-  margin-inline-end: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--bt-text);
+  font-size: 13px;
+  cursor: pointer;
 }
+
 .markdown-archive-domain {
-  display: block;
-  font-weight: 600;
-  margin-block: .75rem .25rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--bt-text);
+  margin: 8px 0 4px;
   overflow-wrap: anywhere;
+  cursor: pointer;
 }
+
+.markdown-archive-domain-group:first-of-type .markdown-archive-domain {
+  margin-top: 2px;
+}
+
 .markdown-archive-item {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: .25rem 1rem;
-  padding-inline-start: 1.5rem;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 7px 0 7px 22px;
+  border-bottom: 1px solid var(--bt-border-subtle);
+  font-size: 13px;
 }
-.markdown-archive-item label,
+
+.markdown-archive-item:last-child {
+  border-bottom: 0;
+}
+
+.markdown-archive-item label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bt-text);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
 .markdown-archive-item-status {
+  font-size: 12px;
+  color: var(--bt-muted);
   overflow-wrap: anywhere;
 }
-.markdown-archive-item-status {
-  font-size: .9em;
+
+.markdown-archive-summary,
+.markdown-archive-live {
+  padding: 8px 12px;
+  border: 1px solid var(--bt-border-subtle);
+  border-radius: 8px;
+  background: var(--bt-surface);
+  color: var(--bt-muted);
+  font-size: 12.5px;
 }
+
+.markdown-archive-summary:empty,
+.markdown-archive-live:empty {
+  display: none;
+}
+
 .markdown-archive-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: .5rem;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bt-border-subtle);
 }
+
+.markdown-archive button {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--bt-border);
+  border-radius: 8px;
+  background: var(--bt-surface);
+  background-image: none;
+  box-shadow: none;
+  text-shadow: none;
+  color: var(--bt-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.markdown-archive button:hover:not(:disabled) {
+  border-color: var(--bt-border-strong);
+  background: color-mix(in srgb, var(--bt-accent-soft) 56%, var(--bt-surface-card));
+  background-image: none;
+  box-shadow: none;
+  color: var(--bt-accent-strong);
+}
+
+.markdown-archive :is(#markdown-zip-start, #markdown-zip-save):not(:disabled) {
+  border-color: transparent;
+  background: var(--bt-accent);
+  color: var(--bt-accent-contrast);
+}
+
+.markdown-archive :is(#markdown-zip-start, #markdown-zip-save):hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--bt-accent-strong);
+  color: var(--bt-accent-contrast);
+}
+
+.markdown-archive button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .markdown-archive-warning {
+  padding: 8px 12px;
+  border: 1px solid var(--bt-warning-border);
+  border-radius: 8px;
+  background: var(--bt-warning-bg);
+  color: var(--bt-warning-text);
   font-weight: 600;
 }

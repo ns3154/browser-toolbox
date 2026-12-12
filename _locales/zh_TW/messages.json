@@ -1406,7 +1406,7 @@
   },
   "toolLocalOnly": {
     "description": "本地工具隐私边界",
-    "message": "工具在本機執行。Markdown 匯出 ZIP 時，只有確認後才會請求所選附件。"
+    "message": "工具在本機執行。Markdown 預覽可能請求原網頁圖片；ZIP 附件僅在確認後請求。"
   },
   "allTools": {
     "description": "全部工具右键菜单",
@@ -5844,7 +5844,7 @@
     "description": "Markdown workspace"
   },
   "toolMarkdownNetworkNotice": {
-    "message": "轉換與單檔匯出不請求附件；ZIP 會先顯示附件清單。",
+    "message": "預覽可能請求原網頁圖片；ZIP 會先顯示附件清單。",
     "description": "Markdown workspace"
   },
   "toolMarkdownWarningNoArticle": {

@@ -1089,7 +1089,7 @@
     "message": "Límite de selección"
   },
   "toolLocalOnly": {
-    "message": "Las herramientas se ejecutan localmente. La exportación ZIP de Markdown solicita los adjuntos elegidos solo tras confirmarlo."
+    "message": "Las herramientas se ejecutan localmente. La vista previa de Markdown puede solicitar imágenes originales; los adjuntos ZIP solo se solicitan tras la confirmación."
   },
   "allTools": {
     "message": "Todas las herramientas"
@@ -4998,7 +4998,7 @@
     "description": "Markdown workspace"
   },
   "toolMarkdownNetworkNotice": {
-    "message": "La conversión y la exportación .md no solicitan adjuntos; ZIP muestra primero una lista.",
+    "message": "La vista previa puede solicitar imágenes originales; ZIP muestra primero la lista de adjuntos.",
     "description": "Markdown workspace"
   },
   "toolMarkdownWarningNoArticle": {

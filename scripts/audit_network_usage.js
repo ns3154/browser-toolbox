@@ -58,6 +58,8 @@ const allowed = [
   { file: "lib/browser_toolbox/command_definitions.js", text: "{\"name\":\"createTab\",\"desc\":\"Create new tab\",\"options\":{\"(any url)\":\"Open this URL, rather than the browser's new tab page. E.g.: `map X createTab https://example.com`\",\"window\":\"Create the tab in a new window\",\"incognito\":\"Create the tab in an incognito window\",\"position\":\"Where to place the tab in the tab bar. One of `start`, `before`, `after`, `end`. `after` is the default.\"},\"group\":\"tabs\",\"background\":true,\"repeatLimit\":20,\"execution\":\"background\",\"dangerous\":true,\"requiredPermissions\":[\"tabs\"],\"countPolicy\":{\"confirmationThreshold\":20,\"otherInputHardLimit\":10}}," },
   { file: "content_scripts/mouse/drag_context_classifier.js", text: "const url = new URL(value, globalThis.location?.href || \"https://browsertoolbox.invalid/\");" },
   { file: "content_scripts/mouse/gesture_overlay.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
+  { file: "pages/tools/markdown_workspace.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
+  { file: "pages/tools/markdown_workspace.css", text: "background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23889690' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\");" },
   { file: "lib/browser_toolbox/tools/tool_icons.js", text: "const svg = documentRef.createElementNS(\"http://www.w3.org/2000/svg\", \"svg\");" },
   { file: "lib/browser_toolbox/tools/tool_icons.js", text: "const path = documentRef.createElementNS(\"http://www.w3.org/2000/svg\", \"path\");" },
   { file: "content_scripts/document_formatter/document_formatter.js", text: "const HTML_NAMESPACE = \"http://www.w3.org/1999/xhtml\";" },
@@ -131,6 +133,6 @@ if (import.meta.main) {
     Deno.exit(1);
   }
   console.log(
-    `网络审计通过：已扫描 ${files.length} 个模块文件，调用仅包含已登记的本地资源、既有在线建议和用户确认的附件。`,
+    `网络审计通过：已扫描 ${files.length} 个模块文件，调用仅包含已登记的本地资源、既有在线建议及 Markdown 资源。`,
   );
 }

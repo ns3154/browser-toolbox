@@ -168,6 +168,65 @@ context("BrowserToolbox Markdown capture and handoff", () => {
     assert.equal(["selection"], calls.map((call) => call.scope));
   });
 
+  should("release a reader session if the captured snapshot fails validation", async () => {
+    const { api, tab, capture } = captureFixture();
+    const execute = api.scripting.executeScript;
+    api.scripting.executeScript = async (input) => {
+      const result = await execute(input);
+      if (input.func?.toString().includes("BrowserToolboxMarkdownReader.capture")) {
+        result[0].result.result.snapshot.scope = "invalid";
+      }
+      return result;
+    };
+    const released = [];
+    capture.release = async (_ref, id) => released.push(id);
+    const ref = await capture.bind(tab.id, tab);
+    let code;
+    try {
+      await capture.capture(ref, { scope: "page" });
+    } catch (error) {
+      code = error.code;
+    }
+    assert.equal("INVALID_SNAPSHOT", code);
+    assert.equal(["0123456789abcdef0123456789abcdef"], released);
+  });
+
+  should("release only from the original document after its navigation epoch changes", async () => {
+    const { api, tab, capture } = captureFixture();
+    const ref = await capture.bind(tab.id, tab);
+    const dom = new JSDOM("<body></body>");
+    const oldDocument = globalThis.document;
+    const oldReader = globalThis.BrowserToolboxMarkdownReader;
+    const identityKey = Symbol.for("BrowserToolbox.markdownDocumentIdentity.v1");
+    const oldIdentity = globalThis[identityKey];
+    const released = [];
+    try {
+      globalThis.document = dom.window.document;
+      globalThis[identityKey] = {
+        document: dom.window.document,
+        root: dom.window.document.documentElement,
+        value: ref.marker,
+      };
+      globalThis.BrowserToolboxMarkdownReader = { release: (id) => released.push(id) };
+      api.scripting.executeScript = async (input) => [{
+        frameId: 0,
+        documentId: "document-1",
+        result: input.func(...input.args),
+      }];
+      api.webNavigation.onHistoryStateUpdated.emit({ tabId: tab.id, frameId: 0 });
+      await capture.release(ref, "original");
+      globalThis[identityKey].value = "another-document";
+      await capture.release(ref, "other");
+      assert.equal(["original"], released);
+    } finally {
+      globalThis.document = oldDocument;
+      globalThis.BrowserToolboxMarkdownReader = oldReader;
+      if (oldIdentity) globalThis[identityKey] = oldIdentity;
+      else delete globalThis[identityKey];
+      dom.window.close();
+    }
+  });
+
   should(
     "reject another selection containing the same text after the original range was bound",
     async () => {
@@ -499,6 +558,290 @@ context("BrowserToolbox Markdown capture and handoff", () => {
     }
   });
 
+  should("keep the next claim active when a failed snapshot callback finishes late", async () => {
+    const original = chrome.runtime.connect;
+    const channel = port(42);
+    let finishFirst;
+    chrome.runtime.connect = () => channel;
+    try {
+      const client = createMarkdownClient({
+        onSnapshot: ({ itemId }) =>
+          itemId === 0 ? new Promise((resolve) => finishFirst = resolve) : Promise.resolve(),
+      });
+      client.start();
+      channel.onMessage.emit({
+        type: "READY",
+        jobId: "job",
+        mode: "batch",
+        scope: "page",
+        total: 3,
+        items: [0, 1, 2].map((itemId) => ({ itemId, generation: 1 })),
+      });
+      channel.onMessage.emit({ type: "SNAPSHOT", jobId: "job", itemId: 0, generation: 1 });
+      channel.onMessage.emit({
+        type: "FAILED",
+        itemId: 0,
+        generation: 1,
+        code: "JOB_EXPIRED",
+        retryable: true,
+      });
+      assert.equal(
+        [0, 1],
+        channel.messages.filter((entry) => entry.type === "CLAIM")
+          .map((entry) => entry.itemId),
+      );
+      finishFirst();
+      await tick();
+      assert.equal(
+        [0, 1],
+        channel.messages.filter((entry) => entry.type === "CLAIM")
+          .map((entry) => entry.itemId),
+      );
+      assert.isFalse(channel.messages.some((entry) => entry.type === "ACK" && entry.itemId === 0));
+      channel.onMessage.emit({ type: "SNAPSHOT", jobId: "job", itemId: 1, generation: 1 });
+      await tick();
+      assert.equal(
+        [0, 1, 2],
+        channel.messages.filter((entry) => entry.type === "CLAIM")
+          .map((entry) => entry.itemId),
+      );
+      client.dispose();
+    } finally {
+      chrome.runtime.connect = original;
+    }
+  });
+
+  should("enqueue a retry only once when its old item failed while waiting", async () => {
+    const original = chrome.runtime.connect;
+    const channel = port(42);
+    let finishFirst;
+    chrome.runtime.connect = () => channel;
+    try {
+      const client = createMarkdownClient({
+        onSnapshot: ({ itemId }) =>
+          itemId === 0 ? new Promise((resolve) => finishFirst = resolve) : Promise.resolve(),
+      });
+      client.start();
+      channel.onMessage.emit({
+        type: "READY",
+        jobId: "job",
+        mode: "batch",
+        scope: "page",
+        total: 3,
+        items: [0, 1, 2].map((itemId) => ({ itemId, generation: 1 })),
+      });
+      channel.onMessage.emit({ type: "SNAPSHOT", jobId: "job", itemId: 0, generation: 1 });
+      channel.onMessage.emit({
+        type: "FAILED",
+        itemId: 1,
+        generation: 1,
+        code: "JOB_EXPIRED",
+        retryable: true,
+      });
+      client.retry(1);
+      channel.onMessage.emit({ type: "ITEM_READY", itemId: 1, generation: 2 });
+      finishFirst();
+      await tick();
+      const next = channel.messages.filter((entry) => entry.type === "CLAIM").at(-1);
+      channel.onMessage.emit({
+        type: "SNAPSHOT",
+        jobId: "job",
+        itemId: next.itemId,
+        generation: next.generation,
+      });
+      await tick();
+      const last = channel.messages.filter((entry) => entry.type === "CLAIM").at(-1);
+      channel.onMessage.emit({
+        type: "SNAPSHOT",
+        jobId: "job",
+        itemId: last.itemId,
+        generation: last.generation,
+      });
+      await tick();
+      assert.equal(3, channel.messages.filter((entry) => entry.type === "CLAIM").length);
+      assert.equal(
+        [0, 1, 2],
+        channel.messages.filter((entry) => entry.type === "CLAIM")
+          .map((entry) => entry.itemId).sort(),
+      );
+      client.dispose();
+    } finally {
+      chrome.runtime.connect = original;
+    }
+  });
+
+  should("answer image requests before acknowledgement and after source invalidation", async () => {
+    const { jobs, capture } = jobsFixture();
+    capture.capture = async () => {
+      const data = readerData();
+      data.snapshot.assets = [{ id: 3, kind: "image" }];
+      return data;
+    };
+    const requested = [];
+    capture.image = async (_ref, _captureId, assetId) => {
+      requested.push(assetId);
+      return { value: "像素" };
+    };
+    await jobs.openSingle({ tabId: 11, windowId: 4, incognito: false }, {
+      source: "page",
+      tab: { windowId: 4 },
+    });
+    const view = port(42);
+    jobs.connect(view);
+    view.onMessage.emit({ type: "HELLO", version: 1, instanceId: crypto.randomUUID() });
+    const ready = view.messages.find((message) => message.type === "READY");
+    const base = { jobId: ready.jobId, itemId: 0, generation: 1 };
+    view.onMessage.emit({ ...base, type: "CLAIM" });
+    await tick();
+    view.onMessage.emit({ ...base, type: "IMAGES", requestId: "image-1", assetId: 3 });
+    await tick();
+    assert.equal([], requested);
+    assert.equal(
+      "IMAGE_UNAVAILABLE",
+      view.messages.find((entry) => entry.requestId === "image-1").code,
+    );
+    view.onMessage.emit({ ...base, type: "ACK" });
+    view.onMessage.emit({ ...base, type: "IMAGES", requestId: "image-2", assetId: 3 });
+    await tick();
+    assert.equal([3], requested);
+    assert.equal("像素", view.messages.find((entry) => entry.requestId === "image-2").data.value);
+    view.onMessage.emit({ ...base, type: "IMAGES", requestId: "image-3", assetId: 4 });
+    await tick();
+    assert.equal([3], requested);
+    assert.equal(
+      "IMAGE_UNAVAILABLE",
+      view.messages.find((entry) => entry.requestId === "image-3").code,
+    );
+    capture.onInvalidated(11);
+    view.onMessage.emit({ ...base, type: "IMAGES", requestId: "image-4", assetId: 3 });
+    await tick();
+    assert.equal([3], requested);
+    assert.equal(
+      "SOURCE_CHANGED",
+      view.messages.find((entry) => entry.requestId === "image-4").code,
+    );
+    view.disconnect();
+  });
+
+  should("discard an image result if its source is invalidated before handoff", async () => {
+    const { jobs, capture } = jobsFixture();
+    capture.capture = async () => {
+      const data = readerData();
+      data.snapshot.assets = [{ id: 3, kind: "image" }];
+      return data;
+    };
+    let finishImage;
+    capture.image = () => new Promise((resolve) => finishImage = resolve);
+    await jobs.openSingle({ tabId: 11, windowId: 4, incognito: false }, {
+      source: "page",
+      tab: { windowId: 4 },
+    });
+    const view = port(42);
+    jobs.connect(view);
+    view.onMessage.emit({ type: "HELLO", version: 1, instanceId: crypto.randomUUID() });
+    const ready = view.messages.find((message) => message.type === "READY");
+    const base = { jobId: ready.jobId, itemId: 0, generation: 1 };
+    view.onMessage.emit({ ...base, type: "CLAIM" });
+    await tick();
+    view.onMessage.emit({ ...base, type: "ACK" });
+    view.onMessage.emit({ ...base, type: "IMAGES", requestId: "image-1", assetId: 3 });
+    capture.onInvalidated(11);
+    finishImage({ value: "过期像素" });
+    await tick();
+    const reply = view.messages.find((entry) => entry.requestId === "image-1");
+    assert.equal("SOURCE_CHANGED", reply.code);
+    assert.equal(undefined, reply.data);
+    view.disconnect();
+  });
+
+  should("release a captured session if opening the workspace fails", async () => {
+    const { jobs, capture } = jobsFixture(async () => {
+      throw new Error("create failed");
+    });
+    const released = [];
+    capture.release = async (_ref, id) => released.push(id);
+    const result = await jobs.openSingle({ tabId: 11, windowId: 4, incognito: false }, {
+      source: "page",
+      tab: { windowId: 4 },
+    });
+    assert.isFalse(result.ok);
+    assert.equal(["capture"], released);
+  });
+
+  should("release an unacknowledged captured session when it expires", async () => {
+    const { jobs, capture } = jobsFixture();
+    const released = [];
+    capture.release = async (_ref, id) => released.push(id);
+    await jobs.openSingle({ tabId: 11, windowId: 4, incognito: false }, {
+      source: "page",
+      tab: { windowId: 4 },
+    });
+    const job = jobs.jobs.get(42), item = job.items[0];
+    item.deadline = Date.now();
+    jobs.expireItem(job, item);
+    await tick();
+    assert.equal("JOB_EXPIRED", item.code);
+    assert.equal(["capture"], released);
+    jobs.dispose(job);
+    assert.equal(["capture"], released);
+  });
+
+  should("release the captured session when verification fails before delivery", async () => {
+    const { jobs, capture } = jobsFixture();
+    const released = [];
+    capture.release = async (_ref, id) => released.push(id);
+    await jobs.openSingle({ tabId: 11, windowId: 4, incognito: false }, {
+      source: "page",
+      tab: { windowId: 4 },
+    });
+    capture.verify = async () => {
+      throw new Error("changed");
+    };
+    const view = port(42);
+    jobs.connect(view);
+    view.onMessage.emit({ type: "HELLO", version: 1, instanceId: crypto.randomUUID() });
+    const ready = view.messages.find((message) => message.type === "READY");
+    view.onMessage.emit({ type: "CLAIM", jobId: ready.jobId, itemId: 0, generation: 1 });
+    await tick();
+    assert.isTrue(view.messages.some((entry) => entry.type === "FAILED"));
+    assert.equal(["capture"], released);
+    view.disconnect();
+  });
+
+  should("release a capture that completes after its batch was cancelled", async () => {
+    const { jobs, capture } = jobsFixture();
+    const released = [];
+    let finishCapture;
+    capture.release = async (_ref, id) => released.push(id);
+    capture.capture = () => new Promise((resolve) => finishCapture = resolve);
+    await jobs.openJob({
+      mode: "batch",
+      scope: "page",
+      source: "command",
+      incognito: false,
+      items: [{
+        itemId: 0,
+        generation: 1,
+        ref: { tabId: 11 },
+        title: "",
+        scope: "page",
+        state: "pending",
+      }],
+    });
+    const view = port(42, "command");
+    jobs.connect(view);
+    view.onMessage.emit({ type: "HELLO", version: 1, instanceId: crypto.randomUUID() });
+    const ready = view.messages.find((message) => message.type === "READY");
+    view.onMessage.emit({ type: "CLAIM", jobId: ready.jobId, itemId: 0, generation: 1 });
+    await tick();
+    view.onMessage.emit({ type: "CANCEL", jobId: ready.jobId });
+    finishCapture(readerData());
+    await tick();
+    assert.equal(["capture"], released);
+    assert.isFalse(view.messages.some((entry) => entry.type === "SNAPSHOT"));
+    view.disconnect();
+  });
+
   should("allow an explicit rule count only for the acknowledged single-page task", async () => {
     const { jobs, capture } = jobsFixture();
     let captures = 0, previews = 0;
@@ -675,4 +1018,137 @@ context("BrowserToolbox Markdown capture and handoff", () => {
     assert.equal("SOURCE_CHANGED", (await jobs.startBatch(sender)).code);
     assert.equal(0, jobs.jobs.size);
   });
+
+  should("start the most recently confirmed batch when previews finish out of order", async () => {
+    const { api, jobs, capture } = jobsFixture();
+    const sender = {
+      id: "test",
+      frameId: 0,
+      documentId: "list-document",
+      tab: { id: 80, windowId: 4, incognito: false },
+      url: "chrome-extension://test/pages/tab_list.html",
+    };
+    const item = (tabId) => ({
+      tabId,
+      title: `标题 ${tabId}`,
+      url: `https://fixture.example/${tabId}`,
+      windowId: 4,
+      incognito: false,
+    });
+    api.tabs.get = async (tabId) => ({ title: `标题 ${tabId}` });
+    let finishOld;
+    capture.bind = (tabId) =>
+      tabId === 11
+        ? new Promise((resolve) => finishOld = () => resolve({ tabId }))
+        : Promise.resolve({ tabId });
+    capture.verify = async (ref) => ({ title: `标题 ${ref.tabId}` });
+
+    const oldPreview = jobs.previewBatch(sender, [item(11)], "page");
+    await tick();
+    const latest = await jobs.previewBatch(sender, [item(12)], "article");
+    assert.equal(12, latest.items[0].tabId);
+    finishOld();
+    assert.equal("SOURCE_CHANGED", (await oldPreview).code);
+    const started = await jobs.startBatch(sender);
+    assert.isTrue(started.ok);
+    const job = jobs.jobs.get(started.tabId);
+    assert.equal("article", job.scope);
+    assert.equal([12], job.items.map((entry) => entry.ref.tabId));
+    jobs.dispose(job);
+  });
+
+  should("discard a still-pending batch preview when start consumes it", async () => {
+    const { api, jobs, capture } = jobsFixture();
+    const sender = {
+      id: "test",
+      frameId: 0,
+      documentId: "list-document",
+      tab: { id: 80, windowId: 4, incognito: false },
+      url: "chrome-extension://test/pages/tab_list.html",
+    };
+    api.tabs.get = async () => ({ title: "标题" });
+    let finish;
+    capture.bind = () => new Promise((resolve) => finish = () => resolve({ tabId: 11 }));
+    const preview = jobs.previewBatch(sender, [{
+      tabId: 11,
+      title: "标题",
+      url: "https://fixture.example/",
+      windowId: 4,
+      incognito: false,
+    }], "page");
+    await tick();
+    assert.equal("SOURCE_CHANGED", (await jobs.startBatch(sender)).code);
+    finish();
+    assert.equal("SOURCE_CHANGED", (await preview).code);
+    assert.equal("SOURCE_CHANGED", (await jobs.startBatch(sender)).code);
+    assert.equal(0, jobs.jobs.size);
+  });
+
+  should(
+    "invalidate a selected source that changes while its binding is still pending",
+    async () => {
+      const { api, jobs, capture } = jobsFixture();
+      const sender = {
+        id: "test",
+        frameId: 0,
+        documentId: "list-document",
+        tab: { id: 80, windowId: 4, incognito: false },
+        url: "chrome-extension://test/pages/tab_list.html",
+      };
+      api.tabs.get = async () => ({ title: "标题" });
+      let finish;
+      capture.bind = () =>
+        new Promise((resolve) =>
+          finish = () => {
+            resolve({ tabId: 11 });
+            capture.onInvalidated(11);
+          }
+        );
+      const preview = jobs.previewBatch(sender, [{
+        tabId: 11,
+        title: "标题",
+        url: "https://fixture.example/",
+        windowId: 4,
+        incognito: false,
+      }], "page");
+      await tick();
+      finish();
+      assert.equal("SOURCE_CHANGED", (await preview).code);
+      assert.equal("SOURCE_CHANGED", (await jobs.startBatch(sender)).code);
+    },
+  );
+
+  should(
+    "invalidate a batch preview if an earlier source changes while binding another",
+    async () => {
+      const { api, jobs, capture } = jobsFixture();
+      const sender = {
+        id: "test",
+        frameId: 0,
+        documentId: "list-document",
+        tab: { id: 80, windowId: 4, incognito: false },
+        url: "chrome-extension://test/pages/tab_list.html",
+      };
+      const item = (tabId) => ({
+        tabId,
+        title: `标题 ${tabId}`,
+        url: `https://fixture.example/${tabId}`,
+        windowId: 4,
+        incognito: false,
+      });
+      api.tabs.get = async (tabId) => ({ title: `标题 ${tabId}` });
+      let finish;
+      capture.bind = (tabId) =>
+        tabId === 12
+          ? new Promise((resolve) => finish = () => resolve({ tabId }))
+          : Promise.resolve({ tabId });
+      const preview = jobs.previewBatch(sender, [item(11), item(12)], "page");
+      await tick();
+      capture.onInvalidated(11);
+      finish();
+      assert.equal("SOURCE_CHANGED", (await preview).code);
+      assert.equal("SOURCE_CHANGED", (await jobs.startBatch(sender)).code);
+      assert.equal(0, jobs.jobs.size);
+    },
+  );
 });

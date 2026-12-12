@@ -131,6 +131,8 @@ export function formatLocalDate(date = new Date()) {
 }
 function escapeText(s) {
   return String(s).replace(/\\/g, "\\\\").replace(/([`*_[\]<>#])/g, "\\$1")
+    .replace(/~{2,}/g, (value) => value.replace(/~/g, "\\~"))
+    .replace(/&(?=(?:#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z][a-zA-Z0-9]*);)/g, "\\&")
     .replace(/^( {0,3})([-+])(?=\s|[-+]*\s*$)/gm, "$1\\$2")
     .replace(/^( {0,3}\d{1,9})([.)])(?=\s)/gm, "$1\\$2");
 }
@@ -163,7 +165,17 @@ function normalizedRuns(runs) {
       before.text.endsWith(" ")
     ) after.text = after.text.replace(/^ +/, "");
   }
-  return normalized.filter((run) => run.kind !== "text" || run.text);
+  const merged = [];
+  for (const run of normalized) {
+    if (run.kind === "text" && !run.text) continue;
+    const previous = merged.at(-1);
+    if (
+      run.kind === "text" && previous?.kind === "text" &&
+      JSON.stringify(run.marks || []) === JSON.stringify(previous.marks || [])
+    ) previous.text += run.text;
+    else merged.push(run);
+  }
+  return merged;
 }
 function labelText(s) {
   return escapeText(s).replace(/\r?\n/g, " ");
@@ -171,6 +183,20 @@ function labelText(s) {
 function relativeAsset(path) {
   return typeof path === "string" && /^(?:\.\/|\.\.\/)assets\/[A-Za-z0-9._-]+$/.test(path) &&
     !path.includes("..", path.indexOf("assets/"));
+}
+function closingLinkLength(text) {
+  if (!text.startsWith("](")) return 0;
+  let depth = 1, quote = "";
+  for (let i = 2; i < text.length && !/[\r\n]/.test(text[i]); i++) {
+    const char = text[i];
+    if (char === "\\") i++;
+    else if (quote) {
+      if (char === quote) quote = "";
+    } else if ((char === '"' || char === "'") && /\s/.test(text[i - 1])) quote = char;
+    else if (char === "(") depth++;
+    else if (char === ")" && --depth === 0) return i + 1;
+  }
+  return 0;
 }
 export function renderParts(parts, rewrites = null) {
   if (!Array.isArray(parts)) fail("INVALID_PARTS");
@@ -186,8 +212,15 @@ export function renderParts(parts, rewrites = null) {
       labels.some(sensitiveAssetLabel) || sensitiveAssetLabel(labels.join(""))
     ).map(([id]) => id),
   );
-  return parts.map((part) => {
-    if (typeof part === "string") return part;
+  let afterLink = "";
+  const rendered = parts.map((part) => {
+    if (typeof part === "string") {
+      if (!afterLink) return part;
+      const original = afterLink;
+      afterLink = "";
+      const closing = closingLinkLength(part);
+      return closing ? part.slice(0, closing) + original + part.slice(closing) : original + part;
+    }
     if (
       !part || part.type !== "asset" || !Number.isSafeInteger(part.id) ||
       !["image", "attachment"].includes(part.kind)
@@ -215,9 +248,14 @@ export function renderParts(parts, rewrites = null) {
     if (!entry || !["failed", "excluded", "cancelled"].includes(entry.status)) {
       fail("INVALID_ASSET_RESULT");
     }
-    return `[${kind}${separator}${labels.missing}${colon}${label}]` +
-      (remote ? ` ([${labels.original}](${remote}))` : "");
+    const original = remote ? ` ([${labels.original}](${remote}))` : "";
+    if (part.linkedImage) {
+      afterLink = original;
+      return `[${kind}${separator}${labels.missing}${colon}${label}]`;
+    }
+    return `[${kind}${separator}${labels.missing}${colon}${label}]` + original;
   }).join("");
+  return rendered + afterLink;
 }
 function join(parts, separator = "\n\n") {
   const out = [];
@@ -259,7 +297,8 @@ function prefix(parts, first, rest = first) {
 function codeSpan(text) {
   let n = 1;
   for (const match of text.matchAll(/`+/g)) n = Math.max(n, match[0].length + 1);
-  const fence = "`".repeat(n), pad = /^`|`$|^ | $/.test(text) ? " " : "";
+  const fence = "`".repeat(n),
+    pad = /^`|`$/.test(text) || (/^ | $/.test(text) && /[^ \r\n]/.test(text)) ? " " : "";
   return fence + pad + text + pad + fence;
 }
 function fenceCode(text, language, style) {
@@ -356,7 +395,14 @@ export function convertSnapshot(
   const used = new Set();
   function runParts(runs) {
     const out = [];
-    for (const run of normalizedRuns(runs)) {
+    const normalized = normalizedRuns(runs);
+    for (const [runIndex, original] of normalized.entries()) {
+      let run = original, leading = "", trailing = "";
+      if (run.kind === "text" && run.marks?.length) {
+        leading = /^ */.exec(run.text)[0];
+        trailing = leading.length === run.text.length ? "" : / *$/.exec(run.text)[0];
+        run = { ...run, text: run.text.slice(leading.length, run.text.length - trailing.length) };
+      }
       let p = [];
       if (run.kind === "break") p = ["  \n"];
       else if (run.kind === "code") p = [codeSpan(run.text)];
@@ -383,6 +429,10 @@ export function convertSnapshot(
             access: asset.access,
             locale: labels.locale,
           }];
+          const linkedHref = run.kind === "image" ? safeHref(run.href) : "";
+          if (linkedHref) {
+            p = ["[", { ...p[0], linkedImage: true }, `](${linkedHref})`];
+          }
           if (!href) {
             warnings.push({ code: "ASSET_UNAVAILABLE_IN_MD", blockId: currentBlock, count: 1 });
           }
@@ -393,18 +443,40 @@ export function convertSnapshot(
       } else if (run.kind === "link") {
         const href = safeHref(run.href);
         p = [href ? `[${labelText(run.text)}](${href})` : escapeText(run.text)];
-      } else p = [escapeText(run.text)];
-      for (const mark of run.marks || []) {
-        const marker = { bold: "**", italic: "*", strike: "~~" }[mark];
-        p = [marker, ...p, marker];
+      } else {
+        let value = escapeText(run.text);
+        const next = normalized[runIndex + 1];
+        if (
+          run.kind === "text" && !run.marks?.length && value.endsWith("!") &&
+          !next?.marks?.length &&
+          ((next?.kind === "link" && (next.assetId != null || safeHref(next.href))) ||
+            (next?.kind === "image" && safeHref(next.href)))
+        ) value = value.slice(0, -1) + "\\!";
+        p = [value];
       }
-      out.push(...p);
+      if (run.text || run.kind !== "text") {
+        for (const mark of run.marks || []) {
+          const marker = { bold: "**", italic: "*", strike: "~~" }[mark];
+          p = [marker, ...p, marker];
+        }
+      }
+      if (leading) out.push(leading);
+      if (run.kind !== "text" || run.text) out.push(...p);
+      if (trailing) out.push(trailing);
     }
     return out;
   }
   let currentBlock = 0, tableData;
   function children(block) {
     return (index.children.get(block.id) || []).filter((child) => scope.selected.has(child.id));
+  }
+  function wrapsListItem(block) {
+    while (block.kind === "group") {
+      const inner = index.children.get(block.id) || [];
+      if (inner.length !== 1) return false;
+      block = inner[0];
+    }
+    return block.kind === "item";
   }
   function render(block) {
     currentBlock = block.id;
@@ -428,11 +500,21 @@ export function convertSnapshot(
     if (block.kind === "quote") return prefix(content(), "> ");
     if (block.kind === "list") {
       let n = Number.isSafeInteger(block.attrs?.start) ? block.attrs.start : 1;
+      let previous = null, delimiter = ".";
       const out = [];
-      for (const item of children(block)) {
+      for (const item of index.children.get(block.id) || []) {
+        if (!scope.selected.has(item.id)) {
+          if (block.attrs?.ordered && wrapsListItem(item)) n++;
+          continue;
+        }
         const body = render(item);
         if (!body.some((part) => typeof part !== "string" || /\S/.test(part))) continue;
-        let marker = block.attrs?.ordered ? `${n++}. ` : "- ";
+        if (block.attrs?.ordered && previous !== null && n !== previous + 1) {
+          // 不连续编号需要切成不同的 Markdown 列表，否则后续号码会被忽略。
+          delimiter = delimiter === "." ? ")" : ".";
+        }
+        let marker = block.attrs?.ordered ? `${n}${delimiter} ` : "- ";
+        if (block.attrs?.ordered) previous = n++;
         if (typeof item.attrs?.checked === "boolean") {
           marker += item.attrs.checked ? "[x] " : "[ ] ";
         }

@@ -1401,7 +1401,7 @@
     "description": "工具选择上限"
   },
   "toolLocalOnly": {
-    "message": "工具在本机运行。Markdown 导出 ZIP 时，只有确认后才会请求所选附件。",
+    "message": "工具在本机运行。Markdown 预览可能请求原网页图片；ZIP 附件仅在确认后请求。",
     "description": "本地工具隐私边界"
   },
   "allTools": {
@@ -5844,7 +5844,7 @@
     "description": "Markdown workspace"
   },
   "toolMarkdownNetworkNotice": {
-    "message": "转换和单文件导出不请求附件；ZIP 会先展示附件清单。",
+    "message": "预览可能请求原网页图片；ZIP 会先展示附件清单。",
     "description": "Markdown workspace"
   },
   "toolMarkdownWarningNoArticle": {

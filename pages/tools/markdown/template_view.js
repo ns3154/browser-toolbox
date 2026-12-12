@@ -101,6 +101,17 @@ function parseRuleLines(value, previous = []) {
   return { rules, includeRuleIds, excludeRuleIds };
 }
 
+function draftRuleLines(value, current) {
+  if (value === rulesToText(current)) {
+    return {
+      rules: copy(current.rules || []),
+      includeRuleIds: [...(current.includeRuleIds || [])],
+      excludeRuleIds: [...(current.excludeRuleIds || [])],
+    };
+  }
+  return parseRuleLines(value, current.rules || []);
+}
+
 export function mountTemplateView(
   container,
   {
@@ -137,14 +148,22 @@ export function mountTemplateView(
   let ready = false;
   let priorFocus = null;
   let trialRevision = 0;
+  let openRevision = 0;
+  let importRevision = 0;
+  let onBackdropClick = null;
 
   function close() {
     trialRevision++;
+    openRevision++;
     root.hidden = true;
     if (priorFocus?.isConnected) priorFocus.focus({ preventScroll: true });
     priorFocus = null;
   }
   if (mode !== "settings") {
+    onBackdropClick = (event) => {
+      if (event.target === container && !root.hidden) close();
+    };
+    container.addEventListener("click", onBackdropClick);
     root.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -260,7 +279,7 @@ export function mountTemplateView(
         ...copy(current),
         name: draftName.value.trim(),
         tags: parseTags(draftTags.value),
-        ...parseRuleLines(draftRules.value, current.rules || []),
+        ...draftRuleLines(draftRules.value, current),
       });
     trialButton = button(trialActions, "markdownTemplateTryRules", async (event) => {
       if (!event.isTrusted) return;
@@ -375,7 +394,7 @@ export function mountTemplateView(
         codeFence: fence.value,
         yamlFields: YAML_FIELDS.filter((key) => yaml[key].checked),
         tags: parseTags(tags.value),
-        ...parseRuleLines(rules.value, current.rules || []),
+        ...draftRuleLines(rules.value, current),
       };
       if (host.value.trim()) template.host = host.value.trim();
       if (path.value.trim()) template.path = path.value.trim();
@@ -436,35 +455,46 @@ export function mountTemplateView(
     root.append(importLabel);
     const accept = button(editActions, "markdownTemplateConfirmImport", async () => {
       if (!pendingImport) return;
+      const imported = pendingImport;
+      accept.disabled = true;
+      file.disabled = true;
       try {
         const saved = await request("saveMarkdownPresets", {
           expectedRevision: revision,
-          items: [...items, ...pendingImport],
+          items: [...items, ...imported],
         });
+        if (disposed) return;
         revision = saved.revision;
         items = saved.items;
-        current = copy(pendingImport[0]);
+        current = copy(imported[0]);
         pendingImport = null;
         redraw();
         populate();
-        accept.disabled = true;
         status.textContent = text("markdownTemplateSaved");
       } catch (failure) {
+        if (disposed) return;
         status.textContent = text(
           failure?.code === "MARKDOWN_PRESETS_CONFLICT"
             ? "markdownTemplateConflict"
             : "markdownTemplateInvalid",
         );
+      } finally {
+        if (!disposed) {
+          file.disabled = false;
+          accept.disabled = !pendingImport;
+        }
       }
     });
     accept.disabled = true;
     file.addEventListener("change", async () => {
+      const selectionRevision = ++importRevision;
       pendingImport = null;
       accept.disabled = true;
       try {
         const chosen = file.files?.[0];
         if (!chosen || chosen.size > 128 * 1024) throw new Error("INVALID_TEMPLATE");
         const parsed = JSON.parse(await chosen.text());
+        if (disposed || selectionRevision !== importRevision) return;
         if (
           parsed?.version !== 1 || !Array.isArray(parsed.items) || !parsed.items.length ||
           Object.keys(parsed).some((key) => !["version", "items"].includes(key))
@@ -482,9 +512,11 @@ export function mountTemplateView(
           imported.map((item) => item.name).join(", ")
         }`;
       } catch (_) {
+        if (disposed || selectionRevision !== importRevision) return;
         status.textContent = text("markdownTemplateInvalid");
+      } finally {
+        if (!disposed && selectionRevision === importRevision) file.value = "";
       }
-      file.value = "";
     });
   }
   function downloadTemplate(template) {
@@ -518,15 +550,16 @@ export function mountTemplateView(
     tags.value = (current.tags || []).join("\n");
   }
   async function open() {
+    const requestRevision = ++openRevision;
     if (root.hidden && mode !== "settings") priorFocus = document.activeElement;
     root.hidden = false;
     if (mode !== "settings") select.focus({ preventScroll: true });
     try {
       const stored = await request("readMarkdownPresets");
-      if (disposed) return;
+      if (disposed || requestRevision !== openRevision) return;
       revision = stored.revision;
       items = stored.items;
-      const candidate = !ready && mode !== "settings" && source?.host
+      const candidate = !ready && !userSelected && mode !== "settings" && source?.host
         ? matchTemplate(items, { host: source.host, path: source.path || "/" }) ||
           BUILTIN_TEMPLATES[0]
         : all().find((item) => item.id === current.id) || BUILTIN_TEMPLATES[0];
@@ -537,6 +570,7 @@ export function mountTemplateView(
       if (mode !== "settings") previewCurrent();
       else status.textContent = "";
     } catch (_) {
+      if (disposed || requestRevision !== openRevision) return;
       status.textContent = text("markdownTemplateLoadFailed");
       redraw();
       populate();
@@ -569,6 +603,9 @@ export function mountTemplateView(
     },
     dispose: () => {
       disposed = true;
+      openRevision++;
+      importRevision++;
+      if (onBackdropClick) container.removeEventListener("click", onBackdropClick);
       if (!root.hidden && mode !== "settings") close();
       root.remove();
     },

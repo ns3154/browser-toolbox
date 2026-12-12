@@ -152,6 +152,60 @@ async function checkWidth(page, label, width, locale) {
   return geometry;
 }
 
+async function checkMarkdownSplitHeaders(page, locale) {
+  await page.setViewport({ width: 800, height: 420, deviceScaleFactor: 1 });
+  await page.bringToFront();
+  const rail = await page.$eval(".md-rail-toggle", (node) => ({
+    visible: node.getClientRects().length > 0,
+    expanded: node.getAttribute("aria-expanded") === "true",
+  }));
+  if (rail.visible && !rail.expanded) await page.click(".md-rail-toggle");
+  await page.click('#markdown-view-tabs [data-value="split"]');
+  for (const key of ["Home", "End"]) {
+    await page.focus("#markdown-split-resizer");
+    await page.keyboard.press(key);
+    const issues = await page.evaluate(() => {
+      const result = [];
+      for (const pane of document.querySelectorAll(".md-pane")) {
+        if (!pane.getClientRects().length) continue;
+        const bounds = pane.getBoundingClientRect();
+        const header = pane.querySelector(".md-pane-subhead").getBoundingClientRect();
+        const nodes = [...pane.querySelectorAll(
+          ".md-pane-subhead button, .md-pane-subhead .md-pane-title, .md-pane-subhead .md-edited",
+        )].filter((node) => node.getClientRects().length && getComputedStyle(node).visibility !== "hidden");
+        for (const [index, node] of nodes.entries()) {
+          const rect = node.getBoundingClientRect();
+          if (rect.left < bounds.left - 1 || rect.right > bounds.right + 1 ||
+            rect.top < header.top - 1 || rect.bottom > header.bottom + 1) {
+            result.push(`${node.textContent.trim()} 超出栏位`);
+          }
+          if (node.tagName === "BUTTON") {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            if ([...range.getClientRects()].some((text) =>
+              text.left < rect.left - 1 || text.right > rect.right + 1 ||
+              text.top < rect.top - 1 || text.bottom > rect.bottom + 1
+            )) result.push(`${node.textContent.trim()} 文字被裁切`);
+          }
+          for (const other of nodes.slice(index + 1)) {
+            const next = other.getBoundingClientRect();
+            if (Math.min(rect.right, next.right) - Math.max(rect.left, next.left) > 1 &&
+              Math.min(rect.bottom, next.bottom) - Math.max(rect.top, next.top) > 1) {
+              result.push(`${node.textContent.trim()} 与 ${other.textContent.trim()} 重叠`);
+            }
+          }
+        }
+      }
+      return result;
+    });
+    if (issues.length) {
+      await page.screenshot({ path: new URL(`${locale}-markdown-split-${key}.png`, evidence).pathname });
+    }
+    assert(!issues.length, `${locale} Markdown 极窄栏位 ${key}：${JSON.stringify(issues)}`);
+  }
+  if (rail.visible && !rail.expanded) await page.click(".md-rail-toggle");
+}
+
 async function checkTimeThemes(page, locale) {
   const city = { en: "Paris", es: "París", ja: "パリ", zh_CN: "巴黎", zh_TW: "巴黎" }[locale];
   await page.click("#time-zone");
@@ -410,6 +464,7 @@ try {
       `${locale} Markdown 下载按钮未本地化`);
     assert(await tool.$eval("#markdown-archive", (node) => node.textContent.trim()) === catalog.toolMarkdownZip.message,
       `${locale} Markdown ZIP 按钮未本地化`);
+    await checkMarkdownSplitHeaders(tool, locale);
     const templateAccess = await tool.evaluate(async () => ({
       read: await chrome.runtime.sendMessage({ handler: "browserToolbox.configuration", action: "readMarkdownPresets", input: {} }),
       write: await chrome.runtime.sendMessage({ handler: "browserToolbox.configuration", action: "saveMarkdownPresets", input: { expectedRevision: 0, items: [] } }),

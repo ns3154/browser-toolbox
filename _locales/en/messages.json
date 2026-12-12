@@ -1401,7 +1401,7 @@
     "description": "Tool selection limit"
   },
   "toolLocalOnly": {
-    "message": "Tools run locally. Markdown ZIP export requests selected attachments only after confirmation.",
+    "message": "Tools run locally. Markdown preview may request original images; ZIP attachments are requested only after confirmation.",
     "description": "Local tool privacy boundary"
   },
   "allTools": {
@@ -5844,7 +5844,7 @@
     "description": "Markdown workspace"
   },
   "toolMarkdownNetworkNotice": {
-    "message": "Conversion and .md export do not request attachments; ZIP shows a list first.",
+    "message": "Preview may request original images; ZIP first shows the attachment list.",
     "description": "Markdown workspace"
   },
   "toolMarkdownWarningNoArticle": {

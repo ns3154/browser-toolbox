@@ -93,6 +93,71 @@ async function appendDraft(page, next) {
     next,
   );
 }
+async function dragHandle(
+  page,
+  selector,
+  dx,
+  dy,
+  { xPart = 0.5, yPart = 0.5, xOffset = 0, yOffset = 0 } = {},
+) {
+  await page.bringToFront();
+  const handle = await page.waitForSelector(selector, { visible: true });
+  const bounds = await handle.boundingBox();
+  assert(bounds && bounds.width > 0 && bounds.height > 0, `拖动手柄不可见：${selector}`);
+  const x = bounds.x + bounds.width * xPart + xOffset;
+  const y = bounds.y + bounds.height * yPart + yOffset;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  try {
+    await page.mouse.move(x + dx, y + dy, { steps: 6 });
+  } finally {
+    await page.mouse.up();
+  }
+}
+async function assertPaneHeaders(page) {
+  const issues = await page.evaluate(() => {
+    const selectors = [
+      ".md-pane-title",
+      ".md-file-slug",
+      ".md-edited",
+      ".md-inline-action",
+      ".md-format-tag",
+      "#markdown-view-tabs > button",
+      ".md-preview-tools > button",
+      ".md-table-actions button",
+    ].join(",");
+    const result = [];
+    for (const pane of document.querySelectorAll(".md-pane")) {
+      if (!pane.getClientRects().length) continue;
+      const bounds = pane.getBoundingClientRect();
+      const header = pane.querySelector(".md-pane-subhead").getBoundingClientRect();
+      const controls = [...pane.querySelectorAll(selectors)].filter((node) =>
+        node.getClientRects().length && getComputedStyle(node).visibility !== "hidden"
+      ).map((node) => ({
+        name: node.textContent.trim() || node.getAttribute("aria-label") || node.className,
+        rect: node.getBoundingClientRect(),
+      }));
+      for (let i = 0; i < controls.length; i++) {
+        const item = controls[i];
+        if (item.rect.left < bounds.left - 1 || item.rect.right > bounds.right + 1) {
+          result.push(`${item.name} 超出栏位`);
+        }
+        if (item.rect.top < header.top - 1 || item.rect.bottom > header.bottom + 1) {
+          result.push(`${item.name} 超出栏位头部`);
+        }
+        for (const other of controls.slice(i + 1)) {
+          const overlapX = Math.min(item.rect.right, other.rect.right) -
+            Math.max(item.rect.left, other.rect.left);
+          const overlapY = Math.min(item.rect.bottom, other.rect.bottom) -
+            Math.max(item.rect.top, other.rect.top);
+          if (overlapX > 1 && overlapY > 1) result.push(`${item.name} 与 ${other.name} 重叠`);
+        }
+      }
+    }
+    return result;
+  });
+  assert(!issues.length, `分栏头部控件遮挡：${JSON.stringify(issues)}`);
+}
 async function clipboardStub(page) {
   await page.evaluate(() => {
     globalThis.__editorClipboard = undefined;
@@ -135,17 +200,28 @@ function zipMarkdown(zip) {
   const manifest = JSON.parse(asText(zip["manifest.json"]));
   return { manifest, markdown: manifest.documents.map((doc) => asText(zip[doc.path])) };
 }
-async function acceptNextDialog(page, action, accept) {
+async function acceptNextDialog(page, action, accept, kind = "native") {
   let dialogText = null;
   const handler = async (dialog) => {
     dialogText = dialog.message();
     if (accept) await dialog.accept();
     else await dialog.dismiss();
   };
-  page.once("dialog", handler);
+  page.on("dialog", handler);
   try {
     await action();
     await sleep(100);
+    if (kind === "custom") {
+      assert(dialogText === null, "预期页面内确认框，却出现了浏览器原生对话框");
+      const dialog = await page.waitForSelector('.md-confirm-dialog[role="alertdialog"]', {
+        visible: true,
+        timeout: 10000,
+      });
+      dialogText = await dialog.$eval(".md-confirm-message", (node) => node.textContent);
+      const button = accept ? ".md-dialog-btn:last-child" : ".md-dialog-btn:first-child";
+      await page.locator(`.md-confirm-dialog ${button}`).setTimeout(10000).click();
+      await page.waitForSelector('.md-confirm-dialog[role="alertdialog"]', { hidden: true });
+    }
     return dialogText;
   } finally {
     page.off("dialog", handler);
@@ -308,6 +384,79 @@ try {
   assert(
     await blank.$eval("#tool-title", (node) => node.textContent.trim()) === "网页转 Markdown",
     "工作台名称不正确",
+  );
+  await blank.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
+  await blank.click('#markdown-view-tabs [data-value="split"]');
+  const paneWidths = () =>
+    blank.evaluate(() => ({
+      source: document.querySelector(".md-pane-source").getBoundingClientRect().width,
+      preview: document.querySelector(".md-pane-preview").getBoundingClientRect().width,
+    }));
+  const initialWidths = await paneWidths();
+  const splitGrip = await blank.$eval("#markdown-split-resizer", (node) => {
+    const rect = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    return {
+      width: rect.width,
+      height: rect.height,
+      color: style.color,
+      pointer: style.pointerEvents,
+      cursor: style.cursor,
+      role: node.getAttribute("role"),
+      hits: [-3, 0, 3].map((offset) =>
+        document.elementFromPoint(rect.left + rect.width / 2 + offset, rect.top + rect.height / 2)
+          ?.closest("#markdown-split-resizer") === node
+      ),
+    };
+  });
+  assert(
+    splitGrip.width >= 1 && splitGrip.height >= 32 && splitGrip.pointer !== "none" &&
+      splitGrip.cursor === "col-resize" && splitGrip.role === "separator" &&
+      splitGrip.hits.every(Boolean),
+    `双栏分隔线或拖动热区不可操作：${JSON.stringify(splitGrip)}`,
+  );
+  await dragHandle(blank, "#markdown-split-resizer", 120, 0, { xOffset: -3 });
+  const draggedWidths = await paneWidths();
+  assert(
+    draggedWidths.source > initialWidths.source + 60 &&
+      draggedWidths.preview < initialWidths.preview - 60,
+    `拖动双栏分隔线未调整宽度：${JSON.stringify({ initialWidths, draggedWidths })}`,
+  );
+  await screenshot(blank, "01-双栏调整");
+  await dragHandle(blank, "#markdown-split-resizer", -80, 0);
+  const returnedWidths = await paneWidths();
+  assert(
+    returnedWidths.source < draggedWidths.source - 40 &&
+      returnedWidths.preview > draggedWidths.preview + 40,
+    "双栏分隔线无法向左拖回",
+  );
+  await blank.focus("#markdown-split-resizer");
+  await blank.keyboard.press("ArrowLeft");
+  assert((await paneWidths()).source < returnedWidths.source, "键盘无法调整双栏宽度");
+  await blank.keyboard.press("Home");
+  assert(
+    await blank.$eval("#markdown-split-resizer", (node) => node.getAttribute("aria-valuenow")) ===
+      "20",
+    "双栏最小宽度限制未生效",
+  );
+  await assertPaneHeaders(blank);
+  await blank.keyboard.press("End");
+  assert(
+    await blank.$eval("#markdown-split-resizer", (node) => node.getAttribute("aria-valuenow")) ===
+      "80",
+    "双栏最大宽度限制未生效",
+  );
+  await assertPaneHeaders(blank);
+  for (let i = 0; i < 6; i++) await blank.keyboard.press("ArrowLeft");
+  await blank.click('#markdown-view-tabs [data-value="source"]');
+  assert(await blank.$eval("#markdown-split-resizer", (node) => node.hidden), "单栏仍显示分隔线");
+  await blank.click('#markdown-view-tabs [data-value="split"]');
+  assert(
+    await blank.$eval(
+      "#markdown-split-resizer",
+      (node) => !node.hidden && node.getAttribute("aria-valuenow") === "50",
+    ),
+    "切回双栏后未保留宽度",
   );
   await screenshot(blank, "01-空白稿");
   const manual = "# 手写标题\n\n第一行中文\n第二行内容\n\n- [ ] 待办\n";
@@ -576,7 +725,20 @@ try {
   await blank.click('#markdown-view-tabs [data-value="source"]');
   assert((await value(blank)) === imeState.value + "视图组词", "组合输入时切换预览丢失文字");
   await ime.detach();
-  const clearPrompt = await acceptNextDialog(blank, () => blank.click("#markdown-clear"), true);
+  const beforeClear = await value(blank);
+  const cancelClearPrompt = await acceptNextDialog(
+    blank,
+    () => blank.click("#markdown-clear"),
+    false,
+    "custom",
+  );
+  assert(cancelClearPrompt !== null && await value(blank) === beforeClear, "取消清空没有保留草稿");
+  const clearPrompt = await acceptNextDialog(
+    blank,
+    () => blank.click("#markdown-clear"),
+    true,
+    "custom",
+  );
   assert(clearPrompt !== null, "清空已编辑草稿前没有确认");
   await blank.waitForFunction(() => document.querySelector("#markdown-source")?.value === "");
   await blank.click('#markdown-view-tabs [data-value="preview"]');
@@ -664,12 +826,217 @@ try {
   const beforeAuto = new Set(browser.targets());
   await source.keyboard.press("Enter");
   const auto = await createdWorkbench(beforeAuto);
+  await auto.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
   const original = await value(auto);
   assert(
     original.includes("甲页面原文") &&
       original.includes("![原始图片](https://assets.example.com/original.png)"),
     "自动转换缺少原文或原图",
   );
+  await auto.click('#markdown-view-tabs [data-value="split"]');
+  await auto.waitForFunction(() => {
+    const image = document.querySelector("#markdown-preview img.md-preview-rendered-image");
+    return image?.src.startsWith("blob:") && image.complete && image.naturalWidth > 0;
+  }, { timeout: 20000 });
+  assert(
+    requests.filter((request) =>
+      request.from === "extension" &&
+      request.url === "https://assets.example.com/original.png"
+    ).length === 1,
+    "已加载原图未在预览中自动显示，或产生了重复请求",
+  );
+  await screenshot(auto, "自动显示原网页图片");
+  const layoutSample = `\n\n${"补充的合成长文本。\n\n".repeat(60)}`;
+  await appendDraft(auto, layoutSample);
+  await auto.waitForFunction(() => document.querySelector("#markdown-preview")?.scrollHeight > 800);
+  await auto.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+  const scrollbars = await auto.evaluate(() =>
+    ["#markdown-source", "#markdown-preview"].map((selector) => {
+      const node = document.querySelector(selector);
+      node.scrollTop = 100;
+      return {
+        selector,
+        scrollTop: node.scrollTop,
+        width: getComputedStyle(node, "::-webkit-scrollbar").width,
+        thumb: getComputedStyle(node, "::-webkit-scrollbar-thumb").backgroundColor,
+      };
+    })
+  );
+  assert(
+    scrollbars.every((item) =>
+      item.scrollTop > 0 && parseFloat(item.width) > 0 && parseFloat(item.width) <= 12 &&
+      item.thumb !== "rgba(0, 0, 0, 0)"
+    ),
+    `编辑区或预览区滚动条不可用：${JSON.stringify(scrollbars)}`,
+  );
+  for (
+    const [width, height] of [
+      [1440, 900],
+      [1280, 800],
+      [1200, 650],
+      [1150, 600],
+      [1120, 580],
+      [1024, 520],
+      [900, 460],
+      [800, 420],
+      [760, 500],
+      [600, 500],
+      [390, 650],
+    ]
+  ) {
+    await auto.setViewport({ width, height, deviceScaleFactor: 1 });
+    if (width > 760) await auto.click('#markdown-view-tabs [data-value="split"]');
+    await auto.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    const geometry = await auto.evaluate(() => {
+      const header = document.querySelector(".workbench-header").getBoundingClientRect();
+      const board = document.querySelector(".workbench-board").getBoundingClientRect();
+      const controls = [...document.querySelectorAll(
+        ".md-header-export button, .md-header-export summary, #markdown-scopes button",
+      )].filter((node) => node.getClientRects().length > 0);
+      return {
+        viewport: document.documentElement.clientWidth,
+        header: { top: header.top, bottom: header.bottom, height: header.height },
+        boardTop: board.top,
+        controls: controls.map((node) => {
+          const rect = node.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return {
+            text: node.textContent.trim(),
+            left: rect.left,
+            right: rect.right,
+            top: rect.top,
+            bottom: rect.bottom,
+            textRects: [...range.getClientRects()].filter((item) => item.width && item.height).map(
+              (item) => ({
+                left: item.left,
+                right: item.right,
+                top: item.top,
+                bottom: item.bottom,
+              }),
+            ),
+          };
+        }),
+      };
+    });
+    const clipped = geometry.controls.filter((control) =>
+      control.left < -1 || control.right > geometry.viewport + 1 ||
+      control.top < geometry.header.top - 1 || control.bottom > geometry.boardTop + 1 ||
+      control.textRects.some((text) =>
+        text.left < control.left - 1 || text.right > control.right + 1 ||
+        text.top < control.top - 1 || text.bottom > control.bottom + 1
+      )
+    );
+    const overlaps = [];
+    for (const [index, control] of geometry.controls.entries()) {
+      for (const other of geometry.controls.slice(index + 1)) {
+        const overlapX = Math.min(control.right, other.right) - Math.max(control.left, other.left);
+        const overlapY = Math.min(control.bottom, other.bottom) - Math.max(control.top, other.top);
+        if (overlapX > 1 && overlapY > 1) overlaps.push(`${control.text} 与 ${other.text} 重叠`);
+      }
+    }
+    if (clipped.length || overlaps.length) {
+      await screenshot(auto, `06-顶部遮挡-${width}x${height}`);
+      throw new Error(
+        `窗口 ${width}×${height} 时按钮遮挡：${JSON.stringify({ geometry, clipped, overlaps })}`,
+      );
+    }
+    await assertPaneHeaders(auto);
+    if (width === 1200 && height === 650) await screenshot(auto, "06-窗口布局与滚动条");
+    if (width === 800 && height === 420) {
+      await screenshot(auto, "06-较窄窗口");
+      await auto.focus("#markdown-split-resizer");
+      await auto.keyboard.press("Home");
+      await assertPaneHeaders(auto);
+      await screenshot(auto, "06-极窄编辑栏");
+      await auto.keyboard.press("End");
+      await assertPaneHeaders(auto);
+      await screenshot(auto, "06-极窄预览栏");
+      for (let i = 0; i < 6; i++) await auto.keyboard.press("ArrowLeft");
+    }
+  }
+  await auto.setViewport({ width: 1200, height: 650, deviceScaleFactor: 1 });
+  await auto.click('#markdown-view-tabs [data-value="split"]');
+  await auto.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+  await auto.waitForFunction(
+    (light) =>
+      getComputedStyle(document.querySelector("#markdown-preview"), "::-webkit-scrollbar-thumb")
+        .backgroundColor !== light,
+    { timeout: 10000 },
+    scrollbars[1].thumb,
+  );
+  await screenshot(auto, "07-深色窗口与滚动条");
+  await auto.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+  await auto.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1 });
+  await auto.click('#markdown-view-tabs [data-value="source"]');
+  await auto.focus("#markdown-source");
+  await auto.$eval("#markdown-source", (node, start) => {
+    node.setSelectionRange(start, node.value.length);
+  }, original.length);
+  await auto.keyboard.press("Backspace");
+  assert(await value(auto) === original, "布局检查结束后未恢复原稿");
+  await auto.bringToFront();
+  const drawerWasOpen = await auto.$eval(".md-drawer", (node) => node.dataset.open === "true");
+  if (drawerWasOpen) await auto.click(".md-drawer-toggle");
+  await auto.waitForSelector("#markdown-drawer-resizer", { visible: true });
+  const drawerGrip = await auto.$eval("#markdown-drawer-resizer", (node) => {
+    const rect = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    return {
+      width: rect.width,
+      height: rect.height,
+      color: style.color,
+      pointer: style.pointerEvents,
+      cursor: style.cursor,
+      role: node.getAttribute("role"),
+      hits: [-3, 0, 3].map((offset) =>
+        document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2 + offset)
+          ?.closest("#markdown-drawer-resizer") === node
+      ),
+    };
+  });
+  assert(
+    drawerGrip.width >= 32 && drawerGrip.height >= 1 && drawerGrip.pointer !== "none" &&
+      drawerGrip.cursor === "row-resize" && drawerGrip.role === "separator" &&
+      drawerGrip.hits.every(Boolean),
+    `下方分隔线或拖动热区不可操作：${JSON.stringify(drawerGrip)}`,
+  );
+  const drawerHeight = () =>
+    auto.$eval("#markdown-drawer-body", (node) => node.getBoundingClientRect().height);
+  await dragHandle(auto, "#markdown-drawer-resizer", 0, -100, { yOffset: -3 });
+  const draggedDrawerHeight = await drawerHeight();
+  assert(
+    await auto.$eval(".md-drawer", (node) => node.dataset.open === "true") &&
+      draggedDrawerHeight > 50,
+    `从收起状态拖动下方分隔线未展开：${draggedDrawerHeight}`,
+  );
+  await screenshot(auto, "06-下方栏调整");
+  await dragHandle(auto, "#markdown-drawer-resizer", 0, 40);
+  const returnedDrawerHeight = await drawerHeight();
+  assert(returnedDrawerHeight < draggedDrawerHeight, "下方分隔线无法向下拖回");
+  await auto.focus("#markdown-drawer-resizer");
+  await auto.keyboard.press("ArrowDown");
+  assert((await drawerHeight()) < returnedDrawerHeight, "键盘无法调整下方栏高度");
+  await auto.keyboard.press("Home");
+  const drawerMinimum = await auto.$eval("#markdown-drawer-resizer", (node) => ({
+    current: node.getAttribute("aria-valuenow"),
+    min: node.getAttribute("aria-valuemin"),
+  }));
+  assert(drawerMinimum.current === drawerMinimum.min, "下方栏最小高度限制未生效");
+  await auto.keyboard.press("End");
+  const drawerMaximum = await auto.$eval("#markdown-drawer-resizer", (node) => ({
+    current: node.getAttribute("aria-valuenow"),
+    max: node.getAttribute("aria-valuemax"),
+  }));
+  assert(drawerMaximum.current === drawerMaximum.max, "下方栏最大高度限制未生效");
+  assert(
+    await auto.$eval(".md-main", (node) => node.getBoundingClientRect().height >= 120),
+    "下方栏过高遮住了主工作区",
+  );
+  await auto.keyboard.press("Home");
+  if (!drawerWasOpen) await auto.click(".md-drawer-toggle");
+  assert(await value(auto) === original, "调整分隔线时草稿发生变化");
+  console.log("双栏与下方栏拖动、键盘调整和尺寸边界通过。");
   const externalCount = () => requests.filter((request) => request.from === "extension").length;
   const beforeEditNetwork = externalCount();
   await appendDraft(auto, "\n\n用户修改保留\n");
@@ -678,6 +1045,7 @@ try {
     auto,
     () => auto.click('#markdown-scopes [data-value="article"]'),
     false,
+    "custom",
   );
   assert(scopePrompt !== null && await value(auto) === edited, "取消切换范围没有保留草稿");
   await auto.click("#markdown-template");
@@ -750,6 +1118,11 @@ try {
     edited.replace("![原始图片](https://assets.example.com/original.png)", "") +
     "\n![手写新图](https://untrusted.example.com/new.png)\n[普通链接](https://untrusted.example.com/read)\n";
   await replaceDraft(auto, removedAndAdded);
+  await auto.click('#markdown-view-tabs [data-value="split"]');
+  await auto.waitForFunction(() =>
+    !document.querySelector("#markdown-preview img.md-preview-rendered-image") &&
+    document.querySelector("#markdown-preview")?.textContent.includes("手写新图")
+  );
   const beforeUnknown = externalCount();
   assert(
     await copyText(auto) === removedAndAdded &&
@@ -781,6 +1154,7 @@ try {
     auto,
     () => auto.click("#markdown-restore-original"),
     true,
+    "custom",
   );
   assert(restorePrompt !== null && await value(auto) === original, "恢复原始转换结果失败");
   await auto.evaluate(() => {
@@ -991,7 +1365,12 @@ try {
     combined.includes("甲草稿独有标记") && combined.includes("乙草稿独有标记"),
     "批量复制未使用各页草稿",
   );
-  const batchClear = await acceptNextDialog(batch, () => batch.click("#markdown-clear"), true);
+  const batchClear = await acceptNextDialog(
+    batch,
+    () => batch.click("#markdown-clear"),
+    true,
+    "custom",
+  );
   assert(batchClear !== null && await value(batch) === "", "批量清空第二页草稿失败");
   const combinedEmpty = await copyText(batch);
   assert(

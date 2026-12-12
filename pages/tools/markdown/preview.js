@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// 预览只接收结构化文字，不创建图片、链接地址或任何可自动加载资源的属性。
-function inline(run, fallback = "", t = (key) => key) {
+// 预览只显示工作台校验后生成的本地图片，不使用原网页地址加载资源。
+function inline(run, fallback = "", t = (key) => key, resolveImage = () => null) {
   const fragment = document.createDocumentFragment();
   if (!Array.isArray(run) || !run.length) {
     fragment.append(document.createTextNode(String(fallback || "")));
@@ -13,6 +13,18 @@ function inline(run, fallback = "", t = (key) => key) {
       continue;
     }
     if (part.kind === "image") {
+      let src;
+      try {
+        src = resolveImage(part.assetId);
+      } catch (_) { /* 来源不可验证时保留占位。 */ }
+      if (typeof src === "string" && src.startsWith("blob:")) {
+        const image = document.createElement("img");
+        image.className = "md-preview-rendered-image";
+        image.alt = String(part.text || "");
+        image.src = src;
+        fragment.append(image);
+        continue;
+      }
       const image = document.createElement("span");
       image.className = "md-preview-image";
       image.textContent = `${t("toolMarkdownImage")}: ${part.text || `#${part.assetId ?? ""}`}`;
@@ -36,7 +48,7 @@ function inline(run, fallback = "", t = (key) => key) {
   return fragment;
 }
 
-function contentFor(block, t) {
+function contentFor(block, t, resolveImage) {
   const kind = block.kind;
   if (kind === "table") {
     const table = document.createElement("table");
@@ -50,7 +62,7 @@ function contentFor(block, t) {
         if (Number.isInteger(cell.colSpan) && cell.colSpan > 1) {
           td.colSpan = Math.min(cell.colSpan, 1000);
         }
-        td.append(inline(cell.run, cell.text, t));
+        td.append(inline(cell.run, cell.text, t, resolveImage));
         tr.append(td);
       }
       table.append(tr);
@@ -65,7 +77,14 @@ function contentFor(block, t) {
   else if (kind === "listItem" || kind === "item") tag = "div";
   else if (kind === "rule") tag = "hr";
   const element = document.createElement(tag);
-  if (kind !== "rule") element.append(inline(block.run, block.text, t));
+  if (kind === "code") {
+    const language = block.attrs?.language;
+    element.dataset.language = typeof language === "string" &&
+        /^[A-Za-z0-9_+.-]{1,32}$/.test(language)
+      ? language
+      : "";
+  }
+  if (kind !== "rule") element.append(inline(block.run, block.text, t, resolveImage));
   return element;
 }
 
@@ -77,21 +96,48 @@ export function renderMarkdownPreview(container, blocks, {
   onApply = () => {},
   onCancel = () => {},
   t = (key) => key,
+  resolveImage = () => null,
 } = {}) {
   container.replaceChildren();
   const buttons = [];
   const byId = new Map();
   const depth = new Map();
+  const parents = new Map([[null, container]]);
+  const tasks = new Map();
   for (const block of Array.isArray(blocks) ? blocks : []) {
     if (!block || !Number.isInteger(block.id)) continue;
     const level = Math.min(4, (depth.get(block.parent) ?? -1) + 1);
     depth.set(block.id, level);
-    if (block.kind === "group" && !editable) continue;
-    const item = document.createElement("section");
+    const parent = editable ? container : parents.get(block.parent) || container;
+    if (block.kind === "group" && !editable) {
+      parents.set(block.id, parent);
+      continue;
+    }
+    const listItem = !editable && block.kind === "item" &&
+      ["OL", "UL"].includes(parent.tagName);
+    const item = document.createElement(listItem ? "li" : "section");
     item.className = "md-preview-block";
     item.dataset.blockId = String(block.id);
-    item.style.setProperty("--md-depth", String(level));
-    const content = contentFor(block, t);
+    item.style.setProperty("--md-depth", editable ? String(level) : "0");
+    let content;
+    if (listItem) {
+      content = item;
+      if (typeof block.attrs?.checked === "boolean") {
+        const marker = document.createTextNode(block.attrs.checked ? "☑ " : "☐ ");
+        item.append(marker);
+        tasks.set(item, marker);
+      }
+    } else if (!editable && block.kind === "list") {
+      content = document.createElement(block.attrs?.ordered ? "ol" : "ul");
+      if (block.attrs?.ordered && Number.isSafeInteger(block.attrs.start)) {
+        content.start = block.attrs.start;
+      }
+    } else content = contentFor(block, t, resolveImage);
+    const marker = tasks.get(parent);
+    if (marker) {
+      if (block.kind === "paragraph" && parent.childNodes.length === 1) content.prepend(marker);
+      tasks.delete(parent);
+    }
     if (block.kind === "group" && !content.textContent) {
       content.textContent = t("toolMarkdownRegionGroup");
     }
@@ -126,9 +172,12 @@ export function renderMarkdownPreview(container, blocks, {
       item.append(button);
       buttons.push(button);
     }
-    item.append(content);
-    container.append(item);
+    if (content !== item) item.append(content);
+    parent.append(item);
     byId.set(block.id, item);
+    if (!editable) {
+      parents.set(block.id, ["list", "item", "quote"].includes(block.kind) ? content : item);
+    }
   }
   return {
     focusBlock(id) {

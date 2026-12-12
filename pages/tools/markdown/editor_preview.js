@@ -42,21 +42,24 @@ function findClosing(text, needle, start, budget) {
 }
 
 function closingBracket(text, start, budget) {
-  let index = start;
-  while ((index = findClosing(text, "]", index, budget)) >= 0) {
-    let slashes = 0;
-    for (let offset = index - 1; offset >= start && text[offset] === "\\"; offset--) {
+  let nested = 0;
+  for (let index = start; index < text.length; index++) {
+    spend(budget);
+    if (text[index] === "\\" && index + 1 < text.length) {
       spend(budget);
-      slashes++;
+      index++;
+    } else if (text[index] === "[") {
+      nested++;
+    } else if (text[index] === "]") {
+      if (!nested) return index;
+      nested--;
     }
-    if (slashes % 2 === 0) return index;
-    index++;
   }
   return -1;
 }
 
 function imageLabel(text) {
-  return text.replace(/\\([\\\[\]])/g, "$1");
+  return text.replace(/\\([!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])/g, "$1");
 }
 
 function linkEnd(text, open, budget) {
@@ -74,7 +77,21 @@ function linkEnd(text, open, budget) {
   return -1;
 }
 
-function addInline(parent, text, budget, translate, depth = 0) {
+function appendResolvedImage(parent, raw, label, budget) {
+  let resolved;
+  try {
+    resolved = budget.resolveImage?.(raw);
+  } catch (_) { /* 来源不可验证时保留占位。 */ }
+  const src = typeof resolved === "string" ? resolved : resolved?.src;
+  if (typeof src !== "string" || !src.startsWith("blob:")) return false;
+  const image = element(parent.ownerDocument, "img", budget, "md-preview-rendered-image");
+  image.alt = typeof resolved?.alt === "string" ? resolved.alt : imageLabel(label);
+  image.src = src;
+  parent.append(image);
+  return true;
+}
+
+function addInline(parent, text, budget, translate, depth = 0, tableCell = false) {
   if (depth > MAX_DEPTH) limit();
   let buffer = "";
   const flush = () => {
@@ -106,6 +123,7 @@ function addInline(parent, text, budget, translate, depth = 0) {
           flush();
           const code = element(parent.ownerDocument, "code", budget);
           let value = text.slice(end, close).replace(/\n/g, " ");
+          if (tableCell) value = value.replace(/\\\|/g, "|");
           if (/^ .* $/.test(value) && /[^ ]/.test(value)) value = value.slice(1, -1);
           code.textContent = value;
           parent.append(code);
@@ -125,6 +143,13 @@ function addInline(parent, text, budget, translate, depth = 0) {
         const finish = linkEnd(text, close + 1, budget);
         if (finish >= 0) {
           flush();
+          if (
+            image &&
+            appendResolvedImage(parent, text.slice(i, finish + 1), text.slice(begin, close), budget)
+          ) {
+            i = finish + 1;
+            continue;
+          }
           const span = element(
             parent.ownerDocument,
             "span",
@@ -135,7 +160,7 @@ function addInline(parent, text, budget, translate, depth = 0) {
             span.textContent = `${translate("toolMarkdownImage")}: ${
               imageLabel(text.slice(begin, close))
             }`;
-          } else addInline(span, text.slice(begin, close), budget, translate, depth + 1);
+          } else addInline(span, text.slice(begin, close), budget, translate, depth + 1, tableCell);
           parent.append(span);
           i = finish + 1;
           continue;
@@ -154,9 +179,17 @@ function addInline(parent, text, budget, translate, depth = 0) {
             span.textContent = `${translate("toolMarkdownImage")}: ${
               imageLabel(text.slice(begin, close))
             }`;
-          } else addInline(span, text.slice(begin, close), budget, translate, depth + 1);
+          } else addInline(span, text.slice(begin, close), budget, translate, depth + 1, tableCell);
           parent.append(span);
           i = finish + 1;
+          continue;
+        }
+      } else if (!image && close >= 0) {
+        flush();
+        if (
+          appendResolvedImage(parent, text.slice(i, close + 1), text.slice(begin, close), budget)
+        ) {
+          i = close + 1;
           continue;
         }
       }
@@ -182,7 +215,14 @@ function addInline(parent, text, budget, translate, depth = 0) {
         const child = element(parent.ownerDocument, tag, budget);
         const content = marker.length === 3 ? element(parent.ownerDocument, "em", budget) : child;
         if (content !== child) child.append(content);
-        addInline(content, text.slice(i + marker.length, close), budget, translate, depth + 1);
+        addInline(
+          content,
+          text.slice(i + marker.length, close),
+          budget,
+          translate,
+          depth + 1,
+          tableCell,
+        );
         parent.append(child);
         i = close + marker.length;
         continue;
@@ -197,7 +237,12 @@ function addInline(parent, text, budget, translate, depth = 0) {
 function fenceStart(line) {
   const match = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
   if (!match || (match[1][0] === "`" && match[2].includes("`"))) return null;
-  return { mark: match[1][0], length: match[1].length };
+  const name = match[2].trim().split(/\s+/, 1)[0];
+  return {
+    mark: match[1][0],
+    length: match[1].length,
+    language: /^[A-Za-z0-9_+.-]{1,32}$/.test(name) ? name : "",
+  };
 }
 
 function fenceClose(line, fence) {
@@ -211,6 +256,7 @@ function listMarker(line) {
   return {
     indent: match[1].length,
     ordered: /^\d/.test(match[2]),
+    delimiter: match[2].at(-1),
     start: Number.parseInt(match[2], 10),
     content: match[4],
     prefix: match[1].length + match[2].length + match[3].length,
@@ -220,7 +266,14 @@ function listMarker(line) {
 function cells(line, budget) {
   let value = line.trim();
   if (value.startsWith("|")) value = value.slice(1);
-  if (value.endsWith("|") && !value.endsWith("\\|")) value = value.slice(0, -1);
+  if (value.endsWith("|")) {
+    let slashes = 0;
+    while (value[value.length - 2 - slashes] === "\\") {
+      spend(budget);
+      slashes++;
+    }
+    if (slashes % 2 === 0) value = value.slice(0, -1);
+  }
   const result = [];
   let buffer = "", ticks = 0;
   for (let i = 0; i < value.length; i++) {
@@ -289,7 +342,7 @@ function renderTable(lines, start, parent, budget, translate, wrap) {
     headRow = element(doc, "tr", budget);
   for (const value of header) {
     const cell = element(doc, "th", budget);
-    addInline(cell, value, budget, translate);
+    addInline(cell, value, budget, translate, 0, true);
     headRow.append(cell);
   }
   head.append(headRow);
@@ -298,9 +351,9 @@ function renderTable(lines, start, parent, budget, translate, wrap) {
   let index = start + 2;
   while (index < lines.length && lines[index].trim() && lines[index].includes("|")) {
     const values = cells(lines[index], budget), row = element(doc, "tr", budget);
-    for (let column = 0; column < Math.max(values.length, header.length); column++) {
+    for (let column = 0; column < header.length; column++) {
       const cell = element(doc, "td", budget);
-      addInline(cell, values[column] || "", budget, translate);
+      addInline(cell, values[column] || "", budget, translate, 0, true);
       row.append(cell);
     }
     body.append(row);
@@ -319,7 +372,10 @@ function renderList(lines, start, parent, budget, translate, wrap, depth) {
   let index = start;
   while (index < lines.length) {
     const marker = listMarker(lines[index]);
-    if (!marker || marker.indent !== first.indent || marker.ordered !== first.ordered) break;
+    if (
+      !marker || marker.indent !== first.indent || marker.ordered !== first.ordered ||
+      marker.delimiter !== first.delimiter || rule(lines[index])
+    ) break;
     const item = element(doc, "li", budget);
     budget.blocks++;
     spend(budget);
@@ -359,7 +415,10 @@ function renderList(lines, start, parent, budget, translate, wrap, depth) {
     list.append(item);
     if (!lines[index]?.trim()) {
       const next = listMarker(lines[index + 1] || "");
-      if (next && next.indent === first.indent && next.ordered === first.ordered) index++;
+      if (
+        next && next.indent === first.indent && next.ordered === first.ordered &&
+        next.delimiter === first.delimiter
+      ) index++;
     }
   }
   appendBlock(parent, list, budget, wrap);
@@ -387,6 +446,7 @@ function parseBlocks(lines, parent, budget, translate, wrap = true, depth = 0) {
       }
       if (index < lines.length) index++;
       const pre = element(doc, "pre", budget), code = element(doc, "code", budget);
+      pre.dataset.language = fence.language;
       code.textContent = content.join("\n") + (content.length ? "\n" : "");
       pre.append(code);
       appendBlock(parent, pre, budget, wrap);
@@ -411,13 +471,13 @@ function parseBlocks(lines, parent, budget, translate, wrap = true, depth = 0) {
       appendBlock(parent, quote, budget, wrap);
       continue;
     }
-    if (listMarker(line)) {
-      index = renderList(lines, index, parent, budget, translate, wrap, depth + 1);
-      continue;
-    }
     if (rule(line)) {
       appendBlock(parent, element(doc, "hr", budget), budget, wrap);
       index++;
+      continue;
+    }
+    if (listMarker(line)) {
+      index = renderList(lines, index, parent, budget, translate, wrap, depth + 1);
       continue;
     }
     if (line.includes("|") && isTableDelimiter(lines[index + 1], budget)) {
@@ -432,18 +492,32 @@ function parseBlocks(lines, parent, budget, translate, wrap = true, depth = 0) {
     index++;
     while (index < lines.length && !startsBlock(lines, index, budget)) items.push(lines[index++]);
     for (let i = 0; i < items.length; i++) {
-      const hard = /(?: {2,}|\\)$/.test(items[i]);
-      addInline(paragraph, items[i].replace(/(?: {2,}|\\)$/, ""), budget, translate);
-      if (i < items.length - 1) {
-        if (hard) paragraph.append(element(doc, "br", budget));
-        else appendText(paragraph, " ", budget);
+      const spaces = / {2,}$/.exec(items[i]);
+      let slashCount = 0;
+      while (items[i][items[i].length - 1 - slashCount] === "\\") {
+        spend(budget);
+        slashCount++;
       }
+      const hard = (i < items.length - 1 || index < lines.length) &&
+        (!!spaces || slashCount % 2 === 1);
+      const value = spaces
+        ? items[i].slice(0, -spaces[0].length)
+        : hard
+        ? items[i].slice(0, -1)
+        : items[i];
+      addInline(paragraph, value, budget, translate);
+      if (hard) paragraph.append(element(doc, "br", budget));
+      else if (i < items.length - 1) appendText(paragraph, " ", budget);
     }
     appendBlock(parent, paragraph, budget, wrap);
   }
 }
 
-export function renderEditedMarkdown(container, text, { t = (key) => key, onStatus } = {}) {
+export function renderEditedMarkdown(
+  container,
+  text,
+  { t = (key) => key, onStatus, resolveImage } = {},
+) {
   const done = (result) => {
     if (typeof onStatus === "function") {
       try {
@@ -469,6 +543,7 @@ export function renderEditedMarkdown(container, text, { t = (key) => key, onStat
       scanned: 0,
       steps: 0,
       deadline: performance.now() + MAX_MILLISECONDS,
+      resolveImage: typeof resolveImage === "function" ? resolveImage : null,
     };
     const fragment = container.ownerDocument.createDocumentFragment();
     parseBlocks(lines, fragment, budget, typeof t === "function" ? t : (key) => key);

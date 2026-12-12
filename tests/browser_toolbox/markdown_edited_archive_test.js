@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import {
   createEditedDraftTracker,
+  markPreviewImages,
   prepareEditedDocument,
 } from "../../pages/tools/markdown/edited_archive.js";
 import { renderParts } from "../../pages/tools/markdown/serialize.js";
@@ -57,6 +58,88 @@ Deno.test("编辑附件周围文字保留原授权及相对路径，代码和普
   assert.ok(output.includes("代码 `https://cdn.example.com/one.png`"));
   assert.ok(output.includes("[普通链接](https://cdn.example.com/one.png)"));
   assert.ok(output.startsWith("编辑过的引言"));
+});
+
+Deno.test("相同的手写图片不占用原图位置，预览标记只绑定已验证锚点", () => {
+  const original = asset(1);
+  const doc = documentFor(["引言\n", original, "\n结束"], [1]);
+  const tracker = createEditedDraftTracker(doc.result, doc.itemId);
+  const handwritten = renderParts([original]);
+  const draft = change(tracker, doc.result.markdown, 0, 0, "insertText", `${handwritten}\n`);
+  const prepared = prepareEditedDocument({ ...doc, draft, draftProvenance: tracker.snapshot() });
+  const marked = markPreviewImages(prepared, new Map([[1, "blob:https://extension.test/one"]]));
+  const matches = [...marked.text.matchAll(/!\[\]\((BTBPREVIEW[0-9a-f]{32}X\d+Z)\)/g)];
+  assert.equal(matches.length, 1);
+  assert.ok(marked.text.startsWith(`${handwritten}\n引言\n`));
+  assert.deepEqual(marked.resolveImage(matches[0][0]), {
+    src: "blob:https://extension.test/one",
+    alt: "示意图",
+  });
+  assert.equal(marked.resolveImage(handwritten), null);
+  assert.equal(marked.hasMarker(marked.text), true);
+  assert.equal(marked.hasMarker(draft), false);
+  assert.equal(prepared.draft, draft);
+  assert.deepEqual(prepared.result.usedAssetIds, [1]);
+  assert.throws(() => markPreviewImages({ ...prepared }, new Map()), /INVALID_PREVIEW_SOURCE/);
+});
+
+Deno.test("预览标记保留外链嵌套，不改未加载、失效或代码里的图片", () => {
+  const original = asset(1);
+  const doc = documentFor([original], [1]);
+  const tracker = createEditedDraftTracker(doc.result, doc.itemId);
+  let draft = change(tracker, doc.result.markdown, 0, 0, "insertText", "[");
+  draft = change(
+    tracker,
+    draft,
+    draft.length,
+    draft.length,
+    "insertText",
+    "](https://example.com)",
+  );
+  const prepared = prepareEditedDocument({ ...doc, draft, draftProvenance: tracker.snapshot() });
+  const marked = markPreviewImages(prepared, new Map([[1, "blob:one"]]));
+  assert.match(marked.text, /^\[!\[\]\(BTBPREVIEW[0-9a-f]{32}X0Z\)\]\(https:\/\/example\.com\)$/);
+  const token = marked.text.slice(1, marked.text.indexOf(")") + 1);
+  assert.equal(marked.resolveImage(token)?.src, "blob:one");
+  assert.equal(markPreviewImages(prepared, new Map()).text, draft);
+  assert.equal(markPreviewImages(prepared, new Map([[1, "https://example.com/a"]])).text, draft);
+
+  for (const [prefix, suffix] of [["`", "`"], ["\\", ""], ['<span title="', '">']]) {
+    const invalidated = createEditedDraftTracker(doc.result, doc.itemId);
+    let value = change(invalidated, doc.result.markdown, 0, 0, "insertText", prefix);
+    value = change(invalidated, value, value.length, value.length, "insertText", suffix);
+    const hidden = prepareEditedDocument({
+      ...doc,
+      draft: value,
+      draftProvenance: invalidated.snapshot(),
+    });
+    assert.equal(markPreviewImages(hidden, new Map([[1, "blob:one"]])).text, value, value);
+  }
+});
+
+Deno.test("预览标记避开草稿中已有的前缀", () => {
+  const doc = documentFor([`BTBPREVIEW${"0".repeat(32)}X\n`, asset(1)], [1]);
+  const tracker = createEditedDraftTracker(doc.result, doc.itemId);
+  const prepared = prepareEditedDocument({
+    ...doc,
+    draft: doc.result.markdown,
+    draftProvenance: tracker.snapshot(),
+  });
+  let calls = 0;
+  Object.defineProperty(crypto, "getRandomValues", {
+    configurable: true,
+    value: (values) => values.fill(calls++),
+  });
+  try {
+    assert.equal(markPreviewImages(prepared, new Map()).text, doc.result.markdown);
+    assert.equal(calls, 0);
+    const marked = markPreviewImages(prepared, new Map([[1, "blob:one"]]));
+    assert.equal(calls, 2);
+    assert.ok(marked.text.includes(`![](BTBPREVIEW${"00000001".repeat(4)}X0Z)`));
+    assert.equal(marked.hasMarker(doc.result.markdown), false);
+  } finally {
+    delete crypto.getRandomValues;
+  }
 });
 
 Deno.test("删除后手写同样的图片、改变目标、撤销或缺失编辑凭据都不能恢复授权", () => {

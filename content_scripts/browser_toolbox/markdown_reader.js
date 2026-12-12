@@ -296,6 +296,21 @@
       return false;
     }
   }
+  function rangeStartsAtEnd(range, ancestor) {
+    // 选区可能从上一列表项的文字末尾开始，该项只触及边界，不应占用首项编号。
+    let node = range.startContainer;
+    if (!ancestor.contains(node)) return false;
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (range.startOffset !== node.data.length) return false;
+    } else if (range.startOffset !== node.childNodes.length) return false;
+    let depth = 0;
+    while (node !== ancestor) {
+      if (++depth > MAX_DEPTH) throw makeError("LIMIT_EXCEEDED");
+      if (node.nextSibling) return false;
+      node = node.parentNode;
+    }
+    return true;
+  }
   function selectRange(scope, selectionText, rejectSelection) {
     const selection = getSelection();
     const has = selection && selection.rangeCount > 0 && !selection.isCollapsed;
@@ -359,6 +374,7 @@
         previous: element.previousSibling ? new WeakRef(element.previousSibling) : null,
         attrs,
         blockId,
+        ruleApplicable: false,
       };
       regions.push(region);
       return region;
@@ -453,7 +469,7 @@
       if (info.href) {
         targets.push({ id, kind, href: info.href, access: info.access, loaded: !!loaded });
       }
-      if (kind === "image" && element) {
+      if (kind === "image" && element && loaded) {
         images.set(id, { element, src: element.currentSrc || element.src || "" });
       }
       return asset;
@@ -639,7 +655,11 @@
             : frame.direct
             ? frame.direct.run
             : paragraph(frame.context).run;
-          addText(run, { kind: "image", text: asset.label, assetId: asset.id });
+          const image = { kind: "image", text: asset.label, assetId: asset.id };
+          if (frame.link?.href && !frame.link.note && !frame.link.assetId) {
+            image.href = frame.link.href;
+          }
+          addText(run, image);
           continue;
         }
         if (tag === "A") {
@@ -680,10 +700,6 @@
           children(el, { ...frame, inlineKind: "code" }, stack);
           continue;
         }
-        if (frame.cell) {
-          children(el, frame, stack);
-          continue;
-        }
         if (
           (tag === "MATH" || /(?:^|\s)katex(?:\s|$)/.test(el.getAttribute("class") || "")) &&
           isFullySelected(range, el)
@@ -697,7 +713,7 @@
           if (tex.length > MAX_BYTES) throw makeError("LIMIT_EXCEEDED");
           const display = el.getAttribute("display") === "block" ||
             /(?:^|\s)katex-display(?:\s|$)/.test(el.getAttribute("class") || "");
-          if (display) {
+          if (display && !frame.cell && !frame.direct) {
             frame.context.current = null;
             const math = block(frame.context.parent, "math", {
               text: tex,
@@ -705,18 +721,31 @@
             });
             if (!hasSource) warn("MATH_SOURCE_MISSING", math.id);
           } else {
-            const run = frame.direct ? frame.direct.run : paragraph(frame.context).run;
+            const run = frame.cell
+              ? frame.cell.run
+              : frame.direct
+              ? frame.direct.run
+              : paragraph(frame.context).run;
             addText(run, { kind: "math", text: tex, source: hasSource });
             if (!hasSource) {
-              warn("MATH_SOURCE_MISSING", frame.direct?.id || frame.context.current?.id);
+              warn(
+                "MATH_SOURCE_MISSING",
+                frame.table?.id || frame.direct?.id || frame.context.current?.id,
+              );
             }
           }
+          continue;
+        }
+        if (frame.cell) {
+          children(el, frame, stack);
           continue;
         }
         if (frame.direct) {
           children(el, frame, stack);
           continue;
         }
+        // 只有能生成规则分组的节点才计入试算影响范围。
+        if (region) region.ruleApplicable = true;
         const hit = rules.filter((rule) => el.matches(rule.selector)).map((rule) => rule.id);
         let context = frame.context;
         if (hit.length) {
@@ -793,6 +822,18 @@
             const start = Number.parseInt(el.getAttribute("start") || "1", 10);
             if (tag === "OL" && Number.isSafeInteger(start) && start >= 0 && start <= 1000000) {
               attrs.start = start;
+              if (range && !el.hasAttribute("reversed")) {
+                let skipped = 0, inspected = 0;
+                for (const child of el.children) {
+                  if (++inspected > MAX_NODES) throw makeError("LIMIT_EXCEEDED");
+                  if (performance.now() > deadline) throw makeError("TIMEOUT");
+                  if (child.tagName !== "LI") continue;
+                  if (matchesRange(range, child) && !rangeStartsAtEnd(range, child)) break;
+                  skipped++;
+                }
+                if (start + skipped > 1000000) throw makeError("LIMIT_EXCEEDED");
+                attrs.start = start + skipped;
+              }
             }
           } else if (kind === "item") {
             const checkbox = el.firstElementChild;
@@ -937,7 +978,7 @@
           }
           if (matches) {
             counts[j]++;
-            roots[j].add(session.regions[i].blockId);
+            if (session.regions[i].ruleApplicable) roots[j].add(session.regions[i].blockId);
           }
         }
       }
