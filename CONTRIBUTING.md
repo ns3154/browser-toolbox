@@ -8,16 +8,11 @@
 
 ## 修改范围
 
-浏览器工具箱基于 Vimium，保留其键盘导航和 MIT 版权链。修改时应：
-
-- 保留既有键盘行为和网页原生输入；为真实故障提供可重复的用例。
-- 使用现有命令、设置和工具注册表，避免同一功能出现多套入口逻辑。
-- 新增代码注释使用中文，单次修改保持范围清楚。
-- 不加入遥测、远程代码或未经评估的权限、依赖和网络行为。
-- 保留来源文件的版权和许可证；全新功能遵循本项目的 GPL-3.0-or-later 许可边界。
-
-开发过程中的设计、截图、日志和验收记录放在被 Git 忽略的 `local-development/`，不得提交或打包。
-公开文档只保留用户或贡献者需要的稳定说明。
+- 保留 Vimium 键盘行为、网页原生输入、上游版权和 MIT 许可。全新功能遵循 GPL-3.0-or-later。
+- 复用命令、设置和工具注册表。代码注释使用中文，修复缺陷时补可重复的测试。
+- 不引入遥测或远程代码。权限、依赖和网络变更见[安全政策](SECURITY.md)。
+- 公开文档描述现行行为和操作步骤。设计、对话、日志、截图与验收记录不得提交或打包。过程资料只保存在
+  Git 忽略的 `local-development/`，不得包含凭证、个人浏览数据或真实浏览器配置。
 
 ## 本地准备
 
@@ -34,41 +29,28 @@
 
 ## 检查与测试
 
-在项目根目录运行统一检查。
+在项目根目录按改动范围选择检查，具体阶段见[验证脚本](scripts/verify.js)。
 
-```sh
-./make.js verify
-```
+| 目的                           | 命令                                                                                   |
+| ------------------------------ | -------------------------------------------------------------------------------------- |
+| 单元与 DOM 测试                | `./make.js test`                                                                       |
+| 构建归档测试                   | `deno test -A tests/build_tests/`                                                      |
+| 基础检查，跳过浏览器端到端阶段 | `deno run -A scripts/verify.js --skip-e2e`                                             |
+| 统一验证                       | `./make.js verify`                                                                     |
+| 统一验证并保存报告             | `deno run -A scripts/verify.js --report local-development/tracking/verify-result.json` |
+| 文件格式与空白                 | `deno fmt --check <文件路径>`、`git diff --check`                                      |
 
-检查范围见
-[scripts/verify.js](scripts/verify.js)，包括单元、DOM、适配、审计、构建和浏览器端到端测试。
-正式键盘使用 `vimium-compat`。自研键盘替换实验已冻结，隔离构建仍用于回归对照。
+失败会返回非零退出码。只有跳过项、没有失败时报告为
+`partial`，需列出未覆盖的内容。有头或原生焦点专项默认跳过，单独获得授权后才运行。正式键盘使用
+`vimium-compat`，冻结的自研替换实验仅作隔离对照。
 
-需要保存机器可读的结果时，可指定报告路径。
-
-```sh
-deno run -A scripts/verify.js --report local-development/tracking/verify-result.json
-```
-
-开发中可以运行 `./make.js test` 检查单元和 DOM，或使用 `deno run -A scripts/verify.js --skip-e2e`
-执行不含 E2E 的检查。失败会返回非零退出码。有跳过项且无失败时报告为 `partial`，须说明未覆盖范围。
-依赖有头窗口或原生焦点的专项默认跳过，单独获得授权后才运行。对本次修改的文件运行
-`deno fmt --check <文件路径>`。
-
-自动化通过后，还须将当前构建装入独立 profile 的 headed Google Chrome for Testing，
-实际检查修改的交互，并记录浏览器版本、加载目录、操作步骤、结果与未覆盖范围。
-自动化不能替代跨平台人工、屏幕阅读器或登录态站点验收。
+开发修改通过自动化后，将当前构建装入独立配置的有界面 Google Chrome for
+Testing，留给用户人工验收。记录浏览器版本、加载目录、入口和结论。跨平台、读屏和登录态站点的结果分别记录。
 
 ## 构建
 
-在项目根目录运行打包命令。
-
-```sh
-./make.js package
-```
-
-此命令调用 `deno run -A scripts/build_release.js --package`。产物名称中的 `<版本>` 来自
-`manifest.json`。
+`./make.js package` 调用 `deno run -A scripts/build_release.js --package`。产物版本来自
+[manifest.json](manifest.json)。
 
 | 产物                                                        | 用途                                 |
 | ----------------------------------------------------------- | ------------------------------------ |
@@ -85,8 +67,7 @@ deno run -A scripts/verify.js --report local-development/tracking/verify-result.
 ## 提交说明
 
 Git 提交的标题和正文一律使用英文。PR
-中说明具体问题、修改后的行为、复现和验证方法，以及仍待验证的范围。面向本项目提交 PR，
-不要把浏览器工具箱特有问题转交给 Vimium 上游。不得提交凭证、个人 profile、测试缓存或本机过程资料。
+请提交到本项目，写明问题、行为变化、复现方法、实际结果和未验证范围。不要提交测试缓存。
 
 ## 版本发布
 
@@ -95,7 +76,7 @@ Git 提交的标题和正文一律使用英文。PR
 由维护者逐项决定是否采纳，记录所查标签和结论。引入改动时回归默认键位、自定义映射和受影响的入口。
 
 人工验收确认后，从同一发布提交构建[商店安装包](#构建)，为该提交创建 `v<版本号>` 标签和 GitHub
-Release。 标签注释和 Release 说明先写英文，再附中文。
+Release。标签注释和 Release 说明先写英文，再附中文。
 
 同一版本分别上传到 Chrome 应用商店、Microsoft Edge 加载项和 Firefox 附加组件商店（AMO）并提交审核。
 逐店记录上传、送审和公开上架状态。一家受阻时记录原因和待办，继续处理其他商店。

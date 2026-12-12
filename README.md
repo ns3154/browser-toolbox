@@ -6,21 +6,21 @@
 shortcuts. Its built-in tools process text and data in your browser. It is free and ad-free, with no
 telemetry or data uploads to a project server.
 
-[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/browser-toolbox/alndedffffmbeaejeemaedkopmhaddfi) | [Install from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/biplcbjlkbfkfddbgcfebjinggapjaon)
-
-Try it on a regular web page. Select some JSON, such as `{"name":"example","items":[1,2]}`,
-then choose **Browser Toolbox → JSON formatter** from the browser's context menu to format it locally.
-When gestures take over the right mouse button, right-click twice quickly in the same spot to open the menu.
+[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/browser-toolbox/alndedffffmbeaejeemaedkopmhaddfi)
+|
+[Install from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/biplcbjlkbfkfddbgcfebjinggapjaon)
 
 ## Feature overview
 
 [Keyboard navigation](#keyboard-navigation) · [Mouse gestures](#mouse-gestures) ·
-[Local tools](#local-tools) · [Startup and new tabs](#browser-startup-and-new-tab-website) ·
+[Smart selection and full-text search](#smart-selection-and-full-text-search) ·
+[Local tools](#local-tools) · [Webpage to Markdown](#webpage-to-markdown) ·
+[Startup and new tabs](#browser-startup-and-new-tab-website) ·
 [Settings and site rules](#settings-and-configuration)
 
 ## Install the development build
 
-Browser Toolbox currently targets Chrome or Chromium 117 and later. To install the development build:
+Use Chrome or Chromium 117 or later.
 
 1. Download and extract the [GitHub repository](https://github.com/ns3154/browser-toolbox).
 2. Open `chrome://extensions` in the address bar.
@@ -42,34 +42,34 @@ content features on `file://` pages, enable **Allow access to file URLs** in the
    **Restore this session**. For a lasting change on one site, use **Manage this site** to create a
    Site Rule.
 
-Under **General & theme → Language**, choose English, 简体中文, 繁體中文, 日本語, Español, or **Follow
-browser**.
+Under **General & theme → Language**, choose English, 简体中文, 繁體中文, 日本語, Español, or
+**Follow browser**.
 
 ## Keyboard navigation
 
 Browser Toolbox retains Vimium v2.4.2's keyboard workflow and supports custom mappings. Common
 defaults:
 
-| Key | Action |
-| --- | ------ |
-| `?` | Open Help |
-| `:` | Open the Command center |
-| `h` / `j` / `k` / `l` | Scroll left / down / up / right |
-| `gg` / `G` | Scroll to the top / bottom |
-| `d` / `u` | Scroll half a page down / up |
-| `f` / `F` | Open a link in the current tab / a new tab |
-| `o` / `O` | Search or open URLs, bookmarks, and history in the current tab / a new tab |
-| `T` | Search open tabs |
-| `H` / `L` | Go back / forward |
-| `J` / `K` | Switch to the previous / next tab |
-| `t` | Open a new tab |
-| `x` / `X` | Close / restore a tab |
-| `r` / `R` | Reload / reload without cache |
-| `zi` / `zo` / `z0` | Zoom in / out / reset |
-| `/`, `n` / `N` | Find text and jump to the next / previous match |
-| `m` / `'` | Create / jump to a page mark |
-| `yy` | Copy the current URL |
-| `Esc` | Cancel the current action or leave input mode |
+| Key                   | Action                                                                     |
+| --------------------- | -------------------------------------------------------------------------- |
+| `?`                   | Open Help                                                                  |
+| `:`                   | Open the Command center                                                    |
+| `h` / `j` / `k` / `l` | Scroll left / down / up / right                                            |
+| `gg` / `G`            | Scroll to the top / bottom                                                 |
+| `d` / `u`             | Scroll half a page down / up                                               |
+| `f` / `F`             | Open a link in the current tab / a new tab                                 |
+| `o` / `O`             | Search or open URLs, bookmarks, and history in the current tab / a new tab |
+| `T`                   | Search open tabs by title or URL                                           |
+| `H` / `L`             | Go back / forward                                                          |
+| `J` / `K`             | Switch to the previous / next tab                                          |
+| `t`                   | Open a new tab                                                             |
+| `x` / `X`             | Close / restore a tab                                                      |
+| `r` / `R`             | Reload / reload without cache                                              |
+| `zi` / `zo` / `z0`    | Zoom in / out / reset                                                      |
+| `/`, `n` / `N`        | Find text and jump to the next / previous match                            |
+| `m` / `'`             | Create / jump to a page mark                                               |
+| `yy`                  | Copy the current URL                                                       |
+| `Esc`                 | Cancel the current action or leave input mode                              |
 
 Help reflects customized bindings. The **Keyboard** settings accept Vimium-compatible mappings;
 keyboard mappings and search engines continue to use Vimium's existing browser-sync behavior. Find
@@ -79,23 +79,23 @@ other commands in Help and the Command center.
 
 ### Mouse trails
 
-Mouse gestures use the right button and four-direction recognition by default. Hold the right button,
-move up, down, left, or right, and release to run an action. Multi-segment gestures use `·` as a
-separator. The trigger button, activation and sample distances, turn hysteresis, maximum segments,
-duration, trail, and command feedback are configurable.
+Mouse gestures use the right button and four-direction recognition by default. Hold the right
+button, move up, down, left, or right, and release to run an action. Multi-segment gestures use `·`
+as a separator. The trigger button, activation and sample distances, turn hysteresis, maximum
+segments, duration, trail, and command feedback are configurable.
 
-| Gesture | Default action |
-| ------- | -------------- |
-| `←` | Go back |
-| `→` | Go forward |
-| `↑` / `↓` | Page up / page down |
-| `↓ · →` | Close the current tab |
-| `← · ↑` | Restore the most recently closed tab |
-| `→ · ↓` / `→ · ↑` | Scroll to the bottom / top |
-| `↑ · ↓` / `↑ · ↓ · ↑` | Reload / hard reload |
-| `↑ · ←` / `↑ · →` | Switch to the previous / next tab |
+| Gesture                   | Default action                               |
+| ------------------------- | -------------------------------------------- |
+| `←`                       | Go back                                      |
+| `→`                       | Go forward                                   |
+| `↑` / `↓`                 | Page up / page down                          |
+| `↓ · →`                   | Close the current tab                        |
+| `← · ↑`                   | Restore the most recently closed tab         |
+| `→ · ↓` / `→ · ↑`         | Scroll to the bottom / top                   |
+| `↑ · ↓` / `↑ · ↓ · ↑`     | Reload / hard reload                         |
+| `↑ · ←` / `↑ · →`         | Switch to the previous / next tab            |
 | `↓ · → · ↑` / `↑ · → · ↓` | Open a new window / close the current window |
-| `→ · ↓ · ← · ↑` | Open Browser Toolbox settings |
+| `→ · ↓ · ← · ↑`           | Open Browser Toolbox settings                |
 
 When right-button context-menu capture is enabled, hold and move to perform a gesture. Without
 moving, right-click twice quickly in the same location to open the browser's native menu. Normal
@@ -106,14 +106,14 @@ click behavior is preserved when no gesture is recognized.
 Hold the left button while dragging a link, selected text, or an image, move in a configured
 direction, and release:
 
-| Target | Direction | Default action |
-| ------ | --------- | -------------- |
-| Link | `→` / `←` | Open in a foreground / background new tab |
-| Selected text | `→` / `←` | Search in the foreground / background |
-| Selected text | `↓` | Copy text |
-| Image | `→` / `←` | Open in a foreground / background new tab |
-| Image | `↓` | Copy the image URL |
-| Image | `↓ · →` | Download the image |
+| Target        | Direction | Default action                            |
+| ------------- | --------- | ----------------------------------------- |
+| Link          | `→` / `←` | Open in a foreground / background new tab |
+| Selected text | `→` / `←` | Search in the foreground / background     |
+| Selected text | `↓`       | Copy text                                 |
+| Image         | `→` / `←` | Open in a foreground / background new tab |
+| Image         | `↓`       | Copy the image URL                        |
+| Image         | `↓ · →`   | Download the image                        |
 
 Hold `Alt` while dragging to preserve native browser drag behavior. Super drag does not take over
 file uploads, editors, password fields, or other protected controls.
@@ -130,58 +130,69 @@ normal click or wheel behavior; mouse gestures take priority when features share
 
 ## Command center, popup, and session controls
 
-- **Command center**: press `:` or open it from the extension popup to search browser commands, local
-  tools, and settings. Press `Enter` to run a result and `Esc` to close.
+- **Command center**: press `:` or open it from the extension popup to search browser commands,
+  local tools, and settings. Press `Enter` to run a result and `Esc` to close.
 - **Action popup**: shows current-site status, current-session switches for the four browsing
   enhancement modules, quick tools, Command center, All tools, Help, and Settings.
 - **Session pause**: pause keyboard, mouse, super-drag, and wheel enhancements on all sites for the
-  current session. Restoring the session returns to saved settings and Site Rules; temporary switches
-  do not overwrite persistent configuration.
+  current session. Restoring the session returns to saved settings and Site Rules; temporary
+  switches do not overwrite persistent configuration.
 - **Manage this site**: from a regular page, open Settings for the current origin or prepare a new
   rule draft; changes take effect only after saving.
-- **Restricted pages**: when the browser blocks content scripts, the popup explains why while keeping
-  tool, Settings, and Help entry points available.
+- **Restricted pages**: when the browser blocks content scripts, the popup explains why while
+  keeping tool, Settings, and Help entry points available.
+
+## Smart selection and full-text search
+
+- **Inspect a selection.** Select text on a page, press `:`, type `sel`, and press Enter. Copy the
+  text with or without its source, inspect a timestamp, format JSON, or decode text.
+- **Search page content.** Press `:`, type `ft`, and press Enter. Choose which tabs to search and
+  submit a query. The search runs locally on accessible, loaded pages and leaves sleeping tabs
+  alone.
+- **Find a selected phrase.** Choose **Search tab text** in Smart selection. Short phrases usually
+  start a search in the current window. Multiline text and URLs usually appear in the search box for
+  review first.
+- **Collect excerpts.** Jump to the original passage to check its context. Return to the results,
+  select passages, then choose **Preview excerpts** to copy them, save Markdown, or open a new
+  draft.
 
 ## Local tools
 
-Select **All tools** from the extension popup, or search for a tool in the Command center:
+Open **All tools** from the extension popup or search the Command center. For selected text, choose
+a tool from the context menu.
 
-| Tool | Capabilities |
-| ---- | ------------ |
-| JSON formatter | Format, compact, validate, sort, and expand escaped JSON; indentation, repair, copy, and download options |
-| Properties ↔ YAML | Convert both ways, with explicit errors for paths, types, nulls, and unsupported syntax |
-| Text diff | Compare two local texts and copy the result |
-| Codec transform | Unicode, Base64, URL/URI, JSON/XML, binary, octal, decimal, ASCII, Data URL, and compatibility digest operations |
-| Time converter | ISO time, Unix seconds/milliseconds, timezone display, Windows FILETIME, and world clock |
-| ID generator | UUID v4, ULID-style, Snowflake-style, and NanoID-style IDs; generate 1, 5, or 10 values |
-| Password generator | Generate 12-, 20-, 32-, or 64-character random passwords with optional symbols |
-| CSV / TSV converter | Convert to Markdown, CSV, TSV, JSON, XML, MySQL `INSERT`, or PHP arrays |
-| [Webpage to Markdown](#webpage-to-markdown) | Convert pages or selections, start a blank draft, edit, preview, and export |
+| Tool                                        | Capabilities                                                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| JSON formatter                              | Format, compact, validate, sort, and expand escaped JSON; indentation, repair, copy, and download options        |
+| Properties ↔ YAML                           | Convert both ways, with explicit errors for paths, types, nulls, and unsupported syntax                          |
+| Text diff                                   | Compare two local texts and copy the result                                                                      |
+| Codec transform                             | Unicode, Base64, URL/URI, JSON/XML, binary, octal, decimal, ASCII, Data URL, and compatibility digest operations |
+| Time converter                              | ISO time, Unix seconds/milliseconds, timezone display, Windows FILETIME, and world clock                         |
+| ID generator                                | UUID v4, ULID-style, Snowflake-style, and NanoID-style IDs; generate 1, 5, or 10 values                          |
+| Password generator                          | Generate 12-, 20-, 32-, or 64-character random passwords with optional symbols                                   |
+| CSV / TSV converter                         | Convert to Markdown, CSV, TSV, JSON, XML, MySQL `INSERT`, or PHP arrays                                          |
+| [Webpage to Markdown](#webpage-to-markdown) | Convert pages or selections, start a blank draft, edit, preview, and export                                      |
 
 In **Quick tools**, select any number of eligible tools for the popup and the native context menu
 independently. ID and password generators are available from the popup and Command center.
 
 ### Webpage to Markdown
 
-Press `:` on a page and search for `md`, or use the context menu on a selection. Start a batch from
-the tab list or a blank draft from **All tools**. Drafts stay in memory, so save before closing the
-workspace.
+Press `:` on a page, search for `md` and press Enter. Use the context menu for a selection, the tab
+list for a batch, or **All tools** for a blank draft. Save your edits before closing the workspace.
 
-- **Preview** automatically displays original images already loaded on the source page. If their
-  pixels cannot be read locally, the tool may request public HTTPS images from their hosts. New or
-  edited image links are not requested automatically.
-- **Save a single .md file** to keep shareable resource links without downloading attachments. Other
-  apps may load these links when opening the file.
-- **Export a ZIP** to review attachment hosts and confirm which resources to download. Saved
-  attachments use relative paths for offline reading. The results identify missing items and static
-  image copies.
+- **Preview** displays images already loaded on the source page. If local pixels are unavailable, it
+  may request eligible public HTTPS images. Typed or edited image URLs do not trigger requests.
+- **Save .md** keeps shareable links without downloading attachments. Other apps may load those
+  links when opening the file.
+- **Export ZIP** lists hosts and attachments for confirmation. Saved files use relative paths. The
+  report identifies missing files and static image copies.
 
 ### Document auto-formatting
 
-Enable document auto-formatting under **Auto-formatting** to format matching JSON, XML, CSS,
-JavaScript, and Java documents. Each format can be toggled independently. Configure the maximum
-automatic input size, JSON key sorting, and default collapse depth. Matching document content is read
-locally and is not uploaded.
+In **Auto-formatting**, enable JSON, XML, CSS, JavaScript or Java individually. Set the input size
+limit, JSON key sorting and default collapse depth. Webpage detection and JSON validation use strict
+parsing. The standalone JSON formatter also accepts comments, single quotes and trailing commas.
 
 ## Browser-startup and new-tab website
 
@@ -201,12 +212,12 @@ The reference for this behavior is
 
 The Settings page has four groups:
 
-| Group | Panels |
-| ----- | ------ |
-| Basic preferences | General & theme, Search engines |
-| Interactions | Mouse Gestures, Super Drag, Wheel & Rocker, Keyboard, Custom pointer |
-| Tools & rendering | Quick tools, Auto-formatting |
-| Rules & data | Site Rules, Privacy notice, Backup & About |
+| Group             | Panels                                                               |
+| ----------------- | -------------------------------------------------------------------- |
+| Basic preferences | General & theme, Search engines                                      |
+| Interactions      | Mouse Gestures, Super Drag, Wheel & Rocker, Keyboard, Custom pointer |
+| Tools & rendering | Quick tools, Auto-formatting                                         |
+| Rules & data      | Site Rules, Privacy notice, Backup & About                           |
 
 ### Site Rules and profiles
 
@@ -222,48 +233,39 @@ and other modules. Built-in profiles include:
 
 ### Import, export, and sync
 
-- Export files contain settings only; they do not contain page content, history, bookmarks, temporary
-  session overrides, or remote resources.
+- Export files contain settings only; they do not contain page content, history, bookmarks,
+  temporary session overrides, or remote resources.
 - Preview changes before importing. Browser Toolbox settings and compatible Vimium JSON backups are
   supported; unknown fields are reported and incompatible fields are ignored.
 - The settings schema migrates forward step by step and fills new defaults for older settings.
-- **Sync toolbox settings** applies to Browser Toolbox mouse behavior, tools, and Site Rules. Keyboard
-  mappings and search engines keep Vimium's existing sync behavior.
+- **Sync toolbox settings** applies to Browser Toolbox mouse behavior, tools, and Site Rules.
+  Keyboard mappings and search engines keep Vimium's existing sync behavior.
 - Chrome sync has per-item and total-size limits. Shorten the configuration or disable toolbox sync
   to keep the settings local if the limit is reached.
 
 ## Privacy, permissions, and network behavior
 
-- The official version is free forever, with no advertising, account, subscription, paid feature, or
-  feature lock.
-- Browser Toolbox does not add telemetry, device fingerprinting, install-source statistics, remote
-  configuration, or crash reporting.
-- Local tools, gesture paths, page content, and settings are processed in the browser and are not
-  uploaded to a project server.
-- Markdown preview can contact public original image hosts automatically. After you confirm a ZIP
-  export, selected attachment hosts can also see the request and your IP address. These requests
-  omit cookies, authorization headers, and referrers. They do not follow
-  redirects.
-- Submitting a search sends the query to the selected search engine. Custom search rules that
-  support suggestions may send search terms to the suggestion service over HTTPS before submission.
-  The browser handles extension updates and built-in settings sync.
-- The extension does not load remote JavaScript, remote fonts, or CDN runtime code.
-- See [`docs/permissions.md`](docs/permissions.md) for each permission,
-  [`PRIVACY.md`](PRIVACY.md) for the privacy policy, and
-  [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for third-party notices.
+The official extension is free, with no accounts, ads, paid features, telemetry or remote code. It
+processes content locally. The browser handles updates and settings sync.
+
+- Web searches go to your chosen engine. Custom suggestion rules may send queries over HTTPS as you
+  type.
+- Markdown previews and confirmed ZIP downloads can contact resource hosts. Hosts can see the
+  request and your IP address. Requests omit cookies, authorization headers and referrers, and
+  reject redirects.
+
+[Privacy policy](PRIVACY.md) · [Permissions](docs/permissions.md) ·
+[Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## Project status, license, and feedback
 
 This guide covers the [current source](manifest.json). Check the [changelog](CHANGELOG.md) for
 changes that may not yet be in the store builds.
 
-Compatibility and accessibility verification are ongoing. Automated tests
-do not replace independent acceptance on Windows, Edge, Chrome Stable, authenticated sites, screen
-readers, or the Chrome Web Store.
-
 New project code follows [GPL-3.0-or-later](LICENSE). Files retained or modified from Vimium keep
 their original MIT copyright and license notices. See [`PROJECT_CHARTER.md`](PROJECT_CHARTER.md) for
 project boundaries and [`CONTRIBUTING.md`](CONTRIBUTING.md) for contribution guidance.
 
-Report problems or suggest improvements in [Browser Toolbox issues](https://github.com/ns3154/browser-toolbox/issues).
-Include the extension version, browser version, operating system, and steps to reproduce.
+Report problems or suggest improvements in
+[Browser Toolbox issues](https://github.com/ns3154/browser-toolbox/issues). Include the extension
+version, browser version, operating system, and steps to reproduce.
