@@ -40,6 +40,7 @@
      * @returns {Promise<Object>} 有效设置快照。
      */
     async load(registry) {
+      this.upgradeQuota = null;
       const stored = await this.storage.readSettings();
       const raw = stored.value || {};
       const previousSettings = this.settings;
@@ -67,6 +68,8 @@
           await this.updateSessionOverrides((current) => current, { migrateOnly: true });
         }
         this.installListener(registry);
+        // 仅缓存当前读结果的升级提示，不将其写入用户设置或导出文件。
+        this.upgradeQuota = stored.upgradeQuota || null;
         return this.getSettings();
       } catch (error) {
         if (needsMigration) {
@@ -266,6 +269,7 @@
           });
           this.settings = result.toolboxSource.value;
           this.storageArea = result.toolboxSource.area;
+          this.upgradeQuota = null;
           this.emit();
           return this.getSettings();
         }
@@ -276,6 +280,7 @@
       }
       this.settings = validation.value;
       this.storageArea = this.storage.areaForSettings(validation.value);
+      this.upgradeQuota = null;
       this.emit();
       return this.getSettings();
     }

@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 合成浏览器和端口用于验证调度、代次与资源限制；不访问真实网页。
 import assert from "node:assert/strict";
+import { JSDOM } from "jsdom";
 import { TabFullTextSearchCoordinator } from "../../background_scripts/browser_toolbox/tab_full_text_search_coordinator.js";
+import "../../content_scripts/browser_toolbox/tab_full_text_scanner.js";
 import "../../lib/browser_toolbox/tools/selection_quote.js";
+import {
+  acceptPage,
+  createSession,
+  selectVisible,
+} from "../../pages/tab_full_text_search/state.js";
 
 function event() {
   const listeners = [];
@@ -1903,6 +1910,80 @@ Deno.test("纯心跳不延长空闲期，活动序号可续期且重复请求不
       message.type === "sessionEnded" && message.reason === "TIMEOUT"
     ),
   );
+});
+
+Deno.test("第九分钟勾选延长来源和结果页寿命，之后重复心跳仍会空闲过期", async () => {
+  const h = harness(1);
+  const minute = 60000;
+  h.coordinator.idleTimeout = 10 * minute;
+  const dom = new JSDOM("<p>示例短语</p>", { url: h.tabs.get(1).url, pretendToBeVisual: true });
+  const inject = h.api.scripting.executeScript;
+  h.api.scripting.executeScript = async (...args) => {
+    const result = await inject(...args);
+    const source = h.scanners.at(-1);
+    const scanner = globalThis.BrowserToolboxTabFullTextScanner.createSession(
+      dom.window.document,
+      (message) => source.onMessage.fire(structuredClone(message)),
+      () => source.disconnect(),
+    );
+    source.postMessage = (message) => scanner.handle(structuredClone(message));
+    return result;
+  };
+  // 仅推进两端的十分钟空闲定时器，扫描和端口仍按正常流程完成。
+  const nativeSet = globalThis.setTimeout, nativeClear = globalThis.clearTimeout;
+  const timers = new Map();
+  let now = 0;
+  globalThis.setTimeout = (fn, ms, ...args) => {
+    if (ms !== 10 * minute) return nativeSet(fn, ms, ...args);
+    const handle = {};
+    timers.set(handle, { due: now + ms, fn });
+    return handle;
+  };
+  globalThis.clearTimeout = (handle) => {
+    if (!timers.delete(handle)) nativeClear(handle);
+  };
+  function advance(time) {
+    now = time;
+    for (const [handle, { due, fn }] of timers) {
+      if (due > now) continue;
+      timers.delete(handle);
+      fn();
+    }
+  }
+  try {
+    await h.coordinator.uiMessage(h.page, {
+      id: "r1",
+      action: "start",
+      scope: "current",
+      query: "短语",
+      matchCase: false,
+    });
+    const ui = createSession(h.uiPort.messages.find((m) => m.id === "r1").value, {});
+    await waitFor(() =>
+      h.uiPort.messages.some((m) => m.type === "pageResult" && m.page.matchCount === 1)
+    );
+    for (const m of h.uiPort.messages) if (m.type === "pageResult") acceptPage(ui, m);
+    advance(9 * minute);
+    selectVisible(ui, true);
+    assert.equal(ui.selected.size, 1);
+    await h.coordinator.uiMessage(h.page, { id: "r2", action: "heartbeat", activitySeq: 1 });
+    advance(10 * minute + 1);
+    assert.equal(h.scanners[0].disconnected, false);
+    assert.equal(h.uiPort.messages.some((m) => m.type === "invalidated"), false);
+    assert.equal(h.page.session.pages[0].matchCount, 1);
+    advance(18 * minute);
+    await h.coordinator.uiMessage(h.page, { id: "r3", action: "heartbeat", activitySeq: 1 });
+    assert.deepEqual([...timers.values()].map((timer) => timer.due), [19 * minute, 19 * minute]);
+    advance(19 * minute + 1);
+    assert.equal(h.page.alive, false);
+    assert.equal(h.scanners[0].disconnected, true);
+    assert.equal(timers.size, 0);
+  } finally {
+    h.coordinator.closePage(h.page, "CANCELLED");
+    dom.window.close();
+    globalThis.setTimeout = nativeSet;
+    globalThis.clearTimeout = nativeClear;
+  }
 });
 
 Deno.test("同址刷新可明确重试，换到其他网页后即使返回原址也须重新选范围", async () => {

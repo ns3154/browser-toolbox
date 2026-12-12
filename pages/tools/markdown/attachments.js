@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 按已交接的编号读取资源；ZIP 须确认，预览仅自动读取符合条件的原图。
+import "../../../lib/browser_toolbox/tools/markdown_contract.js";
+
+const { sensitiveKey, sensitiveRoute } = globalThis.BrowserToolboxMarkdownContract;
 const MAX_ITEMS = 200;
 const MAX_ITEM_BYTES = 16 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 64 * 1024 * 1024;
@@ -8,8 +11,6 @@ const TIMEOUT_MS = 15000;
 const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"]);
 const FILE_TYPES = new Set(["application/pdf", "text/plain", "text/csv", "application/csv"]);
 const ACCESS_TYPES = new Set(["public", "temporary", "page", "blocked"]);
-const SECRET_KEY =
-  /(?:^|[_-])(?:token|secret|password|passwd|authorization|auth|api[_-]?key|access[_-]?key|private[_-]?key|credential|signature|sig|session|jwt)(?:$|[_-])/i;
 const SIGNATURE_KEY =
   /^(?:signature|sig|x-amz-signature|x-goog-signature|x-amz-security-token|x-goog-credential|x-amz-credential|policy|key-pair-id)$/i;
 
@@ -42,19 +43,22 @@ export function inspectAttachmentUrl(raw, access) {
     ["localhost", "local", "internal", "lan", "home", "home.arpa", "test", "invalid", "example"]
       .some((suffix) => host === suffix || host.endsWith(`.${suffix}`))
   ) return null;
+  if (sensitiveRoute(url.pathname) || sensitiveRoute(url.hash)) return null;
   let signature = false;
   for (const [key] of url.searchParams) {
-    if (SIGNATURE_KEY.test(key)) signature = true;
-    else if (SECRET_KEY.test(key)) return null;
+    if (SIGNATURE_KEY.test(key)) {
+      if (access !== "temporary") return null;
+      if (
+        /^(?:x-amz-signature|x-goog-signature|signature|sig)$/i.test(key) &&
+        url.searchParams.get(key)?.trim()
+      ) signature = true;
+    } else if (sensitiveKey(key)) return null;
   }
   const expires = [...url.searchParams.keys()].some((key) =>
-    /^(?:x-amz-expires|x-goog-expires|expires|expiry)$/i.test(key)
+    /^(?:x-amz-expires|x-goog-expires|expires|expiry)$/i.test(key) &&
+    url.searchParams.get(key)?.trim()
   );
-  if (
-    (access !== "public" && access !== "temporary") ||
-    (signature && (access !== "temporary" || !expires)) ||
-    (access === "temporary" && (!signature || !expires))
-  ) return null;
+  if (access !== "public" && (access !== "temporary" || !signature || !expires)) return null;
   // 使用原始字节顺序和编码，不把签名参数序列化到结果中。
   const hash = raw.indexOf("#");
   return { host, origin: url.origin, requestUrl: hash < 0 ? raw : raw.slice(0, hash) };
@@ -190,13 +194,22 @@ function decodePageImage(result) {
   return { mime: "image/png", bytes, static: true };
 }
 
-async function browserHasPermission(origin) {
+async function browserHasPermission(origin, signal) {
   const api = globalThis.browser || globalThis.chrome;
-  if (!api?.permissions?.contains) return false;
+  if (!api?.permissions?.contains || signal.aborted) return false;
+  // 权限接口不接收 signal。超时或关闭后放弃等待，迟到的授权不能触发下载。
+  let onAbort;
+  const canceled = new Promise((resolve) => {
+    onAbort = () => resolve(false);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
   try {
-    return await api.permissions.contains({ origins: [`${origin}/*`] }) === true;
+    const permission = api.permissions.contains({ origins: [`${origin}/*`] });
+    return await Promise.race([permission, canceled]) === true;
   } catch (_) {
     return false;
+  } finally {
+    signal.removeEventListener("abort", onAbort);
   }
 }
 
@@ -249,8 +262,13 @@ function visibleLabel(value) {
   const label = String(value || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim();
   // 附件描述可能本身就是带签名的网址；此处不把地址或凭据展示在清单中。
   if (
-    /(?:https?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|net|org|cn)\/|(?:^|[?&\s])(?:token|secret|signature|sig|credential|password|authorization|key|session|x-amz-[\w-]+|x-goog-[\w-]+)=)/i
-      .test(label)
+    /(?:https?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|net|org|cn)\/)/i.test(label) ||
+    (label.includes("#/") && sensitiveRoute(label)) ||
+    label.split(/[?&#;\s]/).some((part) => {
+      const equal = part.indexOf("=");
+      return equal > 0 &&
+        (sensitiveKey(part.slice(0, equal)) || /^x-(?:amz|goog)-/i.test(part));
+    })
   ) return "";
   return Array.from(label).slice(0, 120).join("");
 }
@@ -546,7 +564,9 @@ function createSession(
             const failure = failedUrls.get(key);
             if (failure) throw new Error(failure);
             networkKey = key;
-            if (!(await browserHasPermission(record.info.origin))) throw new Error("NO_PERMISSION");
+            if (!(await browserHasPermission(record.info.origin, thisController.signal))) {
+              throw new Error("NO_PERMISSION");
+            }
             if (thisController.signal.aborted || current !== generation) {
               throw new Error("CANCELED");
             }

@@ -2585,7 +2585,10 @@
     "message": "Las exportaciones solo incluyen ajustes. Nunca incluyen contenido de páginas, historial, marcadores, gestos temporales ni recursos remotos."
   },
   "privacyNetwork": {
-    "message": "Al ejecutar una búsqueda, la consulta se envía al motor elegido. Si una regla de búsqueda personalizada ofrece sugerencias, los términos escritos pueden enviarse al servicio de sugerencias por HTTPS antes de ejecutar la búsqueda."
+    "message": "La búsqueda de texto entre pestañas se realiza de forma local. Las búsquedas web envían la consulta al motor de búsqueda elegido. Las reglas personalizadas con sugerencias pueden enviar lo que escribes al servicio de sugerencias por HTTPS antes de que envíes la consulta."
+  },
+  "privacyMarkdownNetwork": {
+    "message": "La vista previa de Markdown usa primero las imágenes ya cargadas en la página. Si no puede leer sus píxeles, puede solicitar automáticamente por HTTPS las imágenes públicas que cumplan los requisitos. Al exportar un ZIP, solo se solicitan los adjuntos seleccionados tras tu confirmación."
   },
   "licenseGpl": {
     "message": "GPL-3.0-or-later"

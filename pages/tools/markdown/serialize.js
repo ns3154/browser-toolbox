@@ -3,16 +3,11 @@ import { fail, indexSnapshot, selectScope } from "./scope.js";
 import { renderTable } from "./tables.js";
 import { normalizeTemplate } from "./templates.js";
 import { markdownStrings } from "./strings.js";
-const SECRET =
-  /(?:^|[_-])(?:token|secret|signature|sig|credential|password|passwd|api[_-]?key|authorization|auth|access[_-]?key|private[_-]?key|session|jwt)(?:$|[_-])/i;
-function sensitiveFragment(hash) {
-  try {
-    return decodeURIComponent(hash.slice(1)).split(/[?&;]/).some((part) =>
-      SECRET.test(part.split("=", 1)[0])
-    );
-  } catch {
-    return true;
-  }
+import "../../../lib/browser_toolbox/tools/markdown_contract.js";
+
+const { sensitiveKey, sensitiveRoute } = globalThis.BrowserToolboxMarkdownContract;
+function privateKey(key) {
+  return sensitiveKey(key) || /^x-(?:amz|goog)-/i.test(key);
 }
 function sensitiveAssetLabel(value) {
   let text = String(value || "");
@@ -20,8 +15,10 @@ function sensitiveAssetLabel(value) {
     text = text.replace(/%([0-9a-f]{2})/gi, (_, byte) => String.fromCharCode(parseInt(byte, 16)));
   }
   text = text.replace(/&amp;/gi, "&").replace(/\s+/g, "");
-  return /(?:^|[?&#;])(?:token|secret|signature|sig|credential|password|passwd|authorization|auth|api[-_]?key|access[-_]?key|private[-_]?key|session|jwt|x-amz-[\w-]+|x-goog-[\w-]+)=/i
-    .test(text);
+  if (text.includes("#/") && sensitiveRoute(text)) return true;
+  return text.split(/[?&#;]/).some((part) =>
+    part.includes("=") && privateKey(part.split("=", 1)[0])
+  );
 }
 function labelsRequiringRedaction(index) {
   const fragments = new Map();
@@ -84,9 +81,9 @@ export function safeHref(value) {
   try {
     const url = new URL(value);
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return "";
-    if (sensitiveFragment(url.hash)) return "";
+    if (sensitiveRoute(url.pathname) || sensitiveRoute(url.hash)) return "";
     for (const key of url.searchParams.keys()) {
-      if (SECRET.test(key) || /^x-amz-/i.test(key) || /^x-goog-/i.test(key)) return "";
+      if (privateKey(key)) return "";
     }
     return url.href.replace(
       /[()<>|\\ ]/g,
@@ -113,11 +110,11 @@ function sourceHref(value) {
     url.username = "";
     url.password = "";
     for (const key of [...url.searchParams.keys()]) {
-      if (SECRET.test(key) || /^x-amz-/i.test(key) || /^x-goog-/i.test(key)) {
+      if (privateKey(key)) {
         url.searchParams.delete(key);
       }
     }
-    if (sensitiveFragment(url.hash)) url.hash = "";
+    if (sensitiveRoute(url.hash)) url.hash = "";
     return safeHref(url.href);
   } catch {
     return "";

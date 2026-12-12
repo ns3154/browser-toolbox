@@ -605,6 +605,7 @@
         legacyImplicitSearch,
         sourceVersion: syncKeyboard.settingsVersion || "pre-2.0",
         legacy: selected?.legacy || false,
+        // 迁移器支持的未知顶层字段留在当前配置；旧版备份只收已识别字段，避免复制不明隐私数据。
         legacyBackup: selected && selected.value.schemaVersion !== toolbox.schemaVersion
           ? Object.fromEntries(
             Object.entries(selected.value).filter(([key]) =>
@@ -1495,6 +1496,7 @@
         state.phase = "COMMITTED";
         state.committedIndex = clone(state.afterIndex);
         state.code = null;
+        delete state.quotaRetry;
         await this.persist(state);
         this.lastSnapshot = recovered;
         this.dirty = false;
@@ -1526,7 +1528,59 @@
       }
     }
 
-    async readInternal({ reconcile = true } = {}) {
+    initialQuotaSnapshot(source) {
+      const raw = source.raw.syncToolbox[KEYS.toolbox];
+      // 换设备首次只收到同步旧值。代次 0 只在内存中供用户减量，不能冒充本机已提交的代次。
+      if (source.area !== "sync" || source.legacy || ![9, 10].includes(raw?.schemaVersion) ||
+        Object.keys(source.raw.localToolbox).length || raw.schemaVersion >= source.toolbox.schemaVersion) {
+        return null;
+      }
+      const snapshot = this.committedSnapshot(source.keyboard, this.cleanToolbox(raw), 0);
+      return equal(snapshot, this.snapshot(source, 0)) ? snapshot : null;
+    }
+
+    quotaUpgradeView(snapshot, source, previous, quota, retry) {
+      this.lastSnapshot = snapshot.revision ? snapshot : null;
+      this.dirty = true;
+      this.lastReadCode = "browser-toolbox-sync-quota";
+      // 只在当前队列操作内传递核验依据，页面仅得到配额类型。
+      if (retry) Object.assign(retry, { snapshot, previous, raw: source.raw, quota });
+      const view = this.view(snapshot);
+      view.toolboxSource.upgradeQuota = quota;
+      return view;
+    }
+
+    quotaRetryDigest(state, raw, backups, quota) {
+      return digest({
+        quota, raw, backups, steps: state.steps, beforeIndex: state.beforeIndex,
+        beforeSnapshot: state.beforeSnapshot, afterIndex: state.afterIndex,
+        afterSnapshot: state.afterSnapshot, operationId: state.operationId, revision: state.revision,
+      });
+    }
+
+    async verifiedQuotaCompensation(previous, snapshot, source) {
+      const { state, index } = previous;
+      const proof = state.quotaRetry;
+      if (state.code !== "CONFIGURATION_ABORTED" || !["item", "total"].includes(proof?.quota) ||
+        !equal(state.conflicts, []) || !equal(state.committedIndex, state.beforeIndex) ||
+        !equal(index ?? null, state.beforeIndex) || this.generationFailure) return null;
+      const backups = await this.storage.local.get([KEYS.backup, KEYS.legacyBackup, KEYS.schema9Projection]);
+      if (Object.hasOwn(backups, KEYS.schema9Projection) ||
+        proof.digest !== await this.quotaRetryDigest(state, source.raw, backups, proof.quota)) return null;
+      const before = snapshot || this.initialQuotaSnapshot(source);
+      if (!before?.rawToolbox || !equal(before, this.snapshot(source, before.revision)) ||
+        !equal(state.beforeSnapshot, { ...before, toolbox: before.rawToolbox })) return null;
+      // 补偿可能只成功了一部分。旧索引、暂存片、两处设置和键盘键必须逐项回到前像。
+      for (const step of state.steps) {
+        const current = await this.storage[step.area].get(Object.keys(step.cells));
+        if (Object.entries(step.cells).some(([key, images]) =>
+          !matching(cell(current, key), images.before)
+        )) return null;
+      }
+      return before;
+    }
+
+    async readInternal({ reconcile = true, retry = null } = {}) {
       const previous = await this.recover();
       const { state, index, transitionPending, conflictPending, conflictKeys } = previous;
       let snapshot = await this.loadGuardedCommitted({ state, index, conflictPending });
@@ -1603,6 +1657,11 @@
         throw error(code);
       }
       if (state?.code && state.phase === "ABORTED") {
+        if (state.quotaRetry) {
+          const source = await this.source();
+          const before = await this.verifiedQuotaCompensation(previous, snapshot, source);
+          if (before) return this.quotaUpgradeView(before, source, previous, state.quotaRetry.quota, retry);
+        }
         if (snapshot) {
           this.lastSnapshot = snapshot;
           this.dirty = false;
@@ -1641,8 +1700,17 @@
         return this.view(this.lastSnapshot);
       }
       if (!snapshot) {
-        const result = await this.commitInternal({}, source, { state, index });
-        return result;
+        try {
+          return await this.commitInternal({}, source, { state, index });
+        } catch (failure) {
+          if (failure?.simulatedTermination || state !== undefined || index !== undefined ||
+            failure.code !== "browser-toolbox-sync-quota" || !["item", "total"].includes(failure.quota)) {
+            throw failure;
+          }
+          const initial = this.initialQuotaSnapshot(source);
+          if (!initial) throw failure;
+          return this.quotaUpgradeView(initial, source, previous, failure.quota, retry);
+        }
       }
       let projectionGuard = null;
       let projectionPrepared = false;
@@ -1735,6 +1803,10 @@
           return result;
         } catch (failure) {
           if (failure?.simulatedTermination) throw failure;
+          if (marker === undefined && failure.code === "browser-toolbox-sync-quota" &&
+            ["item", "total"].includes(failure.quota)) {
+            return this.quotaUpgradeView(snapshot, source, previous, failure.quota, retry);
+          }
           this.lastSnapshot = snapshot;
           this.dirty = true;
           this.lastReadCode = failure.code || "CONFIGURATION_UNAVAILABLE";
@@ -2168,6 +2240,7 @@
         preferIncoming = false,
         restoredCursor = null,
         upgradeToolbox = false,
+        retryQuota = null,
         physicalProjection = null,
         compatibilityMarker = null,
       } = {},
@@ -2275,7 +2348,9 @@
         ],
       };
       this.assertRecoveryState(state);
-      const storedBackups = await this.storage.local.get([KEYS.backup, KEYS.legacyBackup]);
+      const backupKeys = [KEYS.backup, KEYS.legacyBackup];
+      if (upgradeToolbox) backupKeys.push(KEYS.schema9Projection);
+      const storedBackups = await this.storage.local.get(backupKeys);
       const backup = {};
       if (!storedBackups[KEYS.backup]) {
         backup[KEYS.backup] = {
@@ -2292,6 +2367,16 @@
       }
       if (source.legacyBackup && !storedBackups[KEYS.legacyBackup]) {
         backup[KEYS.legacyBackup] = clone(source.legacyBackup);
+      }
+      if (retryQuota) {
+        if (Object.hasOwn(storedBackups, KEYS.schema9Projection)) {
+          throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+        }
+        // 只给用户主动缩减/关闭同步的迁移事务留重试凭据，其他失败继续保持只读。
+        state.quotaRetry = {
+          quota: retryQuota,
+          digest: await this.quotaRetryDigest(state, source.raw, { ...storedBackups, ...backup }, retryQuota),
+        };
       }
       if (compatibilityMarker) {
         if (Object.hasOwn(await this.storage.local.get(KEYS.schema9Projection), KEYS.schema9Projection)) {
@@ -2329,6 +2414,11 @@
         backup[importKey] = importBackup;
       }
       state.capacity = await this.preflight(steps, state, backup);
+      // 配额预检会让出执行权；期间有新备份或其他设备改写旧值时，不能用旧前像覆盖。
+      if (upgradeToolbox && (!equal((await this.source()).raw, source.raw) ||
+        !equal(await this.storage.local.get(backupKeys), storedBackups))) {
+        throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+      }
       if (importKey && Object.hasOwn(await this.storage.local.get(importKey), importKey)) {
         throw error("CONFIGURATION_EXTERNAL_CONFLICT");
       }
@@ -2369,14 +2459,25 @@
         await verify();
       }
       if (upgradeToolbox || physicalProjection) {
+        if (retryQuota && previous.state?.phase === "ABORTED") {
+          // 预检期间也可能出现未恢复的旧片或新的外部配置，写事务之前再核对一次。
+          const committed = await this.loadCommitted(previous.state, previous.index);
+          if (!await this.verifiedQuotaCompensation(previous, committed, source)) {
+            throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+          }
+        }
         const observed = await this.storage.local.get([
           KEYS.state, KEYS.index, ROLLBACK_JOURNAL_KEY, SYNC_PUBLISH_JOURNAL_KEY,
+          ...backupKeys,
         ]);
         if (
           Object.hasOwn(observed, ROLLBACK_JOURNAL_KEY) ||
           Object.hasOwn(observed, SYNC_PUBLISH_JOURNAL_KEY) ||
           !equal(observed[KEYS.state], previous.state) ||
           !equal(observed[KEYS.index], previous.index) ||
+          (upgradeToolbox && backupKeys.some((key) =>
+            !equal(observed[key], backup[key] ?? storedBackups[key])
+          )) ||
           (await this.compatibilityConflictKeys()).length ||
           !equal((await this.source()).raw, source.raw) ||
           (compatibilityMarker && !equal(
@@ -2414,9 +2515,11 @@
         }
         state.phase = "COMMITTED";
         state.committedIndex = generation.index;
+        delete state.quotaRetry;
         await this.persist(state);
         this.lastSnapshot = expectedSnapshot;
         this.dirty = false;
+        this.lastReadCode = null;
         await this.finishCleanup(state);
       } catch (failure) {
         if (failure.simulatedTermination) throw failure;
@@ -2433,14 +2536,21 @@
     }
 
     async commitQueued(input, backupBeforeImport = false, restoredCursor = null) {
-      await this.readInternal();
+      const retry = {};
+      await this.readInternal({ retry });
       const previous = await this.recover();
-      if (previous.state?.code) {
-        throw error(previous.state.code, { conflicts: previous.state.conflicts || [] });
-      }
       const explicitEdits = !backupBeforeImport && this.hasExplicitUserEdits(input);
       const marker = (await this.storage.local.get(KEYS.schema9Projection))[KEYS.schema9Projection];
-      if (this.dirty && this.lastReadCode &&
+      if (retry.quota && (!equal(retry.previous.state, previous.state) ||
+        !equal(retry.previous.index, previous.index))) throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+      const retryUpgrade = Boolean(retry.quota && explicitEdits && record(input.toolbox) &&
+        marker === undefined && !previous.conflictPending &&
+        (previous.state?.phase !== "COMMITTED" || equal(previous.state.committedIndex, previous.index)));
+      if (previous.state?.code && !(retryUpgrade && previous.state.phase === "ABORTED" &&
+        previous.state.code === "CONFIGURATION_ABORTED")) {
+        throw error(previous.state.code, { conflicts: previous.state.conflicts || [] });
+      }
+      if (this.dirty && this.lastReadCode && !retryUpgrade &&
         !(marker === undefined && previous.conflictPending && explicitEdits &&
           this.lastReadCode === "CONFIGURATION_EXTERNAL_CONFLICT")) {
         throw error(this.lastReadCode, { conflicts: ["keyboardGeneration"] });
@@ -2452,7 +2562,23 @@
       if (!previous.conflictPending && committed && !equal(this.snapshot(source, committed.revision), committed)) {
         throw error("CONFIGURATION_EXTERNAL_CONFLICT", { conflicts: ["keyboard", "toolbox"] });
       }
-      const plan = this.planCommit(input, source, { backupBeforeImport, preferIncoming: explicitEdits });
+      // 迁移后的快照可能掩盖原始格式差异。重试时同时核对原值和代次，不用页面值覆盖冲突。
+      if (retryUpgrade) {
+        const physical = this.physicalToolbox(source);
+        const current = committed || this.initialQuotaSnapshot(source);
+        if (!current?.rawToolbox || !physical || !equal(source.raw, retry.raw) ||
+          !equal(current, retry.snapshot) || !equal(current.rawToolbox, retry.snapshot.rawToolbox) ||
+          !equal(current.rawToolbox, this.cleanToolbox(physical)) ||
+          (!committed && !equal(this.cleanToolbox(input.baseline.toolbox), current.toolbox))) {
+          throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+        }
+      }
+      const preferIncoming = explicitEdits && !retryUpgrade;
+      const plan = this.planCommit(input, source, { backupBeforeImport, preferIncoming });
+      if (retryUpgrade && plan.nextToolbox.general.browserSyncEnabled !== false &&
+        itemBytes(KEYS.toolbox, plan.nextToolbox) >= itemBytes(KEYS.toolbox, source.toolbox)) {
+        throw error("browser-toolbox-sync-quota", { quota: retry.quota });
+      }
       this.assertPhysicalToolboxWritable(source, plan);
       if (marker !== undefined) await this.inspectSchema9Projection(marker);
       let archived;
@@ -2464,8 +2590,12 @@
         const result = await this.commitInternal(input, source, previous, {
           backupBeforeImport,
           restoredCursor,
-          preferIncoming: explicitEdits,
-          beforeSnapshot: committed?.rawToolbox
+          preferIncoming,
+          upgradeToolbox: retryUpgrade,
+          retryQuota: retry.quota,
+          beforeSnapshot: retryUpgrade
+            ? { ...retry.snapshot, toolbox: clone(retry.snapshot.rawToolbox) }
+            : committed?.rawToolbox
             ? { ...committed, toolbox: clone(committed.rawToolbox) }
             : previous.conflictPending ? committed : null,
         });

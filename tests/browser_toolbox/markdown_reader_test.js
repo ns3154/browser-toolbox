@@ -516,6 +516,66 @@ Deno.test("网页读取器 DOM 单元：表格公式保留源码且不重复", a
   );
 });
 
+Deno.test("网页读取器 DOM 单元：跨行只占用同行组里的可见行", async () => {
+  await withDomReader(
+    `<table><thead><tr><th>区域</th><th>库存</th></tr></thead>
+    <tbody><tr><td rowspan="0">东</td><td>10</td></tr><tr><td>20</td></tr></tbody>
+    <tbody><tr><td rowspan="3">西</td><td>30</td></tr><tr><td>40</td></tr></tbody>
+    <tbody><tr><td rowspan="2">南</td><td>50</td></tr><tr hidden><td>隐藏</td></tr>
+    <tr><td>北</td><td>60</td></tr></tbody></table>`,
+    async (_window, capture) => {
+      const { snapshot } = await capture();
+      const table = snapshot.blocks.find((block) => block.kind === "table");
+      const { tableData, markdown } = convertSnapshot({
+        snapshot,
+        locale: "zh_CN",
+        selectionSpec: { kind: "table", blockId: table.id },
+      });
+      const csv = "区域,库存\n东,10\n,20\n西,30\n,40\n南,50\n北,60";
+      assert(tableData.csv === csv, `CSV 跨行错位：${tableData.csv}`);
+      assert(tableData.tsv === csv.replaceAll(",", "\t"), `TSV 跨行错位：${tableData.tsv}`);
+      assert(
+        markdown.includes("|  | 20 |") && markdown.includes("|  | 40 |") &&
+          markdown.includes("| 北 | 60 |"),
+        `Markdown 跨行错位：${markdown}`,
+      );
+    },
+  );
+});
+
+Deno.test("网页读取器 DOM 单元：延伸至行组末尾仍受展开单元格上限约束", async () => {
+  await withDomReader(
+    '<table><tr><td rowspan="0" colspan="1000">值</td></tr>' + "<tr></tr>".repeat(50) +
+      "</table>",
+    async (_window, capture) => {
+      const code = await capture().then(() => "", (error) => error.code);
+      assert(code === "LIMIT_EXCEEDED", `展开后的表格未触发上限：${code}`);
+    },
+  );
+});
+
+Deno.test("网页读取器 DOM 单元：单元格分段保留换行且不拆分行内数字", async () => {
+  await withDomReader(
+    `<table><tr><td>
+    <p>10</p><p>20</p>
+    </td><td>3<span>0</span><div>40<br></div>50</td>
+    <td><ul><li>60</li><li>70</li></ul></td></tr></table>`,
+    async (_window, capture) => {
+      const { snapshot } = await capture();
+      const table = snapshot.blocks.find((block) => block.kind === "table");
+      const { tableData, markdown } = convertSnapshot({
+        snapshot,
+        locale: "zh_CN",
+        selectionSpec: { kind: "table", blockId: table.id },
+      });
+      const csv = '"10\n20","30\n40\n50","60\n70"';
+      assert(tableData.csv === csv, `CSV 单元格分段错误：${tableData.csv}`);
+      assert(tableData.tsv === csv.replaceAll(",", "\t"), `TSV 单元格分段错误：${tableData.tsv}`);
+      assert(markdown.includes("10  \n20"), `Markdown 段落数字误拼：${markdown}`);
+    },
+  );
+});
+
 Deno.test("网页读取器 DOM 单元：规则试算不把行内匹配误报为整段排除", async () => {
   await withDomReader(
     `<article><p>前<span class="ad">广告</span>后</p><aside class="ad"><p>侧栏</p></aside></article>`,
@@ -582,6 +642,116 @@ Deno.test("网页读取器 DOM 单元：选中有序列表中间项目保留编�
         boundaryResult.markdown.includes("4. 第二项") &&
           !boundaryResult.markdown.includes("第一项"),
         `列表项末尾的选区边界导致编号错误：${boundaryResult.markdown}`,
+      );
+    },
+  );
+});
+
+Deno.test("网页读取器 DOM 单元：清理来源及资源的私人参数，保留普通章节和图片参数", async () => {
+  await withDomReader(
+    `<title>文章 sample-private</title><article><p>测试内容</p>
+    <img src="https://cdn.example.com/a.png?accessToken=sample-private" alt="插图 sample-private">
+    <img src="https://cdn.example.com/b.png?sessionId=sample-private" alt="头像">
+    <img src="https://cdn.example.com/c.png?width=320" alt="可见">
+    <a href="/#/session/sample-private">账户</a>
+    <a href="/#/chapter/1">章节</a></article>`,
+    async (win, capture) => {
+      win.history.replaceState(
+        {},
+        "",
+        "/read?width=320&sessionId=sample-private#/session/sample-private",
+      );
+      for (const img of win.document.images) {
+        Object.defineProperties(img, {
+          complete: { value: true },
+          naturalWidth: { value: 100 },
+          naturalHeight: { value: 100 },
+        });
+      }
+      const { snapshot, targets } = await capture();
+      assert(snapshot.source === "https://docs.example.com/read?width=320", "来源未清理");
+      assert(targets.length === 1 && targets[0].href.endsWith("?width=320"), "候选地址错误");
+      assert(!JSON.stringify(snapshot).includes("sample-private"), "私人参数进入快照");
+      assert(globalThis.BrowserToolboxMarkdownContract.validateSnapshot(snapshot, targets).ok);
+      const { markdown } = convertSnapshot({ snapshot, locale: "zh_CN" });
+      assert(!markdown.includes("sample-private") && markdown.includes("/#/chapter/1"));
+      assert(markdown.includes("c.png?width=320"));
+    },
+  );
+});
+
+Deno.test("网页读取器 DOM 单元：网址私密参数回显时清理标题、链接文字和图片说明", async () => {
+  await withDomReader(
+    `<title>https://docs.example.com/?accessToken=pageSample</title>
+    <article><p>普通正文</p>
+    <a href="/#/session/linkSample">https://docs.example.com/#/session/<b>link</b>Sample</a>
+    <a href="/#/session/privateSample">我的资料</a>
+    <a href="/#/session/linkAlt"><img src="/public.png" alt="linkAlt"></a>
+    <img src="/private.png#/session/imageSample" alt="图片 #/session/imageSample">
+    <pre><code>const url = "?accessToken=KEEP_CODE";</code></pre></article>`,
+    async (win, capture) => {
+      win.history.replaceState({}, "", "/?accessToken=pageSample");
+      const { snapshot } = await capture();
+      const { markdown } = convertSnapshot({ snapshot, locale: "zh_CN" });
+      for (const result of [JSON.stringify(snapshot), markdown]) {
+        assert(!/pageSample|linkAlt|imageSample|linkSample|session\//.test(result), "参数回显");
+        assert(result.includes("我的资料") && result.includes("普通正文"), "普通文字被删");
+        assert(result.includes("KEEP_CODE"), "代码被改写");
+      }
+      win.document.title = "正常标题";
+      assert((await capture()).snapshot.title === "正常标题", "正常标题被替换");
+      win.history.replaceState({}, "", "/read");
+      win.document.title = "https://docs.example.com/?accessToken=pageSample";
+      assert(!(await capture()).snapshot.title.includes("pageSample"), "标题单独回显地址");
+      win.document.title = "https://docs.example.com/session/pageSample";
+      assert(!(await capture()).snapshot.title.includes("pageSample"), "标题单独回显私密路径");
+      win.document.title = "https://docs.example.com/claude-code/issues/1";
+      assert((await capture()).snapshot.title === win.document.title, "正常地址标题被替换");
+      for (
+        const title of [
+          "?accessToken=pageSample",
+          "文档 ?sessionId=pageSample",
+          "%3FaccessToken%3DpageSample",
+          "读图 ?Policy=pageSample",
+        ]
+      ) {
+        win.document.title = title;
+        const { snapshot } = await capture();
+        assert(snapshot.title === win.location.host, "标题回显独立参数");
+        const { markdown } = convertSnapshot({ snapshot, locale: "zh_CN" });
+        assert(!markdown.includes("pageSample") && markdown.includes("KEEP_CODE"));
+      }
+      win.document.title = "文档 ?width=320";
+      assert((await capture()).snapshot.title === win.document.title, "普通参数标题被替换");
+    },
+  );
+});
+
+Deno.test("网页读取器 DOM 单元：签名配套字段须同时具备签名和过期参数", async () => {
+  await withDomReader(
+    `<article><img src="/a.png?Expires=30&amp;Signature=demo&amp;Key-Pair-Id=sample">
+    <img src="/b.png?Expires=30&amp;Key-Pair-Id=sample">
+    <img src="/c.png?Signature=demo&amp;Key-Pair-Id=sample">
+    <img src="/d.png?Expires=30&amp;Signature=demo&amp;Key-Pair-Id=sample&amp;accessToken=private">
+    <img src="/e.png?Expires=30&amp;Signature=&amp;Key-Pair-Id=sample">
+    <img src="/session-notes/diagram.png"><a href="/claude-code/issues/1">公开问题</a>
+    <img src="/f.png?Policy=samplePolicy">
+    <img src="/g.png?Expires=30&amp;Policy=samplePolicy&amp;Signature=demo"></article>`,
+    async (_win, capture) => {
+      const { snapshot, targets } = await capture();
+      assert(snapshot.assets[0].access === "temporary", "完整临时签名资源被阻断");
+      assert(snapshot.assets.slice(1, 5).every((item) => item.access === "blocked"));
+      assert(snapshot.assets[6].access === "blocked", "单独的签名策略不能作为公开地址");
+      assert(targets.length === 3 && targets[0].access === "temporary");
+      assert(targets[2].access === "temporary" && targets[2].href.includes("Policy="));
+      assert(
+        targets[1].access === "public" && targets[1].href.endsWith("/session-notes/diagram.png"),
+      );
+      assert(globalThis.BrowserToolboxMarkdownContract.validateSnapshot(snapshot, targets).ok);
+      const { markdown } = convertSnapshot({ snapshot, locale: "zh_CN" });
+      assert(
+        markdown.includes("/claude-code/issues/1") &&
+          !/Key-Pair-Id|Signature|private|samplePolicy/.test(markdown),
       );
     },
   );

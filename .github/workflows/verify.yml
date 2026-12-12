@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       store_package:
-        description: 保存通过验证的 Chrome 应用商店 ZIP
+        description: 保存无失败的 Chrome 商店候选包及验证范围（可能含跳过项）
         type: boolean
         default: false
 
@@ -52,7 +52,8 @@ jobs:
           fi
           "$CHROME_PATH" --headless --dump-dom about:blank >/dev/null
           echo "PUPPETEER_EXECUTABLE_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
-      - name: 完整自动化门禁
+      - name: 独立无头自动化验证（不运行原生有界面对照）
+        id: verify
         env:
           KEEP_STORE_PACKAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.store_package }}
         run: |
@@ -61,13 +62,29 @@ jobs:
             verify_args+=(--store-zip-output "$RUNNER_TEMP/browser-toolbox-store")
           fi
           xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" deno run -A scripts/verify.js "${verify_args[@]}"
-      - name: 保存已验证的商店 ZIP 与 SHA-256
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.store_package }}
+      - name: 汇总实际验证范围和跳过项
+        id: scope
+        if: ${{ !cancelled() && steps.verify.outcome != 'skipped' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/browser-toolbox-store"
+          deno run --allow-read --allow-write scripts/ci_verification_report.js \
+            local-development/tracking/ci-verification.json \
+            "$RUNNER_TEMP/browser-toolbox-store/verification.json" \
+            "$GITHUB_STEP_SUMMARY" "$GITHUB_OUTPUT"
+      - name: 核对待保存的商店候选包
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.store_package }}
+        working-directory: ${{ runner.temp }}/browser-toolbox-store
+        run: |
+          test -s verification.json
+          sha256sum --check *.zip.sha256
+      - name: 保存商店候选包、SHA-256 与验证范围
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.store_package }}
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
-          name: browser-toolbox-store-${{ github.sha }}-${{ github.run_attempt }}
+          name: browser-toolbox-store-${{ github.sha }}-${{ github.run_attempt }}-${{ steps.scope.outputs.status }}
           path: |
             ${{ runner.temp }}/browser-toolbox-store/*.zip
             ${{ runner.temp }}/browser-toolbox-store/*.zip.sha256
+            ${{ runner.temp }}/browser-toolbox-store/verification.json
           if-no-files-found: error
           compression-level: 0

@@ -28,6 +28,34 @@ context("BrowserToolbox internationalization", () => {
     },
   );
 
+  should("五语隐私提示区分本地全文搜索、联网搜索、图片预览和确认下载", async () => {
+    for (
+      const [locale, local, engine, preview, confirmation] of [
+        ["en", "locally", "search engine", "preview", "confirm"],
+        ["es", "local", "motor de búsqueda", "vista previa", "confirm"],
+        ["ja", "端末内", "検索エンジン", "プレビュー", "確認"],
+        ["zh_CN", "本地", "搜索引擎", "预览", "确认"],
+        ["zh_TW", "本機", "搜尋引擎", "預覽", "確認"],
+      ]
+    ) {
+      BrowserToolboxI18n.setLocale(locale);
+      const search = BrowserToolboxI18n.message("privacyNetwork");
+      const images = BrowserToolboxI18n.message("privacyMarkdownNetwork");
+      for (const term of [local, engine, "HTTPS"]) assert.isTrue(search.includes(term), locale);
+      for (const term of [preview, "HTTPS", "ZIP", confirmation]) {
+        assert.isTrue(images.includes(term), locale);
+      }
+    }
+    BrowserToolboxI18n.setLocale("en");
+    for (const page of ["mouse_options", "privacy", "security"]) {
+      const html = await Deno.readTextFile(new URL(`../../../pages/${page}.html`, import.meta.url));
+      for (const key of ["privacyNetwork", "privacyMarkdownNetwork"]) {
+        const fallback = `data-i18n="${key}">${BrowserToolboxI18n.message(key)}</p>`;
+        assert.isTrue(html.includes(fallback), `${page} 缺少与目录一致的 ${key} 默认提示`);
+      }
+    }
+  });
+
   should(
     "resolve regional and script locales without merging Traditional into Simplified Chinese",
     () => {

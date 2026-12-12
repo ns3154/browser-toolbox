@@ -1785,6 +1785,21 @@ export class TabFullTextSearchCoordinator {
     clearTimeout(page.timer);
     page.timer = setTimeout(() => this.closePage(page, "TIMEOUT"), this.idleTimeout);
     page.timer?.unref?.();
+    // 结果页操作和递增的活动序号同步续期来源。被动心跳不会进入 touch。
+    const session = page.session;
+    if (!session || session.dead) return;
+    for (const row of session.pages) {
+      if (!row.port) continue;
+      try {
+        row.port.postMessage({
+          action: "activity",
+          sessionId: session.id,
+          generation: session.generation,
+          pageId: row.pageId,
+          attemptId: row.attemptId,
+        });
+      } catch (_) { /* 已断开的来源由端口监听器单独处理。 */ }
+    }
   }
   post(page, message) {
     try {
@@ -2732,9 +2747,12 @@ export class TabFullTextSearchCoordinator {
   }
 
   releaseRow(session, row) {
-    if (row.port) {
+    const port = row.port;
+    if (port) {
+      // 发送释放时来源可能同步断开，先解除行绑定，避免回调重复失效和清理。
+      row.port = null;
       try {
-        row.port.postMessage({
+        port.postMessage({
           id: freshId(),
           action: "dispose",
           sessionId: session.id,
@@ -2743,9 +2761,9 @@ export class TabFullTextSearchCoordinator {
           attemptId: row.attemptId,
         });
       } catch (_) { /* 文档已断开。 */ }
-      const port = row.port;
-      row.port = null;
-      port.disconnect();
+      try {
+        port.disconnect();
+      } catch (_) { /* 来源已先行断开。 */ }
     }
     for (const pending of row.pendingRpc.values()) {
       clearTimeout(pending.timer);

@@ -15,7 +15,14 @@ const runtimeDirectories = new Set([
   "LICENSES",
 ]);
 const runtimeRootFiles = new Set(["manifest.json", "LICENSE"]);
-const forbiddenDirectories = new Set([".git", "dist", "node_modules", "local-development"]);
+const forbiddenDirectories = new Set([
+  ".git",
+  ".agents",
+  ".codex",
+  "dist",
+  "node_modules",
+  "local-development",
+]);
 const secretFilePattern = /(?:^\.env(?:\.|$)|\.(?:pem|key|p12|pfx)$)/i;
 
 export function isRuntimeFile(file) {
@@ -29,7 +36,9 @@ export function isRuntimeFile(file) {
 
 export function isSourceFile(file) {
   const parts = file.split("/");
+  // 源码归档也接收未跟踪文件，不能依赖开发机的全局忽略规则过滤协作资料。
   return parts[0] !== "graphify-out" &&
+    parts.at(-1) !== "AGENTS.md" &&
     !parts.some((part) => forbiddenDirectories.has(part) || part === ".DS_Store") &&
     !secretFilePattern.test(parts.at(-1));
 }
@@ -79,7 +88,7 @@ export function createFirefoxManifest(source) {
 }
 
 async function sourceFiles(root) {
-  // 使用当前工作区内容；Git 的忽略规则保证本机资料和缓存不进入源码归档。
+  // 先取得工作区候选，再按 isSourceFile 独立筛选。
   const files =
     (await commandOutput("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
       cwd: root,
@@ -289,7 +298,12 @@ export async function buildArtifacts({ root = Deno.cwd(), output = path.join(roo
     });
     // 验证直接加载商店 ZIP 的解压内容，确保测试与送审使用同一份运行时文件。
     const storeArtifact = artifacts.find(({ kind }) => kind === "chrome-store");
-    await commandOutput("unzip", ["-q", path.join(output, storeArtifact.file), "-d", runtimeDestination]);
+    await commandOutput("unzip", [
+      "-q",
+      path.join(output, storeArtifact.file),
+      "-d",
+      runtimeDestination,
+    ]);
     const sourceStaging = path.join(temporary, "source");
     await copyFiles(root, sourceStaging, files, timestamp);
     const sourceFile = `browser-toolbox-source-${version}.zip`;

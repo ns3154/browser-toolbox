@@ -32,6 +32,34 @@ function withDocument(run) {
   }
 }
 
+Deno.test("阅读预览仅在普通文本解码一次实体，保留代码与转义字面量", () =>
+  withDocument((root, _dom, attempts) => {
+    const markdown = [
+      "> Sample ABC &amp; ABC &lt; XYZ &gt; 0",
+      "",
+      "**&quot;示例&#39;** [&#x4E2D;](https://example.com/)",
+      "",
+      "&amp;lt; \\&lt; &unknown; &#xD800; &#1114112; &amp",
+      "",
+      "&lt;img src=x&gt; &#42;&#42;仅文字&#42;&#42;",
+      "",
+      "`&lt; &amp;`",
+      "",
+      "```",
+      "&gt; &#x41;",
+      "```",
+    ].join("\n");
+    assert(renderEditedMarkdown(root, markdown).ok);
+    assert(root.querySelector("blockquote p")?.textContent === "Sample ABC & ABC < XYZ > 0");
+    assert(root.querySelector("strong")?.textContent === "\"示例'");
+    assert(root.querySelector(".md-preview-link")?.textContent === "中");
+    assert(root.textContent.includes("&lt; &lt; &unknown; &#xD800; &#1114112; &amp"));
+    assert(root.textContent.includes("<img src=x> **仅文字**"));
+    assert(root.querySelector("p code")?.textContent === "&lt; &amp;");
+    assert(root.querySelector("pre code")?.textContent.trim() === "&gt; &#x41;");
+    assert(!root.querySelector("img") && attempts.length === 0);
+  }));
+
 Deno.test("空草稿与常用结构可预览，代码保持字面内容", () =>
   withDocument((root) => {
     const statuses = [];

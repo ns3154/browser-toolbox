@@ -266,7 +266,7 @@ async function writeAttempt(worker, action) {
       async get(keys) {
         if (Array.isArray(keys) && keys.includes(missing)) {
           reads++;
-          if (reads === (["incoming", "committed"].includes(action) ? 1 : 2)) {
+          if (reads === 2 && (action === "commit" || action === "rollback")) {
             await raw.remove(missing);
           }
         }
@@ -396,10 +396,16 @@ try {
     }
     const result = await writeAttempt(worker, action);
     report.writes.push(result);
+    // 冲突选择在读取分片前即要求复核。只有提交和回滚会触发第二次读取时的缺片。
+    const review = action === "incoming" || action === "committed";
+    const expected = review
+      ? "CONFIGURATION_CONFLICT_REVIEW_REQUIRED"
+      : "INCOMPLETE_CONFIGURATION_GENERATION";
     assert(
-      result.failure === "INCOMPLETE_CONFIGURATION_GENERATION" && result.stateUnchanged &&
-        result.syncUnchanged,
-      `分片缺失时写入入口未安全停止：${action}`,
+      result.failure === expected &&
+        (review ? result.fragmentReads === 0 : result.fragmentReads >= 2) &&
+        result.stateUnchanged && result.syncUnchanged,
+      `写入入口未按预期停止：${action}，错误 ${result.failure}，分片读取 ${result.fragmentReads} 次`,
     );
     await closeBrowser();
   }

@@ -309,6 +309,8 @@ Deno.test("多行原文保留，组字 Enter 不搜索，确认后 Enter 才提�
     );
     await waitFor(() => f.calls.some((x) => x.action === "start"));
     assert.equal(f.calls.find((x) => x.action === "start").query, text);
+    assert.equal(f.doc.querySelector("#handoff-rules").hidden, true);
+    assert.equal(f.query.getAttribute("aria-describedby"), "search-message");
   } finally {
     f.close();
   }
@@ -324,17 +326,27 @@ Deno.test("分类复用共享规则：错误码自动搜索，网址与长文本
   ) {
     const f = await fixture();
     try {
+      assert.equal(f.query.getAttribute("aria-describedby"), "search-message");
       await f.offer(query, { autoStart: true });
       await waitFor(() => f.calls.some((item) => item.action === "ackHandoff"));
       await waitFor(() => f.banner.hidden);
       if (expectedAuto) await waitFor(() => f.calls.some((item) => item.action === "start"));
       assert.equal(f.calls.some((item) => item.action === "start"), expectedAuto);
       assert.equal(f.doc.querySelector("#handoff-rules").hidden, expectedAuto);
+      assert.equal(
+        f.query.getAttribute("aria-describedby"),
+        expectedAuto ? "search-message" : "search-message handoff-rules",
+      );
       if (expectedAuto) {
         f.push({ type: "handoffOffered", requestId: "offer", expiresAt: Date.now() + 20000 });
         await tick();
         assert.equal(f.calls.filter((item) => item.action === "claimHandoff").length, 1);
         assert.equal(f.calls.filter((item) => item.action === "start").length, 1);
+      } else {
+        f.query.value = "普通搜索";
+        f.query.dispatchEvent(new f.dom.window.Event("input", { bubbles: true }));
+        assert.equal(f.doc.querySelector("#handoff-rules").hidden, true);
+        assert.equal(f.query.getAttribute("aria-describedby"), "search-message");
       }
     } finally {
       f.close();

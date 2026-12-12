@@ -19,12 +19,32 @@
   const initialRoot = document.documentElement;
   let marker = null;
   const imageSessions = new Map();
-  const sensitive =
-    /(?:^|[-_])(?:token|secret|password|passwd|authorization|auth|api[-_]?key|access[-_]?key|private[-_]?key|credential|signature|sig|session|jwt)(?:$|[-_])/i;
-  function sensitiveFragment(hash) {
+  // 读取器作为单个脚本注入，网址检查与 markdown_contract.js 保持一致。
+  // 查询名允许前后缀，路径段只匹配完整字段，保留 session-notes 等公开目录。
+  const sensitiveName =
+    /(?:token|(?:access|refresh|auth|id)[-_]?token|secret|(?:client|api)[-_]?secret|password|passwd|authorization|auth|api[-_]?key|access[-_]?key|private[-_]?key|secret[-_]?key|credential|signature|sig|session[-_]?id|session|jwt|code|state|key|sid)/;
+  const sensitiveSegment = new RegExp(`^${sensitiveName.source}$`, "i");
+  const SENSITIVE = new RegExp(`^policy$|(?:^|[-_.])${sensitiveName.source}(?:$|[-_.])`, "i");
+  function sensitiveKey(key) {
     try {
-      const decoded = decodeURIComponent(hash.replace(/^#/, ""));
-      return decoded.split(/[?&;]/).some((part) => sensitive.test(part.split("=", 1)[0]));
+      // URLSearchParams 已解码一次，继续核对二次编码的参数名。
+      return SENSITIVE.test(/%[\da-f]{2}/i.test(key) ? decodeURIComponent(key) : key);
+    } catch (_) {
+      return true;
+    }
+  }
+  function sensitiveRoute(value, label = "") {
+    try {
+      for (let i = 0; i < 2 && /%[\da-f]{2}/i.test(value); i++) value = decodeURIComponent(value);
+      // 单页应用的片段也可能包含路径参数，如 #/session/标识。
+      return value.split(/[?&;#/]/).some((part, index, parts) => {
+        if (index > 0 && part && sensitiveSegment.test(parts[index - 1])) {
+          return !label || label.includes(part);
+        }
+        const equal = part.indexOf("=");
+        return equal > 0 && sensitiveKey(part.slice(0, equal)) &&
+          (!label || label.includes(part.slice(equal + 1)));
+      });
     } catch (_) {
       return true;
     }
@@ -135,8 +155,8 @@
       const url = new URL(raw, base);
       if (!/^https?:$/.test(url.protocol) || url.username || url.password) return null;
       if (
-        Array.from(url.searchParams.keys()).some((key) => sensitive.test(key)) ||
-        sensitiveFragment(url.hash)
+        Array.from(url.searchParams.keys()).some(sensitiveKey) ||
+        sensitiveRoute(url.pathname) || sensitiveRoute(url.hash)
       ) return null;
       return url.href;
     } catch (_) {
@@ -156,19 +176,20 @@
       }
     }
     if (/^(?:data:image\/|blob:)/i.test(decoded.trim())) return true;
+    if (/https?:\/\/|#\//i.test(decoded) && sensitiveRoute(decoded)) return true;
     if (
       decoded.split(/[?&#;\s]/).some((part) => {
         const index = part.indexOf("=");
-        return index > 0 && sensitive.test(part.slice(0, index));
+        return index > 0 && sensitiveKey(part.slice(0, index));
       })
     ) return true;
     try {
       const url = new URL(raw, document.baseURI);
-      const entries = [...url.searchParams, ...new URLSearchParams(url.hash.replace(/^#/, ""))];
+      if (sensitiveRoute(url.hash, decoded) || sensitiveRoute(url.pathname, decoded)) return true;
       if (url.username && url.username.length >= 3 && decoded.includes(url.username)) return true;
       if (url.password && url.password.length >= 3 && decoded.includes(url.password)) return true;
-      return entries.some(([key, value]) =>
-        sensitive.test(key) && value.length >= 3 && decoded.includes(value)
+      return Array.from(url.searchParams).some(([key, value]) =>
+        sensitiveKey(key) && value.length >= 3 && decoded.includes(value)
       );
     } catch (_) {
       return false;
@@ -177,13 +198,13 @@
   function cleanSource(raw) {
     try {
       const url = new URL(raw);
-      if (!/^https?:$/.test(url.protocol)) return undefined;
+      if (!/^https?:$/.test(url.protocol) || sensitiveRoute(url.pathname)) return undefined;
       url.username = "";
       url.password = "";
       for (const key of Array.from(url.searchParams.keys())) {
-        if (sensitive.test(key)) url.searchParams.delete(key);
+        if (sensitiveKey(key)) url.searchParams.delete(key);
       }
-      if (sensitiveFragment(url.hash)) url.hash = "";
+      if (sensitiveRoute(url.hash)) url.hash = "";
       return url.href;
     } catch (_) {
       return undefined;
@@ -217,16 +238,22 @@
       return { access: "blocked" };
     }
     const keys = Array.from(url.searchParams.keys());
-    const secrets = keys.filter((key) => sensitive.test(key));
+    const secrets = keys.filter(sensitiveKey);
     const safePublicHref = safeUrl(url.href, base);
     if (!publicHost(url)) return { access: "blocked", publicHref: safePublicHref || undefined };
     if (secrets.length) {
+      if (sensitiveRoute(url.pathname) || sensitiveRoute(url.hash)) return { access: "blocked" };
+      // Key-Pair-Id 等配套字段不能单独当成签名，必须同时存在签名与过期参数。
       const temporary = secrets.every((key) =>
-        /^(?:x-amz-(?:signature|credential|security-token)|x-goog-(?:signature|credential)|signature|sig)$/i
+        /^(?:x-amz-(?:signature|credential|security-token)|x-goog-(?:signature|credential)|signature|sig|key-pair-id|policy)$/i
           .test(key)
       ) &&
-        keys.some((key) =>
-          /^(?:x-amz-expires|x-goog-expires|expires|expiry)$/i.test(key)
+        secrets.some((key) =>
+          /^(?:x-amz-signature|x-goog-signature|signature|sig)$/i.test(key) &&
+          url.searchParams.get(key)?.trim()
+        ) && keys.some((key) =>
+          /^(?:x-amz-expires|x-goog-expires|expires|expiry)$/i.test(key) &&
+          url.searchParams.get(key)?.trim()
         );
       return temporary ? { access: "temporary", href: url.href } : { access: "blocked" };
     }
@@ -353,11 +380,13 @@
     const locationAtStart = location.href;
     const snapshot = { version: 1, scope, blocks: [], assets: [], warnings: [] };
     if (scope === "page") {
-      snapshot.title = (document.title || "").slice(0, 4096);
       const source = cleanSource(locationAtStart);
+      const title = (document.title || "").slice(0, 4096);
+      // 即使来源地址干净，标题也可能单独回显查询参数。
+      snapshot.title = sensitiveLabel(title, locationAtStart) ? location.host : title;
       if (source) snapshot.source = source;
     }
-    const targets = [], images = new Map(), regions = [], attachmentLabels = [];
+    const targets = [], images = new Map(), regions = [], linkLabels = [];
     let regionsAvailable = typeof WeakRef === "function", regionBytes = 0;
     const remember = (element, blockId) => {
       if (!regionsAvailable || scope !== "page") return null;
@@ -450,10 +479,26 @@
       if (!context.current) context.current = block(context.parent, "paragraph", { run: [] });
       return context.current;
     };
+    const rowGroups = new Map();
+    const rememberRow = (element, row) => {
+      const group = element.parentElement;
+      if (!rowGroups.has(group)) rowGroups.set(group, []);
+      rowGroups.get(group).push(row);
+    };
+    const pendingCellBreaks = new WeakSet();
     const addText = (run, item) => {
       textBytes += item.text.length * 3;
       if (textBytes > MAX_BYTES * 3) throw makeError("LIMIT_EXCEEDED");
-      if (item.text || ["image", "break"].includes(item.kind)) run.push(item);
+      if (!item.text && !["image", "break"].includes(item.kind)) return;
+      // 只在下一段有实际内容时补换行，忽略段间缩进，已有的 br 不重复补。
+      if (pendingCellBreaks.has(run)) {
+        if (item.kind === "text" && /^[\t\r\n\f ]+$/.test(item.text)) return;
+        pendingCellBreaks.delete(run);
+        if (run.length && run.at(-1).kind !== "break" && item.kind !== "break") {
+          run.push({ kind: "break", text: "" });
+        }
+      }
+      run.push(item);
     };
     const addAsset = (kind, raw, label, loaded, element) => {
       const info = classifyAsset(raw, document.baseURI, kind);
@@ -515,6 +560,10 @@
     try {
       while (stack.length) {
         const frame = stack.pop(), node = frame.node;
+        if (frame.endCellBlock) {
+          pendingCellBreaks.add(frame.endCellBlock);
+          continue;
+        }
         if (++visited > MAX_NODES || frame.depth > MAX_DEPTH) throw makeError("LIMIT_EXCEEDED");
         if (performance.now() > deadline) throw makeError("TIMEOUT");
         if (visited % 300 === 0) {
@@ -540,12 +589,14 @@
             : frame.direct
             ? frame.direct.run
             : paragraph(frame.context).run;
-          let kind = frame.link ? frame.link.note ? "noteRef" : "link" : frame.inlineKind;
+          const kind = frame.link?.href || frame.link?.assetId
+            ? frame.link.note ? "noteRef" : "link"
+            : frame.inlineKind;
           const part = { kind, text };
           if (frame.marks.length) part.marks = frame.marks;
           if (frame.link?.href) part.href = frame.link.href;
-          if (frame.link?.assetId) {
-            part.assetId = frame.link.assetId;
+          if (frame.link?.assetId) part.assetId = frame.link.assetId;
+          if (frame.link?.parts) {
             frame.link.label += text;
             frame.link.parts.push(part);
           }
@@ -555,7 +606,10 @@
         if (node.nodeType !== Node.ELEMENT_NODE) continue;
         const el = node, tag = el.tagName.toUpperCase();
         if (range && protectedElement(el)) throw makeError("SELECTION_LOST");
-        if (ignoredElement(el)) continue;
+        if (ignoredElement(el)) {
+          if (tag === "TR" && frame.table && !frame.nestedTable) rememberRow(el, null);
+          continue;
+        }
         const region = remember(
           el,
           frame.code?.id || frame.table?.id || frame.direct?.id || frame.context.current?.id ||
@@ -590,23 +644,18 @@
           }
           if (tag === "TR") {
             const row = [];
+            rememberRow(el, row);
             frame.table.rows.push(row);
             children(el, { ...frame, row, cell: null }, stack);
             continue;
           }
           if ((tag === "TD" || tag === "TH") && frame.row) {
-            const rowSpan = Math.max(
-              1,
-              Number.parseInt(el.getAttribute("rowspan") || "1", 10) || 1,
-            );
+            const rowSpan = el.rowSpan ?? 1;
             const colSpan = Math.max(
               1,
               Number.parseInt(el.getAttribute("colspan") || "1", 10) || 1,
             );
-            if (
-              rowSpan > MAX_CELLS || colSpan > MAX_CELLS ||
-              (expandedCells += rowSpan * colSpan) > MAX_CELLS
-            ) throw makeError("LIMIT_EXCEEDED");
+            if ((expandedCells += colSpan) > MAX_CELLS) throw makeError("LIMIT_EXCEEDED");
             const cell = { header: tag === "TH", rowSpan, colSpan, run: [] };
             frame.row.push(cell);
             children(el, { ...frame, cell }, stack);
@@ -616,7 +665,15 @@
             children(el, frame, stack);
             continue;
           }
-          if (["P", "DIV", "UL", "OL", "PRE", "BLOCKQUOTE"].includes(tag)) {
+          if (/^(?:P|DIV|UL|OL|LI|DL|DD|DT|PRE|BLOCKQUOTE|H[1-6])$/.test(tag)) {
+            const run = frame.cell.run;
+            if (!pendingCellBreaks.has(run)) {
+              while (run.at(-1)?.kind === "text" && /^[\t\r\n\f ]+$/.test(run.at(-1).text)) {
+                run.pop();
+              }
+              pendingCellBreaks.add(run);
+            }
+            stack.push({ endCellBlock: run });
             frame.table.attrs.complex = true;
             warn("TABLE_SIMPLIFIED", frame.table.id);
           }
@@ -640,7 +697,7 @@
             continue;
           }
           const label = sensitiveLabel(alt, raw) ||
-              (frame.link?.assetId && sensitiveLabel(alt, frame.link.raw))
+              (frame.link?.raw && sensitiveLabel(alt, frame.link.raw))
             ? "图片"
             : alt || "图片";
           const asset = addAsset(
@@ -678,8 +735,13 @@
             if (attachment) {
               const asset = addAsset("attachment", raw, "附件", false, null);
               link = { href: asset.publicHref, assetId: asset.id, raw, label: "", parts: [] };
-              attachmentLabels.push(link);
+              linkLabels.push(link);
             } else if (href) link = { href };
+            else if (raw) {
+              // 地址被隐藏后，跨多个文本节点的链接文字仍可能回显原地址。
+              link = { raw, label: "", parts: [] };
+              linkLabels.push(link);
+            }
           }
           children(el, { ...frame, link }, stack);
           continue;
@@ -854,6 +916,21 @@
         }
         children(el, { ...frame, context }, stack);
       }
+      // rowspan=0 延伸至本行组末尾。隐藏行占用原始跨度，但不在导出的表格里占行。
+      for (const rows of rowGroups.values()) {
+        const visible = [0];
+        for (const row of rows) visible.push(visible.at(-1) + (row ? 1 : 0));
+        for (const [index, row] of rows.entries()) {
+          if (!row) continue;
+          for (const cell of row) {
+            if (cell.rowSpan === 1) continue;
+            const end = cell.rowSpan ? Math.min(index + cell.rowSpan, rows.length) : rows.length;
+            cell.rowSpan = visible[end] - visible[index];
+            expandedCells += (cell.rowSpan - 1) * cell.colSpan;
+            if (expandedCells > MAX_CELLS) throw makeError("LIMIT_EXCEEDED");
+          }
+        }
+      }
       if (stale()) throw makeError("SOURCE_CHANGED");
       if (range) {
         const selection = getSelection();
@@ -864,12 +941,13 @@
       } else if (rejectSelection && getSelection() && !getSelection().isCollapsed) {
         throw makeError("SELECTION_LOST");
       }
-      for (const link of attachmentLabels) {
-        const asset = snapshot.assets[link.assetId - 1];
+      for (const link of linkLabels) {
+        const asset = link.assetId ? snapshot.assets[link.assetId - 1] : null;
         if (sensitiveLabel(link.label, link.raw)) {
-          asset.label = "附件";
+          const replacement = asset ? "附件" : "链接";
+          if (asset) asset.label = replacement;
           link.parts.forEach((part, index) => {
-            part.text = index === 0 ? "附件" : "";
+            part.text = index === 0 ? replacement : "";
             if (index > 0) {
               part.kind = "text";
               delete part.href;
@@ -877,7 +955,7 @@
               delete part.marks;
             }
           });
-        } else asset.label = link.label.trim().slice(0, 4096) || "附件";
+        } else if (asset) asset.label = link.label.trim().slice(0, 4096) || "附件";
       }
       if (new TextEncoder().encode(JSON.stringify({ snapshot, targets })).byteLength > MAX_BYTES) {
         throw makeError("LIMIT_EXCEEDED");

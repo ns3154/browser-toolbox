@@ -240,6 +240,123 @@ async function verify(worker, before, phase) {
   }, { before, phase });
 }
 
+// 使用发布标签，旧版没有 Markdown。只改变临时副本的版本，触发同 ID 升级。
+async function verifyQuotaUpgrade(released, bytes) {
+  const profile = path.join(temporary, `quota-${bytes}`);
+  const old = await start(released, "0.1.16", profile);
+  const original = await old.evaluate(async (target) => {
+    const writer = globalThis.BrowserToolboxConfigurationWriterInstance;
+    const key = "browserToolboxSettings";
+    const initial = (await writer.read()).toolboxSource.value;
+    const toolbox = structuredClone(initial);
+    toolbox.general.language = "zh_CN";
+    toolbox.siteRules.push({
+      id: "synthetic-notes", pattern: "https://example.test/*", modules: { mouse: false }, notes: "x",
+    });
+    const first = await writer.commit({ toolbox, baseline: { toolbox: initial } });
+    const before = first.toolboxSource.value;
+    const padded = structuredClone(before);
+    padded.siteRules.at(-1).notes += "x".repeat(target - await chrome.storage.sync.getBytesInUse(key));
+    await writer.commit({ toolbox: padded, baseline: { toolbox: before } });
+    if (await chrome.storage.sync.getBytesInUse(key) !== target) throw new Error("旧配置大小不符");
+    return (await chrome.storage.sync.get(key))[key];
+  }, bytes);
+  assert(original.schemaVersion === 9, "发布标签未写入 v9 配置");
+  await disableExtension();
+  await closeBrowser();
+  const worker = await start(candidate, "0.1.17", profile);
+  const blocked = bytes > 8101;
+  const shorten = bytes === 8102;
+  const inspect = async (worker) =>
+    await worker.evaluate(async (original) => {
+      const writer = globalThis.BrowserToolboxConfigurationWriterInstance;
+      const keys = globalThis.BrowserToolboxConfigurationStore.KEYS;
+      const equal = globalThis.BrowserToolboxValueUtils.equalValues;
+      const view = await writer.read();
+      const sync = (await chrome.storage.sync.get(keys.toolbox))[keys.toolbox];
+      const local = await chrome.storage.local.get([keys.toolbox, keys.legacyBackup]);
+      return {
+        revision: view.revision,
+        quota: view.toolboxSource.upgradeQuota,
+        intact: equal(sync, original),
+        backup: equal(local[keys.legacyBackup], original),
+        bytes: await chrome.storage.sync.getBytesInUse(keys.toolbox),
+        saved: (sync || local[keys.toolbox])?.schemaVersion === 11 &&
+          equal(sync || local[keys.toolbox], view.toolboxSource.value),
+        noteLength: view.toolboxSource.value.siteRules.at(-1).notes.length,
+        local: !sync && local[keys.toolbox]?.general.browserSyncEnabled === false,
+      };
+    }, original);
+  const before = await inspect(worker);
+  assert(blocked ? before.quota === "item" && before.intact :
+    !before.quota && before.bytes === 8192 && before.saved, "升级预检的边界或原值不符");
+  const options = async () => (await browser.pages()).find((p) => p.url().endsWith("/mouse_options.html"));
+  const page = await options();
+  const warning = (page) => page.$eval("#settings-error", (el) => el.textContent.includes("关闭"));
+  if (bytes === 8192) {
+    await page.waitForFunction(() => {
+      const hint = document.querySelector("#settings-error");
+      if (
+        !hint?.textContent.includes("关闭") ||
+        !hint.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+      ) return false;
+      const bounds = hint.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return false;
+      // 只排除被祖先裁掉的提示，滚动区域和当前视口不限制提示的位置。
+      for (let ancestor = hint.parentElement; ancestor; ancestor = ancestor.parentElement) {
+        const style = getComputedStyle(ancestor);
+        const clip = ancestor.getBoundingClientRect();
+        if (
+          ["hidden", "clip"].includes(style.overflowX) &&
+            (bounds.right <= clip.left || bounds.left >= clip.right) ||
+          ["hidden", "clip"].includes(style.overflowY) &&
+            (bounds.bottom <= clip.top || bounds.top >= clip.bottom)
+        ) return false;
+      }
+      return true;
+    }, { polling: 50, timeout: 10000 });
+  }
+  assert(await warning(page) === blocked, "升级容量提示与实际状态不符");
+  if (shorten) {
+    // 只减一字节，恰好容纳 v11。
+    await worker.evaluate(async () => {
+      const writer = globalThis.BrowserToolboxConfigurationWriterInstance;
+      const before = (await writer.read()).toolboxSource.value;
+      const toolbox = structuredClone(before);
+      toolbox.siteRules.at(-1).notes = toolbox.siteRules.at(-1).notes.slice(1);
+      await writer.commit({ toolbox, baseline: { toolbox: before } });
+    });
+  } else {
+    await page.bringToFront();
+    await page.$eval("button[data-section='general']", (el) => el.click());
+    await page.waitForSelector("#browser-sync-enabled", { visible: true });
+    await page.click("#browser-sync-enabled");
+    await page.waitForSelector("#save-settings:enabled");
+    await page.click("#save-settings");
+    await page.waitForFunction(() => document.querySelector("#save-status").textContent === "已保存" ||
+      document.querySelector("#settings-error").textContent && !document.querySelector("#save-settings").disabled);
+  }
+  const after = await inspect(worker);
+  assert(after.saved && after.backup && !after.quota &&
+    after.noteLength === original.siteRules.at(-1).notes.length - Number(shorten) &&
+    (shorten ? after.bytes === 8192 : after.local && !after.bytes), "补救提交或原始备份不符");
+  await page.waitForFunction(() => !document.querySelector("#settings-error").textContent);
+  if (bytes === 8192) {
+    await page.waitForFunction(() => {
+      const hint = document.querySelector("#settings-error");
+      return document.querySelector("#save-status")?.textContent === "已保存" &&
+        hint && !hint.textContent && !hint.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+    }, { polling: 50, timeout: 10000 });
+  }
+  await disableExtension();
+  await closeBrowser();
+  const restarted = await start(candidate, "0.1.17", profile);
+  assert(JSON.stringify(await inspect(restarted)) === JSON.stringify(after) &&
+    !await warning(await options()), "重启后重复迁移或残留容量提示");
+  await closeBrowser();
+  console.log(`通过发布标签升级 ${bytes} 字节，${shorten ? "缩减至 8192 字节" : "关闭同步"}，备份和重启核验通过`);
+}
+
 async function verifyRollbackRoundTrip(scenario) {
   const profile = path.join(temporary, `profile-rollback-${scenario}`);
   const old = await start(legacy, "0.1.16", profile);
@@ -487,6 +604,12 @@ try {
   for (const scenario of ["unchanged", "edited", "removed-new-field", "removed-search"]) {
     await verifyRollbackRoundTrip(scenario);
   }
+  const released = path.join(temporary, "released");
+  await Deno.mkdir(released);
+  await run("git", ["archive", "--format=tar", `--output=${archive}`, "v0.1.16"]);
+  await run("tar", ["-xf", archive, "-C", released]);
+  assert((await readManifest(released)).version === "0.1.16", "发布标签版本不符");
+  for (const bytes of [8101, 8102, 8192]) await verifyQuotaUpgrade(released, bytes);
   const v10 = Deno.env.get("BROWSER_TOOLBOX_E2E_V10_EXTENSION_PATH");
   if (v10) await verifyActualV10Upgrade(v10);
   console.log("智能划词 v9 同 ID 升级专项通过");

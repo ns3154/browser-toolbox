@@ -3374,8 +3374,11 @@
     "description": "Backup scope"
   },
   "privacyNetwork": {
-    "message": "Submitting a search sends the query to the selected search engine. When a custom search rule supports suggestions, the extension may send search terms to that suggestion service over HTTPS before submission.",
+    "message": "Text search across tabs runs locally. Web searches send your query to the selected search engine. Custom search rules with suggestions may send terms to the suggestion service over HTTPS as you type.",
     "description": "Network privacy"
+  },
+  "privacyMarkdownNetwork": {
+    "message": "Markdown preview first uses images already loaded on the page. If it cannot read their pixels, it may automatically request eligible public images over HTTPS. ZIP export requests selected attachments only after you confirm."
   },
   "licenseGpl": {
     "message": "GPL-3.0-or-later",

@@ -602,7 +602,10 @@ Deno.test({
       await page.click("#search-submit");
       await page.waitForFunction(() => document.body.dataset.sessionState === "searching");
       await page.evaluate(() => {
-        for (const [pageId, tabOrder, amount] of [["a", 0, 60], ["b", 1, 41], ["c", 2, 0]]) {
+        document.querySelector("#search-query").focus({ preventScroll: true });
+        globalThis.scrollTo(0, 0);
+        // 首屏停留在搜索框，后面的标签先返回，前面的标签随后插入。
+        for (const [pageId, tabOrder, amount] of [["b", 1, 41], ["a", 0, 60], ["c", 2, 0]]) {
           const blocks = Array.from(
             { length: amount },
             (_, index) => ({
@@ -631,11 +634,47 @@ Deno.test({
           });
         }
       });
+      assert(
+        await page.evaluate(() =>
+          globalThis.scrollY === 0 && document.activeElement?.id === "search-query"
+        ),
+        "首屏乱序回包不能让搜索框自行滚出视口",
+      );
       const beforeA = await page.$$eval(
         '.result-page[data-page-id="a"] .result-block',
         (nodes) => nodes.length,
       );
-      await page.click('.result-page[data-page-id="a"] [data-action="show-more"]');
+      const moreA = '.result-page[data-page-id="a"] [data-action="show-more"]';
+      await page.focus(moreA);
+      await page.keyboard.press("Enter");
+      assert(
+        await page.evaluate(() => {
+          const row = document.activeElement;
+          const rect = row.getBoundingClientRect();
+          return row.matches('.result-block[data-block-id="a-3"]') &&
+            rect.top >= 0 && rect.bottom <= innerHeight;
+        }),
+        "键盘展开后应聚焦第一条新显示的段落，并保证它在视口内",
+      );
+      await page.keyboard.press("Tab");
+      assert(
+        await page.evaluate(() =>
+          document.activeElement.matches('[data-role="select-block"][data-block-id="a-3"]')
+        ),
+        "展开后按 Tab 应进入同一段的复选框",
+      );
+      await page.focus(moreA);
+      await page.keyboard.press("Space");
+      assert(
+        await page.evaluate((selector) => {
+          const button = document.activeElement;
+          const rect = button.getBoundingClientRect();
+          return button.matches(selector) && button.getAttribute("aria-expanded") === "false" &&
+            rect.top >= 0 && rect.bottom <= innerHeight;
+        }, moreA),
+        "键盘收起后焦点应留在可见的展开按钮上",
+      );
+      await page.click(moreA);
       const afterA = await page.$$eval(
         '.result-page[data-page-id="a"] .result-block',
         (nodes) => nodes.length,

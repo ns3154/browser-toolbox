@@ -139,7 +139,7 @@
     return result;
   }
 
-  function ignored(element, view) {
+  function ignored(element, view, layout) {
     const tag = element.tagName.toUpperCase();
     const role = (element.getAttribute("role") || "").toLowerCase();
     const editable = element.getAttribute("contenteditable");
@@ -157,6 +157,12 @@
       /^(?:browser-toolbox|vimium)-(?:hud|ui|dialog|overlay|frame)/i.test(element.id || "")
     ) return true;
     const style = view.getComputedStyle(element);
+    if (layout) {
+      // 与可见性共用一次样式读取，保留段落等语义边界，同时识别由 CSS 分块的行内标签。
+      // BR 在扫描和复核中都表示段内换行。
+      layout.boundary = tag !== "BR" && (BLOCKS.has(tag) ||
+        /^(?:block|flow-root|flex|grid|list-item|table(?:-.+)?)(?: |$)/.test(style.display));
+    }
     if (
       style.display === "none" || style.visibility === "hidden" ||
       style.visibility === "collapse" || style.contentVisibility === "hidden" ||
@@ -171,6 +177,45 @@
       }
     }
     return false;
+  }
+
+  function shadowRootFor(element) {
+    return element.shadowRoot || element.openOrClosedShadowRoot ||
+      globalThis.chrome?.dom?.openOrClosedShadowRoot?.(element);
+  }
+
+  // 折叠详情只展示首个直接子摘要。正文和插槽共用此判断，宽子树也按预算让出。
+  async function inFirstSummary(node, details, checkpoint, cache) {
+    let summary = cache?.get(details);
+    if (summary === undefined) {
+      summary = null;
+      let checked = 0;
+      for (let child = details.firstElementChild; child; child = child.nextElementSibling) {
+        if (child.tagName === "SUMMARY") {
+          summary = child;
+          break;
+        }
+        if (++checked % 16 === 0 && !(await checkpoint())) return false;
+      }
+      cache?.set(details, summary);
+    }
+    return Boolean(summary?.contains(node));
+  }
+
+  // 只核实原文节点实际分配到的插槽，不读取组件内部文字。闭合根、嵌套投影等
+  // 无法沿这条路径确认显示的内容按保护区处理，且不能跨过它们拼接命中。
+  async function visibleSlot(node, root, view, checkpoint) {
+    const slot = node.assignedSlot;
+    if (!slot || slot.getRootNode() !== root) return false;
+    for (let element = slot; element; element = element.parentElement) {
+      if (
+        element !== slot && (element.tagName === "SLOT" || shadowRootFor(element)) ||
+        element.tagName === "DETAILS" && !element.hasAttribute("open") &&
+          !(await inFirstSummary(slot, element, checkpoint)) ||
+        ignored(element, view) || !(await checkpoint())
+      ) return false;
+    }
+    return true;
   }
 
   function withinClosedDetails(node, cache = new WeakMap()) {
@@ -373,37 +418,33 @@
   }
 
   // 深层祖先和闭合详情可能很宽；复核时也按同一时间预算逐段让出。
-  async function readableIncremental(node, doc, checkpoint, detailsCache = new WeakMap()) {
+  async function readableIncremental(node, root, doc, checkpoint, detailsCache, parents) {
     if (!node?.isConnected || node.ownerDocument !== doc) return false;
-    let checked = 0;
+    let child = node, inside = true;
+    const layout = {};
     for (
       let element = node.nodeType === 1 ? node : node.parentElement;
       element;
       element = element.parentElement
     ) {
-      if (element.tagName === "DETAILS" && !element.hasAttribute("open")) {
-        let summary = detailsCache.get(element);
-        if (summary === undefined) {
-          summary = null;
-          for (let child = element.firstElementChild; child; child = child.nextElementSibling) {
-            if (child.tagName === "SUMMARY") {
-              summary = child;
-              break;
-            }
-            if (++checked % 16 === 0 && !(await checkpoint())) return false;
-          }
-          detailsCache.set(element, summary);
-        }
-        if (!summary || !(summary === node || summary.contains(node))) return false;
-      }
-      if (ignored(element, doc.defaultView)) return false;
-      checked++;
+      if (
+        element.tagName === "DETAILS" && !element.hasAttribute("open") &&
+        !(await inFirstSummary(node, element, checkpoint, detailsCache))
+      ) return false;
+      if (element === root) inside = false;
+      if (ignored(element, doc.defaultView, layout) || inside && layout.boundary) return false;
+      // 插槽分配和外部样式表改变都可能绕过正文子树上的 MutationObserver。
+      const shadow = child !== element && shadowRootFor(element);
+      if (shadow && !(await visibleSlot(child, shadow, doc.defaultView, checkpoint))) return false;
+      // 普通同父文本的祖先检查可复用。投影节点可能分配到不同插槽，须逐一检查。
+      if (!shadow && child.nodeType === 3) parents.add(element);
+      child = element;
       if (!(await checkpoint())) return false;
     }
-    return true;
+    return !inside;
   }
 
-  async function nodesReadable(nodes, doc, checkpoint) {
+  async function nodesReadable(nodes, root, doc, checkpoint) {
     const parents = new WeakSet();
     const detailsCache = new WeakMap();
     for (const node of nodes) {
@@ -411,8 +452,9 @@
       const parent = node.nodeType === 1 ? node : node.parentElement;
       if (!parent) return false;
       if (!parents.has(parent)) {
-        if (!(await readableIncremental(node, doc, checkpoint, detailsCache))) return false;
-        parents.add(parent);
+        if (!(await readableIncremental(node, root, doc, checkpoint, detailsCache, parents))) {
+          return false;
+        }
       }
       if (!(await checkpoint())) return false;
     }
@@ -426,7 +468,7 @@
     ) return false;
     try {
       const nodes = [anchor.range.startContainer, ...anchor.nodes, anchor.range.endContainer];
-      if (!(await nodesReadable(nodes, doc, checkpoint))) return false;
+      if (!(await nodesReadable(nodes, anchor.root, doc, checkpoint))) return false;
       return await checkpoint() && anchor.range.toString() === anchor.rangeText;
     } catch (_) {
       return false;
@@ -541,13 +583,20 @@
         checked.add(part.node);
         const parent = part.node.nodeType === 1 ? part.node : part.node.parentElement;
         if (
-          !part.node.isConnected || !parent || !checkedParents.has(parent) &&
-            !(await readableIncremental(part.node, doc, checkpoint, detailsCache))
+          !part.node.isConnected || !parent ||
+          !checkedParents.has(parent) &&
+            !(await readableIncremental(
+              part.node,
+              current.root,
+              doc,
+              checkpoint,
+              detailsCache,
+              checkedParents,
+            ))
         ) {
           stopReason ||= "sourceChanged";
           return false;
         }
-        checkedParents.add(parent);
         if (checked.size % 128 === 0) {
           if (!(await checkpoint())) return false;
           checkedParents = new WeakSet();
@@ -735,21 +784,25 @@
       if (!entry.entered) {
         entry.entered = true;
         if (++countNodes >= limits.nodes) stopReason = "nodes";
+        const isBody = node === doc.body;
+        const shadow = stack[stack.length - 2]?.shadow;
+        if (
+          shadow && (node.nodeType === 1 || node.nodeType === 3) &&
+            !(await visibleSlot(node, shadow, doc.defaultView, checkpoint)) ||
+          node.nodeType === 1 && !isBody && ignored(node, doc.defaultView, entry)
+        ) {
+          if (block && block.root !== doc.body) block.pendingBoundary = true;
+          else if (!(await flush())) break;
+          stack.pop();
+          continue;
+        }
         if (node.nodeType === 1) {
-          const isBody = node === doc.body;
-          if (!isBody && ignored(node, doc.defaultView)) {
-            if (block && block.root !== doc.body) block.pendingBoundary = true;
-            else if (!(await flush())) break;
-            stack.pop();
-            continue;
-          }
           if (node.tagName === "BR") {
             if (countBytes < limits.bytes) addPart(node, "break", 0, "\n", 1);
             if (countBytes >= limits.bytes) stopReason = "bytes";
             stack.pop();
             continue;
           }
-          entry.boundary = !isBody && BLOCKS.has(node.tagName);
           entry.closedDetails = node.tagName === "DETAILS" && !node.hasAttribute("open");
           entry.seenSummary = false;
           if (entry.boundary) {
@@ -757,6 +810,7 @@
             roots.push(node);
           }
           entry.child = node.firstChild;
+          if (entry.child) entry.shadow = shadowRootFor(node);
         } else if (node.nodeType === 3 && node.length) {
           let offset = 0;
           while (offset < node.length && !stopReason) {
@@ -1309,7 +1363,7 @@
         const checkpoint = validationCheckpoint(block.root, block.version, deadline);
         const blockValid = block.root.isConnected &&
           tracker.version(block.root) === block.version &&
-          await nodesReadable(block.nodes, doc, checkpoint) && await checkpoint(true);
+          await nodesReadable(block.nodes, block.root, doc, checkpoint) && await checkpoint(true);
         if (!blockValid) {
           if (monotime() >= deadline) {
             result.failures.push({ blockId, reason: "TIMEOUT" });
@@ -1356,6 +1410,9 @@
       if (!matchesTuple(message)) return;
       armIdle();
       switch (message.action) {
+        case "activity":
+          // 仅后台收到新的用户活动时发送，无须应答或读取正文。
+          break;
         case "chunkAck":
           if (typeof message.chunkId === "string" && activeAck?.chunkId === message.chunkId) {
             activeAck(message.accepted === true);

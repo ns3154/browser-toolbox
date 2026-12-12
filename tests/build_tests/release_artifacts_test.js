@@ -10,9 +10,19 @@ function assert(value, message) {
   if (!value) throw new Error(message);
 }
 
+const localFiles = [
+  "AGENTS.md",
+  "pages/AGENTS.md",
+  ".agents/skills/graphify/SKILL.md",
+  ".codex/hooks.json",
+  "pages/.codex/example.json",
+  ".github/.agents/local.md",
+];
+
 Deno.test("运行时和源码归档排除本机资料、凭据与开发脚本", () => {
   for (
     const file of [
+      ...localFiles,
       "local-development/tracking/report.md",
       "graphify-out/graph.html",
       "lib/local-development/data.json",
@@ -28,6 +38,8 @@ Deno.test("运行时和源码归档排除本机资料、凭据与开发脚本", 
   }
   for (
     const file of [
+      ".github/workflows/verify.yml",
+      ".gitignore",
       "build_scripts/build.js",
       "pages/reload.html",
       "background_scripts/reload.js",
@@ -89,6 +101,9 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
       "background_scripts/reload.js": "// 开发脚本\n",
       "build_scripts/build.js": "// 构建脚本\n",
       "README.md": "源码说明",
+      ".github/workflows/verify.yml": "name: 验证",
+      ".gitignore": "dist/",
+      ...Object.fromEntries(localFiles.map((file) => [file, "本机协作资料"])),
       "local-development/secret-note.md": "禁止归档",
       "graphify-out/graph.html": "仅供本机使用的图谱预览",
       "node_modules/cache/data.txt": "禁止归档",
@@ -98,6 +113,10 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
       await Deno.writeTextFile(path.join(root, file), content);
     }
     await commandOutput("git", ["init", "-q"], { cwd: root });
+    // 合成仓库单独禁用全局忽略，防止本机排除规则掩盖归档过滤缺陷。
+    await commandOutput("git", ["config", "core.excludesFile", path.join(root, ".gitignore")], {
+      cwd: root,
+    });
     await commandOutput("git", ["add", "."], { cwd: root });
     await commandOutput("git", [
       "-c",
@@ -121,6 +140,7 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
     for (const artifact of first.artifacts) {
       const zip = path.join(firstOutput, artifact.file);
       const entries = (await commandOutput("unzip", ["-Z1", zip])).split("\n");
+      assert(!localFiles.some((file) => entries.includes(file)), "本机协作资料进入产物");
       assert(
         !entries.some((file) => /local-development|node_modules|^graphify-out\//.test(file)),
         "本机目录进入产物",
@@ -128,17 +148,28 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
       const manifestText = await commandOutput("unzip", ["-p", zip, "manifest.json"]);
       if (artifact.kind === "source") {
         assert(
+          entries.includes(".github/workflows/verify.yml") && entries.includes(".gitignore"),
+          "源码归档缺少仓库工作流或忽略规则",
+        );
+        assert(
           manifestText === files["manifest.json"] && entries.includes("README.md"),
           "源码归档应保留原始源码",
         );
       } else {
         const manifest = JSON.parse(manifestText);
-        for (const file of Object.keys(files).filter((file) => file.includes("markdown") || file === "pages/tab_list.css")) {
+        for (
+          const file of Object.keys(files).filter((file) =>
+            file.includes("markdown") || file === "pages/tab_list.css"
+          )
+        ) {
           assert(entries.includes(file), `运行时包缺少 Markdown 文件：${file}`);
         }
-        assert(!(manifest.web_accessible_resources || []).some((entry) =>
-          (entry.resources || []).some((resource) => resource.includes("markdown"))
-        ), "Markdown 资源不能对网页公开");
+        assert(
+          !(manifest.web_accessible_resources || []).some((entry) =>
+            (entry.resources || []).some((resource) => resource.includes("markdown"))
+          ),
+          "Markdown 资源不能对网页公开",
+        );
         assert(manifest.version === "0.1.5", "运行时版本不一致");
         assert(
           !entries.some((file) => file.includes("reload.") || file.startsWith("build_scripts/")),
@@ -158,9 +189,11 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
             "Firefox manifest 未使用独立 Gecko ID",
           );
           const gecko = manifest.browser_specific_settings.gecko;
-          assert(gecko.strict_min_version === "128.0" &&
-            JSON.stringify(gecko.data_collection_permissions.required) === '["none"]',
-            "Firefox 的最低版本须兼容零数据收集声明");
+          assert(
+            gecko.strict_min_version === "128.0" &&
+              JSON.stringify(gecko.data_collection_permissions.required) === '["none"]',
+            "Firefox 的最低版本须兼容零数据收集声明",
+          );
           assert(
             manifest.minimum_chrome_version === undefined,
             "Firefox manifest 不应包含 minimum_chrome_version",

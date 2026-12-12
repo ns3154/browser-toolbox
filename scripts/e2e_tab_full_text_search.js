@@ -1936,6 +1936,74 @@ try {
     }
     await protectedPage.close();
   });
+  await stage("F02/F03 未投影文字与 CSS 块边界", async () => {
+    const rendered = await browser.newPage();
+    await guardPageNetwork(rendered, fixture.origin, blocked);
+    try {
+      await rendered.goto(`${fixture.origin}/empty.html?render-boundaries`, { waitUntil: "load" });
+      const layout = await rendered.evaluate(() => {
+        document.body.innerHTML = `<main>
+          <p>RENDERVISIBLEANCHOR<test-render><span>RENDERHIDDENTOKEN</span></test-render>可见结尾</p>
+          <p id="inline">RENDERINLINE<strong>CONTROL</strong></p>
+          <p id="split"><span style="display:block">RENDERBLOCK</span><span style="display:block">CONTROL</span></p>
+        </main>`;
+        const host = document.querySelector("test-render");
+        host.attachShadow({ mode: "open" }).innerHTML = "<b>组件正文</b>";
+        const hidden = host.querySelector("span");
+        const range = document.createRange();
+        range.selectNodeContents(hidden);
+        return {
+          unassigned: hidden.assignedSlot === null,
+          noRects: range.getClientRects().length === 0,
+          omitted: !document.body.innerText.includes("RENDERHIDDENTOKEN"),
+          inline: document.querySelector("#inline").innerText === "RENDERINLINECONTROL",
+          split: document.querySelector("#split").innerText === "RENDERBLOCK\nCONTROL",
+        };
+      });
+      assert(Object.values(layout).every(Boolean), "合成页面的渲染边界不符合预期");
+      const renderedId = await tabId(rendered), resultId = await tabId(result);
+      assert(Number.isInteger(renderedId) && Number.isInteger(resultId), "渲染样例标签无法识别");
+      const scan = async () =>
+        await worker.evaluate(({ renderedId, resultId }) => {
+          const session = globalThis.BrowserToolboxTabFullTextSearchInstance.pages.get(resultId)
+            ?.session;
+          const row = session?.pages.find((item) => item.tabId === renderedId);
+          return row && { status: row.status, count: row.matchCount };
+        }, { renderedId, resultId });
+
+      await search("RENDERHIDDENTOKEN", "current");
+      let status = await scan();
+      assert(status?.status === "complete" && status.count === 0 &&
+        (await visiblePaths()).length === 0, "未投影文字被搜索命中或来源未完整扫描");
+
+      await search("RENDERVISIBLEANCHOR", "current");
+      status = await scan();
+      const id = await resultPageId("/empty.html");
+      assert(status?.status === "complete" && status.count === 1 && id &&
+        (await visiblePaths()).length === 1, "未投影节点相邻的可见文字未正确命中");
+      await clickReal(result, result, `.result-page[data-page-id="${id}"] [data-role="select-block"]`);
+      await clickReal(result, result, "#preview-excerpts");
+      await result.waitForFunction(() =>
+        document.querySelector("#extract-dialog")?.open &&
+        document.querySelector("#extract-content")?.value.length > 0, { timeout: 15000 });
+      assert(await result.$eval("#extract-content", (node) =>
+        node.value.includes("RENDERVISIBLEANCHOR") && !node.value.includes("RENDERHIDDENTOKEN")),
+      "可见文字摘录缺失或夹带未投影文字");
+      await clickReal(result, result, '[data-action="close-extract"]');
+
+      await search("RENDERINLINECONTROL", "current");
+      status = await scan();
+      assert(status?.status === "complete" && status.count === 1 &&
+        (await visiblePaths()).length === 1, "正常行内文字未匹配");
+
+      await search("RENDERBLOCKCONTROL", "current");
+      status = await scan();
+      assert(status?.status === "complete" && status.count === 0 &&
+        (await visiblePaths()).length === 0, "CSS 分块被错误拼成连续词");
+    } finally {
+      await rendered.close();
+    }
+  });
   await stage("F03 长文本远端命中定位", async () => {
     longPage = await openFixture("long");
     await search("F03_FAR_MARKER", "current");

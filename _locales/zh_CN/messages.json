@@ -3374,8 +3374,11 @@
     "description": "备份范围"
   },
   "privacyNetwork": {
-    "message": "提交搜索时，查询会发送给所选搜索引擎。使用支持联想的自定义搜索规则时，输入的搜索词可能在提交前通过 HTTPS 发送给相应的联想服务。",
+    "message": "跨标签页全文搜索在本地进行。联网搜索会将查询发送给所选搜索引擎。使用支持联想的自定义搜索规则时，输入的搜索词可能在提交前通过 HTTPS 发送给联想服务。",
     "description": "网络隐私"
+  },
+  "privacyMarkdownNetwork": {
+    "message": "Markdown 预览优先使用网页已加载的图片。无法读取图片像素时，可能通过 HTTPS 自动请求符合条件的公开原图。导出 ZIP 时，只有你确认后才会请求所选附件。"
   },
   "licenseGpl": {
     "message": "GPL-3.0-or-later",

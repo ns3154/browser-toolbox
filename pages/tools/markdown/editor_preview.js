@@ -91,6 +91,19 @@ function appendResolvedImage(parent, raw, label, budget) {
   return true;
 }
 
+const textEntities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" };
+function readTextEntity(text, offset) {
+  const match = /^&(amp|lt|gt|quot|apos|nbsp|#[0-9]{1,7}|#[xX][\da-fA-F]{1,6});/.exec(
+    text.slice(offset, offset + 10),
+  );
+  if (!match) return null;
+  const [raw, name] = match;
+  if (name[0] !== "#") return { raw, value: textEntities[name] };
+  const code = /^#[xX]/.test(name) ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
+  if (code < 32 || (code >= 0xd800 && code <= 0xdfff) || code > 0x10ffff) return null;
+  return { raw, value: String.fromCodePoint(code) };
+}
+
 function addInline(parent, text, budget, translate, depth = 0, tableCell = false) {
   if (depth > MAX_DEPTH) limit();
   let buffer = "";
@@ -108,6 +121,16 @@ function addInline(parent, text, budget, translate, depth = 0, tableCell = false
       buffer += text[i + 1];
       i += 2;
       continue;
+    }
+    // 解码结果直接进入文本节点，不再作为 Markdown、HTML 或另一层实体解释。
+    if (char === "&") {
+      const entity = readTextEntity(text, i);
+      if (entity) {
+        spend(budget, entity.raw.length - 1);
+        buffer += entity.value;
+        i += entity.raw.length;
+        continue;
+      }
     }
     if (char === "`") {
       let end = i;

@@ -103,6 +103,16 @@
     });
   }
 
+  let upgradeWarning = "";
+  function refreshUpgradeWarning() {
+    const error = document.querySelector("#settings-error");
+    if (error.textContent && error.textContent !== upgradeWarning) return;
+    const quota = repository.upgradeQuota;
+    upgradeWarning = quota ? formatSettingsError({ code: "browser-toolbox-sync-quota", quota }) : "";
+    error.textContent = upgradeWarning;
+    if (quota) document.querySelector("#save-status").textContent = "";
+  }
+
   function updateDraftStatus() {
     const dirty = Boolean(draft?.isDirty);
     const saveButton = document.querySelector("#save-settings");
@@ -768,6 +778,7 @@
         }
       }
       settings = await persistSettings(result.value);
+      repository.upgradeQuota = null;
       // 存储不支持按引用状态原子删除；旧资源和结果未知的新资源都需保留。
       pendingCursorAsset = null;
       cursorResetRequested = false;
@@ -2277,6 +2288,7 @@
         applySettingsTheme();
         document.querySelector("#save-status").textContent = "";
         document.querySelector("#settings-error").textContent = "";
+        refreshUpgradeWarning();
         await loadCursorPreview();
       } finally {
         setOperationBusy(false);
@@ -2514,6 +2526,8 @@
     applySiteShortcut();
     await loadCursorPreview();
     updateDraftStatus();
+    refreshUpgradeWarning();
+    repository.addEventListener(refreshUpgradeWarning);
     // 只有完整加载设置、绑定事件和资源预览后，外部页面才可以安全进行下一步操作。
     main?.setAttribute("data-settings-ready", "true");
   }

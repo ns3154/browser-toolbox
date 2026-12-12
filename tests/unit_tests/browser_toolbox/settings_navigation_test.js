@@ -46,6 +46,28 @@ context("BrowserToolbox settings navigation", () => {
     assert.equal("mouse", navigation.visibleButtons()[0].dataset.section);
   });
 
+  should("find smart selection and full-text search settings in every locale", () => {
+    for (const locale of ["zh_CN", "zh_TW", "en", "ja", "es"]) {
+      BrowserToolboxI18n.setLocale(locale);
+      BrowserToolboxI18n.apply(document);
+      const labels = [
+        "smartSelection",
+        "smartSelectionEnabled",
+        "smartSelectionContextMenu",
+        "smartSelectionLocalSearch",
+        "tabFullTextSearch",
+        "tabFullTextTitle",
+        "tabFullTextAction",
+        "tabFullTextSearchEnabled",
+      ].map((key) => BrowserToolboxI18n.message(key));
+      for (const query of [...labels, "ft", "sel"]) {
+        navigation.filter(query);
+        const sections = navigation.visibleButtons().map((button) => button.dataset.section);
+        if (!sections.includes("toolsOverview")) assert.fail(`${locale} 未找到快捷工具：${query}`);
+      }
+    }
+  });
+
   should("restore all groups and the active focus stop when the filter is cleared", () => {
     navigation.filter("pointer");
     navigation.filter("");

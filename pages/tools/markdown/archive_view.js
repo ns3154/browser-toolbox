@@ -91,6 +91,18 @@ function isClick(event) {
   return event instanceof Event && event.type === "click" && event.isTrusted === true;
 }
 
+// 同一次下载的多个引用只复制一次。转移副本，让打包失败后的重试仍能读取原件。
+export function prepareArchiveTransfer(results) {
+  const copies = new Map();
+  const entries = results.map((result) => {
+    const { bytes } = result;
+    if (!bytes) return result;
+    if (!copies.has(bytes)) copies.set(bytes, bytes.slice());
+    return { ...result, bytes: copies.get(bytes) };
+  });
+  return { entries, transfers: Array.from(copies.values(), (copy) => copy.buffer) };
+}
+
 /** 受信工作台每次范围变化都销毁并重建；展示清单本身不启动任何请求。 */
 export function mountArchiveView(
   { container, docs, t, readPageImage, onSave, failedDocuments = 0, locale = "en" },
@@ -343,7 +355,7 @@ export function mountArchiveView(
   });
   save.addEventListener("click", (event) => {
     if (!isClick(event) || running || destroyed || worker) return;
-    const results = session.results();
+    const { entries, transfers } = prepareArchiveTransfer(session.results());
     const payload = {
       docs: docs.map((doc) => ({
         itemId: doc.itemId,
@@ -352,18 +364,11 @@ export function mountArchiveView(
         usedAssetIds: doc.result.usedAssetIds,
         editedArchive: doc.editedArchive,
       })),
-      results: results.map((result) =>
-        result.bytes ? { ...result, bytes: result.bytes.slice() } : result
-      ),
+      results: entries,
       mode: merged.checked ? "merged" : "separate",
       failedDocuments,
       locale,
     };
-    const transfers = [
-      ...new Set(
-        payload.results.filter((result) => result.bytes).map((result) => result.bytes.buffer),
-      ),
-    ];
     live.textContent = text("markdownZipBuilding");
     save.disabled = retry.disabled = true;
     const id = ++requestId;

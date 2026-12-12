@@ -1,1 +1,5 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>受保护片段的合成样例</title></head><body><main><h1>受保护片段的合成样例</h1><p id="protected-passage">TESTDUALMARK<span hidden>HIDDENSYNTHETIC</span>TESTDUALMARK</p></main></body></html>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>受保护片段的合成样例</title></head>
+<body><main><h1>受保护片段的合成样例</h1>
+<p id="protected-passage">TESTDUALMARK<span hidden>HIDDENSYNTHETIC</span><test-open><template shadowrootmode="open"></template><b>HIDDENSYNTHETIC TESTDUALMARK</b></test-open><test-closed><template shadowrootmode="closed"></template>HIDDENSYNTHETIC TESTDUALMARK</test-closed><test-slot><template shadowrootmode="open"><span hidden><slot name="private"></slot></span><slot name="public"></slot></template><span slot="private">HIDDENSYNTHETIC TESTDUALMARK</span><span slot="public">TESTDUALMARK</span></test-slot></p>
+<p><span style="display:block">MARK</span><span style="display:block">TEST</span></p>
+</main></body></html>

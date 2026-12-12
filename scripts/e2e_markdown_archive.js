@@ -80,8 +80,7 @@ const profile = await Deno.makeTempDir({ prefix: "markdown-archive-headless-" })
 let browser;
 try {
   browser = await puppeteer.launch({
-    executablePath: Deno.env.get("PUPPETEER_EXECUTABLE_PATH") ||
-      "/Users/yang/Applications/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+    executablePath: Deno.env.get("PUPPETEER_EXECUTABLE_PATH") || puppeteer.executablePath(),
     headless: true,
     userDataDir: profile,
     args: ["--no-first-run", "--no-default-browser-check", "--disable-background-networking"],

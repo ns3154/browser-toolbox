@@ -110,6 +110,141 @@ Deno.test("仅提交后读取，跨行内节点匹配且保护区与段落断开
   }
 });
 
+Deno.test("CSS 分块阻断跨块命中和摘录，普通行内文字仍可连续搜索", async () => {
+  const dom = fixture(
+    '<p>前文<span style="display:block">免费</span><span style="display:grid">额度</span>后文</p>' +
+      '<p><span style="display:contents">免费</span><strong>额度</strong></p>',
+  );
+  const run = harness(dom);
+  try {
+    equal((await run.start("免费额度")).matchCount, 1, "不得把不同 CSS 块拼成短语");
+    const block = run.chunks()[0];
+    const extracted = await run.request("extract", { blockIds: [block.blockId] });
+    equal(extracted.value.blocks[0].text, "免费额度", "行内文字应保留");
+  } finally {
+    run.close();
+  }
+});
+
+Deno.test("块级样式的 BR 仍是段内换行，不能中断后续段落扫描", async () => {
+  const run = harness(fixture(
+    '<p>甲<br style="display:block">乙</p><p>甲<br style="display:flex">乙</p>' +
+      '<p>甲<br style="display:grid">乙</p><p>后续甲 乙</p>',
+  ));
+  try {
+    const result = await run.start("甲 乙");
+    equal(result.status, "complete", "BR 不得造成来源变更");
+    equal(result.matchCount, 4, "换行前后和后续段落均可搜索");
+    const first = run.chunks()[0];
+    assert((await run.request("locate", { hitId: first.hitIds[0] })).ok, "跨 BR 应能定位");
+    const extracted = await run.request("extract", { blockIds: [first.blockId] });
+    equal(extracted.value.blocks[0].text, "甲\n乙", "摘录保留原换行");
+  } finally {
+    run.close();
+  }
+});
+
+Deno.test("插槽中注释不隔断相邻文字，未分配的元素仍产生保护边界", async () => {
+  const dom = fixture(
+    '<p><x-card>免费<!-- -->额度</x-card></p><p><x-card>免费<span slot="private">隐文</span>额度</x-card></p>',
+  );
+  for (const host of dom.window.document.querySelectorAll("x-card")) {
+    host.attachShadow({ mode: "open" }).innerHTML = "<slot></slot>";
+  }
+  const run = harness(dom);
+  try {
+    equal((await run.start("免费额度")).matchCount, 1, "仅注释两侧的文字可连续匹配");
+    const extracted = await run.request("extract", { blockIds: [run.chunks()[0].blockId] });
+    equal(extracted.value.blocks[0].text, "免费额度", "注释不应产生换行");
+  } finally {
+    run.close();
+  }
+});
+
+Deno.test("折叠详情中的插槽只允许首个摘要内的可见文字", async () => {
+  const dom = fixture(
+    '<p><test-card>可见目标<span slot="second">第二目标</span><span slot="body">正文目标</span></test-card></p>',
+  );
+  const root = dom.window.document.querySelector("test-card").attachShadow({ mode: "open" });
+  root.innerHTML = "<details><summary><slot></slot></summary>" +
+    '<summary><slot name="second"></slot></summary><slot name="body"></slot></details>';
+  const run = harness(dom);
+  try {
+    const result = await run.start("目标");
+    equal(result.status, "complete", "折叠详情应完整扫描");
+    equal(result.matchCount, 1, "仅首个摘要中的插槽可见");
+    const first = run.chunks()[0];
+    assert((await run.request("locate", { hitId: first.hitIds[0] })).ok, "可见摘要应能定位");
+    const extracted = await run.request("extract", { blockIds: [first.blockId] });
+    equal(extracted.value.blocks[0].text, "可见目标", "不能夹带其他摘要和折叠正文");
+    root.querySelector("summary").before(dom.window.document.createElement("summary"));
+    const changed = await run.request("extract", { blockIds: [first.blockId] });
+    equal(changed.value.failures[0]?.reason, "SOURCE_CHANGED", "原摘要被折叠后不可再摘录");
+  } finally {
+    run.close();
+  }
+});
+
+Deno.test("未投影和隐藏插槽中的原文均不得读取、命中或夹带到相邻摘录", async () => {
+  const dom = fixture(
+    "<p>前文<test-card>隐文一<b>隐文二</b></test-card>后文" +
+      '<test-card><span slot="hidden">隐文三</span><b slot="folded">隐文五</b><span slot="public">公开</span></test-card>' +
+      "<test-card>隐文四</test-card></p>",
+  );
+  const [plain, mixed, closed] = dom.window.document.querySelectorAll("test-card");
+  plain.attachShadow({ mode: "open" }).innerHTML = "<b>组件正文</b>";
+  mixed.attachShadow({ mode: "open" }).innerHTML =
+    '<div hidden><slot name="hidden"></slot></div><details><slot name="folded"></slot></details><slot name="public"></slot>';
+  const closedRoot = closed.attachShadow({ mode: "closed" });
+  const previous = globalThis.chrome;
+  globalThis.chrome = {
+    dom: { openOrClosedShadowRoot: (el) => el === closed ? closedRoot : null },
+  };
+  const original = dom.window.Text.prototype.substringData;
+  const reads = [];
+  dom.window.Text.prototype.substringData = function (...args) {
+    const value = original.apply(this, args);
+    reads.push(value);
+    return value;
+  };
+  const run = harness(dom);
+  try {
+    equal((await run.start("前文")).matchCount, 1, "公开文字可检索");
+    const block = run.chunks()[0];
+    const extracted = await run.request("extract", { blockIds: [block.blockId] });
+    equal(extracted.value.blocks[0].text, "前文\n后文\n公开", "摘录应只含可见文字");
+    assert(!reads.join("").includes("隐文"), "跳过受保护的文本节点");
+    assert(!JSON.stringify(run.messages).includes("隐文"), "摘要和摘录不夹带隐文");
+  } finally {
+    globalThis.chrome = previous;
+    run.close();
+  }
+});
+
+Deno.test("查找后移除插槽或外部样式改为分块，定位和摘录均要重新验证", async () => {
+  for (const changeSlot of [true, false]) {
+    const dom = fixture(
+      "<style>.split span { display:block }</style><p>免费<test-card><span>额度</span></test-card></p>",
+    );
+    const doc = dom.window.document;
+    const root = doc.querySelector("test-card").attachShadow({ mode: "open" });
+    root.innerHTML = "<slot></slot>";
+    const run = harness(dom);
+    try {
+      equal((await run.start("免费额度")).matchCount, 1, "显示中的默认插槽应可匹配");
+      const block = run.chunks()[0];
+      if (changeSlot) root.querySelector("slot").remove();
+      else doc.body.classList.add("split");
+      const locate = await run.request("locate", { hitId: block.hitIds[0] });
+      equal(locate.code, "SOURCE_CHANGED", "不能定位过期命中");
+      const extracted = await run.request("extract", { blockIds: [block.blockId] });
+      equal(extracted.value.failures[0]?.reason, "SOURCE_CHANGED", "不能导出过期段落");
+    } finally {
+      run.close();
+    }
+  }
+});
+
 Deno.test("大小写展开、符号、空白和代理对保留原文偏移", async () => {
   const dom = fixture(`<p>😀 İ<strong>X</strong>  a.b<br>末尾&nbsp; 文本</p>`);
   const run = harness(dom);

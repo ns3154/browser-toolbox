@@ -195,6 +195,15 @@ function identity(s = session) {
 function still(s) {
   return s && s === session && s.live && !disconnected;
 }
+function showHandoffRules(visible) {
+  if (nodes.handoffRules.hidden === !visible) return;
+  nodes.handoffRules.hidden = !visible;
+  // 隐藏的元素仍可能被读作输入框描述，只有等待确认的预填内容才关联交接说明。
+  nodes.query.setAttribute(
+    "aria-describedby",
+    visible ? "search-message handoff-rules" : "search-message",
+  );
+}
 function disableAfterDisconnect(message = "Disconnected") {
   if (disconnected) return;
   const handoffPending = Boolean(handoff) || nodes.handoffOffer.dataset.state === "unconfirmed";
@@ -246,7 +255,7 @@ function disableAfterDisconnect(message = "Disconnected") {
   if (nodes.replace.open) nodes.replace.close();
   nodes.offer.hidden = true;
   nodes.offerMessage.textContent = "";
-  nodes.handoffRules.hidden = true;
+  showHandoffRules(false);
   if (handoffPending) showHandoffUnconfirmed();
   else nodes.handoffOffer.hidden = true;
   $("#selected-scope-count").textContent = "";
@@ -326,11 +335,16 @@ function refreshControls() {
     cancelledStartIds.has(startingId) || (busy && !startingId);
   refreshStale();
 }
-function withStableViewport(update) {
+function withStableViewport(update, { restoreFocus = true } = {}) {
   // 只测量视口内的少数锚点；流式结果不应反复测量整份列表。
   const active = document.activeElement;
   const focusKey = active?.dataset.focusKey;
   const focusPage = active?.closest?.(".result-page")?.dataset.pageId;
+  // 首屏还停在表单时以页首为准，避免迟到结果把搜索框推离视口。
+  if (!focusPage && globalThis.scrollY === 0) {
+    update();
+    return;
+  }
   const height = document.documentElement.clientHeight;
   const width = document.documentElement.clientWidth;
   const resultsRect = nodes.results.getBoundingClientRect();
@@ -358,7 +372,7 @@ function withStableViewport(update) {
     if (Math.abs(difference) > .5) window.scrollBy(0, difference);
     break;
   }
-  if (focusKey && !active.isConnected) {
+  if (restoreFocus && focusKey && !active.isConnected) {
     const candidate = $$("[data-focus-key]", pageElements.get(focusPage) || nodes.results)
       .find((item) => item.dataset.focusKey === focusKey);
     candidate?.focus({ preventScroll: true });
@@ -490,7 +504,7 @@ function insertInOrder(container, article, pageId) {
   container.insertBefore(article, next || null);
   pageElements.set(pageId, article);
 }
-function updatePage(pageId) {
+function updatePage(pageId, options) {
   const page = session?.pages.get(pageId);
   if (!page) return;
   const old = pageElements.get(pageId);
@@ -507,7 +521,7 @@ function updatePage(pageId) {
       old?.remove();
       insertInOrder(target, renderPage(page), pageId);
     }
-  });
+  }, options);
 }
 function renderAll() {
   pageElements.clear();
@@ -872,7 +886,7 @@ async function receiveHandoff(record, explicitlyAccepted = false) {
     matchCase: nodes.matchCase.checked,
     operation: null,
   };
-  nodes.handoffRules.hidden = autoStart;
+  showHandoffRules(!autoStart);
   const focusInput = document.hasFocus() && document.visibilityState === "visible" &&
     (nodes.handoffOffer.contains(document.activeElement) ||
       document.activeElement === document.body ||
@@ -1094,6 +1108,7 @@ async function start({ replaceConfirmed = false } = {}) {
   const run = async () => {
     handoffInput = null;
     handoffDraftPending = false;
+    showHandoffRules(false);
     userFormTouched = false;
     busy = true;
     // 用户确认替换后，旧代次不再能定位或导出；启动失败也不恢复旧结果。
@@ -1443,7 +1458,7 @@ for (const field of [nodes.query, nodes.scope, nodes.matchCase]) {
     dismissHandoffNotice();
     if (field === nodes.query) {
       handoffInput = null;
-      nodes.handoffRules.hidden = true;
+      showHandoffRules(false);
       resizeQuery();
     } else if (handoffInput) handoffInput.replaceConfirmed = false;
     refreshStale();
@@ -1586,10 +1601,22 @@ nodes.results.addEventListener("click", (event) => {
   if (target.dataset.action === "retry-page") void retry(target.dataset.pageId);
   if (target.dataset.action === "show-more") {
     const id = target.dataset.pageId;
-    if (session.expanded.has(id)) session.expanded.delete(id);
+    const expanded = session.expanded.has(id);
+    const keyboard = event.detail === 0;
+    const visibleCount = visibleBlocks(session, session.pages.get(id)).length;
+    if (expanded) session.expanded.delete(id);
     else session.expanded.add(id);
-    updatePage(id);
+    updatePage(id, { restoreFocus: !keyboard });
     refreshControls();
+    if (keyboard) {
+      // 键盘展开后从新增段落继续阅读，收起后回到同组按钮，避免焦点留在屏外。
+      const article = pageElements.get(id);
+      const next = expanded
+        ? $('[data-action="show-more"]', article)
+        : $$(".result-block", article)[visibleCount];
+      next?.focus({ preventScroll: true });
+      next?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    }
   }
 });
 nodes.results.addEventListener("keydown", (event) => {

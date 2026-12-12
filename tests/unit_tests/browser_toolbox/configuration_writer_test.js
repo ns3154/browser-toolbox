@@ -347,6 +347,307 @@ context("配置持久提交、配额与冲突", () => {
     }
   });
 
+  async function quotaUpgrade({
+    total = false,
+    version = 9,
+    syncedBytes = 0,
+    extraToolbox = {},
+  } = {}) {
+    const old = oldToolbox();
+    Object.assign(old, clone(extraToolbox));
+    old.schemaVersion = version;
+    if (version === 10) old.tools.smartSelection = { enabled: false, contextMenu: false };
+    old.siteRules.push({
+      id: "quota", pattern: "https://example.test/*", notes: "x".repeat(512), modules: { mouse: false },
+    });
+    let h = harness({ sync: { browserToolboxSettings: old } });
+    await versionedToolboxWriter(h, version).read();
+    if (syncedBytes) {
+      // 换设备只收到旧版的同步项，不能把旧设备的本机代次当作已存在。
+      const raw = clone(h.storage.sync.values[config.KEYS.toolbox]);
+      raw.siteRules.at(-1).notes += "x".repeat(syncedBytes - config.itemBytes(config.KEYS.toolbox, raw));
+      h = harness({ sync: { [config.KEYS.toolbox]: raw } });
+      delete h.storage.sync.values.settingsVersion;
+    }
+    const sync = h.storage.sync;
+    const original = clone(sync.values[config.KEYS.toolbox]);
+    if (syncedBytes) assert.equal(syncedBytes, await sync.getBytesInUse(null));
+    else if (total) sync.QUOTA_BYTES = await sync.getBytesInUse(null);
+    else sync.QUOTA_BYTES_PER_ITEM = await sync.getBytesInUse(config.KEYS.toolbox);
+    h.writes.length = 0;
+    const writer = h.create();
+    const pending = (await writer.read()).toolboxSource;
+    assert.equal(total ? "total" : "item", pending.upgradeQuota);
+    const before = pending.value;
+    assert.equal("browser-toolbox-sync-quota", (await writer.preview()).code);
+    assert.equal([], h.writes);
+    const toolbox = clone(before);
+    toolbox.general.browserSyncEnabled = false;
+    return { h, sync, original, writer, input: { toolbox, baseline: { toolbox: before } } };
+  }
+
+  should("迁移超限换设备只有同步旧值时可缩短或关闭同步，首次读取不写入", async () => {
+    for (const syncedBytes of [8102, 8192]) {
+      const { h, sync, original, input } = await quotaUpgrade({ syncedBytes });
+      assert.equal({}, h.storage.local.values);
+      assert.equal(original, sync.values[config.KEYS.toolbox]);
+      const writer = h.create();
+      const initial = await writer.read();
+      assert.equal(0, initial.revision);
+      if (syncedBytes === 8102) {
+        input.toolbox.general.browserSyncEnabled = true;
+        input.toolbox.siteRules.at(-1).notes = input.toolbox.siteRules.at(-1).notes.slice(1);
+      }
+      const saved = await writer.commit(input);
+      assert.equal(1, saved.revision);
+      assert.equal(original, h.storage.local.values[config.KEYS.legacyBackup]);
+      assert.equal(syncedBytes === 8102 ? 8192 : 0, await sync.getBytesInUse(config.KEYS.toolbox));
+      assert.equal(input.toolbox, saved.toolboxSource.value);
+      assert.equal(saved, await h.create().read());
+    }
+  });
+
+  should("换设备迁移后未知顶层设置留在当前配置，旧版备份只收已识别字段", async () => {
+    for (const version of [9, 10]) {
+      const future = { enabled: false, mode: "synthetic" };
+      const { h, writer, input, original } = await quotaUpgrade({
+        version,
+        syncedBytes: 8192,
+        extraToolbox: {
+          futureSection: future,
+          exportedAt: "synthetic-metadata",
+          inputToken: "synthetic-private-value",
+        },
+      });
+      const saved = await writer.commit(input);
+      assert.equal(future, saved.toolboxSource.value.futureSection);
+      const backup = clone(h.storage.local.values[config.KEYS.legacyBackup]);
+      const known = new Set([
+        ...Object.keys(BrowserToolboxSettingsMigrations.migrate({})),
+        "gestureBindings",
+      ]);
+      assert.isTrue(Object.keys(backup).every((key) => known.has(key)));
+      assert.isFalse(Object.hasOwn(backup, "futureSection"));
+      assert.isFalse(Object.hasOwn(backup, "exportedAt"));
+      assert.isFalse(Object.hasOwn(backup, "inputToken"));
+      assert.equal(original.siteRules, backup.siteRules);
+      assert.isFalse(Object.hasOwn(h.storage.sync.values, config.KEYS.toolbox));
+
+      const restarted = h.create();
+      const before = await restarted.read();
+      assert.equal(future, before.toolboxSource.value.futureSection);
+      const edited = clone(before.toolboxSource.value);
+      edited.general.showHud = !edited.general.showHud;
+      const updated = await restarted.commit({
+        toolbox: edited,
+        baseline: { toolbox: before.toolboxSource.value },
+      });
+      assert.equal(future, updated.toolboxSource.value.futureSection);
+      assert.equal(future, (await h.create().read()).toolboxSource.value.futureSection);
+      assert.equal(backup, h.storage.local.values[config.KEYS.legacyBackup]);
+    }
+  });
+
+  should("旧版迁移备份排除不明元数据、敏感字段和危险键", async () => {
+    const old = oldToolbox();
+    old.exportedAt = "synthetic-metadata";
+    old.futurePrivate = "synthetic-private-value";
+    old.inputToken = "synthetic-token";
+    for (const key of ["__proto__", "constructor", "prototype"]) {
+      Object.defineProperty(old, key, { value: { polluted: "synthetic" }, enumerable: true });
+    }
+    const h = harness({
+      sync: { [config.KEYS.toolbox]: old, unknownSecret: "synthetic-sync-secret" },
+      local: { "vimiumGlobalMark|X": "synthetic-mark" },
+      session: { vimiumSecret: "synthetic-session-secret" },
+    });
+    const { legacyBackup } = await h.create().source();
+    for (
+      const key of [
+        "exportedAt",
+        "futurePrivate",
+        "inputToken",
+        "__proto__",
+        "constructor",
+        "prototype",
+      ]
+    ) {
+      assert.isFalse(Object.hasOwn(legacyBackup, key));
+    }
+    assert.equal(old.privacy, legacyBackup.privacy);
+    assert.isFalse(JSON.stringify(legacyBackup).includes("synthetic-"));
+    assert.equal(undefined, Object.prototype.polluted);
+  });
+
+  should("迁移超限换设备的首次保存仍需用户基线，拒绝旧值变化和并发备份", async () => {
+    const { writer, input, h, sync, original } = await quotaUpgrade({ syncedBytes: 8192 });
+    await rejects(writer.commit({ toolbox: input.toolbox }), "browser-toolbox-sync-quota");
+    await rejects(writer.importConfiguration(input), "browser-toolbox-sync-quota");
+    const stale = clone(input);
+    stale.baseline.toolbox.siteRules.at(-1).notes = "过期";
+    await rejects(writer.commit(stale), "CONFIGURATION_EXTERNAL_CONFLICT");
+    assert.equal([], h.writes);
+    let count = 0;
+    const backup = oldToolbox({ local: true });
+    h.controls.fail = (area, action, keys) => {
+      if (area === "sync" && action === "get" && keys === null && ++count === 2) {
+        h.storage.local.values[config.KEYS.legacyBackup] = clone(backup);
+      }
+    };
+    await rejects(writer.commit(input), "CONFIGURATION_EXTERNAL_CONFLICT");
+    assert.equal(original, sync.values[config.KEYS.toolbox]);
+    assert.equal(backup, h.storage.local.values[config.KEYS.legacyBackup]);
+    assert.isFalse(Object.hasOwn(h.storage.local.values, config.KEYS.state));
+    assert.isFalse(Object.hasOwn(h.storage.local.values, config.KEYS.index));
+  });
+
+  should("迁移超限可由用户关闭同步或缩短设置，旧值先备份且重启不重复写入", async () => {
+    for (const version of [9, 10]) {
+      for (const total of [false, true]) {
+        const { h, sync, original, writer, input } = await quotaUpgrade({ total, version });
+        if (total) {
+          input.toolbox.general.browserSyncEnabled = true;
+          input.toolbox.siteRules.at(-1).notes = "缩短";
+        }
+        const saved = await writer.commit(input);
+        assert.equal(input.toolbox, saved.toolboxSource.value);
+        assert.equal(undefined, saved.toolboxSource.upgradeQuota);
+        assert.equal(original, h.storage.local.values[config.KEYS.legacyBackup]);
+        const area = total ? "sync" : "local";
+        assert.equal(input.toolbox, h.storage[area].values[config.KEYS.toolbox]);
+        assert.equal(total, Object.hasOwn(sync.values, config.KEYS.toolbox));
+        assert.equal(null, (await writer.preview()).code);
+        h.writes.length = 0;
+        assert.equal(saved, await h.create().read());
+        assert.equal([], h.writes);
+      }
+    }
+  });
+
+  should("迁移超限仍拦截导入、缺少基线、过期编辑、缩减不足及并发来源变化", async () => {
+    const { h, sync, original, writer, input } = await quotaUpgrade();
+    const code = "browser-toolbox-sync-quota";
+    await rejects(writer.importConfiguration(input), code);
+    await rejects(writer.commit({ toolbox: input.toolbox }), code);
+    const tooLarge = clone(input);
+    tooLarge.toolbox.general.browserSyncEnabled = true;
+    tooLarge.toolbox.siteRules.at(-1).notes = tooLarge.toolbox.siteRules.at(-1).notes.slice(1);
+    await rejects(writer.commit(tooLarge), code);
+    const stale = clone(input);
+    stale.baseline.toolbox.siteRules.at(-1).notes = "已过期";
+    stale.toolbox.siteRules.at(-1).notes = "本页编辑";
+    await rejects(writer.commit(stale), "browser-toolbox-settings-conflict");
+    assert.equal(original, sync.values[config.KEYS.toolbox]);
+    assert.equal([], h.writes);
+    // 第二次配额预检是补救事务，模拟在预检时另一台设备更新原始配置。
+    let reads = 0;
+    h.controls.fail = (area, action, keys) => {
+      if (area === "sync" && action === "get" && keys === null && ++reads === 2) {
+        sync.values[config.KEYS.toolbox].siteRules.at(-1).notes = "外部编辑";
+      }
+    };
+    await rejects(writer.commit(input), "CONFIGURATION_EXTERNAL_CONFLICT");
+    assert.equal("外部编辑", sync.values[config.KEYS.toolbox].siteRules.at(-1).notes);
+    assert.isFalse(Object.hasOwn(h.storage.local.values, config.KEYS.toolbox));
+    // 预检只预留写入频次，不允许改设置、备份或事务记录。
+    assert.equal([{ name: "local", method: "set", keys: [config.KEYS.frequency] }], h.writes);
+  });
+
+  should("迁移超限后重试不覆盖预检期间并发写入的旧版备份", async () => {
+    const { h, sync, original, writer, input } = await quotaUpgrade();
+    const other = oldToolbox({ local: true });
+    let reads = 0;
+    h.controls.fail = (area, action, keys) => {
+      if (area === "sync" && action === "get" && keys === null && ++reads === 2) {
+        h.storage.local.values[config.KEYS.legacyBackup] = clone(other);
+      }
+    };
+    await rejects(writer.commit(input), "CONFIGURATION_EXTERNAL_CONFLICT");
+    assert.equal(original, sync.values[config.KEYS.toolbox]);
+    assert.equal(other, h.storage.local.values[config.KEYS.legacyBackup]);
+    assert.equal([{ name: "local", method: "set", keys: [config.KEYS.frequency] }], h.writes);
+  });
+
+  should("迁移超限后关闭同步中断可续写，恢复失败时补偿原值且不替换已有备份", async () => {
+    for (const fail of [false, true]) {
+      const { h, sync, original, input } = await quotaUpgrade();
+      const backup = oldToolbox();
+      h.storage.local.values[config.KEYS.legacyBackup] = backup;
+      const stop = Object.assign(new Error("合成中断"), { simulatedTermination: true });
+      const writer = h.create({ afterStep: (step) => { if (step === 1) throw stop; } });
+      assert.isTrue((await rejects(writer.commit(input))).simulatedTermination);
+      assert.isFalse(Object.hasOwn(sync.values, config.KEYS.toolbox));
+      h.controls.fail = (area, action, items) =>
+        fail && area === "local" && action === "set" && Object.hasOwn(items, config.KEYS.index);
+      await h.create().read();
+      const state = h.storage.local.values[config.KEYS.state];
+      assert.equal(fail ? "ABORTED" : "COMMITTED", state.phase);
+      assert.equal(fail ? original : undefined, sync.values[config.KEYS.toolbox]);
+      assert.equal(fail ? undefined : input.toolbox, h.storage.local.values[config.KEYS.toolbox]);
+      assert.equal(backup, h.storage.local.values[config.KEYS.legacyBackup]);
+      if (fail) {
+        h.controls.fail = null;
+        const retry = h.create();
+        await retry.read();
+        const saved = await retry.commit(input);
+        assert.equal(input.toolbox, saved.toolboxSource.value);
+        assert.equal(saved, await h.create().read());
+        assert.equal(backup, h.storage.local.values[config.KEYS.legacyBackup]);
+      }
+    }
+  });
+
+  should("迁移超限补偿后仅完整恢复且无冲突时可以重试，不能解除其他事务的保护", async () => {
+    for (const mode of ["fresh", "raw", "backup", "chunk", "index", "conflict", "code", "proof", "step", "late"]) {
+      const { writer, input, h, sync, original } = await quotaUpgrade({
+        syncedBytes: mode === "fresh" ? 8192 : 0,
+      });
+      const local = h.storage.local.values;
+      h.controls.fail = (area, action, items) =>
+        area === "local" && action === "set" && Object.hasOwn(items, config.KEYS.index);
+      await rejects(writer.commit(input));
+      h.controls.fail = null;
+      const state = local[config.KEYS.state];
+      assert.equal("ABORTED", state.phase);
+      assert.equal("CONFIGURATION_ABORTED", state.code);
+      assert.equal(original, sync.values[config.KEYS.toolbox]);
+      const restarted = h.create();
+      if (mode === "fresh") {
+        assert.equal(0, (await restarted.read()).revision);
+        const saved = await restarted.commit(input);
+        assert.equal(1, saved.revision);
+        assert.equal(saved, await h.create().read());
+        assert.equal(original, local[config.KEYS.legacyBackup]);
+        continue;
+      }
+      const oldChunk = state.beforeIndex.fields.toolbox.chunks[0];
+      const newChunk = state.afterIndex.fields.toolbox.chunks[0];
+      if (mode === "raw") sync.values[config.KEYS.toolbox].siteRules.at(-1).notes = "异地写入";
+      if (mode === "backup") local[config.KEYS.legacyBackup].general.language = "zh_TW";
+      if (mode === "chunk") local[oldChunk].text += "损坏";
+      if (mode === "index") local[config.KEYS.index].revision++;
+      if (mode === "conflict") state.conflicts.push("sync.browserToolboxSettings");
+      if (mode === "code") state.code = "CONFIGURATION_RECOVERY_CONFLICT";
+      if (mode === "proof") delete state.quotaRetry;
+      if (mode === "step") local[newChunk] = { text: "未补偿的片" };
+      if (mode === "late") {
+        h.controls.fail = (area, action, keys) => {
+          if (area === "sync" && action === "get" && keys === null) {
+            local[newChunk] = { text: "预检期间出现的片" };
+          }
+        };
+      }
+      const before = clone(sync.values);
+      h.writes.length = 0;
+      await rejects(restarted.commit(input));
+      assert.equal(before, sync.values);
+      assert.equal("ABORTED", local[config.KEYS.state].phase);
+      assert.isFalse(Object.hasOwn(local, config.KEYS.toolbox));
+      assert.isTrue(h.writes.every((write) => write.name === "local" &&
+        write.keys.every((key) => key === config.KEYS.frequency)));
+    }
+  });
+
   should("先恢复 v9 未完成事务，再独立升级", async () => {
     const h = harness({ sync: { browserToolboxSettings: oldToolbox() } });
     const stop = Object.assign(new Error("合成中断"), { simulatedTermination: true });
