@@ -198,6 +198,10 @@ try {
   for (
     const [name, script] of [
       ["快捷工具 E2E", "scripts/e2e_quick_tools.js"],
+      ["网页转 Markdown E2E", "scripts/e2e_markdown.js"],
+      ["网页转 Markdown 编辑器 E2E", "scripts/e2e_markdown_editor.js"],
+      ["网页转 Markdown 模板 E2E", "scripts/e2e_markdown_templates.js"],
+      ["网页转 Markdown 附件合成响应专项", "scripts/e2e_markdown_archive.js"],
       ["BrowserToolbox E2E", "scripts/e2e_browser_toolbox.js"],
       ["设置引导与站点规则 E2E", "scripts/e2e_settings_guidance.js"],
       ["超级拖拽尺寸调整 E2E", "scripts/e2e_super_drag_resize.js"],

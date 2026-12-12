@@ -323,4 +323,17 @@ context("Settings migrations", () => {
     assert.isFalse(migrated.tools.documentFormatter.autoFormat.json);
     assert.equal("descending", migrated.tools.documentFormatter.json.defaultSort);
   });
+  should("新默认菜单包含 Markdown，已有顺序、空列表和关闭状态保持不变", () => {
+    const migrations = BrowserToolboxSettingsMigrations;
+    const fallback = migrations.migrate({ schemaVersion: 9, tools: {} });
+    assert.equal(["json.format", "text.diff", "codec.transform", "page.markdown"], fallback.tools.contextMenu.toolIds);
+    for (const ids of [["codec.transform", "json.format"], [], ["page.markdown", "text.diff"]]) {
+      const input = { schemaVersion: 9, tools: { contextMenu: { enabled: false, toolIds: ids } } };
+      const result = migrations.migrate(input);
+      assert.equal(ids, result.tools.contextMenu.toolIds);
+      assert.isFalse(result.tools.contextMenu.enabled);
+      assert.equal(ids, migrations.migrate(result).tools.contextMenu.toolIds);
+    }
+  });
+
 });

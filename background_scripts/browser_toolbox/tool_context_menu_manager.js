@@ -26,6 +26,20 @@
       this.currentIds = new Set();
       this.reconcilePromise = null;
       this.reconcileQueued = false;
+      this.installListener();
+    }
+
+    installListener() {
+      if (this.listenerInstalled || !this.contextMenus?.onClicked?.addListener) return;
+      this.contextMenus.onClicked.addListener((info, tab) => this.handleClick(info, tab));
+      this.listenerInstalled = true;
+    }
+
+    async createMarkdownEntries(parentId, prefix, title) {
+      for (const scope of ["page", "selection"]) {
+        await this.create(menuProperties({ id: `${prefix}page.markdown.${scope}`, parentId, title,
+          contexts: [scope], documentUrlPatterns: ["http", "https"].map((scheme) => `${scheme}://*/*`) }));
+      }
     }
 
     reconcile(settings = this.settingsRepository?.getSettings?.()) {
@@ -83,6 +97,11 @@
         contexts: ["all"],
       }));
       for (const toolId of selected) {
+        if (toolId === "page.markdown") {
+          await this.createMarkdownEntries(ROOT_ID, "browser-toolbox.configured-tool.",
+            globalThis.BrowserToolboxI18n?.message(registry.get(toolId).titleKey) || toolId);
+          continue;
+        }
         await this.create(menuProperties({
           id: configuredToolIdForMenu(toolId),
           parentId: ROOT_ID,
@@ -99,6 +118,11 @@
         contexts: ["all"],
       }));
       for (const descriptor of registry.list({ source: "selection", surface: "contextMenu" })) {
+        if (descriptor.id === "page.markdown") {
+          await this.createMarkdownEntries(ALL_TOOLS_ID, "browser-toolbox.tool.",
+            globalThis.BrowserToolboxI18n?.message(descriptor.titleKey) || descriptor.id);
+          continue;
+        }
         await this.create(menuProperties({
           id: toolIdForMenu(descriptor.id),
           parentId: ALL_TOOLS_ID,
@@ -113,10 +137,6 @@
         title: globalThis.BrowserToolboxI18n?.message("manageTools") || "Manage tools",
         contexts: ["all"],
       }));
-      if (!this.listenerInstalled && this.contextMenus.onClicked?.addListener) {
-        this.contextMenus.onClicked.addListener((info, tab) => this.handleClick(info, tab));
-        this.listenerInstalled = true;
-      }
       return true;
     }
 
@@ -148,6 +168,10 @@
     }
 
     async handleClick(info = {}, tab = {}) {
+      const match = /^browser-toolbox\.(configured-tool|tool)\.page\.markdown\.(page|selection)$/.exec(
+        typeof info.menuItemId === "string" ? info.menuItemId : "",
+      );
+      if (match) return this.handleMarkdown(info, tab, match[1], match[2]);
       if (info.menuItemId === MANAGE_ID) return this.openSettings();
       const prefixes = ["browser-toolbox.tool.", "browser-toolbox.configured-tool."];
       const prefix = prefixes.find((value) =>
@@ -174,6 +198,26 @@
         }
       }
       return launcher.open(toolId, { token, notice, source: "selection", tab });
+    }
+
+    async handleMarkdown(info, tab, branch, scope) {
+      const jobs = globalThis.BrowserToolboxMarkdownJobsInstance;
+      const capture = globalThis.BrowserToolboxMarkdownCaptureInstance;
+      if (!jobs || !capture) return;
+      const settings = await this.settingsRepository.ensureLoaded(globalThis.BrowserToolboxCommandRegistry);
+      if (settings?.tools?.enabled === false || settings?.tools?.contextMenu?.enabled === false ||
+        branch === "configured-tool" && !settings?.tools?.contextMenu?.toolIds?.includes("page.markdown")) return;
+      if (!Number.isInteger(tab?.id) || info.frameId > 0 || info.editable || info.mediaType || info.srcUrl ||
+        info.frameUrl && info.frameUrl !== info.pageUrl || scope === "page" && info.linkUrl) return;
+      let ref;
+      let failure;
+      try {
+        ref = await capture.bind(tab.id, { url: info.pageUrl || tab.url, windowId: tab.windowId,
+          incognito: Boolean(tab.incognito), selectionText: scope === "selection" ? info.selectionText : undefined });
+      } catch (error) { failure = error.code || "SOURCE_CHANGED"; }
+      return jobs.openSingle(ref, { tab, source: scope, scope,
+        selectionText: scope === "selection" ? info.selectionText : undefined,
+        rejectSelection: scope === "page", failure });
     }
   }
 

@@ -62,6 +62,15 @@ async function checkCommandCenter(extensionBase, locale, catalog, panelCount) {
     await search(catalog[key].message);
     assert(await center.$(`[data-entry-id="tool:${id}"]`), `${locale} 的目录关键词未命中 ${id}`);
   }
+  for (const [query, expected] of [["md", "page.markdown"], ["markdown", "page.markdown"], ["md5", "codec.transform"]]) {
+    await search(query);
+    const selected = await center.$eval('[role="option"][aria-selected="true"]', (item) => item.dataset.entryId);
+    assert(selected === `tool:${expected}`, `${locale} 搜索 ${query} 应首选 ${expected}，实际 ${selected}`);
+    if (expected === "page.markdown") {
+      const title = await center.$eval('[role="option"][aria-selected="true"]', (item) => item.textContent);
+      assert(title.includes(catalog.toolPageMarkdown.message), `${locale} 命令面板标题不一致`);
+    }
+  }
   if (locale !== "zh_CN") {
     await center.close();
     return;
@@ -246,6 +255,9 @@ try {
     const catalog = JSON.parse(
       await Deno.readTextFile(new URL(`../_locales/${locale}/messages.json`, import.meta.url)),
     );
+    const expectedMarkdownTitles = { en: "Webpage to Markdown", es: "Página a Markdown",
+      ja: "ウェブページを Markdown に変換", zh_CN: "网页转 Markdown", zh_TW: "網頁轉 Markdown" };
+    assert(catalog.toolPageMarkdown.message === expectedMarkdownTitles[locale], `${locale} 工具标题必须不带 MD 尾缀`);
     await options.bringToFront();
     await options.setViewport({ width: 1280, height: 800 });
     await options.click("button[data-section='general']");
@@ -267,6 +279,38 @@ try {
         catalog.saveSettings.message,
       "保存按钮语言不一致",
     );
+    const titles = await options.evaluate(() => {
+      const directory = [...document.querySelectorAll("#browser-tool-directory .browser-toolbox-tool-directory-item")]
+        .find((item) => item.querySelector("code")?.textContent === "page.markdown");
+      const row = document.querySelector('#context-menu-tool-list input[data-tool-id="page.markdown"]')?.closest("label");
+      return { directory: directory?.querySelector("strong")?.textContent, setting: row?.querySelector("strong")?.textContent };
+    });
+    assert(titles.directory === catalog.toolPageMarkdown.message && titles.setting === catalog.toolPageMarkdown.message,
+      `${locale} 工具目录或右键设置标题不一致：${JSON.stringify(titles)}`);
+    const serviceTarget = await browser.waitForTarget((target) => target.type() === "service_worker" &&
+      target.url().endsWith("/background_scripts/main.js"), { timeout: 15000 });
+    const service = await serviceTarget.worker();
+    const menuTitles = await service.evaluate(async (language) => {
+      const entries = [];
+      const contextMenus = { create: (properties) => { entries.push(properties); }, removeAll: (callback) => callback(),
+        onClicked: { addListener() {} } };
+      const manager = new BrowserToolboxToolContextMenuManager.ToolContextMenuManager({ contextMenus });
+      await manager.reconcile({ general: { language }, tools: { enabled: true,
+        contextMenu: { enabled: true, toolIds: ["page.markdown"] } } });
+      return entries.filter((item) => item.id.includes("page.markdown.")).map((item) => item.title);
+    }, locale);
+    assert(menuTitles.length === 4 && menuTitles.every((title) => title === catalog.toolPageMarkdown.message),
+      `${locale} 右键菜单构造标题不一致：${JSON.stringify(menuTitles)}`);
+    await options.click("button[data-section='toolsOverview']");
+    const popupOption = '#action-tool-list input[data-tool-id="page.markdown"]';
+    const wasPinned = await options.$eval(popupOption, (node) => node.checked);
+    if (!wasPinned) {
+      await options.click(popupOption);
+      await options.click("#save-settings");
+      await options.waitForFunction(() => document.querySelector("#save-settings").disabled &&
+        document.querySelector("#save-status").textContent === BrowserToolboxI18n.message("saved"));
+    }
+    await options.click("button[data-section='general']");
     const wide = await checkWidth(options, "settings", 1280, locale);
     const medium = await checkWidth(options, "settings", 900, locale);
     const narrow = await checkWidth(options, "settings", 390, locale);
@@ -345,6 +389,40 @@ try {
       if (id === "password.generate") await checkWidth(tool, id, 320, locale);
     }
 
+    await tool.goto(`${extensionBase}/pages/tools/index.html?tool=page.markdown&source=settings`);
+    await assertLocale(tool, locale);
+    await tool.waitForSelector("#markdown-template");
+    assert(await tool.title() === catalog.toolPageMarkdown.message, `${locale} Markdown 标题不一致`);
+    assert(await tool.$eval(".workbench-breadcrumb #tool-title", (node) => node.textContent) === catalog.toolPageMarkdown.message,
+      `${locale} Markdown 面包屑标题不一致`);
+    const editorLabel = { en: "Edit", es: "Editar", ja: "編集", zh_CN: "编辑", zh_TW: "編輯" }[locale];
+    assert(catalog.toolMarkdownSource.message === editorLabel &&
+      await tool.$eval('#markdown-view-tabs [data-value="source"]', (node) => node.textContent) === editorLabel,
+      `${locale} 编辑页签未显示正确翻译`);
+    await tool.waitForSelector("textarea#markdown-source");
+    assert(await tool.$eval("#markdown-source", (node) => node.placeholder) === catalog.toolMarkdownBlankPlaceholder.message,
+      `${locale} 空白稿输入提示不一致`);
+    await tool.waitForFunction((hint) => document.querySelector(".md-network-note")?.textContent.includes(hint),
+      { timeout: 10000 }, catalog.toolMarkdownBlankSaveHint.message);
+    assert(await tool.$eval("#markdown-copy", (node) => node.textContent.trim()) === catalog.toolMarkdownCopy.message,
+      `${locale} Markdown 复制按钮未本地化`);
+    assert(await tool.$eval("#markdown-download", (node) => node.textContent.trim()) === catalog.toolMarkdownDownload.message,
+      `${locale} Markdown 下载按钮未本地化`);
+    assert(await tool.$eval("#markdown-archive", (node) => node.textContent.trim()) === catalog.toolMarkdownZip.message,
+      `${locale} Markdown ZIP 按钮未本地化`);
+    const templateAccess = await tool.evaluate(async () => ({
+      read: await chrome.runtime.sendMessage({ handler: "browserToolbox.configuration", action: "readMarkdownPresets", input: {} }),
+      write: await chrome.runtime.sendMessage({ handler: "browserToolbox.configuration", action: "saveMarkdownPresets", input: { expectedRevision: 0, items: [] } }),
+    }));
+    assert(templateAccess.read.ok && !templateAccess.write.ok && templateAccess.write.code === "PERMISSION_DENIED",
+      `${locale} 无来源 Markdown 页面应可读模板，但不能写配置：${JSON.stringify(templateAccess)}`);
+    await tool.click("#markdown-template");
+    await tool.waitForSelector(".markdown-template-view:not([hidden])");
+    assert(await tool.$eval(".markdown-template-view h3", (node) => node.textContent) === catalog.markdownTemplateManage.message,
+      `${locale} 模板管理入口未本地化`);
+    await checkWidth(tool, "markdown", 1280, locale);
+    await checkWidth(tool, "markdown", 390, locale);
+
     await tool.goto(`${extensionBase}/pages/onboarding.html`);
     await assertLocale(tool, locale);
     assert(
@@ -356,6 +434,22 @@ try {
     await checkWidth(tool, "onboarding", 390, locale);
 
     await content.goto(`http://127.0.0.1:${fixture.addr.port}/`, { waitUntil: "networkidle0" });
+    const titleAction = await newPage();
+    await content.bringToFront();
+    await titleAction.goto(`${extensionBase}/pages/action.html`);
+    await assertLocale(titleAction, locale);
+    await titleAction.waitForSelector('#browser-toolbox-tool-buttons [data-tool-id="page.markdown"]');
+    assert(await titleAction.$eval('#browser-toolbox-tool-buttons [data-tool-id="page.markdown"] strong', (node) => node.textContent) ===
+      catalog.toolPageMarkdown.message, `${locale} 动作弹窗标题不一致`);
+    await titleAction.close();
+    if (!wasPinned) {
+      await options.bringToFront();
+      await options.click("button[data-section='toolsOverview']");
+      await options.click(popupOption);
+      await options.click("#save-settings");
+      await options.waitForFunction(() => document.querySelector("#save-settings").disabled &&
+        document.querySelector("#save-status").textContent === BrowserToolboxI18n.message("saved"));
+    }
     console.log(`检查动作弹窗：${locale}`);
     await content.bringToFront();
     await action.goto(`${extensionBase}/pages/action.html`);

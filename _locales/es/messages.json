@@ -1083,13 +1083,13 @@
     "message": "Herramientas del menú contextual"
   },
   "contextMenuToolsHint": {
-    "message": "Elige las herramientas para el menú contextual nativo. Se utilizará el texto seleccionado cuando lo haya."
+    "message": "Elige herramientas para el menú. Markdown puede usar la página o selección."
   },
   "toolSelectionLimit": {
     "message": "Límite de selección"
   },
   "toolLocalOnly": {
-    "message": "Todas las herramientas se ejecutan localmente. Las entradas se transfieren mediante un token de sesión temporal de un solo uso."
+    "message": "Las herramientas se ejecutan localmente. La exportación ZIP de Markdown solicita los adjuntos elegidos solo tras confirmarlo."
   },
   "allTools": {
     "message": "Todas las herramientas"
@@ -1356,7 +1356,7 @@
     "message": "Permitir el uso de herramientas desde las páginas de la extensión."
   },
   "contextMenuEnabledHint": {
-    "message": "Mostrar herramientas en el menú nativo y usar el texto seleccionado cuando lo haya."
+    "message": "Muestra herramientas en el menú; Markdown puede leer la página o selección elegida."
   },
   "toolDirectory": {
     "message": "Directorio de herramientas"
@@ -4336,5 +4336,909 @@
   "importBackupPruned": {
     "message": "Se eliminaron {count} copia(s) antigua(s) ({size} liberados).",
     "description": "Estado tras limpiar copias antiguas"
+  },
+  "toolPageMarkdown": {
+    "message": "Página a Markdown",
+    "description": "Markdown and template controls"
+  },
+  "toolPageMarkdownDescription": {
+    "message": "Convierte una página o selección, o escribe y edita Markdown localmente. El ZIP puede descargar adjuntos elegidos tras confirmar.",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordMarkdown": {
+    "message": "Markdown MD",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordWebpage": {
+    "message": "página web",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordArticle": {
+    "message": "artículo contenido",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordClip": {
+    "message": "recortar guardar",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectedTabs": {
+    "message": "Pestañas seleccionadas",
+    "description": "Markdown and template controls"
+  },
+  "markdownCopyTabLinks": {
+    "message": "Copiar lista de enlaces",
+    "description": "Markdown and template controls"
+  },
+  "markdownConvertSelectedTabs": {
+    "message": "Convertir pestañas seleccionadas",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchConfirmTitle": {
+    "message": "Confirmar páginas a leer",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchScope": {
+    "message": "Alcance de lectura",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchFullPage": {
+    "message": "Página cargada",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchArticle": {
+    "message": "Artículo",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchConfirmHint": {
+    "message": "Solo se leerán estas páginas seleccionadas, en el orden indicado.",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStart": {
+    "message": "Empezar lectura",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectTab": {
+    "message": "Seleccionar pestaña",
+    "description": "Markdown and template controls"
+  },
+  "markdownRemoveSelected": {
+    "message": "Quitar",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectedCount": {
+    "message": "Seleccionadas",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchLimit": {
+    "message": "Selecciona como máximo 20 pestañas por lote.",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksCopied": {
+    "message": "Lista de enlaces copiada.",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksCopyFailed": {
+    "message": "No se pudo copiar. Inténtalo de nuevo.",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchChecking": {
+    "message": "Comprobando las páginas seleccionadas…",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchUnavailable": {
+    "message": "No disponible",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchPreviewFailed": {
+    "message": "No se pudieron comprobar las páginas seleccionadas.",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStarted": {
+    "message": "Conversión por lotes iniciada.",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStartFailed": {
+    "message": "No se pudo iniciar. Revisa las páginas e inténtalo de nuevo.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateManage": {
+    "message": "Gestionar plantillas Markdown",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateLocalNote": {
+    "message": "Las plantillas permanecen en este dispositivo y no se incluyen en las copias de ajustes. Expórtalas por separado.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateLoadFailed": {
+    "message": "No se pudieron cargar las plantillas.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRaw": {
+    "message": "Página original",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateArticle": {
+    "message": "Artículo limpio",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTechnical": {
+    "message": "Documentación técnica",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateNote": {
+    "message": "Nota con fuente",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSelect": {
+    "message": "Plantilla",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreview": {
+    "message": "Previsualizar reglas",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewNeedsPage": {
+    "message": "Abre una página capturada para previsualizar las coincidencias.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewNeedsCapture": {
+    "message": "Vuelve a leer la página con esta plantilla para previsualizar sus reglas.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewResult": {
+    "message": "Vista previa de reglas",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewUnavailable": {
+    "message": "La vista previa de reglas no está disponible.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateName": {
+    "message": "Nombre",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateScope": {
+    "message": "Alcance inicial",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateFields": {
+    "message": "Campos de salida",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateIncludeTitle": {
+    "message": "Incluir título",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateIncludeSource": {
+    "message": "Incluir fuente",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateFence": {
+    "message": "Delimitador de código",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml": {
+    "message": "Campos YAML",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_title": {
+    "message": "Título",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_source": {
+    "message": "Fuente",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_date": {
+    "message": "Fecha de exportación",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_site": {
+    "message": "Sitio",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_tags": {
+    "message": "Etiquetas",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateHost": {
+    "message": "Host del sitio (opcional)",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePath": {
+    "message": "Prefijo de ruta (opcional)",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRules": {
+    "message": "Reglas de área",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRuleHint": {
+    "message": "Una regla por línea: + selector para incluir, - selector para excluir. Usa etiqueta, clase, ID o rol admitido; hasta 4 niveles.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSave": {
+    "message": "Guardar plantilla",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSaved": {
+    "message": "Plantilla guardada en este dispositivo.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateConflict": {
+    "message": "Las plantillas cambiaron en otro lugar. Vuelve a abrir este panel antes de guardar.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateInvalid": {
+    "message": "Plantilla, regla o archivo no válido. Revisa los campos e inténtalo de nuevo.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateDelete": {
+    "message": "Eliminar plantilla",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateBuiltinProtected": {
+    "message": "Las plantillas integradas no se pueden eliminar.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateDeleted": {
+    "message": "Plantilla eliminada.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExport": {
+    "message": "Exportar plantilla seleccionada",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateImport": {
+    "message": "Elegir archivo de plantilla para importar",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateConfirmImport": {
+    "message": "Guardar plantillas importadas",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateImportPreview": {
+    "message": "Plantillas a añadir",
+    "description": "Markdown and template controls"
+  },
+  "markdownZipTitle": {
+    "message": "Exportar ZIP",
+    "description": "Markdown workspace"
+  },
+  "markdownZipDescription": {
+    "message": "Solo se solicitan los recursos seleccionados tras confirmar. Los servidores pueden ver tu IP y la hora; no se envían cookies ni referencias y no se siguen redirecciones.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipLimits": {
+    "message": "Hasta 200 adjuntos, 16 MiB por archivo y 64 MiB en total. Algunos sitios pueden bloquear el acceso.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSelect": {
+    "message": "Seleccionar adjuntos",
+    "description": "Markdown workspace"
+  },
+  "markdownZipLocal": {
+    "message": "Recurso local o no disponible",
+    "description": "Markdown workspace"
+  },
+  "markdownZipImage": {
+    "message": "Imagen",
+    "description": "Markdown workspace"
+  },
+  "markdownZipFile": {
+    "message": "Archivo",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTemporary": {
+    "message": "Enlace temporal",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPage": {
+    "message": "Imagen de página o datos integrados",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBlocked": {
+    "message": "No disponible",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStart": {
+    "message": "Descargar adjuntos seleccionados",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCancel": {
+    "message": "Cancelar descarga",
+    "description": "Markdown workspace"
+  },
+  "markdownZipRetry": {
+    "message": "Reintentar elementos fallidos",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSave": {
+    "message": "Guardar ZIP",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSavePartial": {
+    "message": "Guardar ZIP parcial",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSeparate": {
+    "message": "Documentos separados",
+    "description": "Markdown workspace"
+  },
+  "markdownZipMerged": {
+    "message": "Combinar documentos",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSaved": {
+    "message": "Guardado",
+    "description": "Markdown workspace"
+  },
+  "markdownZipFailed": {
+    "message": "No guardado",
+    "description": "Markdown workspace"
+  },
+  "markdownZipExcluded": {
+    "message": "Excluido",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPending": {
+    "message": "En espera",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCanceled": {
+    "message": "Cancelado",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStatic": {
+    "message": "Copia estática; puede perder animación o metadatos",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSummary": {
+    "message": "Adjuntos: guardados / seleccionados; excluidos; no disponibles",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEmpty": {
+    "message": "No hay adjuntos en este rango. Aún puedes guardar el documento.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipInProgress": {
+    "message": "Descargando adjuntos seleccionados…",
+    "description": "Markdown workspace"
+  },
+  "markdownZipReady": {
+    "message": "Revisa los resultados y guarda el ZIP.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPartlyReady": {
+    "message": "Algunos elementos no están disponibles o son copias estáticas. Revisa los resultados antes de guardar un ZIP parcial.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBuilding": {
+    "message": "Creando ZIP…",
+    "description": "Markdown workspace"
+  },
+  "markdownZipInitiated": {
+    "message": "Descarga iniciada.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBuildFailed": {
+    "message": "No se pudo crear el ZIP.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipClose": {
+    "message": "Cerrar",
+    "description": "Markdown workspace"
+  },
+  "markdownZipNoPermission": {
+    "message": "No hay permiso para acceder al sitio.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipHttp": {
+    "message": "El servidor no proporcionó este archivo.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipRequestFailed": {
+    "message": "La solicitud falló o fue bloqueada.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTypeMismatch": {
+    "message": "El tipo o contenido del archivo no pasó la validación.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipItemLimit": {
+    "message": "El archivo supera el límite de tamaño.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTotalLimit": {
+    "message": "Se alcanzó el límite total de descarga.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStaticUnavailable": {
+    "message": "No hay una copia estática legible.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCanceledReason": {
+    "message": "Cancelado por el usuario.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipUnknownFailure": {
+    "message": "No se pudo guardar este elemento.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipMissingDocuments": {
+    "message": "Algunas páginas seleccionadas no se leyeron.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownScope": {
+    "message": "Alcance",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPage": {
+    "message": "Página completa (cargada)",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticle": {
+    "message": "Artículo",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelection": {
+    "message": "Selección",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSection": {
+    "message": "Sección",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRegion": {
+    "message": "Regiones seleccionadas",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTable": {
+    "message": "Una tabla",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTemplate": {
+    "message": "Plantillas",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownOptions": {
+    "message": "Opciones de salida",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownIncludeTitle": {
+    "message": "Incluir título",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownIncludeSource": {
+    "message": "Incluir fuente",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownFence": {
+    "message": "Delimitador de código",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSource": {
+    "message": "Editar",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreview": {
+    "message": "Vista de lectura",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownOutline": {
+    "message": "Índice",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDifferences": {
+    "message": "Cambios de alcance",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoDifferences": {
+    "message": "No se detectaron diferencias estructurales. Los recuentos no garantizan que el contenido esté completo.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffHeading": {
+    "message": "Encabezado eliminado",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffTable": {
+    "message": "Tabla eliminada",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffCode": {
+    "message": "Código eliminado",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffImage": {
+    "message": "Imagen eliminada",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLocate": {
+    "message": "Ubicar en la página completa",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseHeading": {
+    "message": "Elige un encabezado del índice",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseTable": {
+    "message": "Elige una tabla del índice",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseRegion": {
+    "message": "Selecciona bloques en la vista y aplica. Usa las flechas para moverte, espacio para seleccionar, Intro para aplicar o Esc para cancelar.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownInclude": {
+    "message": "Incluir",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownExclude": {
+    "message": "Excluir",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownParent": {
+    "message": "Seleccionar región superior",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownUndo": {
+    "message": "Deshacer",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownApply": {
+    "message": "Aplicar regiones",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCancel": {
+    "message": "Cancelar",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRegionGroup": {
+    "message": "Región estructural",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectBlock": {
+    "message": "Seleccionar bloque",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownImage": {
+    "message": "Marcador de imagen",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEmpty": {
+    "message": "No hay contenido para exportar. Ajusta el alcance.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoSource": {
+    "message": "No hay una fuente verificada. Vuelve a la página y abre la herramienta desde un comando o menú contextual. Las plantillas siguen disponibles.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLoading": {
+    "message": "Leyendo el contenido confirmado…",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownConverting": {
+    "message": "Convirtiendo…",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownReady": {
+    "message": "Conversión lista. Revisa el alcance y los avisos.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownFailed": {
+    "message": "No se pudo leer o convertir. Vuelve a la página de origen y vuelve a intentarlo.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSourceChanged": {
+    "message": "La página de origen cambió o se cerró. Confírmala de nuevo.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBack": {
+    "message": "Volver a la fuente",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopy": {
+    "message": "Copiar",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDownload": {
+    "message": "Descargar .md",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownZip": {
+    "message": "Exportar ZIP",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownExportStarted": {
+    "message": "Descarga iniciada.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopyManual": {
+    "message": "No se pudo copiar automáticamente; copia manualmente el código seleccionado.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoOutline": {
+    "message": "No se encontraron encabezados ni tablas en este alcance.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCsv": {
+    "message": "Descargar CSV",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTsv": {
+    "message": "Descargar TSV",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPages": {
+    "message": "Páginas",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRetry": {
+    "message": "Reintentar página",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBatchStatus": {
+    "message": "{done}/{total} páginas completadas",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBatchPartial": {
+    "message": "Algunas páginas fallaron o están incompletas. ¿Exportar solo las páginas completadas?",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarnings": {
+    "message": "Avisos de conversión",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningGeneric": {
+    "message": "Parte del contenido requiere revisión",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectionUnavailable": {
+    "message": "Selecciona al menos una región para incluir.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNetworkNotice": {
+    "message": "La conversión y la exportación .md no solicitan adjuntos; ZIP muestra primero una lista.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningNoArticle": {
+    "message": "No se identificó el artículo con fiabilidad; se conservó la página completa. Revisa el alcance。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningEmptyScope": {
+    "message": "El alcance seleccionado no contiene contenido exportable.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningMath": {
+    "message": "No está disponible el código de la fórmula; se conservó el texto legible.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningTable": {
+    "message": "La tabla se simplificó; comprueba sus celdas.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningSpan": {
+    "message": "Se expandieron las celdas combinadas; comprueba los datos.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningFormula": {
+    "message": "La tabla contiene texto que las hojas de cálculo pueden interpretar como fórmulas. Revísalo antes de abrirlo.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningAsset": {
+    "message": "Un adjunto no se puede incluir en el archivo Markdown; revisa la lista del ZIP.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticleCandidates": {
+    "message": "Elegir un candidato de artículo",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticleCandidateHint": {
+    "message": "Elige una de estas regiones como artículo.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipUseStatic": {
+    "message": "Guardar una copia estática de la imagen mostrada",
+    "description": "Markdown workspace"
+  },
+  "markdownZipDocument": {
+    "message": "Documento",
+    "description": "Markdown workspace"
+  },
+  "markdownHiddenSelected": {
+    "message": "Seleccionadas pero ocultas",
+    "description": "Markdown and template controls"
+  },
+  "markdownTabNotSelectable": {
+    "message": "Selecciona páginas HTTP(S) del mismo contexto de privacidad.",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectionChanged": {
+    "message": "La página cambió o se cerró; selecciónala de nuevo",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksRedacted": {
+    "message": "Copiado. Se eliminaron de los enlaces las credenciales, parámetros de sesión y firmas detectados.",
+    "description": "Markdown and template controls"
+  },
+  "markdownSensitiveLinkBlocked": {
+    "message": "Una dirección seleccionada puede contener un secreto en la ruta. Quítala de la selección antes de copiar.",
+    "description": "Markdown and template controls"
+  },
+  "toolMarkdownBatchFrozen": {
+    "message": "El alcance y las plantillas se fijaron al capturar. Para cambiarlos, vuelve a la lista de pestañas y confirma de nuevo.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPageReady": {
+    "message": "Lista",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPageFailed": {
+    "message": "Fallida",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPagePending": {
+    "message": "En espera",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDisconnected": {
+    "message": "Se cerró la conexión. El contenido generado sigue disponible, pero no se puede volver a leer la página.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectionLost": {
+    "message": "La selección caducó. Vuelve a la página y selecciónala de nuevo.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestricted": {
+    "message": "No se puede leer esta página. Usa una página web normal.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownToolsDisabled": {
+    "message": "Las herramientas están desactivadas en esta página. Revisa la configuración del sitio y de las herramientas.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLimit": {
+    "message": "El contenido supera el límite. Reduce el alcance. Los resultados por lotes se limitan a 16 MiB.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCanceled": {
+    "message": "Tarea cancelada. Las páginas completadas aún se pueden exportar.",
+    "description": "Markdown workspace"
+  },
+  "markdownTemplateTrialHint": {
+    "message": "Prueba las reglas solo en áreas ya capturadas de una página completa. No se admite en selecciones ni lotes.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTryRules": {
+    "message": "Probar reglas",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTrialRunning": {
+    "message": "Comprobando áreas capturadas…",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTrialFailed": {
+    "message": "No se pudieron previsualizar las reglas. La página de origen puede haber cambiado o cerrado.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateAffectedBlocks": {
+    "message": "Bloques afectados",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExcludedBlocks": {
+    "message": "Bloques excluidos",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRestartForRules": {
+    "message": "Para aplicar reglas modificadas, vuelve a la página original e inicia de nuevo la conversión.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExportTrial": {
+    "message": "Exportar plantilla de prueba",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExportTrialHint": {
+    "message": "Importa este archivo en ajustes y confirma los cambios para guardarlo.",
+    "description": "Markdown and template controls"
+  },
+  "markdownZipTimeout": {
+    "message": "La solicitud agotó el tiempo de espera.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArchiveLimit": {
+    "message": "Este alcance supera el límite de 200 adjuntos. Elige un alcance menor.",
+    "description": "Markdown workspace"
+  },
+  "markdownTemplateTags": {
+    "message": "Etiquetas del usuario",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTagsHint": {
+    "message": "Una etiqueta por línea, hasta 20; cada etiqueta admite hasta 64 caracteres.",
+    "description": "Markdown and template controls"
+  },
+  "toolMarkdownStats": {
+    "message": "{headings} encabezados · {tables} tablas · {code} bloques de código · {characters} caracteres",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEdited": {
+    "message": "Editado",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestoreOriginal": {
+    "message": "Restaurar original",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownClear": {
+    "message": "Borrar",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBlankHint": {
+    "message": "Escribe o pega Markdown aquí. El contenido solo permanece en este espacio.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownUnsavedConfirm": {
+    "message": "Este borrador tiene cambios. ¿Continuar y reemplazarlo por el contenido nuevo?",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestoreConfirm": {
+    "message": "Restaurar el original reemplazará los cambios. ¿Continuar?",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownClearConfirm": {
+    "message": "Borrar reemplazará los cambios. ¿Continuar?",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditTableStale": {
+    "message": "El borrador cambió y el CSV/TSV original puede estar desactualizado. Restaura el original o vuelve a seleccionar la tabla.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditZipHint": {
+    "message": "El ZIP usa el borrador actual. Las imágenes o adjuntos que no se puedan asociar de forma segura se enumeran y se sustituyen por texto.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditLimit": {
+    "message": "El borrador supera el límite. El texto se conserva; acórtalo antes de exportar.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditPreviewLimit": {
+    "message": "El borrador es demasiado grande o complejo para previsualizarlo; puedes seguir editándolo.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopyManualCombined": {
+    "message": "Falló la copia automática. Copia manualmente el texto de abajo.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreviewLimit": {
+    "message": "El borrador es demasiado grande o complejo para previsualizarlo. El texto fuente sigue disponible.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedImages": {
+    "message": "Las imágenes nuevas o modificadas se muestran sin carga automática y no se incluyen",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedHtml": {
+    "message": "El marcado HTML se muestra como texto para evitar cargas automáticas",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedInvalidated": {
+    "message": "Las referencias originales cambiaron, se eliminaron o no pudieron verificarse; no se descargarán",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreviewLocateMissing": {
+    "message": "No se encontró esa ubicación en el borrador actual. Busca en el código fuente.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditedDiffHint": {
+    "message": "El borrador cambió; las diferencias de la página original ya no describen el texto actual.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBlankPlaceholder": {
+    "message": "Escribe o pega Markdown aquí",
+    "description": "Markdown 手写草稿提示"
+  },
+  "toolMarkdownBlankSaveHint": {
+    "message": "El borrador solo se conserva en esta pestaña. Descárgalo antes de cerrarla.",
+    "description": "Markdown 手写草稿提示"
   }
 }

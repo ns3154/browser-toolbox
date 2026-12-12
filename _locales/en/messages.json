@@ -1393,7 +1393,7 @@
     "description": "Context menu tool selection"
   },
   "contextMenuToolsHint": {
-    "message": "Choose tools for the native context menu. Selected text is passed in when available.",
+    "message": "Choose tools for the native context menu. Markdown can use the page or selection.",
     "description": "Context menu tool selection hint"
   },
   "toolSelectionLimit": {
@@ -1401,7 +1401,7 @@
     "description": "Tool selection limit"
   },
   "toolLocalOnly": {
-    "message": "All tools run locally. Inputs use a short-lived, one-time session token.",
+    "message": "Tools run locally. Markdown ZIP export requests selected attachments only after confirmation.",
     "description": "Local tool privacy boundary"
   },
   "allTools": {
@@ -1757,7 +1757,7 @@
     "description": "Tool overview description"
   },
   "contextMenuEnabledHint": {
-    "message": "Show native tool entries when enabled; selected text is passed in when available.",
+    "message": "Show native tool entries; Markdown can read the chosen page or selection.",
     "description": "Tool overview description"
   },
   "toolDirectory": {
@@ -5182,5 +5182,909 @@
   "importBackupPruned": {
     "message": "Deleted {count} older backup(s) (freed {size}).",
     "description": "Status after pruning older backups"
+  },
+  "toolPageMarkdown": {
+    "message": "Webpage to Markdown",
+    "description": "Markdown and template controls"
+  },
+  "toolPageMarkdownDescription": {
+    "message": "Convert a page or selection, or write and edit Markdown locally. ZIP can download selected attachments after confirmation.",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordMarkdown": {
+    "message": "Markdown MD",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordWebpage": {
+    "message": "webpage page",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordArticle": {
+    "message": "article content",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordClip": {
+    "message": "clip clipping",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectedTabs": {
+    "message": "Selected tabs",
+    "description": "Markdown and template controls"
+  },
+  "markdownCopyTabLinks": {
+    "message": "Copy link list",
+    "description": "Markdown and template controls"
+  },
+  "markdownConvertSelectedTabs": {
+    "message": "Convert selected tabs",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchConfirmTitle": {
+    "message": "Confirm pages to read",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchScope": {
+    "message": "Reading scope",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchFullPage": {
+    "message": "Loaded page",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchArticle": {
+    "message": "Article",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchConfirmHint": {
+    "message": "Only these selected pages will be read, in the order shown.",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStart": {
+    "message": "Start reading",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectTab": {
+    "message": "Select tab",
+    "description": "Markdown and template controls"
+  },
+  "markdownRemoveSelected": {
+    "message": "Remove",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectedCount": {
+    "message": "Selected",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchLimit": {
+    "message": "Select at most 20 tabs for one batch.",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksCopied": {
+    "message": "Link list copied.",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksCopyFailed": {
+    "message": "Copy failed. Please try again.",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchChecking": {
+    "message": "Checking selected pages…",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchUnavailable": {
+    "message": "Unavailable",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchPreviewFailed": {
+    "message": "Could not check the selected pages.",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStarted": {
+    "message": "Batch conversion started.",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStartFailed": {
+    "message": "Could not start. Check the selected pages and try again.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateManage": {
+    "message": "Manage Markdown templates",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateLocalNote": {
+    "message": "Templates stay on this device and are not included in settings backups. Export them separately.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateLoadFailed": {
+    "message": "Could not load templates.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRaw": {
+    "message": "Original page",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateArticle": {
+    "message": "Clean article",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTechnical": {
+    "message": "Technical documentation",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateNote": {
+    "message": "Note with source",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSelect": {
+    "message": "Template",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreview": {
+    "message": "Preview rules",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewNeedsPage": {
+    "message": "Open a captured page to preview rule matches.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewNeedsCapture": {
+    "message": "Read the page again with this template to preview its rules.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewResult": {
+    "message": "Rule preview",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewUnavailable": {
+    "message": "Rule preview is unavailable.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateName": {
+    "message": "Name",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateScope": {
+    "message": "Initial scope",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateFields": {
+    "message": "Output fields",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateIncludeTitle": {
+    "message": "Include title",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateIncludeSource": {
+    "message": "Include source",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateFence": {
+    "message": "Code fence",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml": {
+    "message": "YAML fields",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_title": {
+    "message": "Title",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_source": {
+    "message": "Source",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_date": {
+    "message": "Export date",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_site": {
+    "message": "Site",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_tags": {
+    "message": "Tags",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateHost": {
+    "message": "Site host (optional)",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePath": {
+    "message": "Path prefix (optional)",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRules": {
+    "message": "Area rules",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRuleHint": {
+    "message": "One rule per line: + selector to include, - selector to exclude. Use a tag, one class, ID, or supported role; up to 4 levels.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSave": {
+    "message": "Save template",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSaved": {
+    "message": "Template saved on this device.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateConflict": {
+    "message": "Templates changed elsewhere. Reopen this panel before saving.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateInvalid": {
+    "message": "Invalid template, rule, or import file. Check the fields and try again.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateDelete": {
+    "message": "Delete template",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateBuiltinProtected": {
+    "message": "Built-in templates cannot be deleted.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateDeleted": {
+    "message": "Template deleted.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExport": {
+    "message": "Export selected template",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateImport": {
+    "message": "Choose template file to import",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateConfirmImport": {
+    "message": "Save imported templates",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateImportPreview": {
+    "message": "Templates to add",
+    "description": "Markdown and template controls"
+  },
+  "markdownZipTitle": {
+    "message": "Export ZIP",
+    "description": "Markdown workspace"
+  },
+  "markdownZipDescription": {
+    "message": "Only selected resources are requested after confirmation. Hosts can see your IP and the request time. Cookies and referrers are not sent; redirects are not followed.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipLimits": {
+    "message": "Up to 200 attachments, 16 MiB each, 64 MiB total. Some sites may block access.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSelect": {
+    "message": "Select attachments",
+    "description": "Markdown workspace"
+  },
+  "markdownZipLocal": {
+    "message": "Local or unavailable resource",
+    "description": "Markdown workspace"
+  },
+  "markdownZipImage": {
+    "message": "Image",
+    "description": "Markdown workspace"
+  },
+  "markdownZipFile": {
+    "message": "File",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTemporary": {
+    "message": "Temporary link",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPage": {
+    "message": "Page image or embedded data",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBlocked": {
+    "message": "Unavailable",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStart": {
+    "message": "Download selected attachments",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCancel": {
+    "message": "Cancel download",
+    "description": "Markdown workspace"
+  },
+  "markdownZipRetry": {
+    "message": "Retry failed items",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSave": {
+    "message": "Save ZIP",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSavePartial": {
+    "message": "Save partial ZIP",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSeparate": {
+    "message": "Separate documents",
+    "description": "Markdown workspace"
+  },
+  "markdownZipMerged": {
+    "message": "Merge documents",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSaved": {
+    "message": "Saved",
+    "description": "Markdown workspace"
+  },
+  "markdownZipFailed": {
+    "message": "Not saved",
+    "description": "Markdown workspace"
+  },
+  "markdownZipExcluded": {
+    "message": "Excluded",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPending": {
+    "message": "Waiting",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCanceled": {
+    "message": "Canceled",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStatic": {
+    "message": "Static copy; animation or metadata may be lost",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSummary": {
+    "message": "Attachments: saved / selected; excluded; unavailable",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEmpty": {
+    "message": "No attachments in this range. You can still save the document.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipInProgress": {
+    "message": "Downloading selected attachments…",
+    "description": "Markdown workspace"
+  },
+  "markdownZipReady": {
+    "message": "Review the results, then save the ZIP.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPartlyReady": {
+    "message": "Some items are unavailable or are static copies. Review the results before saving a partial ZIP.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBuilding": {
+    "message": "Building ZIP…",
+    "description": "Markdown workspace"
+  },
+  "markdownZipInitiated": {
+    "message": "Download initiated.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBuildFailed": {
+    "message": "Could not build the ZIP.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipClose": {
+    "message": "Close",
+    "description": "Markdown workspace"
+  },
+  "markdownZipNoPermission": {
+    "message": "Site permission is unavailable.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipHttp": {
+    "message": "The server did not provide this file.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipRequestFailed": {
+    "message": "Request failed or was blocked.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTypeMismatch": {
+    "message": "The file type or contents did not pass validation.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipItemLimit": {
+    "message": "This file exceeds the size limit.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTotalLimit": {
+    "message": "The download limit was reached.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStaticUnavailable": {
+    "message": "A readable static copy is unavailable.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCanceledReason": {
+    "message": "Canceled by the user.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipUnknownFailure": {
+    "message": "Could not save this item.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipMissingDocuments": {
+    "message": "Some selected pages were not collected.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownScope": {
+    "message": "Capture scope",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPage": {
+    "message": "Full page (loaded)",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticle": {
+    "message": "Article",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelection": {
+    "message": "Selection",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSection": {
+    "message": "Section",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRegion": {
+    "message": "Selected regions",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTable": {
+    "message": "Single table",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTemplate": {
+    "message": "Templates",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownOptions": {
+    "message": "Output options",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownIncludeTitle": {
+    "message": "Include title",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownIncludeSource": {
+    "message": "Include source",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownFence": {
+    "message": "Code fence",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSource": {
+    "message": "Edit",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreview": {
+    "message": "Reading preview",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownOutline": {
+    "message": "Outline",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDifferences": {
+    "message": "Scope changes",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoDifferences": {
+    "message": "No structural differences found. Counts do not guarantee completeness.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffHeading": {
+    "message": "Heading removed",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffTable": {
+    "message": "Table removed",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffCode": {
+    "message": "Code removed",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffImage": {
+    "message": "Image removed",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLocate": {
+    "message": "Locate on full page",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseHeading": {
+    "message": "Choose a heading from the outline",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseTable": {
+    "message": "Choose a table from the outline",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseRegion": {
+    "message": "Choose blocks in the reading preview, then apply. Use arrows to move, Space to select, Enter to apply, or Esc to cancel.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownInclude": {
+    "message": "Include",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownExclude": {
+    "message": "Exclude",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownParent": {
+    "message": "Select parent",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownUndo": {
+    "message": "Undo",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownApply": {
+    "message": "Apply regions",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCancel": {
+    "message": "Cancel",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRegionGroup": {
+    "message": "Structural region",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectBlock": {
+    "message": "Select block",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownImage": {
+    "message": "Image placeholder",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEmpty": {
+    "message": "There is no content to export. Adjust the scope.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoSource": {
+    "message": "No verified source. Return to the page and reopen this tool from a command or context menu. Templates are still available.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLoading": {
+    "message": "Reading confirmed content…",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownConverting": {
+    "message": "Converting…",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownReady": {
+    "message": "Conversion ready. Check the scope and notices.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownFailed": {
+    "message": "Could not read or convert. Return to the source page and try again.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSourceChanged": {
+    "message": "The source page changed or closed. Confirm it again.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBack": {
+    "message": "Return to source",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopy": {
+    "message": "Copy",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDownload": {
+    "message": "Download .md",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownZip": {
+    "message": "Export ZIP",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownExportStarted": {
+    "message": "Download started.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopyManual": {
+    "message": "Copy was unavailable; the source is selected for manual copying.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoOutline": {
+    "message": "No headings or tables found in this scope.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCsv": {
+    "message": "Download CSV",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTsv": {
+    "message": "Download TSV",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPages": {
+    "message": "Pages",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRetry": {
+    "message": "Retry page",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBatchStatus": {
+    "message": "Completed {done}/{total} pages",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBatchPartial": {
+    "message": "Some pages are incomplete or failed. Export only completed pages?",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarnings": {
+    "message": "Conversion notices",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningGeneric": {
+    "message": "Some content needs review",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectionUnavailable": {
+    "message": "Select at least one region to include.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNetworkNotice": {
+    "message": "Conversion and .md export do not request attachments; ZIP shows a list first.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningNoArticle": {
+    "message": "The article could not be identified reliably, so the full page was kept. Check the scope.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningEmptyScope": {
+    "message": "The selected scope has no exportable content.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningMath": {
+    "message": "Formula source is unavailable; readable text was kept.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningTable": {
+    "message": "The table was simplified; check its cells.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningSpan": {
+    "message": "Merged cells were expanded; check the data.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningFormula": {
+    "message": "The table contains text that spreadsheets may treat as formulas. Review it before opening.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningAsset": {
+    "message": "An attachment cannot be included in the single Markdown file; check the ZIP list.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticleCandidates": {
+    "message": "Choose an article candidate",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticleCandidateHint": {
+    "message": "Choose one of these regions as the article.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipUseStatic": {
+    "message": "Save a static copy of the displayed image",
+    "description": "Markdown workspace"
+  },
+  "markdownZipDocument": {
+    "message": "Document",
+    "description": "Markdown workspace"
+  },
+  "markdownHiddenSelected": {
+    "message": "Selected but hidden",
+    "description": "Markdown and template controls"
+  },
+  "markdownTabNotSelectable": {
+    "message": "Select HTTP(S) pages in this privacy context.",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectionChanged": {
+    "message": "Page changed or closed; select it again",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksRedacted": {
+    "message": "Copied. Recognized credentials, session parameters and signatures were removed from the links.",
+    "description": "Markdown and template controls"
+  },
+  "markdownSensitiveLinkBlocked": {
+    "message": "A selected address may contain a secret in its path. Remove it from the selection before copying.",
+    "description": "Markdown and template controls"
+  },
+  "toolMarkdownBatchFrozen": {
+    "message": "Batch scope and templates were fixed at capture. To change them, return to the tab list and confirm again.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPageReady": {
+    "message": "Ready",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPageFailed": {
+    "message": "Failed",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPagePending": {
+    "message": "Waiting",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDisconnected": {
+    "message": "The source connection closed. Generated content remains available, but the source cannot be read again.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectionLost": {
+    "message": "The selection expired. Return to the source and select it again.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestricted": {
+    "message": "This page cannot be read. Use a regular web page.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownToolsDisabled": {
+    "message": "Tools are disabled for this page. Check tool and site settings.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLimit": {
+    "message": "The content exceeds the limit. Use a smaller scope. Batch results are limited to 16 MiB.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCanceled": {
+    "message": "Task canceled. Completed pages can still be exported.",
+    "description": "Markdown workspace"
+  },
+  "markdownTemplateTrialHint": {
+    "message": "Try rules only against areas already captured from a single full page. Selection and batch jobs cannot use this preview.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTryRules": {
+    "message": "Try rules",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTrialRunning": {
+    "message": "Checking captured areas…",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTrialFailed": {
+    "message": "Could not preview rules. The source may have changed or closed.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateAffectedBlocks": {
+    "message": "Affected blocks",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExcludedBlocks": {
+    "message": "Blocks excluded",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRestartForRules": {
+    "message": "To apply changed rules, return to the original page and start conversion again.",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExportTrial": {
+    "message": "Export trial template",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExportTrialHint": {
+    "message": "Import this file in settings and confirm the changes to save it.",
+    "description": "Markdown and template controls"
+  },
+  "markdownZipTimeout": {
+    "message": "The request timed out.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArchiveLimit": {
+    "message": "This scope exceeds the limit of 200 attachments. Choose a smaller scope.",
+    "description": "Markdown workspace"
+  },
+  "markdownTemplateTags": {
+    "message": "User tags",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTagsHint": {
+    "message": "One tag per line, up to 20 tags; each tag may contain at most 64 characters.",
+    "description": "Markdown and template controls"
+  },
+  "toolMarkdownStats": {
+    "message": "{headings} headings · {tables} tables · {code} code blocks · {characters} characters",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEdited": {
+    "message": "Edited",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestoreOriginal": {
+    "message": "Restore original",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownClear": {
+    "message": "Clear",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBlankHint": {
+    "message": "Write or paste Markdown here. Content stays in this workspace.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownUnsavedConfirm": {
+    "message": "This draft has edits. Continue and replace it with newly generated content?",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestoreConfirm": {
+    "message": "Restoring the original will replace your edits. Continue?",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownClearConfirm": {
+    "message": "Clearing will replace your edits. Continue?",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditTableStale": {
+    "message": "The draft has changed, so the original CSV/TSV may be stale. Restore the original or reselect the table.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditZipHint": {
+    "message": "ZIP uses the current draft. Images or attachments that cannot be matched safely are listed and replaced by text placeholders.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditLimit": {
+    "message": "The draft exceeds the size limit. Your text is kept; shorten it before exporting.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditPreviewLimit": {
+    "message": "The draft is too large or complex to preview; you can still edit the source.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopyManualCombined": {
+    "message": "Automatic copying failed. Copy the text below manually.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreviewLimit": {
+    "message": "This draft is too large or complex to preview. The source remains available.",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedImages": {
+    "message": "New or changed images are shown without automatic loading and are not archived",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedHtml": {
+    "message": "HTML markup is shown as text to prevent automatic loading",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedInvalidated": {
+    "message": "Original attachment references changed, were removed, or could not be verified; they will not be downloaded",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreviewLocateMissing": {
+    "message": "That location was not found in the current draft. Search in the source.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditedDiffHint": {
+    "message": "The draft has changed. Source-page differences no longer describe the current text.",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBlankPlaceholder": {
+    "message": "Write or paste Markdown here",
+    "description": "Markdown 手写草稿提示"
+  },
+  "toolMarkdownBlankSaveHint": {
+    "message": "Your draft stays in this tab only. Download it before closing.",
+    "description": "Markdown 手写草稿提示"
   }
 }

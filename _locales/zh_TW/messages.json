@@ -1398,7 +1398,7 @@
   },
   "contextMenuToolsHint": {
     "description": "右键菜单工具选择提示",
-    "message": "選擇顯示在原生右鍵選單中的工具；有選取文字時會自動帶入。"
+    "message": "選擇原生右鍵選單工具；Markdown 可使用網頁或選取範圍。"
   },
   "toolSelectionLimit": {
     "description": "工具选择上限",
@@ -1406,7 +1406,7 @@
   },
   "toolLocalOnly": {
     "description": "本地工具隐私边界",
-    "message": "所有工具都在本機執行；輸入通過短時一次性工作階段權杖傳遞。"
+    "message": "工具在本機執行。Markdown 匯出 ZIP 時，只有確認後才會請求所選附件。"
   },
   "allTools": {
     "description": "全部工具右键菜单",
@@ -1762,7 +1762,7 @@
   },
   "contextMenuEnabledHint": {
     "description": "工具总览说明",
-    "message": "啟用後顯示原生右鍵工具；有選取文字時會自動帶入。"
+    "message": "顯示原生選單工具；Markdown 可讀取指定網頁或選取範圍。"
   },
   "toolDirectory": {
     "description": "工具目录标题",
@@ -5182,5 +5182,909 @@
   "importBackupPruned": {
     "message": "已清理 {count} 份舊備份（釋放 {size}）。",
     "description": "批次清理舊備份成功提示"
+  },
+  "toolPageMarkdown": {
+    "message": "網頁轉 Markdown",
+    "description": "Markdown and template controls"
+  },
+  "toolPageMarkdownDescription": {
+    "message": "轉換網頁或選取範圍，也可直接編寫和編輯 Markdown；確認後可在 ZIP 中下載所選附件。",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordMarkdown": {
+    "message": "Markdown MD",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordWebpage": {
+    "message": "網頁 頁面",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordArticle": {
+    "message": "正文 文章",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordClip": {
+    "message": "剪藏 摘錄",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectedTabs": {
+    "message": "已選分頁",
+    "description": "Markdown and template controls"
+  },
+  "markdownCopyTabLinks": {
+    "message": "複製連結清單",
+    "description": "Markdown and template controls"
+  },
+  "markdownConvertSelectedTabs": {
+    "message": "批次轉 Markdown",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchConfirmTitle": {
+    "message": "確認要讀取的網頁",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchScope": {
+    "message": "讀取範圍",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchFullPage": {
+    "message": "整頁（已載入）",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchArticle": {
+    "message": "正文",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchConfirmHint": {
+    "message": "只讀取下列勾選的網頁，按顯示順序處理。",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStart": {
+    "message": "開始讀取",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectTab": {
+    "message": "選擇分頁",
+    "description": "Markdown and template controls"
+  },
+  "markdownRemoveSelected": {
+    "message": "移除",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectedCount": {
+    "message": "已選",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchLimit": {
+    "message": "每批最多選擇 20 個分頁。",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksCopied": {
+    "message": "已複製連結清單。",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksCopyFailed": {
+    "message": "複製失敗，請重試。",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchChecking": {
+    "message": "正在檢查已選網頁…",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchUnavailable": {
+    "message": "無法讀取",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchPreviewFailed": {
+    "message": "無法檢查已選網頁。",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStarted": {
+    "message": "已開始批次轉換。",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStartFailed": {
+    "message": "無法開始，請檢查已選網頁後重試。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateManage": {
+    "message": "管理 Markdown 範本",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateLocalNote": {
+    "message": "範本只儲存在本機，不包含在設定備份中，請個別匯出。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateLoadFailed": {
+    "message": "無法載入範本。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRaw": {
+    "message": "原樣整頁",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateArticle": {
+    "message": "乾淨正文",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTechnical": {
+    "message": "技術文件",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateNote": {
+    "message": "含來源的筆記",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSelect": {
+    "message": "範本",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreview": {
+    "message": "預覽規則",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewNeedsPage": {
+    "message": "開啟已讀取的網頁後可預覽規則命中。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewNeedsCapture": {
+    "message": "需使用此範本重新讀取網頁，才能預覽規則。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewResult": {
+    "message": "規則預覽",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewUnavailable": {
+    "message": "無法預覽規則。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateName": {
+    "message": "名稱",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateScope": {
+    "message": "初始範圍",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateFields": {
+    "message": "輸出欄位",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateIncludeTitle": {
+    "message": "包含標題",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateIncludeSource": {
+    "message": "包含來源",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateFence": {
+    "message": "程式碼圍欄",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml": {
+    "message": "YAML 欄位",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_title": {
+    "message": "標題",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_source": {
+    "message": "來源",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_date": {
+    "message": "匯出日期",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_site": {
+    "message": "網站",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_tags": {
+    "message": "標籤",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateHost": {
+    "message": "網站主機（選填）",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePath": {
+    "message": "路徑前綴（選填）",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRules": {
+    "message": "區域規則",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRuleHint": {
+    "message": "每行一條：+ 選擇器表示保留，- 選擇器表示排除。支援標籤、單一 class、id 和指定 role，最多四層。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSave": {
+    "message": "儲存範本",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSaved": {
+    "message": "範本已儲存在本機。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateConflict": {
+    "message": "範本已在其他地方變更，請重新開啟此面板後儲存。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateInvalid": {
+    "message": "範本、規則或匯入檔案無效，請檢查後重試。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateDelete": {
+    "message": "刪除範本",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateBuiltinProtected": {
+    "message": "內建範本不能刪除。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateDeleted": {
+    "message": "範本已刪除。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExport": {
+    "message": "匯出所選範本",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateImport": {
+    "message": "選擇要匯入的範本檔案",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateConfirmImport": {
+    "message": "儲存匯入的範本",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateImportPreview": {
+    "message": "將新增範本",
+    "description": "Markdown and template controls"
+  },
+  "markdownZipTitle": {
+    "message": "匯出 ZIP",
+    "description": "Markdown workspace"
+  },
+  "markdownZipDescription": {
+    "message": "確認後才請求所選資源。對應主機可看到你的 IP 和請求時間；請求不傳送 Cookie 和來源資訊，也不跟隨重新導向。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipLimits": {
+    "message": "最多 200 項附件，單項 16 MiB、合計 64 MiB。部分網站可能拒絕存取。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSelect": {
+    "message": "選擇附件",
+    "description": "Markdown workspace"
+  },
+  "markdownZipLocal": {
+    "message": "本機或無法使用的資源",
+    "description": "Markdown workspace"
+  },
+  "markdownZipImage": {
+    "message": "圖片",
+    "description": "Markdown workspace"
+  },
+  "markdownZipFile": {
+    "message": "檔案",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTemporary": {
+    "message": "暫時連結",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPage": {
+    "message": "網頁圖片或內嵌資料",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBlocked": {
+    "message": "無法使用",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStart": {
+    "message": "下載所選附件",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCancel": {
+    "message": "取消下載",
+    "description": "Markdown workspace"
+  },
+  "markdownZipRetry": {
+    "message": "重試失敗項目",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSave": {
+    "message": "儲存 ZIP",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSavePartial": {
+    "message": "儲存部分 ZIP",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSeparate": {
+    "message": "每頁單獨檔案",
+    "description": "Markdown workspace"
+  },
+  "markdownZipMerged": {
+    "message": "合併文件",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSaved": {
+    "message": "已儲存",
+    "description": "Markdown workspace"
+  },
+  "markdownZipFailed": {
+    "message": "未儲存",
+    "description": "Markdown workspace"
+  },
+  "markdownZipExcluded": {
+    "message": "已排除",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPending": {
+    "message": "等待中",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCanceled": {
+    "message": "已取消",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStatic": {
+    "message": "靜態副本，可能遺失動畫或中繼資料",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSummary": {
+    "message": "附件：已儲存 / 已選；已排除；未儲存",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEmpty": {
+    "message": "目前範圍沒有附件，仍可儲存文件。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipInProgress": {
+    "message": "正在下載所選附件……",
+    "description": "Markdown workspace"
+  },
+  "markdownZipReady": {
+    "message": "請核對結果，然後儲存 ZIP。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPartlyReady": {
+    "message": "有項目未儲存或使用靜態副本，請核對結果後儲存部分 ZIP。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBuilding": {
+    "message": "正在打包 ZIP……",
+    "description": "Markdown workspace"
+  },
+  "markdownZipInitiated": {
+    "message": "已開始下載。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBuildFailed": {
+    "message": "無法產生 ZIP。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipClose": {
+    "message": "關閉",
+    "description": "Markdown workspace"
+  },
+  "markdownZipNoPermission": {
+    "message": "沒有該網站的存取權限。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipHttp": {
+    "message": "伺服器沒有提供此檔案。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipRequestFailed": {
+    "message": "請求失敗或被封鎖。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTypeMismatch": {
+    "message": "檔案類型或內容未通過驗證。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipItemLimit": {
+    "message": "檔案超過大小限制。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTotalLimit": {
+    "message": "已達到下載總量限制。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStaticUnavailable": {
+    "message": "無法取得可讀取的靜態副本。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCanceledReason": {
+    "message": "已由使用者取消。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipUnknownFailure": {
+    "message": "無法儲存此項目。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipMissingDocuments": {
+    "message": "部分所選頁面未被讀取。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownScope": {
+    "message": "讀取範圍",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPage": {
+    "message": "整頁（已載入）",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticle": {
+    "message": "正文",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelection": {
+    "message": "選取範圍",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSection": {
+    "message": "章節",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRegion": {
+    "message": "指定區域",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTable": {
+    "message": "單張表格",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTemplate": {
+    "message": "範本",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownOptions": {
+    "message": "輸出選項",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownIncludeTitle": {
+    "message": "包含標題",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownIncludeSource": {
+    "message": "包含來源",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownFence": {
+    "message": "程式碼圍欄",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSource": {
+    "message": "編輯",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreview": {
+    "message": "閱讀預覽",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownOutline": {
+    "message": "目錄",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDifferences": {
+    "message": "範圍變化",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoDifferences": {
+    "message": "沒有識別到結構差異。統計不能保證內容完整。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffHeading": {
+    "message": "減少標題",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffTable": {
+    "message": "減少表格",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffCode": {
+    "message": "減少程式碼",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffImage": {
+    "message": "減少圖片",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLocate": {
+    "message": "在整頁定位",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseHeading": {
+    "message": "從目錄選擇一個標題",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseTable": {
+    "message": "從目錄選擇一張表格",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseRegion": {
+    "message": "在閱讀預覽中選擇結構區塊，再套用。方向鍵移動，空格選擇，Enter 套用，Esc 取消。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownInclude": {
+    "message": "保留",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownExclude": {
+    "message": "排除",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownParent": {
+    "message": "選擇父區域",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownUndo": {
+    "message": "復原",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownApply": {
+    "message": "套用區域",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCancel": {
+    "message": "取消",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRegionGroup": {
+    "message": "結構區域",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectBlock": {
+    "message": "選擇結構區塊",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownImage": {
+    "message": "圖片佔位",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEmpty": {
+    "message": "沒有可匯出的內容。請調整範圍。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoSource": {
+    "message": "沒有已驗證的來源。請返回網頁，透過指令或右鍵重新開啟；仍可查看範本。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLoading": {
+    "message": "正在讀取已確認的內容…",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownConverting": {
+    "message": "正在轉換…",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownReady": {
+    "message": "轉換完成，請核對範圍和提示。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownFailed": {
+    "message": "無法讀取或轉換。請回到原網頁重試。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSourceChanged": {
+    "message": "原網頁已變更或關閉，請重新確認來源。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBack": {
+    "message": "返回原頁",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopy": {
+    "message": "複製",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDownload": {
+    "message": "下載 .md",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownZip": {
+    "message": "匯出 ZIP",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownExportStarted": {
+    "message": "已開始下載。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopyManual": {
+    "message": "無法自動複製；已選取原始碼，請手動複製。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoOutline": {
+    "message": "此範圍沒有識別到標題或表格。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCsv": {
+    "message": "下載 CSV",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTsv": {
+    "message": "下載 TSV",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPages": {
+    "message": "頁面",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRetry": {
+    "message": "重試此頁",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBatchStatus": {
+    "message": "已完成 {done}/{total} 頁",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBatchPartial": {
+    "message": "有頁面尚未完成或讀取失敗；僅匯出已完成頁面。繼續嗎？",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarnings": {
+    "message": "轉換提示",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningGeneric": {
+    "message": "部分內容需要檢查",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectionUnavailable": {
+    "message": "請先選擇至少一個要保留的區域。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNetworkNotice": {
+    "message": "轉換與單檔匯出不請求附件；ZIP 會先顯示附件清單。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningNoArticle": {
+    "message": "無法可靠識別正文，已保留整頁。請檢查範圍。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningEmptyScope": {
+    "message": "所選範圍沒有可匯出的內容。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningMath": {
+    "message": "公式缺少原始碼，已保留可讀文字。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningTable": {
+    "message": "表格結構已簡化，請核對儲存格。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningSpan": {
+    "message": "合併儲存格已展開，請核對資料。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningFormula": {
+    "message": "表格含可能被試算表識別為公式的內容，請在開啟前核對。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningAsset": {
+    "message": "有附件無法放入單一 Markdown；可檢查 ZIP 附件清單。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticleCandidates": {
+    "message": "選擇正文候選",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticleCandidateHint": {
+    "message": "可選擇下列區域作為正文。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipUseStatic": {
+    "message": "儲存已顯示圖片的靜態副本",
+    "description": "Markdown workspace"
+  },
+  "markdownZipDocument": {
+    "message": "文件",
+    "description": "Markdown workspace"
+  },
+  "markdownHiddenSelected": {
+    "message": "已選但目前隱藏",
+    "description": "Markdown and template controls"
+  },
+  "markdownTabNotSelectable": {
+    "message": "請選擇相同隱私環境中的 HTTP(S) 網頁。",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectionChanged": {
+    "message": "網頁已變更或關閉，請重新選擇",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksRedacted": {
+    "message": "已複製；連結中識別出的憑證、工作階段參數和簽章已移除。",
+    "description": "Markdown and template controls"
+  },
+  "markdownSensitiveLinkBlocked": {
+    "message": "所選地址的路徑可能含有密鑰，請取消選擇後再複製。",
+    "description": "Markdown and template controls"
+  },
+  "toolMarkdownBatchFrozen": {
+    "message": "批次範圍與範本已在擷取時固定。需要變更時，請回標籤列表重新確認。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPageReady": {
+    "message": "完成",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPageFailed": {
+    "message": "失敗",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPagePending": {
+    "message": "等待",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDisconnected": {
+    "message": "與來源的連線已中斷；已產生的內容仍可使用，無法再讀取原頁。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectionLost": {
+    "message": "選取範圍已失效，請返回原頁重新選取。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestricted": {
+    "message": "該頁面不允許讀取，請使用一般網頁。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownToolsDisabled": {
+    "message": "此頁面已停用工具。請先檢查工具與網站設定。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLimit": {
+    "message": "內容超出本次處理上限，請縮小範圍後重試。批次結果上限為 16 MiB。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCanceled": {
+    "message": "工作已取消；已產生的頁面仍可匯出。",
+    "description": "Markdown workspace"
+  },
+  "markdownTemplateTrialHint": {
+    "message": "只能對單頁整頁已擷取的區域試算規則；選取範圍和批次工作不支援。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTryRules": {
+    "message": "試算規則",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTrialRunning": {
+    "message": "正在試算已擷取的區域…",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTrialFailed": {
+    "message": "無法試算規則，原網頁可能已變更或關閉。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateAffectedBlocks": {
+    "message": "影響內容區塊",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExcludedBlocks": {
+    "message": "排除內容區塊",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRestartForRules": {
+    "message": "修改規則後，須回到原網頁重新發起轉換才會生效。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExportTrial": {
+    "message": "匯出試用範本",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExportTrialHint": {
+    "message": "在設定中匯入此檔案並確認變更，即可儲存。",
+    "description": "Markdown and template controls"
+  },
+  "markdownZipTimeout": {
+    "message": "請求逾時。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArchiveLimit": {
+    "message": "此範圍超過 200 個附件的打包上限，請縮小範圍後重試。",
+    "description": "Markdown workspace"
+  },
+  "markdownTemplateTags": {
+    "message": "使用者標籤",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTagsHint": {
+    "message": "每行一個標籤，最多 20 個，每個最多 64 個字元。",
+    "description": "Markdown and template controls"
+  },
+  "toolMarkdownStats": {
+    "message": "{headings} 個標題 · {tables} 張表格 · {code} 段程式碼 · {characters} 個字元",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEdited": {
+    "message": "已修改",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestoreOriginal": {
+    "message": "還原原文",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownClear": {
+    "message": "清空",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBlankHint": {
+    "message": "在此編寫或貼上 Markdown；內容只保留在目前工作台。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownUnsavedConfirm": {
+    "message": "目前草稿已修改。繼續會以新內容取代，確定繼續嗎？",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestoreConfirm": {
+    "message": "還原原文會取代目前修改。確定繼續嗎？",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownClearConfirm": {
+    "message": "清空會取代目前修改。確定繼續嗎？",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditTableStale": {
+    "message": "草稿已修改，原表格 CSV/TSV 可能過期。還原原文或重新選擇表格後可匯出。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditZipHint": {
+    "message": "ZIP 使用目前草稿；無法安全比對的圖片或附件會列出並保留文字佔位。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditLimit": {
+    "message": "草稿超出大小限制，內容仍保留；請縮短後再匯出。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditPreviewLimit": {
+    "message": "草稿過大或結構過多，無法顯示預覽；原始碼仍可編輯。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopyManualCombined": {
+    "message": "無法自動複製，請從下方內容手動複製。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreviewLimit": {
+    "message": "草稿過大或結構過於複雜，暫時無法預覽；原始碼仍可編輯。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedImages": {
+    "message": "新增或修改的圖片未封存，已處理為不會自動載入的文字或連結",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedHtml": {
+    "message": "為防止自動載入內容，HTML 標記已轉為文字",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedInvalidated": {
+    "message": "原附件參照已變更、刪除或無法核實，不會下載",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreviewLocateMissing": {
+    "message": "目前草稿中找不到該位置，請在原始碼中查找。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditedDiffHint": {
+    "message": "草稿已修改，原網頁的範圍差異不再代表目前文字。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBlankPlaceholder": {
+    "message": "在此編寫或貼上 Markdown",
+    "description": "Markdown 手写草稿提示"
+  },
+  "toolMarkdownBlankSaveHint": {
+    "message": "草稿僅保留在目前分頁，關閉前請下載儲存。",
+    "description": "Markdown 手写草稿提示"
   }
 }

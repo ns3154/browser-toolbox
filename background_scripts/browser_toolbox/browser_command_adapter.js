@@ -75,6 +75,17 @@ import * as userSearchEngines from "../user_search_engines.js";
      * @returns {Promise<BrowserToolboxCommandResult>} 执行结果。
      */
     async execute(invocation, sender) {
+      if (invocation.commandName === "BrowserToolbox.openTool" &&
+        invocation.options?.toolId === "page.markdown") {
+        if (invocation.options?.inputToken) {
+          return invocationApi.createResult(false, invocationApi.ERROR_CODES.INVALID_OPTIONS);
+        }
+        // 该引用只能由后台绑定入口添加，调用消息中的 tabId 不构成授权。
+        const ref = sender?.markdownSourceRef || null;
+        const tab = ref ? await chrome.tabs.get(ref.tabId).catch(() => null) : sender?.markdownPlacementTab;
+        return toolLauncher.open("page.markdown", { source: sender?.markdownEntrySource || "command",
+          markdownRef: ref, tab, requestId: invocation.requestId });
+      }
       const tab = await this.getTab(invocation, sender);
       if (
         !tab &&

@@ -1393,7 +1393,7 @@
     "description": "右键菜单工具选择"
   },
   "contextMenuToolsHint": {
-    "message": "选择显示在原生右键菜单中的工具；有选中文本时会自动带入。",
+    "message": "选择原生右键菜单工具；Markdown 可使用网页或选区。",
     "description": "右键菜单工具选择提示"
   },
   "toolSelectionLimit": {
@@ -1401,7 +1401,7 @@
     "description": "工具选择上限"
   },
   "toolLocalOnly": {
-    "message": "所有工具都在本地运行；输入通过短时一次性会话令牌传递。",
+    "message": "工具在本机运行。Markdown 导出 ZIP 时，只有确认后才会请求所选附件。",
     "description": "本地工具隐私边界"
   },
   "allTools": {
@@ -1757,7 +1757,7 @@
     "description": "工具总览说明"
   },
   "contextMenuEnabledHint": {
-    "message": "启用后显示原生右键工具；有选中文本时会自动带入。",
+    "message": "显示原生菜单工具；Markdown 可读取指定网页或选区。",
     "description": "工具总览说明"
   },
   "toolDirectory": {
@@ -5182,5 +5182,909 @@
   "importBackupPruned": {
     "message": "已清理 {count} 份旧备份（释放 {size}）。",
     "description": "批量清理旧备份成功提示"
+  },
+  "toolPageMarkdown": {
+    "message": "网页转 Markdown",
+    "description": "Markdown and template controls"
+  },
+  "toolPageMarkdownDescription": {
+    "message": "转换网页或选区，也可直接编写和编辑 Markdown；确认后可在 ZIP 中下载所选附件。",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordMarkdown": {
+    "message": "Markdown MD",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordWebpage": {
+    "message": "网页 页面",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordArticle": {
+    "message": "正文 文章",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordClip": {
+    "message": "剪藏 摘录",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectedTabs": {
+    "message": "已选标签",
+    "description": "Markdown and template controls"
+  },
+  "markdownCopyTabLinks": {
+    "message": "复制链接清单",
+    "description": "Markdown and template controls"
+  },
+  "markdownConvertSelectedTabs": {
+    "message": "批量转 Markdown",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchConfirmTitle": {
+    "message": "确认要读取的网页",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchScope": {
+    "message": "读取范围",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchFullPage": {
+    "message": "整页（已加载）",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchArticle": {
+    "message": "正文",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchConfirmHint": {
+    "message": "只读取下列勾选的网页，按显示顺序处理。",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStart": {
+    "message": "开始读取",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectTab": {
+    "message": "选择标签",
+    "description": "Markdown and template controls"
+  },
+  "markdownRemoveSelected": {
+    "message": "移除",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectedCount": {
+    "message": "已选",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchLimit": {
+    "message": "每批最多选择 20 个标签。",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksCopied": {
+    "message": "已复制链接清单。",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksCopyFailed": {
+    "message": "复制失败，请重试。",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchChecking": {
+    "message": "正在检查已选网页…",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchUnavailable": {
+    "message": "不可读取",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchPreviewFailed": {
+    "message": "无法检查已选网页。",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStarted": {
+    "message": "已开始批量转换。",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStartFailed": {
+    "message": "无法开始，请检查已选网页后重试。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateManage": {
+    "message": "管理 Markdown 模板",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateLocalNote": {
+    "message": "模板只保存在本机，不包含在设置备份中，请单独导出。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateLoadFailed": {
+    "message": "无法加载模板。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRaw": {
+    "message": "原样整页",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateArticle": {
+    "message": "干净正文",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTechnical": {
+    "message": "技术文档",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateNote": {
+    "message": "带来源的笔记",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSelect": {
+    "message": "模板",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreview": {
+    "message": "预览规则",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewNeedsPage": {
+    "message": "打开已读取的网页后可预览规则命中。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewNeedsCapture": {
+    "message": "需使用此模板重新读取网页，才能预览规则。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewResult": {
+    "message": "规则预览",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewUnavailable": {
+    "message": "无法预览规则。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateName": {
+    "message": "名称",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateScope": {
+    "message": "初始范围",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateFields": {
+    "message": "输出字段",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateIncludeTitle": {
+    "message": "包含标题",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateIncludeSource": {
+    "message": "包含来源",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateFence": {
+    "message": "代码围栏",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml": {
+    "message": "YAML 字段",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_title": {
+    "message": "标题",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_source": {
+    "message": "来源",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_date": {
+    "message": "导出日期",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_site": {
+    "message": "站点",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_tags": {
+    "message": "标签",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateHost": {
+    "message": "站点主机（可选）",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePath": {
+    "message": "路径前缀（可选）",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRules": {
+    "message": "区域规则",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRuleHint": {
+    "message": "每行一条：+ 选择器表示保留，- 选择器表示排除。支持标签、单个 class、id 和指定 role，最多四层。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSave": {
+    "message": "保存模板",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSaved": {
+    "message": "模板已保存在本机。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateConflict": {
+    "message": "模板已在别处更改，请重新打开此面板后保存。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateInvalid": {
+    "message": "模板、规则或导入文件无效，请检查后重试。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateDelete": {
+    "message": "删除模板",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateBuiltinProtected": {
+    "message": "内置模板不能删除。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateDeleted": {
+    "message": "模板已删除。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExport": {
+    "message": "导出所选模板",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateImport": {
+    "message": "选择要导入的模板文件",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateConfirmImport": {
+    "message": "保存导入的模板",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateImportPreview": {
+    "message": "将新增模板",
+    "description": "Markdown and template controls"
+  },
+  "markdownZipTitle": {
+    "message": "导出 ZIP",
+    "description": "Markdown workspace"
+  },
+  "markdownZipDescription": {
+    "message": "确认后才请求所选资源。对应主机可看到你的 IP 和请求时间；请求不发送 Cookie 和来源信息，也不跟随重定向。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipLimits": {
+    "message": "最多 200 项附件，单项 16 MiB、合计 64 MiB。部分网站可能拒绝访问。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSelect": {
+    "message": "选择附件",
+    "description": "Markdown workspace"
+  },
+  "markdownZipLocal": {
+    "message": "本地或不可用资源",
+    "description": "Markdown workspace"
+  },
+  "markdownZipImage": {
+    "message": "图片",
+    "description": "Markdown workspace"
+  },
+  "markdownZipFile": {
+    "message": "文件",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTemporary": {
+    "message": "临时链接",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPage": {
+    "message": "网页图片或内嵌数据",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBlocked": {
+    "message": "不可用",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStart": {
+    "message": "下载所选附件",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCancel": {
+    "message": "取消下载",
+    "description": "Markdown workspace"
+  },
+  "markdownZipRetry": {
+    "message": "重试失败项",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSave": {
+    "message": "保存 ZIP",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSavePartial": {
+    "message": "保存部分 ZIP",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSeparate": {
+    "message": "每页单独文件",
+    "description": "Markdown workspace"
+  },
+  "markdownZipMerged": {
+    "message": "合并文档",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSaved": {
+    "message": "已保存",
+    "description": "Markdown workspace"
+  },
+  "markdownZipFailed": {
+    "message": "未保存",
+    "description": "Markdown workspace"
+  },
+  "markdownZipExcluded": {
+    "message": "已排除",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPending": {
+    "message": "等待中",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCanceled": {
+    "message": "已取消",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStatic": {
+    "message": "静态副本，可能丢失动画或元数据",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSummary": {
+    "message": "附件：已保存 / 已选；已排除；未保存",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEmpty": {
+    "message": "当前范围没有附件，仍可保存文档。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipInProgress": {
+    "message": "正在下载所选附件……",
+    "description": "Markdown workspace"
+  },
+  "markdownZipReady": {
+    "message": "请核对结果，然后保存 ZIP。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPartlyReady": {
+    "message": "有项目未保存或使用静态副本，请核对结果后保存部分 ZIP。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBuilding": {
+    "message": "正在打包 ZIP……",
+    "description": "Markdown workspace"
+  },
+  "markdownZipInitiated": {
+    "message": "已发起下载。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBuildFailed": {
+    "message": "无法生成 ZIP。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipClose": {
+    "message": "关闭",
+    "description": "Markdown workspace"
+  },
+  "markdownZipNoPermission": {
+    "message": "没有该站点的访问权限。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipHttp": {
+    "message": "服务器没有提供此文件。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipRequestFailed": {
+    "message": "请求失败或被阻止。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTypeMismatch": {
+    "message": "文件类型或内容未通过校验。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipItemLimit": {
+    "message": "文件超过大小限制。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTotalLimit": {
+    "message": "已达到下载总量限制。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStaticUnavailable": {
+    "message": "无法取得可读取的静态副本。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCanceledReason": {
+    "message": "已由用户取消。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipUnknownFailure": {
+    "message": "无法保存此项。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipMissingDocuments": {
+    "message": "部分所选页面未被读取。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownScope": {
+    "message": "读取范围",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPage": {
+    "message": "整页（已加载）",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticle": {
+    "message": "正文",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelection": {
+    "message": "选区",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSection": {
+    "message": "章节",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRegion": {
+    "message": "指定区域",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTable": {
+    "message": "单张表格",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTemplate": {
+    "message": "模板",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownOptions": {
+    "message": "输出选项",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownIncludeTitle": {
+    "message": "包含标题",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownIncludeSource": {
+    "message": "包含来源",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownFence": {
+    "message": "代码围栏",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSource": {
+    "message": "编辑",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreview": {
+    "message": "阅读预览",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownOutline": {
+    "message": "目录",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDifferences": {
+    "message": "范围变化",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoDifferences": {
+    "message": "没有识别到结构差异。统计不能保证内容完整。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffHeading": {
+    "message": "减少标题",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffTable": {
+    "message": "减少表格",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffCode": {
+    "message": "减少代码",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffImage": {
+    "message": "减少图片",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLocate": {
+    "message": "在整页定位",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseHeading": {
+    "message": "从目录选择一个标题",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseTable": {
+    "message": "从目录选择一张表格",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseRegion": {
+    "message": "在阅读预览中选择结构块，再应用。方向键移动，空格选择，回车应用，Esc 取消。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownInclude": {
+    "message": "保留",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownExclude": {
+    "message": "排除",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownParent": {
+    "message": "选择父区域",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownUndo": {
+    "message": "撤销",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownApply": {
+    "message": "应用区域",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCancel": {
+    "message": "取消",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRegionGroup": {
+    "message": "结构区域",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectBlock": {
+    "message": "选择结构块",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownImage": {
+    "message": "图片占位",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEmpty": {
+    "message": "没有可导出的内容。请调整范围。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoSource": {
+    "message": "没有已验证的来源。请返回网页，通过命令或右键重新打开；仍可查看模板。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLoading": {
+    "message": "正在读取已确认的内容…",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownConverting": {
+    "message": "正在转换…",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownReady": {
+    "message": "转换完成，请核对范围和提示。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownFailed": {
+    "message": "无法读取或转换。请回到原网页重试。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSourceChanged": {
+    "message": "原网页已变化或关闭，请重新确认来源。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBack": {
+    "message": "返回原页",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopy": {
+    "message": "复制",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDownload": {
+    "message": "下载 .md",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownZip": {
+    "message": "导出 ZIP",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownExportStarted": {
+    "message": "已发起下载。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopyManual": {
+    "message": "无法自动复制；已选中源码，请手动复制。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoOutline": {
+    "message": "此范围没有识别到标题或表格。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCsv": {
+    "message": "下载 CSV",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTsv": {
+    "message": "下载 TSV",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPages": {
+    "message": "页面",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRetry": {
+    "message": "重试此页",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBatchStatus": {
+    "message": "已完成 {done}/{total} 页",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBatchPartial": {
+    "message": "有页面尚未完成或读取失败；仅导出已完成页面。继续吗？",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarnings": {
+    "message": "转换提示",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningGeneric": {
+    "message": "部分内容需要检查",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectionUnavailable": {
+    "message": "请先选择至少一个要保留的区域。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNetworkNotice": {
+    "message": "转换和单文件导出不请求附件；ZIP 会先展示附件清单。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningNoArticle": {
+    "message": "无法可靠识别正文，已保留整页。请检查范围。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningEmptyScope": {
+    "message": "所选范围没有可导出的内容。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningMath": {
+    "message": "公式缺少源码，已保留可读文字。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningTable": {
+    "message": "表格结构已简化，请核对单元格。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningSpan": {
+    "message": "合并单元格已展开，请核对数据。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningFormula": {
+    "message": "表格含可能被电子表格识别为公式的内容，请在打开前核对。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningAsset": {
+    "message": "有附件无法放入单个 Markdown；可检查 ZIP 附件清单。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticleCandidates": {
+    "message": "选择正文候选",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticleCandidateHint": {
+    "message": "可选择下列区域作为正文。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipUseStatic": {
+    "message": "保存已显示图片的静态副本",
+    "description": "Markdown workspace"
+  },
+  "markdownZipDocument": {
+    "message": "文档",
+    "description": "Markdown workspace"
+  },
+  "markdownHiddenSelected": {
+    "message": "已选但当前隐藏",
+    "description": "Markdown and template controls"
+  },
+  "markdownTabNotSelectable": {
+    "message": "请选择同一隐私环境中的 HTTP(S) 网页。",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectionChanged": {
+    "message": "网页已变化或关闭，请重新选择",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksRedacted": {
+    "message": "已复制；链接中识别出的凭据、会话参数和签名已移除。",
+    "description": "Markdown and template controls"
+  },
+  "markdownSensitiveLinkBlocked": {
+    "message": "所选地址的路径可能含有密钥，请取消选择后再复制。",
+    "description": "Markdown and template controls"
+  },
+  "toolMarkdownBatchFrozen": {
+    "message": "批量范围与模板已在采集时固定。需要更改时，请回标签列表重新确认。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPageReady": {
+    "message": "完成",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPageFailed": {
+    "message": "失败",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPagePending": {
+    "message": "等待",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDisconnected": {
+    "message": "与来源的连接已断开；已生成的内容仍可使用，无法再读取原页。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectionLost": {
+    "message": "选区已失效，请返回原页重新选择。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestricted": {
+    "message": "该页面不允许读取，请使用普通网页。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownToolsDisabled": {
+    "message": "此页面已停用工具。请先检查工具和站点设置。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLimit": {
+    "message": "内容超出本次处理上限，请缩小范围后重试。批量结果上限为 16 MiB。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCanceled": {
+    "message": "任务已取消；已生成的页面仍可导出。",
+    "description": "Markdown workspace"
+  },
+  "markdownTemplateTrialHint": {
+    "message": "只能对单页整页已采集的区域试算规则；选区和批量任务不支持。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTryRules": {
+    "message": "试算规则",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTrialRunning": {
+    "message": "正在试算已采集的区域…",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTrialFailed": {
+    "message": "无法试算规则，原网页可能已变化或关闭。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateAffectedBlocks": {
+    "message": "影响内容块",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExcludedBlocks": {
+    "message": "排除内容块",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRestartForRules": {
+    "message": "修改规则后，须回到原网页重新发起转换才会生效。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExportTrial": {
+    "message": "导出试用模板",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExportTrialHint": {
+    "message": "在设置中导入此文件并确认变更，即可保存。",
+    "description": "Markdown and template controls"
+  },
+  "markdownZipTimeout": {
+    "message": "请求超时。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArchiveLimit": {
+    "message": "此范围超过 200 个附件的打包上限，请缩小范围后重试。",
+    "description": "Markdown workspace"
+  },
+  "markdownTemplateTags": {
+    "message": "用户标签",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTagsHint": {
+    "message": "每行一个标签，最多 20 个，每个最多 64 个字符。",
+    "description": "Markdown and template controls"
+  },
+  "toolMarkdownStats": {
+    "message": "{headings} 个标题 · {tables} 张表格 · {code} 段代码 · {characters} 个字符",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEdited": {
+    "message": "已修改",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestoreOriginal": {
+    "message": "恢复原文",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownClear": {
+    "message": "清空",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBlankHint": {
+    "message": "在此编写或粘贴 Markdown；内容只保留在当前工作台。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownUnsavedConfirm": {
+    "message": "当前草稿已修改。继续会用新内容替换它，确定继续吗？",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestoreConfirm": {
+    "message": "恢复原文会替换当前修改。确定继续吗？",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownClearConfirm": {
+    "message": "清空会替换当前修改。确定继续吗？",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditTableStale": {
+    "message": "草稿已修改，原表格 CSV/TSV 可能过期。恢复原文或重新选择表格后可导出。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditZipHint": {
+    "message": "ZIP 使用当前草稿；无法安全匹配的图片或附件会列出并保留文字占位。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditLimit": {
+    "message": "草稿超出大小限制，内容仍保留；请缩短后再导出。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditPreviewLimit": {
+    "message": "草稿过大或结构过多，无法显示预览；源码仍可编辑。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopyManualCombined": {
+    "message": "无法自动复制，请从下方内容手动复制。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreviewLimit": {
+    "message": "草稿过大或结构过于复杂，暂无法预览；源码仍可编辑。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedImages": {
+    "message": "新建或修改的图片未归档，已处理为不会自动加载的文本或链接",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedHtml": {
+    "message": "为防止自动加载内容，HTML 标记已转为文字",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedInvalidated": {
+    "message": "原附件引用已变更、删除或无法核实，不会下载",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreviewLocateMissing": {
+    "message": "当前草稿中未找到该位置，请在源码中查找。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditedDiffHint": {
+    "message": "草稿已修改，原网页的范围差异不再代表当前文本。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBlankPlaceholder": {
+    "message": "在此编写或粘贴 Markdown",
+    "description": "Markdown 手写草稿提示"
+  },
+  "toolMarkdownBlankSaveHint": {
+    "message": "草稿仅保留在当前标签页，关闭前请下载保存。",
+    "description": "Markdown 手写草稿提示"
   }
 }

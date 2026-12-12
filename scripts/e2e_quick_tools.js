@@ -144,12 +144,13 @@ async function freePort(excludedPort = 0) {
   }
 }
 
-export async function startBrowser(excludedPort) {
+export async function startBrowser(excludedPort, extraArgs = []) {
   const port = await freePort(excludedPort);
   const userDataDir = await Deno.makeTempDir({ prefix: "browser-toolbox-quick-tools-profile-" });
   const process = new Deno.Command(executablePath, {
     args: [
       ...(headless ? ["--headless=new"] : []),
+      ...extraArgs,
       "--no-sandbox",
       "--disable-dev-shm-usage",
       "--disable-gpu",
@@ -2254,6 +2255,28 @@ export async function testSettings(browser, id) {
       expectedDirectory: BrowserToolboxToolRegistry.entries.length,
     }));
     console.log(`设置页工具数量：${JSON.stringify(counts)}`);
+    const savedOrder = await page.evaluate(() => {
+      const root = document.createElement("div");
+      const list = document.createElement("div");
+      list.id = "context-menu-tool-list";
+      root.append(list);
+      const settings = structuredClone(BrowserToolboxSettingsSchema.DEFAULT_SETTINGS);
+      settings.tools.contextMenu.toolIds = ["codec.transform", "json.format"];
+      BrowserToolboxToolSettings.render(settings, root);
+      const choose = (id, checked) => {
+        const input = list.querySelector(`input[data-tool-id="${id}"]`);
+        input.checked = checked;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      };
+      choose("page.markdown", true);
+      choose("text.diff", true);
+      choose("codec.transform", false);
+      choose("codec.transform", true);
+      BrowserToolboxToolSettings.readForm(settings, root);
+      return settings.tools.contextMenu.toolIds;
+    });
+    assert(JSON.stringify(savedOrder) === JSON.stringify(["json.format", "page.markdown", "text.diff", "codec.transform"]),
+      `右键工具应保留原顺序，并按勾选顺序追加：${JSON.stringify(savedOrder)}`);
     await focusTargetPage(browser, page);
     assert(counts.action === counts.expectedAction, "动作弹窗设置应列出全部支持弹窗的工具。 ");
     assert(counts.context === counts.expectedContext, "右键菜单设置应列出全部支持右键菜单的工具。 ");

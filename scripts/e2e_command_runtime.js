@@ -392,6 +392,33 @@ try {
   await page.bringToFront();
   tabId = (await tabs()).find((tab) => tab.url === url).id;
   await ready();
+  await check("冒号面板中的 md 与 md5 搜索不改变 Vimium 默认按键", async () => {
+    await page.bringToFront();
+    await page.keyboard.press(":");
+    const panelUrl = `chrome-extension://${extensionId}/pages/command_panel_page.html`;
+    const panel = await page.waitForFrame((frame) => frame.url() === panelUrl, { timeout: 10000 });
+    await panel.waitForFunction(() => document.hasFocus() &&
+      document.activeElement?.id === "command-center-search" &&
+      Boolean(document.querySelector('[role="option"]')));
+    const results = {};
+    for (const [query, expected] of [["md", "page.markdown"], ["markdown", "page.markdown"],
+      ["md5", "codec.transform"]]) {
+      await panel.$eval("#command-center-search", (input) => { input.focus(); input.select(); });
+      await page.keyboard.type(query);
+      await panel.waitForFunction((id) =>
+        document.querySelector('[role="option"][aria-selected="true"]')?.dataset.entryId === `tool:${id}`,
+      {}, expected);
+      results[query] = await panel.$eval('[role="option"][aria-selected="true"]', (item) => item.dataset.entryId);
+    }
+    await page.keyboard.press("Escape");
+    await waitFor(async () => page.evaluate(() => !Array.from(document.querySelectorAll(".vimium-reset"))
+      .some((host) => host.shadowRoot?.querySelector("iframe.browser-toolbox-command-frame.vimium-ui-component-visible"))));
+    await call(tabId, "reset");
+    await page.keyboard.press("j");
+    await waitFor(async () => (await call(tabId, "state")).scrollY === 60);
+    await call(tabId, "reset");
+    return { results, defaultScroll: 60 };
+  });
   await check("v2 100j、来源次数上限、v1 既有限制和旧入口对照", async () => {
     await page.keyboard.type("100j");
     await waitFor(async () => await page.evaluate(() => scrollY) === 6000);

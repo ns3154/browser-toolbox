@@ -40,6 +40,9 @@ export const ActionPage = {
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
     const activeTab = tabs[0];
     this.tabUrl = activeTab?.url || "";
+    await chrome.runtime.sendMessage({
+      handler: "browserToolbox.markdownAction", action: "bind",
+    }).catch(() => null);
     this.setStaticPageLinks();
     this.initUtilityControls(activeTab);
     await this.initToolControls(activeTab);

@@ -1,0 +1,91 @@
+/* 模板编辑控件在设置页和工作台复用，无需读取网页样本。 */
+.markdown-template-view {
+  display: grid;
+  gap: .6rem;
+  min-width: 0;
+  margin-block: .8rem;
+}
+.markdown-template-view label {
+  display: grid;
+  gap: .25rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.markdown-template-view input:not([type=checkbox]),
+.markdown-template-view select,
+.markdown-template-view textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 38rem;
+}
+.markdown-template-view :is(input[type="text"], select, textarea) {
+  min-width: 0;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--bt-border-strong);
+  border-radius: 8px;
+  background: var(--bt-surface-card);
+  color: var(--bt-text);
+  font: inherit;
+}
+.markdown-template-view :is(input[type="text"], textarea)::placeholder {
+  color: var(--bt-muted);
+}
+.markdown-template-view input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--bt-accent);
+}
+.markdown-template-view :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--bt-accent);
+  outline-offset: 2px;
+}
+.markdown-template-view :is(input[type="text"], select, textarea):focus-visible {
+  border-color: var(--bt-accent);
+}
+.markdown-template-view fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+.markdown-template-view fieldset label {
+  display: flex;
+  align-items: center;
+}
+.markdown-template-view .markdown-template-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.markdown-template-view .markdown-template-actions > a[href],
+.markdown-template-view .markdown-template-actions > a[href]:visited {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  min-width: 0;
+  min-height: 32px;
+  max-width: 100%;
+  color: var(--bt-accent-strong);
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  overflow-wrap: anywhere;
+}
+.markdown-template-view .markdown-template-actions > a[href]:hover {
+  color: var(--bt-accent);
+  text-decoration-thickness: 2px;
+}
+.markdown-template-view .markdown-template-actions > a[href]:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--bt-accent);
+  outline-offset: 2px;
+}
+.markdown-template-view [role=status] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.markdown-template-view[hidden] {
+  display: none;
+}

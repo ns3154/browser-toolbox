@@ -427,6 +427,61 @@
       return result;
     }
 
+    // 模板是独立设备本地资源，不进入同步设置及既有配置备份。
+    readMarkdownPresets() {
+      return this.enqueue(async () => this.readMarkdownPresetsInternal());
+    }
+
+    async readMarkdownPresetsInternal() {
+      const key = "browserToolboxMarkdownPresets";
+      const stored = (await this.storage.local.get(key))[key];
+      if (stored == null) return { version: 1, revision: 0, items: [] };
+      if (stored.version !== 1 || !Number.isSafeInteger(stored.revision) || stored.revision < 0 ||
+        !Array.isArray(stored.items) || stored.items.length > 32 ||
+        new TextEncoder().encode(JSON.stringify(stored)).length > 128 * 1024) {
+        throw error("INVALID_MARKDOWN_PRESETS");
+      }
+      const templates = globalThis.BrowserToolboxMarkdownTemplates;
+      if (!templates) throw error("MARKDOWN_PRESETS_UNAVAILABLE");
+      const ids = new Set(templates.BUILTIN_TEMPLATES.map((item) => item.id));
+      const items = stored.items.map((item) => {
+        const normalized = templates.normalizeTemplate(item);
+        if (ids.has(normalized.id)) throw error("INVALID_MARKDOWN_PRESETS");
+        ids.add(normalized.id);
+        return normalized;
+      });
+      return { version: 1, revision: stored.revision, items };
+    }
+
+    saveMarkdownPresets({ expectedRevision, items } = {}) {
+      // 进队列前截取输入，避免等待期间被调用方修改。
+      const captured = clone(items);
+      return this.enqueue(async () => {
+        if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 ||
+          !Array.isArray(captured) || captured.length > 32) throw error("INVALID_MARKDOWN_PRESETS");
+        const previous = await this.readMarkdownPresetsInternal();
+        if (previous.revision !== expectedRevision) throw error("MARKDOWN_PRESETS_CONFLICT");
+        const templates = globalThis.BrowserToolboxMarkdownTemplates;
+        if (!templates) throw error("MARKDOWN_PRESETS_UNAVAILABLE");
+        const ids = new Set(templates.BUILTIN_TEMPLATES.map((item) => item.id));
+        const normalized = captured.map((item) => {
+          const result = templates.normalizeTemplate(item);
+          if (ids.has(result.id)) throw error("INVALID_MARKDOWN_PRESETS");
+          ids.add(result.id);
+          return result;
+        });
+        const next = { version: 1, revision: previous.revision + 1, items: normalized };
+        const key = "browserToolboxMarkdownPresets";
+        if (new TextEncoder().encode(JSON.stringify(next)).length > 128 * 1024) {
+          throw error("MARKDOWN_PRESETS_TOO_LARGE");
+        }
+        await this.storage.local.set({ [key]: next });
+        const verified = await this.readMarkdownPresetsInternal();
+        if (!equal(verified, next)) throw error("MARKDOWN_PRESETS_WRITE_FAILED");
+        return verified;
+      });
+    }
+
     get keyboardKeys() {
       return Object.keys(this.defaults());
     }

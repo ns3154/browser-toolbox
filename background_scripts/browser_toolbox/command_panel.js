@@ -35,7 +35,7 @@ async function readTarget(tabId, frameId) {
 export async function handleCommandPanel(
   request,
   sender,
-  { component, commands, settings, range, dispatch },
+  { component, commands, settings, range, dispatch, markdown },
 ) {
   const path = sender.url?.split(/[?#]/, 1)[0];
   const embedded = path === chrome.runtime.getURL("pages/command_panel_page.html");
@@ -61,8 +61,11 @@ export async function handleCommandPanel(
         await chrome.tabs.sendMessage(tab.id, { handler: "getFocusStatus" }, { frameId }).then((
           result,
         ) => result != null).catch(() => false));
+    const top = embedded && current ? await readTarget(tabId, 0) : null;
+    const markdownBinding = await markdown?.bindPanel(sender, top, request.markdownBinding, embedded);
     return {
       ok: true,
+      markdownBinding,
       target: current
         ? { tabId, frameId, documentId: current.documentId, url: current.url, tabUrl: tab.url }
         : null,
@@ -121,6 +124,10 @@ export async function handleCommandPanel(
     commandCenterTabId: centerTabId,
     commandPanelTabIds: request.confirmedTabIds,
     commandPanelDesiredState: typeof request.desiredTabState === "boolean" ? request.desiredTabState : undefined,
+    markdownPlacementTab: sender.tab,
+    markdownSourceRef: commandName === "BrowserToolbox.openTool" && toolId === "page.markdown"
+      ? markdown?.takePanel(sender, request.markdownBinding) : null,
+    markdownEntrySource: "command",
   }, async () => {
     if (!current || !sameDocument) return;
     const fresh = await readTarget(tabId, frameId);

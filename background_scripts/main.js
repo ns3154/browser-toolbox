@@ -8,6 +8,8 @@ import "../lib/browser_toolbox/value_utils.js";
 import "../lib/browser_toolbox/tools/tool_contract.js";
 import "../lib/browser_toolbox/tools/tool_registry.js";
 import "../lib/browser_toolbox/tools/tool_registry_validator.js";
+import "../lib/browser_toolbox/tools/markdown_contract.js";
+import "../pages/tools/markdown/templates.js";
 import "../lib/browser_toolbox/command_invocation.js";
 import "../lib/browser_toolbox/message_protocol.js";
 import "../lib/browser_toolbox/runtime_plan.js";
@@ -34,6 +36,8 @@ import "./browser_toolbox/request_ledger.js";
 import "./browser_toolbox/document_authority.js";
 import "./browser_toolbox/command_dispatcher.js";
 import { handleCommandPanel } from "./browser_toolbox/command_panel.js";
+import { MarkdownCapture } from "./browser_toolbox/markdown_capture.js";
+import { MarkdownJobs } from "./browser_toolbox/markdown_jobs.js";
 import "./browser_toolbox/gesture_frame_coordinator.js";
 import "./browser_toolbox/runtime_maintenance.js";
 import "../content_scripts/mouse/cursor_controller.js";
@@ -434,6 +438,11 @@ const BackgroundCommands = {
 };
 
 const browserToolboxSettingsRepository = globalThis.BrowserToolboxSettingsRepositoryInstance;
+const browserToolboxMarkdownCapture = new MarkdownCapture({ repository: browserToolboxSettingsRepository });
+const browserToolboxMarkdownJobs = new MarkdownJobs({ capture: browserToolboxMarkdownCapture });
+globalThis.BrowserToolboxMarkdownCaptureInstance = browserToolboxMarkdownCapture;
+globalThis.BrowserToolboxMarkdownJobsInstance = browserToolboxMarkdownJobs;
+chrome.runtime.onConnect.addListener((port) => browserToolboxMarkdownJobs.connect(port));
 browserToolboxSettingsRepository.migrateLegacySession = true;
 if (!globalThis.isUnitTests) {
   globalThis.BrowserToolboxConfigurationWriterInstance = new BrowserToolboxConfigurationStore
@@ -1239,7 +1248,15 @@ const sendRequestHandlers = {
     const recoveryInspector = action === "inspect-transition-conflict" &&
       senderUrl === chrome.runtime.getURL("pages/configuration_recovery.html") &&
       (sender.frameId == null || sender.frameId === 0);
-    if (action !== "read" && !editor && !helpPreference && !recoveryInspector) {
+    const templateSettings = senderUrl === chrome.runtime.getURL("pages/mouse_options.html") &&
+      sender.frameId === 0 && sender.tab?.id != null;
+    const templateWorkspace = browserToolboxMarkdownJobs.validWorkspace(sender, { templates: true });
+    const templateRead = action === "readMarkdownPresets" && (templateSettings || templateWorkspace);
+    const templateSave = action === "saveMarkdownPresets" && templateSettings && !sender.tab.incognito;
+    if (["readMarkdownPresets", "saveMarkdownPresets"].includes(action) && !templateRead && !templateSave) {
+      return { ok: false, code: "PERMISSION_DENIED" };
+    }
+    if (action !== "read" && !editor && !helpPreference && !recoveryInspector && !templateRead) {
       return { ok: false, code: "PERMISSION_DENIED" };
     }
     if (action === "inspect-transition-conflict" && !recoveryInspector) {
@@ -1283,6 +1300,10 @@ const sendRequestHandlers = {
     try {
       let value;
       if (action === "read") value = await writer.read(input.minimumRevision || 0);
+      else if (action === "readMarkdownPresets") value = await writer.readMarkdownPresets();
+      else if (action === "saveMarkdownPresets") value = await writer.saveMarkdownPresets({
+        expectedRevision: input.expectedRevision, items: input.items,
+      });
       else if (action === "preview") value = await writer.preview();
       else if (action === "export-conflict") value = await writer.exportCompatibilityConflict();
       else if (action === "list-conflict-observations") {
@@ -1431,12 +1452,24 @@ const sendRequestHandlers = {
         return browserToolboxSettingsRepository.getEffectiveSettings(url || "").tools?.enabled === true;
       },
       range: relativeTabIds,
+      markdown: browserToolboxMarkdownJobs,
       dispatch: (invocation, source, verifyTarget) => browserToolboxDispatcher.dispatch(
         invocation, source, null, async () => {
           if (browserToolboxPausedRuntimeTabs.has(source.tab?.id)) throw new Error("STALE_RUNTIME");
           await verifyTarget();
         }),
     });
+  },
+  "browserToolbox.markdownAction"(request, sender) {
+    return request.action === "bind" ? browserToolboxMarkdownJobs.bindAction(sender)
+      : { ok: false, code: "INVALID_OPTIONS" };
+  },
+  "browserToolbox.markdownBatch"(request, sender) {
+    if (request.action === "preview") {
+      return browserToolboxMarkdownJobs.previewBatch(sender, request.items, request.scope);
+    }
+    if (request.action === "start") return browserToolboxMarkdownJobs.startBatch(sender);
+    return { ok: false, code: "INVALID_OPTIONS" };
   },
   "browserToolbox.commandRegistry"() {
     return globalThis.BrowserToolboxCommandRegistry.listCommands().map((command) => {
@@ -1489,6 +1522,13 @@ const sendRequestHandlers = {
         false,
         globalThis.BrowserToolboxCommandInvocation.ERROR_CODES.INVALID_OPTIONS,
       );
+    }
+    if (request.invocation?.commandName === "BrowserToolbox.openTool" &&
+      request.invocation.options?.toolId === "page.markdown") {
+      const placement = browserToolboxMarkdownJobs.validAction(sender)
+        ? (await chrome.tabs.query({ active: true, currentWindow: true }))[0] : null;
+      sender = { ...sender, markdownSourceRef: await browserToolboxMarkdownJobs.takeAction(sender),
+        markdownEntrySource: "action", markdownPlacementTab: placement };
     }
     return browserToolboxDispatcher.dispatch(request.invocation, sender, null, () => {
       if (browserToolboxPausedRuntimeTabs.has(sender.tab?.id)) {
@@ -1868,6 +1908,7 @@ Utils.addChromeRuntimeOnMessageListener(
         "browserToolbox.updateSession",
         "browserToolbox.commandPanel",
         "browserToolbox.invoke",
+        "browserToolbox.markdownAction",
         "browserToolbox.commandRegistry",
         "browserToolbox.runtimeMaintenance",
         "browserToolbox.configuration",

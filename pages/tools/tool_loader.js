@@ -38,6 +38,7 @@
     "table.convert": () => ({
       run: ({ input, options }) => globalThis.BrowserToolboxTableTool.run(input, options),
     }),
+    "page.markdown": () => ({}),
   });
 
   const loaderIds = Object.keys(LOADERS).sort();

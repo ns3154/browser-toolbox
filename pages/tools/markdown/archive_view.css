@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+.markdown-archive {
+  border: 1px solid var(--border-color, #aaa);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-block: 1rem;
+}
+.markdown-archive h2 {
+  margin-block: 0 .5rem;
+}
+.markdown-archive fieldset {
+  margin-block: .75rem;
+}
+.markdown-archive-documents label {
+  margin-inline-end: 1rem;
+}
+.markdown-archive-domain {
+  display: block;
+  font-weight: 600;
+  margin-block: .75rem .25rem;
+  overflow-wrap: anywhere;
+}
+.markdown-archive-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  padding-inline-start: 1.5rem;
+}
+.markdown-archive-item label,
+.markdown-archive-item-status {
+  overflow-wrap: anywhere;
+}
+.markdown-archive-item-status {
+  font-size: .9em;
+}
+.markdown-archive-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.markdown-archive-warning {
+  font-weight: 600;
+}

@@ -2,6 +2,7 @@
 const roots = [
   "lib/browser_toolbox",
   "background_scripts/browser_toolbox",
+  "background_scripts/main.js",
   "content_scripts/mouse",
   "content_scripts/browser_toolbox",
   "content_scripts/document_formatter",
@@ -18,6 +19,9 @@ const roots = [
   "content_scripts/vomnibar.js",
   "content_scripts/marks.js",
   "pages/vomnibar_page.js",
+  "pages/action.js",
+  "pages/command_center.js",
+  "pages/tool_settings.js",
   "pages/browser_toolbox",
   "pages/ui_component_messenger.js",
   "pages/hud_page.js",
@@ -35,49 +39,71 @@ const patterns = [
   [/\bimportScripts\s*\(/, "importScripts"],
   [/\bhttps?:\/\//, "http(s) URL"],
 ];
+// 固定文件和完整语句逐项登记；同一行追加其他调用也不能通过。
+// deno-fmt-ignore
 const allowed = [
-  // ADR-018 保留旧搜索适配器端点；新会话发送入口仍接受原来的长度、URL和取消条件。
-  { file: "background_scripts/browser_toolbox/completion_suggestions.js", text: "constructor({ fetcher = fetch, engines = adapters, now = Date.now, delay = null } = {})" },
-  { file: "background_scripts/browser_toolbox/completion_suggestions.js", text: "await this.fetcher(engine.getUrl(sent), { signal: controller.signal })" },
-  {
-    file: "content_scripts/ui_component.js",
-    text: 'fetch(chrome.runtime.getURL("content_scripts/vimium.css"))',
-  },
-  {
-    file: "content_scripts/browser_toolbox/ui_runtime.js",
-    text: 'fetch(chrome.runtime.getURL("content_scripts/vimium.css"))',
-  },
-  // 站点规则中的 URL 是匹配数据，不是网络调用；保持文件和文本双重精确匹配，避免放宽真正的网络审计。
-  // 版本迁移只比较历史及当前搜索规则的完整文本，不发起网络请求。
-  { file: "background_scripts/browser_toolbox/configuration_writer.js", text: 'const OLD_SEARCH_DEFAULT = "bd: https://www.baidu.com/s?wd=%s 百度";' },
-  { file: "background_scripts/browser_toolbox/configuration_writer.js", text: 'const NEW_SEARCH_DEFAULT = "g: https://google.com/search?q=%s Google";' },
-  { file: "lib/browser_toolbox/settings_schema.js", text: "https://docs.google.com/*" },
-  { file: "lib/browser_toolbox/settings_schema.js", text: "https://*.notion.so/*" },
-  { file: "lib/browser_toolbox/settings_schema.js", text: "https://stackblitz.com/*" },
-  { file: "lib/browser_toolbox/settings_schema.js", text: "https://codesandbox.io/*" },
-  { file: "lib/browser_toolbox/settings_schema.js", text: "https://codepen.io/*" },
-  {
-    file: "background_scripts/browser_toolbox/browser_command_adapter.js",
-    text: "www.google.com/search",
-  },
-  { file: "lib/browser_toolbox/command_invocation.js", text: "browsertoolbox.invalid" },
-  // 创建标签的参数说明沿用旧合成示例地址，不构成请求路径。
-  { file: "lib/browser_toolbox/command_definitions.js", text: "https://example.com" },
-  { file: "content_scripts/mouse/drag_context_classifier.js", text: "browsertoolbox.invalid" },
-  { file: "content_scripts/mouse/gesture_overlay.js", text: "www.w3.org/2000/svg" },
-  { file: "lib/browser_toolbox/tools/tool_icons.js", text: "www.w3.org/2000/svg" },
-  { file: "content_scripts/document_formatter/document_formatter.js", text: "www.w3.org/1999/xhtml" },
-  { file: "pages/mouse_options.js", text: "www.w3.org/2000/svg" },
-  { file: "pages/mouse_options.js", text: "https://example.com/*" },
+  { file: "background_scripts/browser_toolbox/completion_suggestions.js", text: "constructor({ fetcher = fetch, engines = adapters, now = Date.now, delay = null } = {}) {" },
+  { file: "background_scripts/browser_toolbox/completion_suggestions.js", text: "const response = await this.fetcher(engine.getUrl(sent), { signal: controller.signal });" },
+  { file: "content_scripts/ui_component.js", text: "const response = await fetch(chrome.runtime.getURL(\"content_scripts/vimium.css\"));" },
+  { file: "content_scripts/browser_toolbox/ui_runtime.js", text: "const response = await fetch(chrome.runtime.getURL(\"content_scripts/vimium.css\"));" },
+  { file: "background_scripts/browser_toolbox/configuration_writer.js", text: "const OLD_SEARCH_DEFAULT = \"bd: https://www.baidu.com/s?wd=%s 百度\";" },
+  { file: "background_scripts/browser_toolbox/configuration_writer.js", text: "const NEW_SEARCH_DEFAULT = \"g: https://google.com/search?q=%s Google\";" },
+  { file: "lib/browser_toolbox/settings_schema.js", text: "defaultSiteRule(\"builtin-google-docs\", \"https://docs.google.com/*\")," },
+  { file: "lib/browser_toolbox/settings_schema.js", text: "defaultSiteRule(\"builtin-notion\", \"https://*.notion.so/*\")," },
+  { file: "lib/browser_toolbox/settings_schema.js", text: "defaultSiteRule(\"builtin-stackblitz\", \"https://stackblitz.com/*\")," },
+  { file: "lib/browser_toolbox/settings_schema.js", text: "defaultSiteRule(\"builtin-codesandbox\", \"https://codesandbox.io/*\")," },
+  { file: "lib/browser_toolbox/settings_schema.js", text: "defaultSiteRule(\"builtin-codepen\", \"https://codepen.io/*\")," },
+  { file: "background_scripts/browser_toolbox/browser_command_adapter.js", text: "const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;" },
+  { file: "lib/browser_toolbox/command_invocation.js", text: "url = new URL(value, globalThis.location?.href || \"https://browsertoolbox.invalid/\");" },
+  { file: "lib/browser_toolbox/command_definitions.js", text: "{\"name\":\"createTab\",\"desc\":\"Create new tab\",\"options\":{\"(any url)\":\"Open this URL, rather than the browser's new tab page. E.g.: `map X createTab https://example.com`\",\"window\":\"Create the tab in a new window\",\"incognito\":\"Create the tab in an incognito window\",\"position\":\"Where to place the tab in the tab bar. One of `start`, `before`, `after`, `end`. `after` is the default.\"},\"group\":\"tabs\",\"background\":true,\"repeatLimit\":20,\"execution\":\"background\",\"dangerous\":true,\"requiredPermissions\":[\"tabs\"],\"countPolicy\":{\"confirmationThreshold\":20,\"otherInputHardLimit\":10}}," },
+  { file: "content_scripts/mouse/drag_context_classifier.js", text: "const url = new URL(value, globalThis.location?.href || \"https://browsertoolbox.invalid/\");" },
+  { file: "content_scripts/mouse/gesture_overlay.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
+  { file: "lib/browser_toolbox/tools/tool_icons.js", text: "const svg = documentRef.createElementNS(\"http://www.w3.org/2000/svg\", \"svg\");" },
+  { file: "lib/browser_toolbox/tools/tool_icons.js", text: "const path = documentRef.createElementNS(\"http://www.w3.org/2000/svg\", \"path\");" },
+  { file: "content_scripts/document_formatter/document_formatter.js", text: "const HTML_NAMESPACE = \"http://www.w3.org/1999/xhtml\";" },
+  { file: "pages/mouse_options.js", text: "const svg = document.createElementNS(\"http://www.w3.org/2000/svg\", \"svg\");" },
+  { file: "pages/mouse_options.js", text: "const path = document.createElementNS(\"http://www.w3.org/2000/svg\", \"path\");" },
+  { file: "pages/mouse_options.js", text: "pattern: \"https://example.com/*\"," },
 ];
-const files = [];
+const archiveRequestFile = "pages/tools/markdown/attachments.js";
+// deno-fmt-ignore
+const archiveRequest = 'const response = await fetch(record.info.requestUrl, { method: "GET", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store", signal: thisController.signal });';
+const legacyCssFile = "background_scripts/main.js";
+const legacyCssSource = 'const url = chrome.runtime.getURL("content_scripts/vimium.css");';
+const legacyCssFetch = "fetch(url).then(async (response) => {";
 
-async function collect(root) {
+export function auditNetworkLines(file, contents) {
+  const findings = [];
+  let archiveRequests = 0;
+  let legacyCssRequests = 0;
+  const lines = contents.split("\n");
+  lines.forEach((line, index) => {
+    for (const [regexp, label] of patterns) {
+      if (!regexp.test(line)) continue;
+      // 上游解释性注释中的来源链接不发起网络请求，执行语句仍按固定清单检查。
+      if (label === "http(s) URL" && /^\s*\/\//.test(line)) continue;
+      const isArchiveRequest = label === "fetch" && file === archiveRequestFile &&
+        line.trim() === archiveRequest;
+      if (isArchiveRequest) archiveRequests++;
+      const isLegacyCss = label === "fetch" && file === legacyCssFile &&
+        line.trim() === legacyCssFetch && lines[index - 1]?.trim() === legacyCssSource;
+      if (isLegacyCss) legacyCssRequests++;
+      const isAllowed = isArchiveRequest || isLegacyCss ||
+        allowed.some((item) => item.file === file && line.trim() === item.text);
+      if (!isAllowed) findings.push(`${file}:${index + 1}: ${label}`);
+    }
+  });
+  if (archiveRequests > 1) findings.push(`${file}: 附件请求调用点重复`);
+  if (legacyCssRequests > 1) findings.push(`${file}: 本地样式请求调用点重复`);
+  return { findings, archiveRequests, legacyCssRequests };
+}
+
+async function collect(root, files) {
   try {
     const stat = await Deno.stat(root);
     if (stat.isFile) files.push(root);
     else {
-      for await (const entry of Deno.readDir(root)) await collect(`${root}/${entry.name}`);
+      for await (const entry of Deno.readDir(root)) await collect(`${root}/${entry.name}`, files);
     }
   } catch (_) {
     console.error(`无法读取审计目标: ${root}`);
@@ -85,24 +111,26 @@ async function collect(root) {
   }
 }
 
-for (const root of roots) await collect(root);
-const findings = [];
-for (const file of files) {
-  const lines = (await Deno.readTextFile(file)).split("\n");
-  lines.forEach((line, index) => {
-    for (const [regexp, label] of patterns) {
-      if (!regexp.test(line)) continue;
-      // 上游解释性注释中的来源链接不发起网络请求，执行语句仍按固定清单检查。
-      if (label === "http(s) URL" && /^\s*\/\//.test(line)) continue;
-      const isAllowed = allowed.some((item) => item.file === file && line.includes(item.text));
-      if (!isAllowed) findings.push(`${file}:${index + 1}: ${label}`);
-    }
-  });
+if (import.meta.main) {
+  const files = [];
+  for (const root of roots) await collect(root, files);
+  const findings = [];
+  let archiveRequests = 0;
+  let legacyCssRequests = 0;
+  for (const file of files) {
+    const result = auditNetworkLines(file, await Deno.readTextFile(file));
+    findings.push(...result.findings);
+    archiveRequests += result.archiveRequests;
+    legacyCssRequests += result.legacyCssRequests;
+  }
+  if (archiveRequests !== 1) findings.push("附件请求调用点必须恰好一处");
+  if (legacyCssRequests !== 1) findings.push("原有本地样式请求调用点必须恰好一处");
+  if (findings.length > 0) {
+    console.error("发现未列入白名单的新增网络调用：");
+    console.error(findings.join("\n"));
+    Deno.exit(1);
+  }
+  console.log(
+    `网络审计通过：已扫描 ${files.length} 个模块文件，调用仅包含已登记的本地资源、既有在线建议和用户确认的附件。`,
+  );
 }
-
-if (findings.length > 0) {
-  console.error("发现未列入白名单的新增网络调用：");
-  console.error(findings.join("\n"));
-  Deno.exit(1);
-}
-console.log(`网络审计通过：已扫描 ${files.length} 个模块文件，调用仅包含已登记的本地资源和既有在线建议。`);

@@ -1083,13 +1083,13 @@
     "message": "右クリックメニューのツール"
   },
   "contextMenuToolsHint": {
-    "message": "標準の右クリックメニューに表示するツールを選択します。選択したテキストがあれば入力に引き継がれます。"
+    "message": "コンテキストメニューのツールを選択。Markdown はページまたは選択範囲を使用できます。"
   },
   "toolSelectionLimit": {
     "message": "選択数の上限"
   },
   "toolLocalOnly": {
-    "message": "すべてのツールはローカルで動作します。入力の受け渡しには短時間のみ有効な使い捨てのセッショントークンを使います。"
+    "message": "ツールはローカルで実行されます。Markdown の ZIP 出力は確認後に選択した添付ファイルだけを取得します。"
   },
   "allTools": {
     "message": "すべてのツール"
@@ -1356,7 +1356,7 @@
     "message": "拡張機能のページからツールを利用できるようにします。"
   },
   "contextMenuEnabledHint": {
-    "message": "有効にすると標準メニューにツールを表示し、選択したテキストがあれば入力に引き継ぎます。"
+    "message": "メニューにツールを表示します。Markdown は選んだページまたは選択範囲を読み取れます。"
   },
   "toolDirectory": {
     "message": "ツールディレクトリ"
@@ -4336,5 +4336,909 @@
   "importBackupPruned": {
     "message": "古いバックアップ {count} 件を削除しました（{size} 解放）。",
     "description": "古いバックアップ整理完了"
+  },
+  "toolPageMarkdown": {
+    "message": "ウェブページを Markdown に変換",
+    "description": "Markdown and template controls"
+  },
+  "toolPageMarkdownDescription": {
+    "message": "ページや選択範囲を変換し、Markdown をローカルで作成・編集できます。確認後、選択した添付ファイルを ZIP に保存できます。",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordMarkdown": {
+    "message": "Markdown MD",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordWebpage": {
+    "message": "ウェブページ",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordArticle": {
+    "message": "本文 記事",
+    "description": "Markdown and template controls"
+  },
+  "toolKeywordClip": {
+    "message": "クリップ 保存",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectedTabs": {
+    "message": "選択したタブ",
+    "description": "Markdown and template controls"
+  },
+  "markdownCopyTabLinks": {
+    "message": "リンク一覧をコピー",
+    "description": "Markdown and template controls"
+  },
+  "markdownConvertSelectedTabs": {
+    "message": "選択したタブを変換",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchConfirmTitle": {
+    "message": "読み取るページを確認",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchScope": {
+    "message": "読み取り範囲",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchFullPage": {
+    "message": "読み込み済みページ",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchArticle": {
+    "message": "本文",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchConfirmHint": {
+    "message": "表示順に、選択したページだけを読み取ります。",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStart": {
+    "message": "読み取り開始",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectTab": {
+    "message": "タブを選択",
+    "description": "Markdown and template controls"
+  },
+  "markdownRemoveSelected": {
+    "message": "削除",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectedCount": {
+    "message": "選択数",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchLimit": {
+    "message": "一度に選択できるのは 20 タブまでです。",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksCopied": {
+    "message": "リンク一覧をコピーしました。",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksCopyFailed": {
+    "message": "コピーできませんでした。もう一度お試しください。",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchChecking": {
+    "message": "選択したページを確認中…",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchUnavailable": {
+    "message": "利用不可",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchPreviewFailed": {
+    "message": "選択したページを確認できませんでした。",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStarted": {
+    "message": "一括変換を開始しました。",
+    "description": "Markdown and template controls"
+  },
+  "markdownBatchStartFailed": {
+    "message": "開始できませんでした。選択したページを確認してください。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateManage": {
+    "message": "Markdown テンプレートを管理",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateLocalNote": {
+    "message": "テンプレートはこの端末に保存され、設定のバックアップには含まれません。個別に書き出してください。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateLoadFailed": {
+    "message": "テンプレートを読み込めませんでした。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRaw": {
+    "message": "元のページ",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateArticle": {
+    "message": "すっきりした本文",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTechnical": {
+    "message": "技術ドキュメント",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateNote": {
+    "message": "出典付きノート",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSelect": {
+    "message": "テンプレート",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreview": {
+    "message": "ルールをプレビュー",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewNeedsPage": {
+    "message": "取得済みページを開いてルールの一致を確認してください。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewNeedsCapture": {
+    "message": "このテンプレートでページを再取得するとルールを確認できます。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewResult": {
+    "message": "ルールのプレビュー",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePreviewUnavailable": {
+    "message": "ルールをプレビューできません。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateName": {
+    "message": "名前",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateScope": {
+    "message": "初期範囲",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateFields": {
+    "message": "出力項目",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateIncludeTitle": {
+    "message": "タイトルを含める",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateIncludeSource": {
+    "message": "出典を含める",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateFence": {
+    "message": "コードフェンス",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml": {
+    "message": "YAML 項目",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_title": {
+    "message": "タイトル",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_source": {
+    "message": "出典",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_date": {
+    "message": "出力日",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_site": {
+    "message": "サイト",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateYaml_tags": {
+    "message": "タグ",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateHost": {
+    "message": "サイトのホスト（任意）",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplatePath": {
+    "message": "パスの接頭辞（任意）",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRules": {
+    "message": "領域ルール",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRuleHint": {
+    "message": "1 行に 1 ルール：+ セレクターで含め、- セレクターで除外。タグ、単一クラス、ID、対応 role を最大 4 階層で指定。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSave": {
+    "message": "テンプレートを保存",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateSaved": {
+    "message": "テンプレートをこの端末に保存しました。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateConflict": {
+    "message": "テンプレートが別の場所で変更されました。保存前にこの画面を開き直してください。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateInvalid": {
+    "message": "テンプレート、ルール、またはファイルが無効です。入力内容を確認してください。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateDelete": {
+    "message": "テンプレートを削除",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateBuiltinProtected": {
+    "message": "組み込みテンプレートは削除できません。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateDeleted": {
+    "message": "テンプレートを削除しました。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExport": {
+    "message": "選択したテンプレートを書き出す",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateImport": {
+    "message": "読み込むテンプレートファイルを選択",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateConfirmImport": {
+    "message": "読み込んだテンプレートを保存",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateImportPreview": {
+    "message": "追加するテンプレート",
+    "description": "Markdown and template controls"
+  },
+  "markdownZipTitle": {
+    "message": "ZIP を出力",
+    "description": "Markdown workspace"
+  },
+  "markdownZipDescription": {
+    "message": "確認後に選択したリソースだけを取得します。接続先には IP と時刻が見えます。Cookie と参照元は送らず、リダイレクトも追跡しません。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipLimits": {
+    "message": "添付ファイルは最大 200 件、各 16 MiB、合計 64 MiB です。サイトがアクセスを拒否する場合があります。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSelect": {
+    "message": "添付ファイルを選択",
+    "description": "Markdown workspace"
+  },
+  "markdownZipLocal": {
+    "message": "ローカルまたは利用できないリソース",
+    "description": "Markdown workspace"
+  },
+  "markdownZipImage": {
+    "message": "画像",
+    "description": "Markdown workspace"
+  },
+  "markdownZipFile": {
+    "message": "ファイル",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTemporary": {
+    "message": "一時リンク",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPage": {
+    "message": "ページ画像または埋め込みデータ",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBlocked": {
+    "message": "利用不可",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStart": {
+    "message": "選択した添付ファイルをダウンロード",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCancel": {
+    "message": "ダウンロードをキャンセル",
+    "description": "Markdown workspace"
+  },
+  "markdownZipRetry": {
+    "message": "失敗した項目を再試行",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSave": {
+    "message": "ZIP を保存",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSavePartial": {
+    "message": "一部の ZIP を保存",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSeparate": {
+    "message": "ページごとにファイルを分ける",
+    "description": "Markdown workspace"
+  },
+  "markdownZipMerged": {
+    "message": "文書を結合",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSaved": {
+    "message": "保存済み",
+    "description": "Markdown workspace"
+  },
+  "markdownZipFailed": {
+    "message": "未保存",
+    "description": "Markdown workspace"
+  },
+  "markdownZipExcluded": {
+    "message": "除外済み",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPending": {
+    "message": "待機中",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCanceled": {
+    "message": "キャンセル済み",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStatic": {
+    "message": "静止コピー。アニメーションやメタデータが失われる場合があります",
+    "description": "Markdown workspace"
+  },
+  "markdownZipSummary": {
+    "message": "添付ファイル：保存済み / 選択済み、除外、未保存",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEmpty": {
+    "message": "この範囲に添付ファイルはありません。文書は保存できます。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipInProgress": {
+    "message": "選択した添付ファイルをダウンロード中…",
+    "description": "Markdown workspace"
+  },
+  "markdownZipReady": {
+    "message": "結果を確認して ZIP を保存してください。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipPartlyReady": {
+    "message": "未保存または静止コピーの項目があります。結果を確認して一部の ZIP を保存してください。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBuilding": {
+    "message": "ZIP を作成中…",
+    "description": "Markdown workspace"
+  },
+  "markdownZipInitiated": {
+    "message": "ダウンロードを開始しました。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipBuildFailed": {
+    "message": "ZIP を作成できませんでした。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipClose": {
+    "message": "閉じる",
+    "description": "Markdown workspace"
+  },
+  "markdownZipNoPermission": {
+    "message": "サイトへのアクセス権限がありません。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipHttp": {
+    "message": "サーバーからファイルが提供されませんでした。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipRequestFailed": {
+    "message": "リクエストが失敗したかブロックされました。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTypeMismatch": {
+    "message": "ファイルの種類または内容の検証に失敗しました。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipItemLimit": {
+    "message": "ファイルがサイズの上限を超えています。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipTotalLimit": {
+    "message": "ダウンロード総量の上限に達しました。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipStaticUnavailable": {
+    "message": "読み取り可能な静止コピーを取得できません。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipCanceledReason": {
+    "message": "ユーザーがキャンセルしました。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipUnknownFailure": {
+    "message": "この項目を保存できませんでした。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipMissingDocuments": {
+    "message": "選択した一部のページを取得できませんでした。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownScope": {
+    "message": "取得範囲",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPage": {
+    "message": "ページ全体（読込済み）",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticle": {
+    "message": "本文",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelection": {
+    "message": "選択範囲",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSection": {
+    "message": "セクション",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRegion": {
+    "message": "指定領域",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTable": {
+    "message": "表を一つ",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTemplate": {
+    "message": "テンプレート",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownOptions": {
+    "message": "出力オプション",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownIncludeTitle": {
+    "message": "タイトルを含める",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownIncludeSource": {
+    "message": "出典を含める",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownFence": {
+    "message": "コードフェンス",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSource": {
+    "message": "編集",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreview": {
+    "message": "プレビュー",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownOutline": {
+    "message": "目次",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDifferences": {
+    "message": "範囲の変更",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoDifferences": {
+    "message": "構造の差異はありません。件数は完全性を保証しません。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffHeading": {
+    "message": "見出しを除外",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffTable": {
+    "message": "表を除外",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffCode": {
+    "message": "コードを除外",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDiffImage": {
+    "message": "画像を除外",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLocate": {
+    "message": "ページ全体で表示",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseHeading": {
+    "message": "目次から見出しを選択",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseTable": {
+    "message": "目次から表を選択",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownChooseRegion": {
+    "message": "プレビューでブロックを選んで適用します。矢印キーで移動、スペースで選択、Enter で適用、Esc で取消。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownInclude": {
+    "message": "含める",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownExclude": {
+    "message": "除外",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownParent": {
+    "message": "親領域を選択",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownUndo": {
+    "message": "元に戻す",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownApply": {
+    "message": "領域を適用",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCancel": {
+    "message": "キャンセル",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRegionGroup": {
+    "message": "構造領域",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectBlock": {
+    "message": "ブロックを選択",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownImage": {
+    "message": "画像の代替表示",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEmpty": {
+    "message": "出力する内容がありません。範囲を調整してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoSource": {
+    "message": "確認済みの出典がありません。元のページのコマンドか右クリックから開き直してください。テンプレートは利用できます。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLoading": {
+    "message": "確認済みの内容を取得中…",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownConverting": {
+    "message": "変換中…",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownReady": {
+    "message": "変換完了。範囲と注意事項を確認してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownFailed": {
+    "message": "取得または変換できません。元のページで再試行してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSourceChanged": {
+    "message": "元のページが変更または閉じられました。もう一度確認してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBack": {
+    "message": "元のページへ",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopy": {
+    "message": "コピー",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDownload": {
+    "message": ".md を保存",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownZip": {
+    "message": "ZIP を出力",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownExportStarted": {
+    "message": "ダウンロードを開始しました。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopyManual": {
+    "message": "コピーできませんでした。選択されたソースを手動でコピーしてください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNoOutline": {
+    "message": "この範囲に見出しや表はありません。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCsv": {
+    "message": "CSV を保存",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownTsv": {
+    "message": "TSV を保存",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPages": {
+    "message": "ページ",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRetry": {
+    "message": "このページを再試行",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBatchStatus": {
+    "message": "{done}/{total} ページ完了",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBatchPartial": {
+    "message": "未完了または失敗したページがあります。完了したページのみ出力しますか？",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarnings": {
+    "message": "変換の注意",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningGeneric": {
+    "message": "一部の内容を確認してください",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectionUnavailable": {
+    "message": "含める領域を一つ以上選択してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownNetworkNotice": {
+    "message": "変換と .md 出力では添付を取得しません。ZIP は先に一覧を表示します。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningNoArticle": {
+    "message": "本文を確実に判別できないため、ページ全体を保持しました。範囲を確認してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningEmptyScope": {
+    "message": "選択範囲に出力できる内容がありません。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningMath": {
+    "message": "数式のソースがないため、読める文字を保持しました。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningTable": {
+    "message": "表の構造を簡略化しました。セルを確認してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningSpan": {
+    "message": "結合セルを展開しました。データを確認してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningFormula": {
+    "message": "表に表計算ソフトで数式として扱われる可能性のある文字があります。開く前に確認してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownWarningAsset": {
+    "message": "単一の Markdown に含められない添付があります。ZIP の一覧を確認してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticleCandidates": {
+    "message": "本文候補を選択",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArticleCandidateHint": {
+    "message": "本文として領域を選択できます。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipUseStatic": {
+    "message": "表示中の画像の静止コピーを保存",
+    "description": "Markdown workspace"
+  },
+  "markdownZipDocument": {
+    "message": "文書",
+    "description": "Markdown workspace"
+  },
+  "markdownHiddenSelected": {
+    "message": "選択済みの非表示タブ",
+    "description": "Markdown and template controls"
+  },
+  "markdownTabNotSelectable": {
+    "message": "同じプライバシー環境の HTTP(S) ページを選択してください。",
+    "description": "Markdown and template controls"
+  },
+  "markdownSelectionChanged": {
+    "message": "ページが変更または閉じられました。選び直してください",
+    "description": "Markdown and template controls"
+  },
+  "markdownLinksRedacted": {
+    "message": "コピーしました。検出された認証情報、セッションパラメータ、署名はリンクから削除しました。",
+    "description": "Markdown and template controls"
+  },
+  "markdownSensitiveLinkBlocked": {
+    "message": "選択したアドレスのパスに秘密情報が含まれる可能性があります。コピーする前に選択を解除してください。",
+    "description": "Markdown and template controls"
+  },
+  "toolMarkdownBatchFrozen": {
+    "message": "一括の範囲とテンプレートは取得時に確定しています。変更するにはタブ一覧で再確認してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPageReady": {
+    "message": "完了",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPageFailed": {
+    "message": "失敗",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPagePending": {
+    "message": "待機中",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownDisconnected": {
+    "message": "接続が切れました。生成済みの内容は使えますが、元ページを再取得できません。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownSelectionLost": {
+    "message": "選択範囲が無効です。元ページで選び直してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestricted": {
+    "message": "このページは取得できません。通常のウェブページで使用してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownToolsDisabled": {
+    "message": "このページではツールが無効です。ツールとサイトの設定を確認してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownLimit": {
+    "message": "内容が上限を超えました。範囲を小さくしてください。一括結果の上限は 16 MiB です。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCanceled": {
+    "message": "タスクをキャンセルしました。完了済みのページは出力できます。",
+    "description": "Markdown workspace"
+  },
+  "markdownTemplateTrialHint": {
+    "message": "単一のページ全体から取得済みの領域に対してのみルールを試せます。選択範囲と一括処理では使えません。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTryRules": {
+    "message": "ルールを試算",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTrialRunning": {
+    "message": "取得済み領域を確認中…",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTrialFailed": {
+    "message": "ルールを試算できませんでした。元のページが変更または閉じられた可能性があります。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateAffectedBlocks": {
+    "message": "影響するブロック",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExcludedBlocks": {
+    "message": "除外されるブロック",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateRestartForRules": {
+    "message": "変更したルールを適用するには、元のページに戻って変換をやり直してください。",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExportTrial": {
+    "message": "試用テンプレートを書き出す",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateExportTrialHint": {
+    "message": "このファイルを設定で読み込み、変更を確認して保存してください。",
+    "description": "Markdown and template controls"
+  },
+  "markdownZipTimeout": {
+    "message": "リクエストがタイムアウトしました。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownArchiveLimit": {
+    "message": "この範囲の添付は 200 件の上限を超えています。範囲を小さくしてください。",
+    "description": "Markdown workspace"
+  },
+  "markdownTemplateTags": {
+    "message": "ユーザータグ",
+    "description": "Markdown and template controls"
+  },
+  "markdownTemplateTagsHint": {
+    "message": "1 行に 1 タグ、最大 20 件。各タグは 64 文字以内。",
+    "description": "Markdown and template controls"
+  },
+  "toolMarkdownStats": {
+    "message": "見出し {headings} · 表 {tables} · コード {code} · 文字 {characters}",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEdited": {
+    "message": "編集済み",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestoreOriginal": {
+    "message": "元に戻す",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownClear": {
+    "message": "消去",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBlankHint": {
+    "message": "ここに Markdown を入力または貼り付けます。内容はこの作業画面にのみ残ります。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownUnsavedConfirm": {
+    "message": "下書きが編集されています。新しく生成した内容に置き換えますか？",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownRestoreConfirm": {
+    "message": "元に戻すと現在の編集は置き換えられます。続けますか？",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownClearConfirm": {
+    "message": "消去すると現在の編集は置き換えられます。続けますか？",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditTableStale": {
+    "message": "下書きが変更されたため、元の CSV/TSV は古い可能性があります。元に戻すか表を選び直してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditZipHint": {
+    "message": "ZIP は現在の下書きを使用します。安全に対応付けられない画像や添付は一覧に表示し、文字で代替します。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditLimit": {
+    "message": "下書きが容量上限を超えています。内容は保持されます。短くしてから出力してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditPreviewLimit": {
+    "message": "下書きが大きいか複雑なためプレビューできません。ソースは引き続き編集できます。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownCopyManualCombined": {
+    "message": "自動コピーに失敗しました。下のテキストを手動でコピーしてください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreviewLimit": {
+    "message": "下書きが大きすぎるか複雑なため、プレビューできません。元のテキストは保持されます。",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedImages": {
+    "message": "新規または変更された画像は自動読み込みせず、アーカイブに含めません",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedHtml": {
+    "message": "自動読み込みを防ぐため HTML マークアップを文字として表示します",
+    "description": "Markdown workspace"
+  },
+  "markdownZipEditedInvalidated": {
+    "message": "元の添付ファイル参照が変更・削除されたか確認できないため、ダウンロードしません",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownPreviewLocateMissing": {
+    "message": "現在の下書きで位置が見つかりません。ソース内を検索してください。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownEditedDiffHint": {
+    "message": "下書きが変更されたため、元ページの範囲差分は現在のテキストを表しません。",
+    "description": "Markdown workspace"
+  },
+  "toolMarkdownBlankPlaceholder": {
+    "message": "ここに Markdown を入力または貼り付け",
+    "description": "Markdown 手写草稿提示"
+  },
+  "toolMarkdownBlankSaveHint": {
+    "message": "下書きはこのタブにのみ保持されます。閉じる前にダウンロードして保存してください。",
+    "description": "Markdown 手写草稿提示"
   }
 }

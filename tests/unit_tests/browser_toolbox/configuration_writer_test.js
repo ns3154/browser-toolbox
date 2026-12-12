@@ -13,6 +13,7 @@ import "../../../lib/browser_toolbox/settings_validator.js";
 import "../../../background_scripts/browser_toolbox/settings_migrations.js";
 import "../../../content_scripts/mouse/cursor_controller.js";
 import "../../../background_scripts/browser_toolbox/configuration_writer.js";
+import "../../../pages/tools/markdown/templates.js";
 import {
   LegacyRollbackTransaction,
   ROLLBACK_JOURNAL_KEY,
@@ -171,6 +172,34 @@ context("配置持久提交、配额与冲突", () => {
     h.storage.sync.values.unrelatedSynthetic = "synthetic-private-unrelated";
     return { ...fixture, archiveKey, incoming, generation };
   }
+
+
+  should("模板仅写本地并以修订号拒绝覆盖或无效输入", async () => {
+    const h = harness();
+    const writer = h.create();
+    const template = { id: "user-one", name: "示例", version: 1, scope: "article",
+      includeTitle: true, includeSource: false, codeFence: "backtick", yamlFields: [],
+      host: "example.test", path: "/docs", rules: [{ id: "main", selector: "article" }],
+      includeRuleIds: ["main"], excludeRuleIds: [] };
+    assert.equal({ version: 1, revision: 0, items: [] }, await writer.readMarkdownPresets());
+    const saved = await writer.saveMarkdownPresets({ expectedRevision: 0, items: [template] });
+    assert.equal(1, saved.revision);
+    assert.equal("示例", saved.items[0].name);
+    assert.isTrue(Object.hasOwn(h.storage.local.values, "browserToolboxMarkdownPresets"));
+    assert.isFalse(Object.hasOwn(h.storage.sync.values, "browserToolboxMarkdownPresets"));
+    for (const attempt of [
+      { expectedRevision: 0, items: [] },
+      { expectedRevision: 1, items: [template, template] },
+      { expectedRevision: 1, items: [{ ...template, extra: "not allowed" }] },
+      { expectedRevision: 1, items: [{ ...template, rules: [{ id: "main", selector: "a:hover" }] }] },
+      { expectedRevision: 1, items: Array(33).fill(template) },
+    ]) {
+      let failed = false;
+      try { await writer.saveMarkdownPresets(attempt); } catch (_) { failed = true; }
+      assert.isTrue(failed);
+      assert.equal(saved, await writer.readMarkdownPresets());
+    }
+  });
 
   should("本机指针资源按固定键名分页，只返回键名且不暴露其他数据", async () => {
     const h = harness();

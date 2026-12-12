@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="theme_tokens.css">
     <link rel="stylesheet" href="gesture_editor.css">
     <link rel="stylesheet" href="tool_settings.css">
+    <link rel="stylesheet" href="tools/markdown/template_view.css">
     <script src="../lib/i18n.js"></script>
     <script src="../lib/utils.js"></script>
     <script src="../lib/browser_toolbox/configuration_client.js"></script>
@@ -637,6 +638,12 @@
             <div id="context-menu-tool-list" class="browser-toolbox-tool-list"
               aria-describedby="context-menu-tool-list-description"></div>
             <p id="context-menu-tool-list-status" class="browser-toolbox-error" role="status"></p>
+          </div>
+          <div class="browser-toolbox-settings-subcard">
+            <h3 data-i18n="markdownTemplateManage">Markdown templates</h3>
+            <p data-i18n="markdownTemplateLocalNote">Templates stay on this device and are not included in settings backups. Export them separately.</p>
+            <button type="button" id="markdown-template-manage" data-i18n="markdownTemplateManage">Manage Markdown templates</button>
+            <div id="markdown-template-settings"></div>
           </div>
           <div class="browser-toolbox-settings-subcard">
             <div class="browser-toolbox-directory-heading">

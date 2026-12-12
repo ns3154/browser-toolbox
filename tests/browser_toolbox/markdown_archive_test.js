@@ -1,0 +1,296 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import assert from "node:assert/strict";
+import {
+  createAttachmentSession,
+  inspectAttachmentUrl,
+  validateAttachmentBytes,
+} from "../../pages/tools/markdown/attachments.js";
+import { buildArchive, safeDocumentName, writeZip } from "../../pages/tools/markdown/archive.js";
+import { auditNetworkLines } from "../../scripts/audit_network_usage.js";
+
+const png = Uint8Array.from(
+  atob(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==",
+  ),
+  (char) => char.charCodeAt(0),
+);
+const publicUrl = "https://cdn.example.com/picture.png";
+
+Deno.test("附件目标限制和完整性检查拒绝危险地址、残缺文件及伪装类型", () => {
+  for (
+    const value of [
+      "http://cdn.example.com/a",
+      "https://user:pass@cdn.example.com/a",
+      "https://127.1/a",
+      "https://[::1]/a",
+      "https://foo.local/a",
+      "https://cdn.example.com:8443/a",
+      "https://cdn.example.com/a?api_key=private",
+    ]
+  ) {
+    assert.equal(inspectAttachmentUrl(value, "public"), null, value);
+  }
+  assert.ok(inspectAttachmentUrl(publicUrl, "public"));
+  assert.equal(
+    inspectAttachmentUrl("https://cdn.example.com/a?signature=temporary", "public"),
+    null,
+  );
+  assert.ok(
+    inspectAttachmentUrl("https://cdn.example.com/a?signature=temporary&expires=1", "temporary"),
+  );
+  assert.equal(inspectAttachmentUrl("https://cdn.example.test/a", "public"), null);
+  assert.equal(inspectAttachmentUrl("https://cdn.example.com/a?token=unknown", "temporary"), null);
+  assert.equal(validateAttachmentBytes(png, "image/png", "image")?.extension, "png");
+  assert.equal(validateAttachmentBytes(png.subarray(0, 33), "image/png", "image"), null);
+  const broken = png.slice();
+  broken[45] ^= 1;
+  assert.equal(validateAttachmentBytes(broken, "image/png", "image"), null);
+  assert.equal(
+    validateAttachmentBytes(new TextEncoder().encode("<html>login</html>"), "image/png", "image"),
+    null,
+  );
+  assert.equal(
+    validateAttachmentBytes(
+      new TextEncoder().encode("%PDF-1.7\ntruncated"),
+      "application/pdf",
+      "attachment",
+    ),
+    null,
+  );
+  assert.ok(
+    validateAttachmentBytes(
+      new TextEncoder().encode("%PDF-1.7\n%%EOF\n"),
+      "application/pdf",
+      "attachment",
+    ),
+  );
+  assert.equal(
+    validateAttachmentBytes(
+      new TextEncoder().encode("<script>bad</script>"),
+      "text/plain",
+      "attachment",
+    ),
+    null,
+  );
+});
+
+Deno.test("未确认不会联网，缺失受限目标不阻断其他附件", async () => {
+  const original = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = () => {
+    requests++;
+    throw new Error("不应请求");
+  };
+  try {
+    const docs = [{
+      itemId: 1,
+      snapshot: {
+        source: "https://cdn.example.com/page",
+        assets: [
+          { id: 1, kind: "image", access: "public", label: "正常" },
+          { id: 2, kind: "image", access: "blocked", label: "缺失" },
+        ],
+      },
+      targets: [{ id: 1, kind: "image", access: "public", href: publicUrl, loaded: true }],
+      result: { usedAssetIds: [1, 2] },
+    }];
+    const session = createAttachmentSession(docs);
+    const plan = session.plan();
+    assert.equal(plan.length, 2);
+    assert.equal(plan[0].selected, true);
+    assert.equal(plan[1].state, "missing");
+    assert.equal(plan[1].allowed, false);
+    assert.equal(JSON.stringify(plan).includes(publicUrl), false);
+    assert.equal(await session.run(new Event("click")), false);
+    assert.equal(requests, 0);
+    session.destroy();
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+Deno.test("清单只展示当前范围中的可读标题与允许的文件类型", () => {
+  const docs = [{
+    itemId: 1,
+    snapshot: {
+      assets: [
+        { id: 1, kind: "attachment", access: "temporary", label: "附件" },
+        { id: 2, kind: "attachment", access: "public", label: "附件" },
+        { id: 3, kind: "image", access: "blocked", label: "图片" },
+      ],
+    },
+    targets: [
+      {
+        id: 1,
+        kind: "attachment",
+        access: "temporary",
+        href: "https://cdn.example.com/a.pdf?signature=SECRET&expires=1",
+        loaded: false,
+      },
+      {
+        id: 2,
+        kind: "attachment",
+        access: "public",
+        href: "https://cdn.example.com/b.csv",
+        loaded: false,
+      },
+    ],
+    result: {
+      usedAssetIds: [1, 2, 3],
+      parts: [
+        { type: "asset", id: 1, label: "字段说明" },
+        { type: "asset", id: 2, label: "https:" },
+        { type: "asset", id: 2, label: "//cdn.example.com/b.csv?token=SECRET" },
+        { type: "asset", id: 3, label: "截图" },
+      ],
+    },
+  }];
+  const session = createAttachmentSession(docs, { readPageImage: () => {} });
+  const plan = session.plan();
+  assert.equal(plan[0].label, "字段说明");
+  assert.equal(plan[0].fileType, "PDF");
+  assert.equal(plan[1].label, "");
+  assert.equal(plan[1].fileType, "CSV");
+  assert.equal(plan[2].allowed, true);
+  assert.equal(plan[2].selected, false);
+  assert.equal(plan[2].canUseStatic, true);
+  assert.ok(!JSON.stringify(plan).includes("SECRET"));
+  session.destroy();
+});
+
+Deno.test("附件数量和 ZIP 大小在超过预算时提前拒绝", () => {
+  const assets = Array.from({ length: 201 }, (_, index) => ({
+    id: index + 1,
+    kind: "attachment",
+    access: "blocked",
+    label: "附件",
+  }));
+  assert.throws(() =>
+    createAttachmentSession([{
+      itemId: 1,
+      snapshot: { assets },
+      targets: [],
+      result: { usedAssetIds: assets.map((asset) => asset.id) },
+    }]), /ASSET_LIMIT/);
+  assert.throws(
+    () => writeZip([{ path: "large.bin", bytes: new Uint8Array(96 * 1024 * 1024) }]),
+    /ZIP_LIMIT/,
+  );
+});
+
+Deno.test("网络审计只允许一个固定位置，阻止其他文件和第二个调用", async () => {
+  const source = await Deno.readTextFile("pages/tools/markdown/attachments.js");
+  const line = source.split("\n").find((value) => value.includes("await fetch("));
+  assert.ok(line);
+  assert.deepEqual(auditNetworkLines("pages/tools/markdown/attachments.js", line).findings, []);
+  assert.ok(auditNetworkLines("pages/tools/markdown/other.js", line).findings.length);
+  assert.ok(
+    auditNetworkLines("pages/tools/markdown/attachments.js", `${line}\n${line}`).findings.length,
+  );
+  assert.ok(
+    auditNetworkLines("pages/tools/markdown/attachments.js", `${line}\nfetch(other);`).findings
+      .length,
+  );
+  assert.ok(
+    auditNetworkLines("pages/tools/markdown/attachments.js", `${line} fetch(other);`).findings
+      .length,
+  );
+  const cssSource = 'const url = chrome.runtime.getURL("content_scripts/vimium.css");';
+  const cssRequest = "fetch(url).then(async (response) => {";
+  assert.deepEqual(
+    auditNetworkLines("background_scripts/main.js", `${cssSource}\n${cssRequest}`).findings,
+    [],
+  );
+  assert.ok(
+    auditNetworkLines("background_scripts/main.js", `const url = arbitrary;\n${cssRequest}`)
+      .findings.length,
+  );
+  assert.ok(auditNetworkLines("pages/action.js", `${cssSource}\n${cssRequest}`).findings.length);
+  assert.ok(
+    auditNetworkLines(
+      "background_scripts/main.js",
+      `${cssSource}\n${cssRequest}\n${cssSource}\n${cssRequest}`,
+    ).findings.length,
+  );
+  const oldLine =
+    'const response = await fetch(chrome.runtime.getURL("content_scripts/vimium.css"));';
+  assert.deepEqual(auditNetworkLines("content_scripts/ui_component.js", oldLine).findings, []);
+  assert.ok(
+    auditNetworkLines("content_scripts/ui_component.js", `${oldLine} fetch(other);`).findings
+      .length,
+  );
+});
+
+Deno.test("ZIP 独立解压校验 CRC、去重、断网相对路径和失败清单", async () => {
+  const sha256 = Array.from(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", png)),
+    (byte) => byte.toString(16).padStart(2, "0"),
+  ).join("");
+  const part = (id, kind = "image") => ({
+    type: "asset",
+    id,
+    kind,
+    label: `项目${id}`,
+    access: "public",
+    href: publicUrl,
+  });
+  const result = (id) => ({
+    itemId: 7,
+    id,
+    state: "saved",
+    bytes: png,
+    sha256,
+    mime: "image/png",
+    extension: "png",
+    static: false,
+  });
+  const archive = buildArchive({
+    docs: [{
+      itemId: 7,
+      title: "你好",
+      usedAssetIds: [1, 2, 3, 4],
+      parts: [
+        "# 测试\n",
+        part(1),
+        "\n",
+        part(2),
+        "\n",
+        part(3),
+        "\n",
+        part(4, "attachment"),
+        `\n代码：\`${publicUrl}\`\n`,
+      ],
+    }],
+    results: [result(1), result(2), { itemId: 7, id: 3, state: "missing", reason: "HTTP_403" }, {
+      itemId: 7,
+      id: 4,
+      state: "excluded",
+    }],
+  });
+  assert.equal(archive.manifest.complete, false);
+  assert.equal(archive.manifest.assets[0].path, archive.manifest.assets[1].path);
+  assert.equal(safeDocumentName("../CON").includes("/"), false);
+  assert.throws(() => writeZip([{ path: "../outside", bytes: png }]));
+  const temp = await Deno.makeTempDir();
+  try {
+    const file = `${temp}/archive.zip`;
+    await Deno.writeFile(file, new Uint8Array(await new Blob(archive.chunks).arrayBuffer()));
+    const python =
+      `import zipfile,json,sys,re,pathlib,shutil\np=sys.argv[1]; root=pathlib.Path(sys.argv[2]); moved=root/'moved'\nwith zipfile.ZipFile(p) as z:\n assert z.testzip() is None\n names=z.namelist(); assert len(names)==len(set(names)); assert all(not x.startswith('/') and '..' not in x.split('/') for x in names)\n z.extractall(root/'unpacked')\nshutil.move(root/'unpacked',moved)\nmd=(moved/'你好.md').read_text()\nfor rel in re.findall(r'!\\[[^]]*\\]\\((\\./assets/[^)]+)\\)',md): assert (moved/rel).is_file()\nprint(json.dumps({'names':names,'md':md,'manifest':json.loads((moved/'manifest.json').read_text())},ensure_ascii=False))`;
+    const run = await new Deno.Command("python3", {
+      args: ["-c", python, file, temp],
+      stdout: "piped",
+      stderr: "piped",
+    }).output();
+    assert.equal(run.code, 0, new TextDecoder().decode(run.stderr));
+    const unpacked = JSON.parse(new TextDecoder().decode(run.stdout));
+    assert.equal(unpacked.names.filter((name) => name.startsWith("assets/")).length, 1);
+    assert.equal((unpacked.md.match(/!\[/g) || []).length, 2);
+    assert.ok(unpacked.md.includes(`\`${publicUrl}\``));
+    assert.ok(!JSON.stringify(unpacked.manifest).includes("https:"));
+    assert.equal(unpacked.manifest.assets[2].state, "missing");
+    assert.equal(unpacked.manifest.assets[3].state, "excluded");
+  } finally {
+    await Deno.remove(temp, { recursive: true });
+  }
+});

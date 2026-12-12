@@ -79,7 +79,7 @@ context("BrowserToolbox settings validator", () => {
     assert.equal("4-way", BrowserToolboxSettingsSchema.DEFAULT_SETTINGS.mouse.directionMode);
     const allActionToolIds = [
       "json.format", "config.convert", "text.diff", "codec.transform", "time.convert",
-      "id.generate", "password.generate",
+      "id.generate", "password.generate", "page.markdown",
     ];
     const allActionTools = BrowserToolboxSettingsSchema.mergeSettings({
       tools: { pinnedIds: allActionToolIds },
@@ -112,7 +112,7 @@ context("BrowserToolbox settings validator", () => {
   });
 
   should("accept more than three context tools while rejecting invalid selections", () => {
-    const toolIds = ["json.format", "text.diff", "codec.transform", "time.convert", "table.convert"];
+    const toolIds = ["json.format", "text.diff", "codec.transform", "time.convert", "table.convert", "page.markdown"];
     for (const selected of [toolIds, []]) {
       const settings = BrowserToolboxSettingsSchema.mergeSettings({
         tools: { contextMenu: { toolIds: selected } },

@@ -12,6 +12,7 @@ const views = {
   "table.convert": mountTable,
   "text.diff": mountDiff,
   "time.convert": async (ctx) => (await import("./time_workspace.js")).mountTime(ctx),
+  "page.markdown": async (ctx) => (await import("./markdown_workspace.js")).mountMarkdown(ctx),
   "id.generate": mountId,
   "password.generate": mountPassword,
 };
@@ -62,13 +63,13 @@ export async function mountWorkbench(descriptor, implementation, params, consume
   const view = await views[descriptor.id](ctx);
   toolbar.hidden = !toolbar.childElementCount;
   let invalidToken = false;
-  if (params.get("inputToken") && view.input) {
+  if (descriptor.id !== "page.markdown" && params.get("inputToken") && view.input) {
     const consumed = await consumeInput();
     invalidToken = !consumed || consumed.toolId !== descriptor.id;
     if (!invalidToken) view.input.set(consumed.input ?? "");
   }
   await view.refresh();
-  const notice = params.get("notice");
+  const notice = descriptor.id === "page.markdown" ? null : params.get("notice");
   if (invalidToken) ctx.status(t("toolTokenInvalid"), { error: true });
   else if (notice === "empty-selection") ctx.status(t("toolEmptySelection"));
   else if (notice === "selection-too-large") {

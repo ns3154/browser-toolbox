@@ -101,4 +101,23 @@ context("Command center", () => {
     });
     assert.equal("Go back", entries[0].title);
   });
+  should("精确别名优先于描述中的部分匹配，且不改变其他关键词的排序", () => {
+    const registry = BrowserToolboxToolRegistry;
+    const values = {
+      toolPageMarkdown: "网页转 Markdown",
+      toolPageMarkdownDescription: "转换网页",
+      toolCodecTransform: "编码转换",
+      toolCodecTransformDescription: "计算 MD5",
+      toolKeywordMarkdown: "Markdown MD",
+    };
+    const api = BrowserToolboxCommandCenter;
+    const entries = api.createEntries({ tools: registry.list({ source: "command" }), localize: (key) => values[key] || key });
+    for (const [query, expected] of [["md", "page.markdown"], ["markdown", "page.markdown"], ["md5", "codec.transform"]]) {
+      assert.equal(expected, api.searchEntries(entries, query)[0].toolId);
+    }
+    assert.equal(["md"], registry.get("page.markdown").exactSearchAliases);
+    const json = registry.get("json.format");
+    assert.isTrue(BrowserToolboxToolContract.validateDescriptor({ ...json, exactSearchAliases: ["MD"] }).length > 0);
+  });
+
 });

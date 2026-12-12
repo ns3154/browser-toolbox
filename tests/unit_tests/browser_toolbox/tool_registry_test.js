@@ -16,6 +16,7 @@ context("BrowserToolbox static tool registry", () => {
         "id.generate",
         "password.generate",
         "table.convert",
+        "page.markdown",
       ],
       registry.TOOL_IDS,
     );
@@ -23,7 +24,7 @@ context("BrowserToolbox static tool registry", () => {
     assert.isTrue(registry.get("json.format").localOnly);
     assert.isFalse(registry.has("json.format.v2"));
     assert.equal("developer", registry.get("config.convert").categoryId);
-    assert.equal(["json.format", "text.diff", "codec.transform"], registry.DEFAULT_CONTEXT_MENU_TOOL_IDS);
+    assert.equal(["json.format", "text.diff", "codec.transform", "page.markdown"], registry.DEFAULT_CONTEXT_MENU_TOOL_IDS);
     assert.equal("password.generate", registry.DEFAULT_ACTION_TOOL_IDS[5]);
     const count = registry.get("id.generate").controls.find((item) => item.key === "count");
     assert.equal(["1", "5", "10", "20"], count.options.map(([id]) => id));
@@ -67,4 +68,19 @@ context("BrowserToolbox static tool registry", () => {
       }),
     );
   });
+  should("仅 Markdown 工具允许明确确认后的附件网络策略", () => {
+    const api = BrowserToolboxToolContract;
+    const markdown = BrowserToolboxToolRegistry.get("page.markdown");
+    const json = BrowserToolboxToolRegistry.get("json.format");
+    assert.equal([], api.validateDescriptor(markdown));
+    for (const changed of [
+      { ...markdown, localOnly: true },
+      { ...markdown, networkPolicy: undefined },
+      { ...markdown, networkPolicy: "unrestricted" },
+      { ...json, localOnly: false, networkPolicy: "explicit-archive-assets" },
+      { ...json, networkPolicy: "explicit-archive-assets" },
+    ]) assert.isTrue(api.validateDescriptor(changed).length > 0);
+    assert.equal(2 * 1024 * 1024, markdown.maxInputBytes);
+  });
+
 });

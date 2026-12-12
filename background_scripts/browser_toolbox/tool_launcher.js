@@ -7,6 +7,7 @@
   function createToolUrl(toolId, { token = "", source = "action", notice = "" } = {}) {
     const descriptor = registry.get(toolId);
     if (!descriptor || !descriptor.allowedSources.includes(source)) return null;
+    if (toolId === "page.markdown" && (token || notice)) return null;
     if (token && !tokenPattern.test(token)) return null;
     if (token && source !== "selection") return null;
     const url = new URL(chrome.runtime.getURL("pages/tools/index.html"));
@@ -25,6 +26,14 @@
     }
 
     async open(toolId, options = {}) {
+      if (toolId === "page.markdown") {
+        if (options.token || options.notice || !createToolUrl(toolId, options)) {
+          return invocationApi.createResult(false, invocationApi.ERROR_CODES.INVALID_OPTIONS);
+        }
+        return globalThis.BrowserToolboxMarkdownJobsInstance.openSingle(options.markdownRef || null, {
+          scope: "page", source: options.source || "action", tab: options.tab, requestId: options.requestId,
+        });
+      }
       const url = createToolUrl(toolId, options);
       if (!url) {
         return invocationApi.createResult(

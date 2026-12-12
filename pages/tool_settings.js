@@ -146,7 +146,19 @@
       const container = root.querySelector(`#${group.id}`);
       if (!container) continue;
       container.replaceChildren();
-      const selected = new Set(readPath(settings?.tools, group.path) || []);
+      const ordered = [...(readPath(settings?.tools, group.path) || [])];
+      const selected = new Set(ordered);
+      container.browserToolboxToolOrder = ordered;
+      if (!container.dataset.toolOrderBound) {
+        container.dataset.toolOrderBound = "true";
+        container.addEventListener("change", (event) => {
+          const input = event.target;
+          if (input?.dataset?.toolGroup !== group.id) return;
+          const id = input.dataset.toolId;
+          const previous = container.browserToolboxToolOrder.filter((item) => item !== id);
+          container.browserToolboxToolOrder = input.checked ? [...previous, id] : previous;
+        });
+      }
       for (const descriptor of registry.list({ source: group.source, surface: group.surface })) {
         const row = createToolRow(descriptor, group);
         const input = row.querySelector("input");
@@ -156,6 +168,21 @@
     }
     renderDirectory(root);
     renderCapabilitySections(root);
+    const templateButton = root.querySelector("#markdown-template-manage");
+    if (templateButton && !templateButton.dataset.bound) {
+      templateButton.dataset.bound = "true";
+      templateButton.addEventListener("click", async () => {
+        const container = root.querySelector("#markdown-template-settings");
+        if (!container) return;
+        try {
+          const module = await import("./tools/markdown/template_view.js");
+          container.browserToolboxTemplateView ||= module.mountTemplateView(container, { mode: "settings" });
+          await container.browserToolboxTemplateView.open();
+        } catch (_) {
+          container.textContent = message("markdownTemplateLoadFailed");
+        }
+      });
+    }
     const directorySearch = root.querySelector("#browser-tool-directory-search");
     if (directorySearch && directorySearch.dataset.bound !== "true") {
       directorySearch.dataset.bound = "true";
@@ -171,10 +198,15 @@
     for (const group of groups) {
       const container = root.querySelector(`#${group.id}`);
       if (!container) continue;
-      writePath(settings.tools, group.path, Array.from(
+      const checked = Array.from(
         container.querySelectorAll(`input[data-tool-group="${group.id}"]:checked`),
         (input) => input.dataset.toolId,
-      ));
+      );
+      const checkedSet = new Set(checked);
+      const ordered = (container.browserToolboxToolOrder || readPath(settings.tools, group.path) || [])
+        .filter((id) => checkedSet.has(id));
+      const seen = new Set(ordered);
+      writePath(settings.tools, group.path, [...ordered, ...checked.filter((id) => !seen.has(id))]);
     }
     return settings;
   }

@@ -45,13 +45,14 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
   const input = byId("search"), list = byId("results"), status = byId("status");
   const confirm = byId("confirm"), accept = byId("accept");
   let target, entries = [], filtered = [], index = 0, generation = 0;
-  let commands, tabState;
+  let commands, tabState, markdownBinding;
   let pending, busy = false, composing = false, enabled = false, visible = false;
   const send = (action, data = {}) =>
     chrome.runtime.sendMessage({
       handler: "browserToolbox.commandPanel",
       action,
       target,
+      markdownBinding,
       ...data,
     });
   const themeReady = BrowserToolboxTheme.applyStoredTheme(document);
@@ -209,7 +210,7 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
     chrome.tabs.onUpdated.removeListener(onTabUpdated);
     generation++;
     visible = busy = composing = false;
-    pending = target = commands = tabState = null;
+    pending = target = commands = tabState = markdownBinding = null;
     entries = filtered = [];
     index = 0;
     input.value = "";
@@ -259,6 +260,7 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
       i18n.apply(document);
       if (!result?.ok) return fail(result?.code);
       target = result.target;
+      markdownBinding = result.markdownBinding || null;
       commands = result.commands;
       tabState = result.tabState;
       enabled = result.toolsEnabled;

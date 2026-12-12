@@ -1,6 +1,8 @@
 import "../test_helper.js";
+import "../../../lib/browser_toolbox/value_utils.js";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
+import "../../../lib/browser_toolbox/command_invocation.js";
 import "../../../background_scripts/browser_toolbox/tool_input_token_store.js";
 import "../../../background_scripts/browser_toolbox/tool_launcher.js";
 import "../../../background_scripts/browser_toolbox/tool_context_menu_manager.js";
@@ -58,13 +60,19 @@ context("BrowserToolbox context menu manager", () => {
     assert.isTrue(
       created
         .filter((item) => item.parentId === "browser-toolbox.all-tools")
+        .filter((item) => !item.id.includes("page.markdown."))
         .every((item) => item.contexts.includes("all")),
     );
+    assert.equal(["page", "selection"], created
+      .filter((item) => item.parentId === "browser-toolbox.all-tools" && item.id.includes("page.markdown."))
+      .map((item) => item.contexts[0]));
     const toolIds = BrowserToolboxToolRegistry.list({ source: "selection", surface: "contextMenu" })
       .map((descriptor) => descriptor.id);
     await manager.reconcile({ tools: { contextMenu: { enabled: true, toolIds } } });
     assert.equal(
-      toolIds.map(BrowserToolboxToolContextMenuManager.configuredToolIdForMenu),
+      toolIds.flatMap((id) => id === "page.markdown"
+        ? ["browser-toolbox.configured-tool.page.markdown.page", "browser-toolbox.configured-tool.page.markdown.selection"]
+        : [BrowserToolboxToolContextMenuManager.configuredToolIdForMenu(id)]),
       created.filter((item) => item.id.includes("configured-tool")).map((item) => item.id),
     );
     await manager.reconcile({ tools: { contextMenu: { enabled: true, toolIds: [] } } });
@@ -111,6 +119,8 @@ context("BrowserToolbox context menu manager", () => {
   should("preserve selected input and open an empty tool page without selection", async () => {
     const originalGetURL = chrome.runtime.getURL;
     const originalCreateTab = chrome.tabs.create;
+    const originalRepository = globalThis.BrowserToolboxSettingsRepositoryInstance;
+    globalThis.BrowserToolboxSettingsRepositoryInstance = { ensureLoaded: async () => ({ tools: { enabled: true } }) };
     const opened = [];
     chrome.runtime.getURL = (path) => `chrome-extension://test/${path}`;
     chrome.tabs.create = async (properties) => {
@@ -148,6 +158,45 @@ context("BrowserToolbox context menu manager", () => {
     } finally {
       chrome.runtime.getURL = originalGetURL;
       chrome.tabs.create = originalCreateTab;
+      globalThis.BrowserToolboxSettingsRepositoryInstance = originalRepository;
+    }
+  });
+
+  should("register immediately and use menu identity to preserve the selected scope", async () => {
+    const originalJobs = globalThis.BrowserToolboxMarkdownJobsInstance;
+    const originalCapture = globalThis.BrowserToolboxMarkdownCaptureInstance;
+    const opened = [];
+    let listeners = 0;
+    let configured = true;
+    globalThis.BrowserToolboxMarkdownJobsInstance = { openSingle: async (ref, options) => opened.push({ ref, options }) };
+    globalThis.BrowserToolboxMarkdownCaptureInstance = { bind: async (id) => ({ tabId: id }) };
+    const manager = new BrowserToolboxToolContextMenuManager.ToolContextMenuManager({
+      contextMenus: { onClicked: { addListener: () => listeners++ } },
+      settingsRepository: { ensureLoaded: async () => ({ tools: { enabled: true,
+        contextMenu: { enabled: true, toolIds: configured ? ["page.markdown"] : [] } } }) },
+    });
+    const tab = { id: 7, windowId: 3, url: "https://example.test/doc", incognito: false };
+    try {
+      manager.installListener();
+      assert.equal(1, listeners);
+      await manager.handleClick({ menuItemId: "browser-toolbox.configured-tool.page.markdown.page",
+        pageUrl: tab.url, selectionText: "stale" }, tab);
+      await manager.handleClick({ menuItemId: "browser-toolbox.tool.page.markdown.selection",
+        pageUrl: tab.url, selectionText: "selected" }, tab);
+      assert.equal(["page", "selection"], opened.map((item) => item.options.scope));
+      assert.isTrue(opened[0].options.rejectSelection);
+      assert.equal("selected", opened[1].options.selectionText);
+      await manager.handleClick({ menuItemId: "browser-toolbox.tool.page.markdown.page",
+        pageUrl: tab.url, editable: true }, tab);
+      await manager.handleClick({ menuItemId: "browser-toolbox.tool.page.markdown.page",
+        pageUrl: tab.url, frameId: 2 }, tab);
+      configured = false;
+      await manager.handleClick({ menuItemId: "browser-toolbox.configured-tool.page.markdown.selection",
+        pageUrl: tab.url, selectionText: "selected" }, tab);
+      assert.equal(2, opened.length);
+    } finally {
+      globalThis.BrowserToolboxMarkdownJobsInstance = originalJobs;
+      globalThis.BrowserToolboxMarkdownCaptureInstance = originalCapture;
     }
   });
 });

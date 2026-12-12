@@ -1,0 +1,53 @@
+/* 标签勾选与原有标签跳转分开，避免多选时切换来源页。 */
+body {
+  margin: 0 auto;
+  max-width: 60rem;
+  padding: 1.5rem;
+  font: 1rem system-ui, sans-serif;
+}
+main,
+section {
+  display: grid;
+  gap: .6rem;
+}
+#query {
+  margin-inline-start: .5rem;
+}
+#tabs,
+#selected-tabs,
+#markdown-batch-preview {
+  padding-inline-start: 1.5rem;
+}
+#tabs li,
+#selected-tabs li {
+  margin-block: .35rem;
+}
+#tabs li {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+#tabs li > button {
+  flex: 1;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+#selected-tabs li {
+  overflow-wrap: anywhere;
+}
+#selected-tabs li button {
+  margin-inline-start: .5rem;
+}
+.tab-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+dialog {
+  max-width: min(42rem, 90vw);
+  max-height: 85vh;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #0008;
+}

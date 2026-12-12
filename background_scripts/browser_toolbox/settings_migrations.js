@@ -315,6 +315,7 @@
       ["id.generate", { sources: ["action", "command"], surfaces: ["popup"] }],
       ["password.generate", { sources: ["action", "command"], surfaces: ["popup"] }],
       ["table.convert", { sources: ["action", "selection", "command"], surfaces: ["contextMenu"] }],
+      ["page.markdown", { sources: ["action", "selection", "page", "command"], surfaces: ["popup", "contextMenu"] }],
     ]);
     if (!Array.isArray(ids)) return [...defaults];
     const result = [];

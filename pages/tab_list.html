@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8">
     <title data-i18n="tabs">Browser Toolbox Tabs</title>
+    <link rel="stylesheet" href="theme_tokens.css">
+    <link rel="stylesheet" href="tab_list.css">
     <script src="../lib/i18n.js"></script>
     <script type="module" src="tab_list.js"></script>
   </head>
@@ -12,6 +14,33 @@
       <label><span data-i18n="search">Search</span><input id="query" type="search" autofocus
         aria-label="Search" data-i18n-aria-label="search"></label>
       <ul id="tabs" aria-live="polite"></ul>
+      <section aria-labelledby="selected-tabs-title">
+        <h2 id="selected-tabs-title" data-i18n="markdownSelectedTabs">Selected tabs</h2>
+        <p id="selected-tabs-count" role="status" aria-live="polite"></p>
+        <ol id="selected-tabs"></ol>
+        <div class="tab-list-actions">
+          <button type="button" id="copy-tab-links" data-i18n="markdownCopyTabLinks">Copy link list</button>
+          <button type="button" id="convert-selected-tabs" data-i18n="markdownConvertSelectedTabs">Convert selected tabs</button>
+        </div>
+        <p id="tab-list-status" role="status" aria-live="polite"></p>
+      </section>
+      <dialog id="markdown-batch-dialog" aria-labelledby="markdown-batch-title">
+        <form method="dialog">
+          <h2 id="markdown-batch-title" data-i18n="markdownBatchConfirmTitle">Confirm pages to read</h2>
+          <label for="markdown-batch-scope" data-i18n="markdownBatchScope">Reading scope</label>
+          <select id="markdown-batch-scope">
+            <option value="page" data-i18n="markdownBatchFullPage">Loaded page</option>
+            <option value="article" data-i18n="markdownBatchArticle">Article</option>
+          </select>
+          <p data-i18n="markdownBatchConfirmHint">Only these selected pages will be read, in the order shown.</p>
+          <ol id="markdown-batch-preview"></ol>
+          <p id="markdown-batch-status" role="status" aria-live="polite"></p>
+          <div class="tab-list-actions">
+            <button type="button" id="markdown-batch-cancel" data-i18n="cancel">Cancel</button>
+            <button type="button" id="markdown-batch-start" data-i18n="markdownBatchStart">Start</button>
+          </div>
+        </form>
+      </dialog>
     </main>
   </body>
 </html>
