@@ -461,14 +461,23 @@ async function testNativeActionPopup(browser, id, baseUrl) {
     await fullTextPage.close();
     await popupSession.detach().catch(() => {});
     popupSession = null;
-    await waitFor(() => !browser.targets().some((target) =>
-      target.url() === `chrome-extension://${id}/pages/action.html`
-    ));
+    // 无头 Chrome 会延迟回收已关闭弹窗的 target。用活动 POPUP 上下文确认弹窗已关闭，
+    // 避免把浏览器 target 清理延迟误判为按钮没有触发关闭。
+    await waitFor(async () => {
+      const contexts = await controller.evaluate(async () =>
+        await chrome.runtime.getContexts({ contextTypes: ["POPUP"] }));
+      return contexts.length === 0;
+    });
     await fixture.bringToFront();
-    const reopenedTarget = browser.waitForTarget((target) =>
-      target.url() === `chrome-extension://${id}/pages/action.html`
-    );
+    // 复用尚未被浏览器回收、但已退出活动上下文的弹窗 target；否则等待全新 target。
+    let reopenedTarget = browser.targets().find((target) =>
+      target.url() === `chrome-extension://${id}/pages/action.html`);
+    const pendingReopenedTarget = reopenedTarget
+      ? null
+      : browser.waitForTarget((target) =>
+        target.url() === `chrome-extension://${id}/pages/action.html`);
     await controller.evaluate(() => chrome.action.openPopup());
+    reopenedTarget = reopenedTarget || await pendingReopenedTarget;
     popupSession = await (await reopenedTarget).createCDPSession();
     await waitFor(() => evaluatePopup(() =>
       getComputedStyle(document.querySelector("#browser-toolbox-controls")).display !== "none" &&
