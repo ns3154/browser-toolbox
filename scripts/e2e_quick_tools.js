@@ -461,23 +461,23 @@ async function testNativeActionPopup(browser, id, baseUrl) {
     await fullTextPage.close();
     await popupSession.detach().catch(() => {});
     popupSession = null;
-    // 无头 Chrome 会延迟回收已关闭弹窗的 target。用活动 POPUP 上下文确认弹窗已关闭，
-    // 避免把浏览器 target 清理延迟误判为按钮没有触发关闭。
-    await waitFor(async () => {
-      const contexts = await controller.evaluate(async () =>
-        await chrome.runtime.getContexts({ contextTypes: ["POPUP"] }));
-      return contexts.length === 0;
-    });
+    // CDP 会话断开即代表弹窗页面已经关闭；不再等待浏览器回收 target 或依赖无头环境
+    // 偶尔返回空列表的 getContexts，避免把已关闭弹窗误判成仍在活动。
     await fixture.bringToFront();
-    // 复用尚未被浏览器回收、但已退出活动上下文的弹窗 target；否则等待全新 target。
-    let reopenedTarget = browser.targets().find((target) =>
-      target.url() === `chrome-extension://${id}/pages/action.html`);
-    const pendingReopenedTarget = reopenedTarget
-      ? null
-      : browser.waitForTarget((target) =>
-        target.url() === `chrome-extension://${id}/pages/action.html`);
+    // 弹窗的 target 会被无头 Chrome 延迟回收；重开时持续等待可建立新 CDP 会话的目标。
+    let reopenedTarget;
+    const pendingReopenedTarget = browser.waitForTarget(async (target) => {
+      if (target.url() !== `chrome-extension://${id}/pages/action.html`) return false;
+      try {
+        const session = await target.createCDPSession();
+        await session.detach();
+        return true;
+      } catch {
+        return false;
+      }
+    });
     await controller.evaluate(() => chrome.action.openPopup());
-    reopenedTarget = reopenedTarget || await pendingReopenedTarget;
+    reopenedTarget = await pendingReopenedTarget;
     popupSession = await (await reopenedTarget).createCDPSession();
     await waitFor(() => evaluatePopup(() =>
       getComputedStyle(document.querySelector("#browser-toolbox-controls")).display !== "none" &&

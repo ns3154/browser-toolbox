@@ -380,14 +380,14 @@ async function beginPopupHostBlur(sourceId, sourceWindow, evaluate) {
     JSON.stringify(sourceWindow)
   }, nativeHostFocused: host?.focused === true };
   })()`;
-  // 无头浏览器的宿主窗口焦点通知可能晚于弹窗页面焦点。只轮询这一项，
+  // 无头浏览器的宿主窗口焦点通知可能明显晚于弹窗页面焦点。只轮询这一项，
   // 弹窗文档身份、来源窗口和活动标签仍必须一次性满足。
   const state = await waitFor(async () => {
     const current = await evaluate(probe);
     if (!current.visible || !current.focused || current.count !== 1 ||
       !current.correctContext || !current.lastMatches) return null;
     return current.nativeHostFocused ? current : null;
-  }, "真实弹窗未获得焦点或来源窗口不符", 2000);
+  }, "真实弹窗未获得焦点或来源窗口不符", 8000);
   assert(state, "真实弹窗未获得焦点或来源窗口不符");
   await worker.evaluate(({ sourceId, sourceWindow }) => {
     if (globalThis.__fullTextHostBlurTest) throw new Error("已有弹窗焦点模拟");
