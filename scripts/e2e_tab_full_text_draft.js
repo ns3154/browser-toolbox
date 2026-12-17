@@ -95,6 +95,34 @@ async function openSearch(source) {
   return page;
 }
 
+// Puppeteer 的 waitForSelector({ visible: true }) 只靠 requestAnimationFrame 重新检查。
+// 慢 CI 上新标签若未被持续渲染，rAF 不会触发，元素早已挂载也会空等到超时。
+// 这里用间隔轮询检查真实就绪条件：工具页完成挂载、编辑框未隐藏且有布局盒。
+async function waitForDraftReady(page, timeout = 15000) {
+  await page.bringToFront();
+  try {
+    await page.waitForFunction(() => {
+      const input = document.querySelector("#markdown-source");
+      return document.body.dataset.toolReady === "true" && input && !input.hidden &&
+        input.getClientRects().length > 0;
+    }, { polling: 50, timeout });
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => {
+      const input = document.querySelector("#markdown-source");
+      const rect = input?.getBoundingClientRect();
+      return {
+        toolReady: document.body.dataset.toolReady || null,
+        inputPresent: Boolean(input),
+        inputHidden: input?.hidden ?? null,
+        rect: rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null,
+        visibility: document.visibilityState,
+        readyState: document.readyState,
+      };
+    }).catch(() => null);
+    throw new Error(`草稿工作台未就绪：${JSON.stringify(diagnostics)}`, { cause: error });
+  }
+}
+
 async function openDraft(search) {
   const previous = new Set(browser.targets());
   await clickReal(search, search, '[data-action="open-draft"]');
@@ -111,12 +139,9 @@ async function openDraft(search) {
     }
   }, { timeout: 15000 });
   const page = await target.page();
-  // 新标签在 URL 出现的瞬间即被匹配，此时主文档可能仍在导航。若此时启用请求拦截，
-  // 慢 CI 上会中断正在进行的加载，页面永远到不了 render()。先等文档提交再拦截，
-  // 拦截仍然只放行本机 fixture 与扩展资源，网络边界不变。
   await page.waitForFunction(() => document.readyState !== "loading", { timeout: 15000 });
   await observe(page);
-  await page.waitForSelector("#markdown-source", { visible: true, timeout: 15000 });
+  await waitForDraftReady(page);
   return page;
 }
 
@@ -459,7 +484,7 @@ try {
     );
     if (mode === "reload") {
       await interrupted.reload({ waitUntil: "load" });
-      await interrupted.waitForSelector("#markdown-source", { visible: true, timeout: 15000 });
+      await waitForDraftReady(interrupted);
       assert(
         await interrupted.$eval("#markdown-source", (input) => input.value === ""),
         "刷新后的新文档错误领取了旧稿",

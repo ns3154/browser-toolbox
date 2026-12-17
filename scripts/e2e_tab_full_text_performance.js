@@ -685,16 +685,25 @@ async function exercise(count, kind, { stopEarly = false } = {}) {
       );
       stage = "核对结果与预算";
       // 界面进入终态只代表结果页已收到通知，后台可能仍在处理最后几页的 pageResult。
-      // 断言前等待后台真正空闲且所有行进入终态，避免在收尾窗口读到不稳定的行状态。
+      // 断言前等待后台真正空闲、所有行进入终态，且连续两次快照一致，
+      // 避免读信号好落在 finish() 写入 status 的收尾窗口。
+      const assertionSnapshot = (stats) => JSON.stringify({
+        rows: stats.rows,
+        blockCount: stats.blockCount,
+        byteChunkRejected: stats.byteChunkRejected,
+      });
       const stats = await waitFor(
         async () => {
           const current = await readCounters(worker, ids);
-          return current.sessionPresent && current.pending === 0 && current.running === 0 &&
+          const ready = current.sessionPresent && current.pending === 0 && current.running === 0 &&
               current.rows.length === count &&
               current.rows.every((row) =>
                 ["complete", "partial", "skipped", "failed", "cancelled"].includes(row.status)
-              )
-            ? current
+              );
+          if (!ready) return false;
+          const confirmed = await readCounters(worker, ids);
+          return assertionSnapshot(confirmed) === assertionSnapshot(current)
+            ? confirmed
             : false;
         },
         "后台在界面终态后未进入稳定终态",

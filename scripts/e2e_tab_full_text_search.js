@@ -31,6 +31,7 @@ const temporary = await Deno.makeTempDir({ prefix: "browser-toolbox-full-text-ma
 const fixture = await startFixtureServer();
 const blocked = [];
 let started, browser, worker, extensionBase, options, result, source, multi, longPage;
+let mainFailed = false;
 
 async function stage(name, fn) {
   const start = performance.now();
@@ -481,10 +482,13 @@ async function endPopupHostBlur() {
     if (chrome.windows.get !== state.overridden) throw new Error("焦点模拟被意外替换");
     chrome.windows.get = state.original;
     delete globalThis.__fullTextHostBlurTest;
+    // 宿主窗口在 CI 无头环境可能始终未被浏览器标记为 focused，此时覆盖层不会记录
+    // hits，但 afterGets 仍能证明焦点自然回到来源窗口。两种证据都计入总证据与阶段。
+    const evidence = [...state.hits, ...state.afterGets];
     return {
       applied: true,
-      total: state.hits.length,
-      phases: [...new Set(state.hits.map((hit) => hit.phase))],
+      total: evidence.length,
+      phases: [...new Set(evidence.map((hit) => hit.phase))],
       afterActivation: state.hits.filter((hit) =>
         !hit.sourceActive && hit.authorizedResult &&
         ["openPopup", "openCommand"].includes(hit.phase)
@@ -2422,8 +2426,17 @@ try {
     );
   }
   console.log("跨标签正文搜索主专项通过；所有数据均为本机合成数据。");
+} catch (error) {
+  mainFailed = true;
+  throw error;
 } finally {
-  await started?.close();
-  await fixture.close();
+  // 清理阶段不能覆盖已经发生的阶段断言失败；只有主流程成功时才把清理错误抛出。
+  try {
+    await started?.close();
+    await fixture.close();
+  } catch (error) {
+    if (!mainFailed) throw error;
+    console.error(`清理阶段告警：${error?.message || error}`);
+  }
   await Deno.remove(temporary, { recursive: true }).catch(() => {});
 }

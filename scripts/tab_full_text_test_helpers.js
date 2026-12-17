@@ -107,9 +107,19 @@ export async function startIsolatedBrowser(excludedPort = 0, extraArgs = []) {
       if (!path.basename(started.userDataDir).startsWith("browser-toolbox-quick-tools-profile-")) {
         throw new Error("拒绝清理不属于本专项的配置目录。");
       }
-      await Deno.remove(started.userDataDir, { recursive: true }).catch((error) => {
-        if (!(error instanceof Deno.errors.NotFound)) throw error;
-      });
+      // 浏览器进程退出后，系统仍可能短暂占用 profile 里的文件；对“目录非空”做有界重试，
+      // 避免清理失败掩盖已经通过的阶段结论。NotFound 视为已清理。
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await Deno.remove(started.userDataDir, { recursive: true });
+          break;
+        } catch (error) {
+          if (error instanceof Deno.errors.NotFound) break;
+          const retryable = String(error?.message || "").includes("Directory not empty");
+          if (!retryable || attempt >= 20) throw error;
+          await delay(150);
+        }
+      }
     },
   };
   try {
@@ -255,7 +265,8 @@ export async function clickReal(page, frame, selector) {
             pointer = globalThis.__tabFullTextTestPointerTarget;
           return Boolean(item && pointer && (item === pointer || item.contains(pointer)));
         },
-        { timeout: Math.min(400, Math.max(1, deadline - Date.now())), polling: "raf" },
+        // 无头环境偶尔不持续产生帧回调；用间隔轮询检查真实指针命中，避免空等。
+        { timeout: Math.min(400, Math.max(1, deadline - Date.now())), polling: 25 },
         selector,
       );
       const first = await target.boundingBox();

@@ -481,12 +481,30 @@ try {
     );
     const before = new Set(browser.targets());
     await clickSelection(frame, '[data-action="localSearch"]');
-    const target = await browser.waitForTarget(
-      (item) =>
-        !before.has(item) && item.type() === "page" &&
-        item.url() === `${base}/pages/tab_full_text_search.html`,
-      { timeout: 20000 },
-    );
+    let target;
+    try {
+      target = await browser.waitForTarget(
+        (item) =>
+          !before.has(item) && item.type() === "page" &&
+          item.url() === `${base}/pages/tab_full_text_search.html`,
+        { timeout: 20000 },
+      );
+    } catch (error) {
+      const diagnostics = await worker.evaluate(async () => ({
+        requests: globalThis.__handoffTestRequests,
+        tabs: (await chrome.tabs.query({})).map((tab) => ({
+          id: tab.id,
+          url: tab.url,
+          active: tab.active,
+          windowId: tab.windowId,
+        })),
+      })).catch(() => null);
+      const targets = browser.targets().map((item) => `${item.type()} ${item.url()}`);
+      throw new Error(
+        `交接后未出现全文搜索结果页：${JSON.stringify({ targets, diagnostics })}`,
+        { cause: error },
+      );
+    }
     result = await target.page();
     await observePage(result);
     await result.waitForFunction(
