@@ -10,7 +10,7 @@
   --md-capsule-bg: color-mix(in srgb, var(--bt-surface-subtle) 82%, var(--bt-surface-card));
   --md-code-bg: color-mix(in srgb, var(--bt-surface-subtle) 78%, var(--bt-bg));
   --md-code-head-bg: color-mix(in srgb, var(--bt-surface) 82%, var(--bt-surface-subtle));
-  --md-active-line-bg: color-mix(in srgb, var(--bt-accent) 7%, var(--bt-surface-subtle));
+  --md-active-line-bg: color-mix(in srgb, var(--bt-surface-subtle) 65%, transparent);
   --md-line: var(--bt-border-subtle);
   --md-line-strong: var(--bt-border);
   --md-hover: color-mix(in srgb, var(--bt-accent-soft) 52%, var(--bt-surface-card));
@@ -81,7 +81,7 @@ html:has(body.tool-workbench-document[data-tool-id="page.markdown"]),
     --md-capsule-bg: color-mix(in srgb, var(--bt-surface-subtle) 72%, var(--bt-bg));
     --md-code-bg: color-mix(in srgb, var(--bt-bg) 72%, var(--bt-surface));
     --md-code-head-bg: color-mix(in srgb, var(--bt-surface) 76%, var(--bt-bg));
-    --md-active-line-bg: color-mix(in srgb, var(--bt-accent) 10%, var(--bt-surface-subtle));
+    --md-active-line-bg: color-mix(in srgb, var(--bt-surface-subtle) 55%, transparent);
   }
 
   .markdown-page .md-preview-rendered-image {
@@ -227,8 +227,8 @@ html:has(body.tool-workbench-document[data-tool-id="page.markdown"]),
 /* 顶部全宽命令栏 */
 .markdown-page .workbench-header {
   flex-shrink: 0;
-  min-height: 48px;
-  padding: 6px 14px;
+  min-height: 50px;
+  padding: 6px 20px;
   gap: 8px 14px;
   border-bottom: 1px solid var(--md-line);
   background: var(--md-chrome-bg);
@@ -236,29 +236,11 @@ html:has(body.tool-workbench-document[data-tool-id="page.markdown"]),
 
 .markdown-page .workbench-breadcrumb {
   flex: 0 0 auto;
-  gap: 6px;
-}
-
-.md-brand-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: 1px solid color-mix(in srgb, var(--bt-accent) 34%, var(--md-line));
-  border-radius: 6px;
-  background: var(--bt-accent-soft);
-  color: var(--bt-accent-strong);
-  flex: none;
-}
-
-.md-brand-icon {
-  width: 15px;
-  height: 15px;
+  gap: 2px 8px;
 }
 
 .markdown-page .workbench-breadcrumb h1 {
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -360,17 +342,17 @@ html:has(body.tool-workbench-document[data-tool-id="page.markdown"]),
 }
 
 .markdown-page button.workbench-copy:not(:disabled) {
-  border-color: transparent;
-  background: var(--md-primary-bg);
-  color: var(--md-primary-fg);
+  border-color: color-mix(in srgb, var(--bt-accent) 28%, var(--bt-border));
+  background: var(--bt-accent-soft);
+  color: var(--bt-accent-strong);
   font-weight: 650;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--bt-accent) 28%, transparent);
+  box-shadow: none;
 }
 
 .markdown-page button.workbench-copy:hover:not(:disabled) {
-  background: var(--bt-accent-strong);
-  color: var(--md-primary-fg);
-  border-color: transparent;
+  background: color-mix(in srgb, var(--bt-accent) 16%, var(--bt-surface-card));
+  color: var(--bt-accent-strong);
+  border-color: var(--bt-accent);
 }
 
 /* 顶部输出选项弹层 */
@@ -974,15 +956,6 @@ html:has(body.tool-workbench-document[data-tool-id="page.markdown"]),
   white-space: nowrap;
 }
 
-.md-live-dot {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--bt-success);
-  box-shadow: 0 0 0 3px var(--bt-success-soft);
-}
-
 /* 源码头部右侧行内元信息：react-19.md · 已修改 · 恢复 · 清空  GFM */
 .md-source-meta {
   display: flex;
@@ -1126,8 +1099,7 @@ html:has(body.tool-workbench-document[data-tool-id="page.markdown"]),
 }
 
 @container (max-width: 320px) {
-  .md-preview-tools,
-  .md-live-dot {
+  .md-preview-tools {
     display: none;
   }
 }

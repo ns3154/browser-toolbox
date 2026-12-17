@@ -19,6 +19,7 @@
     "jsr:@std/path@^1.0.8": "1.0.8",
     "jsr:@std/path@~0.213.1": "0.213.1",
     "jsr:@std/streams@^1.0.8": "1.0.8",
+    "npm:@puppeteer/browsers@*": "2.10.0",
     "npm:esbuild@0.28.2": "0.28.2",
     "npm:jsdom@*": "26.0.0",
     "npm:jsdom@26": "26.0.0",

@@ -92,6 +92,20 @@
         <p id="search-stale" class="notice stale-notice" hidden
           data-i18n="tabFullTextStale">The results below are from the previous search.</p>
         <div id="search-summary" class="summary" aria-live="off"></div>
+        <aside class="selection-bar" aria-label="Selection"
+          data-i18n-aria-label="tabFullTextSelection">
+          <label class="check-label"><input id="select-visible" type="checkbox" disabled>
+            <span data-i18n="tabFullTextSelectVisible">Select visible passages</span></label>
+          <span id="selected-count" class="muted"></span>
+          <span id="selection-status" class="selection-status" role="status"
+            aria-live="polite"></span>
+          <div class="bar-actions">
+            <button id="preview-excerpts" type="button" disabled
+              data-i18n="tabFullTextPreview">Preview excerpts</button>
+            <button id="edit-draft" type="button" disabled
+              data-i18n="tabFullTextEditDraft">Edit Markdown</button>
+          </div>
+        </aside>
         <div id="search-results" data-state="idle">
           <div id="matched-pages"></div>
           <details id="unfinished-results" hidden>
@@ -107,20 +121,6 @@
           <p data-i18n="tabFullTextEmptyHint">Pages are read only after you submit.</p>
         </div>
       </section>
-      <aside class="selection-bar" aria-label="Selection"
-        data-i18n-aria-label="tabFullTextSelection">
-        <label class="check-label"><input id="select-visible" type="checkbox" disabled>
-          <span data-i18n="tabFullTextSelectVisible">Select visible passages</span></label>
-        <span id="selected-count" class="muted"></span>
-        <span id="selection-status" class="selection-status" role="status"
-          aria-live="polite"></span>
-        <div class="bar-actions">
-          <button id="preview-excerpts" type="button" disabled
-            data-i18n="tabFullTextPreview">Preview excerpts</button>
-          <button id="edit-draft" type="button" disabled
-            data-i18n="tabFullTextEditDraft">Edit Markdown</button>
-        </div>
-      </aside>
     </main>
     <dialog id="replace-dialog" aria-labelledby="replace-title" aria-describedby="replace-warning">
       <h2 id="replace-title" data-i18n="tabFullTextReplaceTitle">Keep the current results?</h2>

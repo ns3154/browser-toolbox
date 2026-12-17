@@ -199,15 +199,6 @@ export function mountMarkdown(ctx) {
   const { board, toolbar, footer } = ctx;
   const page = board.closest("main");
   page.classList.add("markdown-page");
-  const breadcrumb = page.querySelector(".workbench-breadcrumb");
-  if (breadcrumb && !breadcrumb.querySelector(".md-brand-badge")) {
-    const brandBadge = node("span", "md-brand-badge");
-    brandBadge.setAttribute("aria-hidden", "true");
-    brandBadge.append(svgIcon("brand", "md-brand-icon"));
-    const titleEl = breadcrumb.querySelector("h1");
-    if (titleEl) breadcrumb.insertBefore(brandBadge, titleEl);
-    else breadcrumb.prepend(brandBadge);
-  }
   const header = page.querySelector(".workbench-header-actions");
   header.replaceChildren();
 
@@ -467,7 +458,6 @@ export function mountMarkdown(ctx) {
   const previewTitleWrap = node("div", "md-pane-title-wrap");
   previewTitleWrap.append(
     node("span", "md-pane-title", `${label("Preview")} · ${renderModeLabel()}`),
-    node("span", "md-live-dot"),
   );
   const previewControls = node("div", "md-preview-controls");
   const previewTabsSlot = node("div", "md-tabs-slot");

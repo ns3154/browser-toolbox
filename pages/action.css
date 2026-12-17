@@ -45,7 +45,7 @@ html::-webkit-scrollbar-thumb {
   z-index: 10;
   order: 1;
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) 28px;
+  grid-template-columns: 20px minmax(0, 1fr) auto 28px;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -53,6 +53,46 @@ html::-webkit-scrollbar-thumb {
   padding: 5px 14px;
   border-bottom: 1px solid var(--bt-border-subtle);
   background: var(--bt-surface-card);
+}
+
+.browser-toolbox-action-page .browser-toolbox-header-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--bt-border-subtle);
+  border-radius: 6px;
+  background: var(--bt-surface-subtle);
+  box-shadow: none;
+  color: var(--bt-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 1.2;
+  text-shadow: none;
+  white-space: nowrap;
+}
+.browser-toolbox-action-page .browser-toolbox-header-search:hover:not(:disabled),
+.browser-toolbox-action-page .browser-toolbox-header-search:focus-visible {
+  border-color: var(--bt-accent);
+  background: var(--bt-accent-soft);
+  color: var(--bt-accent-strong);
+}
+.browser-toolbox-action-page .browser-toolbox-header-search:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.browser-toolbox-action-page .browser-toolbox-header-search .browser-toolbox-footer-icon {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  color: var(--bt-accent);
+}
+.browser-toolbox-action-page .browser-toolbox-header-search .browser-toolbox-ui-icon {
+  width: 13px;
+  height: 13px;
 }
 
 .browser-toolbox-action-page .browser-toolbox-action-brand.has-scroll-top {
@@ -538,10 +578,6 @@ html::-webkit-scrollbar-thumb {
   border-top: 1px solid var(--bt-border-subtle);
   background: var(--bt-surface-subtle);
 }
-/* 两列模式下让首个跨标签搜索入口占满首行，避免 5 项底栏出现右下孤立空位 */
-.browser-toolbox-action-page #browser-toolbox-open-full-text-search {
-  grid-column: 1 / -1;
-}
 .browser-toolbox-action-page .browser-toolbox-action-footer.has-scroll-bottom {
   box-shadow: 0 -3px 8px rgb(0 0 0 / 12%);
 }
@@ -608,35 +644,19 @@ html::-webkit-scrollbar-thumb {
   outline: none;
 }
 
-@media (min-width: 360px) and (min-height: 601px) {
-  /* 宽弹窗使用 6 列栅格：首行 3 项各占 2 列、次行 2 项各占 3 列，消除孤立空格 */
-  .browser-toolbox-action-page .browser-toolbox-action-footer {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .browser-toolbox-action-page #browser-toolbox-open-full-text-search {
-    grid-column: span 2;
-  }
-  .browser-toolbox-action-page .browser-toolbox-footer-link {
-    grid-column: span 2;
-    gap: 4px;
-    padding-left: 4px;
-    padding-right: 4px;
-  }
-  .browser-toolbox-action-page .browser-toolbox-footer-link:nth-child(n + 4) {
-    grid-column: span 3;
-  }
-  /* 宽屏底栏次行右项靠右对齐，与外缘保持视觉对称 */
-  .browser-toolbox-action-page .browser-toolbox-footer-link:nth-child(5) {
-    justify-content: flex-end;
-  }
-}
-
 @media (max-width: 360px) {
   .browser-toolbox-action-page .browser-toolbox-action-brand,
   .browser-toolbox-action-page #browser-toolbox-enhancement-summary,
   .browser-toolbox-action-page #browser-toolbox-tools {
     padding-left: 12px;
     padding-right: 12px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-action-brand {
+    gap: 6px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-header-search {
+    padding: 0 7px;
+    font-size: 11px;
   }
   .browser-toolbox-action-page #browser-toolbox-controls,
   .browser-toolbox-action-page .browser-toolbox-session-controls,
@@ -684,12 +704,12 @@ html::-webkit-scrollbar-thumb {
 @media (max-height: 600px) {
   /* 为原生弹窗预留滚动条空间，避免提示出现时浏览器重新计算宽度。 */
   html {
-    width: calc(320px + 100% - 100vw);
-    min-width: calc(320px + 100% - 100vw);
+    width: calc(388px + 100% - 100vw);
+    min-width: calc(388px + 100% - 100vw);
   }
   body.browser-toolbox-action-page {
-    width: 315px;
-    min-width: 315px;
+    width: 383px;
+    min-width: 383px;
     max-width: 100%;
   }
 }

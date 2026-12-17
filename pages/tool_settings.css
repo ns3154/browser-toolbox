@@ -133,14 +133,52 @@
 
 .browser-toolbox-settings-page .browser-tool-overview-toggles,
 .browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 15px 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 14px 0 18px;
+  padding: 4px 20px;
+  border: 1px solid var(--toolbox-line);
+  border-radius: var(--toolbox-radius-md);
+  background: var(--toolbox-surface);
 }
-/* 两列网格中奇数末项横跨整行，避免右侧出现空白孤岛 */
-.browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles .browser-toolbox-tool-toggle:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
+
+.browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles .browser-toolbox-tool-toggle {
+  min-height: 50px;
+  padding: 11px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--toolbox-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles .browser-toolbox-tool-toggle:last-child {
+  border-bottom: 0;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles .browser-toolbox-tool-toggle:hover {
+  border-color: var(--toolbox-line);
+  background: transparent;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles .browser-toolbox-tool-toggle:hover strong {
+  color: var(--bt-accent-strong);
+}
+
+.browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles .browser-toolbox-tool-toggle-sub {
+  position: relative;
+  padding-left: 20px;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles .browser-toolbox-tool-toggle-sub::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--bt-border);
 }
 
 .browser-toolbox-settings-page .browser-toolbox-tool-toggle {
@@ -395,6 +433,51 @@
   margin-bottom: 0;
 }
 
+.browser-toolbox-settings-page .browser-toolbox-template-card-head,
+.browser-toolbox-settings-page .browser-toolbox-superdrag-smart-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-template-card-head > div,
+.browser-toolbox-settings-page .browser-toolbox-superdrag-smart-bar > div {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-template-card-head h3,
+.browser-toolbox-settings-page .browser-toolbox-superdrag-smart-bar h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-template-card-head p,
+.browser-toolbox-settings-page .browser-toolbox-superdrag-smart-bar .browser-toolbox-note {
+  margin: 0;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-superdrag-smart-bar {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--toolbox-line);
+}
+
+.browser-toolbox-settings-page #smart-selection-bind-status:not(:empty) {
+  margin-top: 4px;
+}
+
+.browser-toolbox-settings-page #smart-selection-bind-status:empty {
+  display: none;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-template-card-head button,
+.browser-toolbox-settings-page .browser-toolbox-superdrag-smart-bar button {
+  flex: 0 0 auto;
+}
+
 .browser-toolbox-settings-page .browser-toolbox-visually-hidden {
   position: absolute;
   width: 1px;
@@ -415,7 +498,8 @@
   }
 
   /* 暗色模式下区分外层分组子卡与内层选项/目录卡的层级明度 */
-  .browser-toolbox-settings-page .browser-toolbox-settings-subcard {
+  .browser-toolbox-settings-page .browser-toolbox-settings-subcard,
+  .browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles {
     background: var(--bt-surface);
   }
 
@@ -434,7 +518,6 @@
 }
 
 @media (max-width: 760px) {
-  .browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles,
   .browser-toolbox-settings-page .browser-toolbox-format-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -450,7 +533,6 @@
 }
 
 @media (max-width: 480px) {
-  .browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles,
   .browser-toolbox-settings-page .browser-toolbox-format-grid {
     grid-template-columns: 1fr;
   }

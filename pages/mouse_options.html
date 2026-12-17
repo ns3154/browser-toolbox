@@ -441,12 +441,14 @@
               data-i18n="superDragSafety">The selected bypass modifier always keeps native dragging. File uploads, editors, password fields, custom draggable widgets, and invalid URLs are not intercepted.</p>
           </div>
           <div class="browser-toolbox-settings-subcard">
-            <h3 data-i18n="smartSelection">Smart selection</h3>
-            <p class="browser-toolbox-note" data-i18n="smartSelectionBindHint">Add an upward text drag to the draft without replacing an existing binding. Save settings to apply it.</p>
-            <button id="smart-selection-bind-up" type="button" data-i18n="smartSelectionBindUp">Bind upward text drag ↑</button>
-            <p id="smart-selection-bind-status" class="browser-toolbox-note" role="status" aria-live="polite"></p>
-          </div>
-          <div class="browser-toolbox-settings-subcard">
+            <div class="browser-toolbox-superdrag-smart-bar">
+              <div>
+                <h3 data-i18n="smartSelection">Smart selection</h3>
+                <p class="browser-toolbox-note" data-i18n="smartSelectionBindHint">Add an upward text drag to the draft without replacing an existing binding. Save settings to apply it.</p>
+                <p id="smart-selection-bind-status" class="browser-toolbox-note" role="status" aria-live="polite"></p>
+              </div>
+              <button id="smart-selection-bind-up" type="button" data-i18n="smartSelectionBindUp">Bind upward text drag ↑</button>
+            </div>
             <table class="browser-toolbox-table browser-toolbox-binding-cards-table">
               <thead>
                 <tr>
@@ -633,7 +635,7 @@
               <span><strong data-i18n="smartSelectionEnabled">Enable smart selection</strong><small data-i18n="smartSelectionEnabledHint">Process selected text locally when explicitly requested.</small></span>
               <i aria-hidden="true"></i>
             </label>
-            <label class="browser-toolbox-tool-toggle">
+            <label class="browser-toolbox-tool-toggle browser-toolbox-tool-toggle-sub">
               <input id="smart-selection-context-menu" type="checkbox">
               <span><strong data-i18n="smartSelectionContextMenu">Show smart selection in the context menu</strong><small data-i18n="smartSelectionContextMenuHint">Requires tools and context-menu tools to be enabled; available for selected text.</small></span>
               <i aria-hidden="true"></i>
@@ -661,9 +663,13 @@
             <p id="context-menu-tool-list-status" class="browser-toolbox-error" role="status"></p>
           </div>
           <div class="browser-toolbox-settings-subcard">
-            <h3 data-i18n="markdownTemplateManage">Markdown templates</h3>
-            <p data-i18n="markdownTemplateLocalNote">Templates stay on this device and are not included in settings backups. Export them separately.</p>
-            <button type="button" id="markdown-template-manage" data-i18n="markdownTemplateManage">Manage Markdown templates</button>
+            <div class="browser-toolbox-template-card-head">
+              <div>
+                <h3 data-i18n="markdownTemplateManage">Markdown templates</h3>
+                <p class="browser-toolbox-note" data-i18n="markdownTemplateLocalNote">Templates stay on this device and are not included in settings backups. Export them separately.</p>
+              </div>
+              <button type="button" id="markdown-template-manage" data-i18n="markdownTemplateManage">Manage Markdown templates</button>
+            </div>
             <div id="markdown-template-settings"></div>
           </div>
           <div class="browser-toolbox-settings-subcard">

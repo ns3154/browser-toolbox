@@ -352,13 +352,29 @@ try {
       timeout: 10000,
     });
     await settings.click("#save-settings");
-    await settings.waitForFunction(() => document.querySelector("#save-settings").disabled, {
+    await settings.waitForFunction(() =>
+      document.querySelector("#save-settings").disabled &&
+      !document.querySelector(".browser-toolbox-main")?.hasAttribute("aria-busy") &&
+      document.documentElement.lang === "zh-CN" &&
+      document.querySelector("#save-status").textContent.trim() ===
+        BrowserToolboxI18n.message("saved") &&
+      !document.querySelector("#settings-error").textContent.trim() &&
+      document.querySelector("#language")?.value === "zh_CN" &&
+      [...document.querySelectorAll("#browser-tool-directory .browser-toolbox-tool-directory-item")]
+          .find((item) => item.querySelector("code")?.textContent === "page.markdown")
+          ?.querySelector("strong")?.textContent.trim() === "网页转 Markdown", {
       timeout: 10000,
     });
   }
   console.log("中文设置已就绪，打开目录。");
   await settings.goto(`${base}/pages/mouse_options.html#toolsOverview`, { waitUntil: "load" });
-  await settings.waitForSelector("#browser-tool-directory .browser-toolbox-tool-directory-item");
+  await settings.waitForFunction(
+    () =>
+      [...document.querySelectorAll("#browser-tool-directory .browser-toolbox-tool-directory-item")]
+        .find((item) => item.querySelector("code")?.textContent === "page.markdown")
+        ?.querySelector("strong")?.textContent.trim() === "网页转 Markdown",
+    { timeout: 10000 },
+  );
   const catalog = await settings.$$("#browser-tool-directory .browser-toolbox-tool-directory-item");
   let card;
   for (const item of catalog) {

@@ -15,11 +15,17 @@ body {
 #selection {
   background: var(--bt-surface-card);
   border: 1px solid var(--bt-border);
-  border-radius: 12px;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(15 30 22 / 10%);
   max-height: 100vh;
   overflow: auto;
-  padding: 12px;
+  padding: 12px 14px;
   overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) {
+  #selection {
+    box-shadow: 0 10px 28px rgb(0 0 0 / 38%);
+  }
 }
 #selection header {
   display: flex;
@@ -36,17 +42,22 @@ body {
 #selection button,
 .smart-selection-workbench-controls button {
   appearance: none;
-  background: var(--bt-surface-subtle);
+  background: var(--bt-surface-card);
   border: 1px solid var(--bt-border);
-  border-radius: 7px;
+  border-radius: 6px;
   color: var(--bt-text);
   cursor: pointer;
   font: inherit;
-  padding: 6px 9px;
+  font-size: 12.5px;
+  font-weight: 500;
+  min-height: 30px;
+  padding: 4px 10px;
 }
 #selection button:hover,
 .smart-selection-workbench-controls button:hover {
+  border-color: var(--bt-accent);
   background: var(--bt-accent-soft);
+  color: var(--bt-accent-strong);
 }
 #selection button:focus-visible,
 #selection summary:focus-visible,
@@ -63,13 +74,25 @@ body {
   background: var(--bt-accent);
   border-color: var(--bt-accent);
   color: var(--bt-accent-contrast);
+  font-weight: 600;
+}
+#selection button.primary:hover {
+  background: var(--bt-accent-strong);
+  border-color: var(--bt-accent-strong);
+  color: var(--bt-accent-contrast);
 }
 #selection button.close {
   background: transparent;
   border: 0;
   font-size: 18px;
   line-height: 1;
+  min-height: 0;
   padding: 0 3px;
+}
+#selection button.close:hover {
+  background: transparent;
+  border: 0;
+  color: var(--bt-accent-strong);
 }
 #selection .actions {
   display: flex;
@@ -147,14 +170,16 @@ body {
   margin: 4px 0;
   overflow-wrap: anywhere;
 }
-/* 更多视图下区分动作区与预览区，并轻度突出本地搜索入口 */
+/* 更多视图下区分动作区与预览区，并突出本地搜索入口 */
 #selection[data-mode="more"] .actions {
   padding-top: 8px;
   border-top: 1px solid var(--bt-border-subtle);
 }
-#selection[data-mode="more"] button[data-action="localSearch"] {
-  border-color: color-mix(in srgb, var(--bt-accent) 42%, var(--bt-border));
+#selection button[data-action="localSearch"] {
+  background: var(--bt-accent-soft);
+  border-color: color-mix(in srgb, var(--bt-accent) 36%, var(--bt-border));
   color: var(--bt-accent-strong, var(--bt-text));
+  font-weight: 600;
 }
 @media (min-width: 241px) {
   /* 非极窄模式下取消顶部内边距并固定标题栏，避免负 margin 引起吸顶错位遮挡正文。 */
@@ -162,7 +187,27 @@ body {
     padding-top: 0;
     scroll-padding-top: 42px;
   }
-  /* 更多视图下按钮采用双列齐整排列，减少参差换行 */
+  /* 主视图与更多视图按钮采用对称栅格排列，减少参差换行 */
+  #selection[data-mode="main"] .actions:not(.local-search-compact-actions) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #selection[data-mode="main"] .actions:not(.local-search-compact-actions):has(> :nth-child(3):last-child) > :first-child {
+    grid-column: 1 / -1;
+  }
+  #selection[data-mode="main"] .actions:not(.local-search-compact-actions):has(> :nth-child(5):last-child) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #selection[data-mode="main"] .actions:not(.local-search-compact-actions):has(> :nth-child(5):last-child) > :nth-child(1),
+  #selection[data-mode="main"] .actions:not(.local-search-compact-actions):has(> :nth-child(5):last-child) > :nth-child(2) {
+    grid-column: span 3;
+  }
+  #selection[data-mode="main"] .actions:not(.local-search-compact-actions):has(> :nth-child(5):last-child) > :nth-child(n + 3) {
+    grid-column: span 2;
+    padding-inline: 4px;
+    font-size: 12px;
+  }
   #selection[data-mode="more"] .actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -175,8 +220,8 @@ body {
     position: sticky;
     top: 0;
     z-index: 4;
-    margin: 0 -12px 8px;
-    padding: 10px 12px 8px;
+    margin: 0 -14px 10px;
+    padding: 10px 14px 8px;
     background: var(--bt-surface-card);
     border-bottom: 1px solid var(--bt-border-subtle);
   }

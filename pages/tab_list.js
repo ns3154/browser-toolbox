@@ -131,6 +131,15 @@ import "../background_scripts/browser_toolbox/settings_repository.js";
   const tabListApi = Object.freeze({ fuzzyScore, score, filterTabs, selectedTabSnapshot, selectedDocumentSnapshot, eligibleTab, cleanListUrl, formatTabLinks });
   globalThis.BrowserToolboxTabList = tabListApi;
 
+  function formatTabHost(url) {
+    if (!url) return "";
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.hostname;
+    } catch (_) { /* 忽略非标准网址 */ }
+    return "";
+  }
+
   function render() {
     const query = document.querySelector("#query");
     const list = document.querySelector("#tabs");
@@ -140,6 +149,12 @@ import "../background_scripts/browser_toolbox/settings_repository.js";
     const rows = document.createDocumentFragment();
     let focusedControl;
     const visibleTabs = filterTabs(tabs, query.value);
+    const total = document.querySelector("#tab-list-total");
+    if (total) {
+      total.textContent = query.value.trim()
+        ? `${visibleTabs.length} / ${tabs.length}`
+        : String(tabs.length);
+    }
     for (const tab of visibleTabs) {
       const item = document.createElement("li");
       const checkbox = document.createElement("input");
@@ -156,6 +171,13 @@ import "../background_scripts/browser_toolbox/settings_repository.js";
         (tab.title || tab.url || message("untitledTab"));
       if (button.dataset.tabId === focusedId) focusedControl = focusedKind === "checkbox" ? checkbox : button;
       item.append(checkbox, button);
+      const host = formatTabHost(tab.url);
+      if (host) {
+        const hostSpan = document.createElement("span");
+        hostSpan.className = "tab-list-host";
+        hostSpan.textContent = host;
+        item.append(hostSpan);
+      }
       rows.appendChild(item);
     }
     list.replaceChildren(rows);
@@ -368,6 +390,8 @@ import "../background_scripts/browser_toolbox/settings_repository.js";
     // 语言偏好只是显示增强项；存储事件竞争或浏览器暂时变慢时，不能阻塞标签页列表。
     if (locale) BrowserToolboxI18n.setLocale(locale);
     BrowserToolboxI18n.apply(document);
+    await globalThis.BrowserToolboxTheme?.applyStoredTheme?.(document);
+    globalThis.BrowserToolboxTheme?.watchTheme?.(document);
     const currentTab = await chrome.tabs.getCurrent().catch(() => null);
     currentContextIncognito = typeof currentTab?.incognito === "boolean" ? currentTab.incognito : null;
     const list = document.querySelector("#tabs");

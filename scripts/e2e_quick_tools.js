@@ -663,6 +663,20 @@ async function testActionPopup(browser, id, baseUrl) {
         cards: document.querySelectorAll("#browser-toolbox-tool-buttons [data-tool-id]").length,
         expectedCards: BrowserToolboxToolRegistry.list({ source: "action", surface: "popup" }).length,
         icons: document.querySelectorAll("#browser-toolbox-tool-buttons .browser-toolbox-tool-icon").length,
+        fullTextEntry: (() => {
+          const element = document.querySelector(".browser-toolbox-action-brand > #browser-toolbox-open-full-text-search");
+          if (!element) return null;
+          const icon = element.querySelector(".browser-toolbox-footer-icon");
+          const path = icon?.querySelector("svg path");
+          const bounds = path?.getBBox();
+          return { id: element.id, tag: element.tagName, type: element.getAttribute("type"),
+            icon: icon?.dataset.toolboxIcon, svg: Boolean(path),
+            path: path?.getAttribute("d")?.trim() || "", pathWidth: bounds?.width || 0,
+            pathHeight: bounds?.height || 0,
+            label: element.textContent.trim(), tabIndex: element.tabIndex,
+            visible: getComputedStyle(element).display !== "none" &&
+              getComputedStyle(element).visibility !== "hidden" && element.getBoundingClientRect().width > 0 };
+        })(),
         footerEntries: [...document.querySelectorAll(".browser-toolbox-action-footer > *")]
           .map((element) => element.id),
         footerLinks: [...document.querySelectorAll(".browser-toolbox-action-footer > .browser-toolbox-footer-link")]
@@ -712,26 +726,28 @@ async function testActionPopup(browser, id, baseUrl) {
     assert(state.cards === state.icons, "动作弹窗工具卡片应使用本地图标。 ");
     assert(
       state.footerEntries.join(",") === [
-        "browser-toolbox-open-full-text-search",
         "browser-toolbox-open-command-center", "browser-toolbox-all-tools",
         "browser-toolbox-settings-footer-link", "browser-toolbox-open-help", "browser-toolbox-action-status",
       ].join(",") && !state.legacyDetails && state.settingsLink.includes("mouse_options.html"),
-      `动作弹窗应依序显示全文搜索和原有四个底部入口及状态节点：${JSON.stringify(state)}`,
+      `动作弹窗应保留四个底部入口及状态节点，并将全文搜索放入顶栏：${JSON.stringify(state)}`,
     );
     assert(
-      state.footerLinks.length === 5 &&
-        state.footerLinks.map((item) => item.tag).join(",") === "BUTTON,BUTTON,BUTTON,A,BUTTON" &&
-        state.footerLinks.map((item) => item.icon).join(",") === "search,command,grid,settings,info" &&
+      state.fullTextEntry && state.fullTextEntry.tag === "BUTTON" && state.fullTextEntry.type === "button" &&
+        state.fullTextEntry.icon === "search" && state.fullTextEntry.svg && state.fullTextEntry.visible &&
+        state.fullTextEntry.tabIndex === 0 && state.fullTextEntry.label === state.fullTextLabel &&
+        state.fullTextEntry.pathWidth > 0 && state.fullTextEntry.pathHeight > 0 &&
+        state.footerLinks.length === 4 &&
+        state.footerLinks.map((item) => item.tag).join(",") === "BUTTON,BUTTON,A,BUTTON" &&
+        state.footerLinks.map((item) => item.icon).join(",") === "command,grid,settings,info" &&
         state.footerLinks.every((item) => item.svg && item.visible && item.label && item.tabIndex === 0) &&
-        state.footerLinks[0].type === "button" && state.footerLinks[0].label === state.fullTextLabel &&
         state.status.tag === "P" && state.status.hidden && state.status.role === "status" &&
         state.status.live === "polite" && state.status.text === "",
-      `五个入口的图标、名称及初始状态语义应完整：${JSON.stringify(state)}`,
+      `顶栏全文搜索及底部四个入口的图标、名称和初始状态语义应完整：${JSON.stringify(state)}`,
     );
     assert(
-      state.footerLinks[1].path && state.footerLinks[1].pathWidth > 0 &&
-        state.footerLinks[1].pathHeight > 0 && state.footerLinks[1].path !== state.footerLinks[0].path,
-      `命令中心图标应有实际图形且不同于搜索图标：${JSON.stringify(state.footerLinks.slice(0, 2))}`,
+      state.footerLinks[0].path && state.footerLinks[0].pathWidth > 0 &&
+        state.footerLinks[0].pathHeight > 0 && state.footerLinks[0].path !== state.fullTextEntry.path,
+      `命令中心图标应有实际图形且不同于搜索图标：${JSON.stringify([state.fullTextEntry, state.footerLinks[0]])}`,
     );
     await action.bringToFront();
     await action.screenshot({ path: "/tmp/browser-toolbox-quick-tools-popup.png", fullPage: true });
@@ -754,11 +770,15 @@ async function testActionPopup(browser, id, baseUrl) {
     );
     await action.screenshot({ path: "/tmp/browser-toolbox-quick-tools-popup-narrow.png", fullPage: true });
     await action.focus("#browser-toolbox-open-full-text-search");
-    for (const expected of ["browser-toolbox-open-command-center", "browser-toolbox-all-tools",
+    await action.keyboard.press("Tab");
+    assert(await action.evaluate(() => document.activeElement?.id) === "browser-toolbox-settings-link",
+      "顶栏全文搜索后的 Tab 顺序应进入设置图标按钮。");
+    await action.focus("#browser-toolbox-open-command-center");
+    for (const expected of ["browser-toolbox-all-tools",
       "browser-toolbox-settings-footer-link", "browser-toolbox-open-help"]) {
       await action.keyboard.press("Tab");
       assert(await action.evaluate(() => document.activeElement?.id) === expected,
-        `全文搜索后的 Tab 顺序应保留底部入口 ${expected}。`);
+        `命令中心后的 Tab 顺序应保留底部入口 ${expected}。`);
     }
     await testCommandCenterKeyboard(browser, id, action);
   } finally {

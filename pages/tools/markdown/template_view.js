@@ -123,6 +123,7 @@ export function mountTemplateView(
   } = {},
 ) {
   const root = element("section", null, { className: "markdown-template-view" });
+  root.dataset.templateMode = mode;
   const heading = element("h3", text("markdownTemplateManage"));
   heading.id = "markdown-template-title";
   if (mode !== "settings") {
@@ -136,7 +137,13 @@ export function mountTemplateView(
   selectLabel.append(select);
   const status = element("p", "", { role: "status", "aria-live": "polite" });
   const actions = element("div", null, { className: "markdown-template-actions" });
-  root.append(heading, selectLabel, actions, status);
+  if (mode === "settings") {
+    const toolbar = element("div", null, { className: "markdown-template-toolbar" });
+    toolbar.append(selectLabel, actions);
+    root.append(heading, toolbar, status);
+  } else {
+    root.append(heading, selectLabel, actions, status);
+  }
   container.replaceChildren(root);
   root.hidden = mode !== "settings";
   let userSelected = false;
@@ -331,9 +338,12 @@ export function mountTemplateView(
     }
   }
   if (mode === "settings") {
-    const note = element("p", text("markdownTemplateLocalNote"));
-    editor = element("div");
-    name = field(editor, "markdownTemplateName");
+    const note = element("p", text("markdownTemplateLocalNote"), {
+      className: "markdown-template-local-note",
+    });
+    editor = element("div", null, { className: "markdown-template-editor" });
+    const grid3 = element("div", null, { className: "markdown-template-grid-3" });
+    name = field(grid3, "markdownTemplateName");
     name.dataset.templateField = "name";
     const scopeLabel = element("label", text("markdownTemplateScope"));
     scope = element("select");
@@ -345,12 +355,7 @@ export function mountTemplateView(
       scope.append(option);
     }
     scopeLabel.append(scope);
-    editor.append(scopeLabel);
-    const flags = element("fieldset");
-    flags.append(element("legend", text("markdownTemplateFields")));
-    title = check(flags, "markdownTemplateIncludeTitle");
-    origin = check(flags, "markdownTemplateIncludeSource");
-    editor.append(flags);
+    grid3.append(scopeLabel);
     const fenceLabel = element("label", text("markdownTemplateFence"));
     fence = element("select");
     for (const [value, label] of [["backtick", "```"], ["tilde", "~~~"]]) {
@@ -359,7 +364,13 @@ export function mountTemplateView(
       fence.append(option);
     }
     fenceLabel.append(fence);
-    editor.append(fenceLabel);
+    grid3.append(fenceLabel);
+    editor.append(grid3);
+    const flags = element("fieldset");
+    flags.append(element("legend", text("markdownTemplateFields")));
+    title = check(flags, "markdownTemplateIncludeTitle");
+    origin = check(flags, "markdownTemplateIncludeSource");
+    editor.append(flags);
     const yamlSet = element("fieldset");
     yamlSet.append(element("legend", text("markdownTemplateYaml")));
     yaml = Object.fromEntries(
@@ -370,10 +381,12 @@ export function mountTemplateView(
     tags.dataset.templateField = "tags";
     tags.rows = 3;
     editor.append(element("p", text("markdownTemplateTagsHint")));
-    host = field(editor, "markdownTemplateHost");
+    const grid2 = element("div", null, { className: "markdown-template-grid-2" });
+    host = field(grid2, "markdownTemplateHost");
     host.dataset.templateField = "host";
-    path = field(editor, "markdownTemplatePath");
+    path = field(grid2, "markdownTemplatePath");
     path.dataset.templateField = "path";
+    editor.append(grid2);
     rules = field(editor, "markdownTemplateRules", "textarea");
     rules.dataset.templateField = "rules";
     rules.rows = 5;

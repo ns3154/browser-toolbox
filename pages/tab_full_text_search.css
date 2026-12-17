@@ -7,9 +7,10 @@
 }
 body {
   margin: 0;
-  background: var(--bt-bg);
+  background: color-mix(in srgb, var(--bt-bg) 80%, var(--bt-surface-subtle));
   color: var(--bt-text);
-  font: 14px/1.55 system-ui, -apple-system, sans-serif;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   overflow-wrap: anywhere;
 }
 button,
@@ -24,15 +25,15 @@ select,
 input[type="search"],
 textarea {
   border: 1px solid var(--bt-border);
-  border-radius: 9px;
+  border-radius: 6px;
   background: var(--bt-surface-card);
 }
 button,
 select {
   min-width: 0;
   max-width: 100%;
-  min-height: 38px;
-  padding: .45rem .8rem;
+  min-height: 32px;
+  padding: .35rem .75rem;
   overflow-wrap: anywhere;
 }
 button {
@@ -60,31 +61,56 @@ button.primary:hover:not(:disabled) {
   outline-offset: 2px;
 }
 input[type="checkbox"] {
-  accent-color: var(--bt-accent);
-  width: 17px;
-  height: 17px;
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-grid;
+  place-content: center;
   flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid var(--bt-border-strong);
+  border-radius: 4px;
+  background: var(--bt-surface-card);
+  cursor: pointer;
+}
+input[type="checkbox"]:hover:not(:disabled) {
+  border-color: var(--bt-accent);
+}
+input[type="checkbox"]:checked {
+  border-color: var(--bt-accent);
+  background: var(--bt-accent);
+}
+input[type="checkbox"]:checked::after {
+  width: 4px;
+  height: 8px;
+  margin-bottom: 2px;
+  border: solid var(--bt-accent-contrast);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  content: "";
+}
+input[type="checkbox"]:disabled {
+  opacity: .5;
+  cursor: default;
 }
 .search-shell {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
-  column-gap: 18px;
-  align-items: start;
-  max-width: 1100px;
+  display: block;
+  max-width: 1040px;
   margin: auto;
   padding: 0 28px 42px;
 }
 /* 页头与工具工作台保持一致的面包屑顶栏风格 */
 .page-heading {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px 20px;
   min-height: 54px;
-  padding: 10px 0;
-  margin-bottom: 18px;
+  padding: 8px 0;
+  margin-bottom: 14px;
   border-bottom: 1px solid var(--bt-border-subtle);
   font-size: 13px;
 }
@@ -135,17 +161,17 @@ h3 {
   font-size: 12px;
 }
 .search-panel {
-  grid-column: 1 / -1;
-  padding: 18px 20px;
-  border: 1px solid var(--bt-border-subtle);
-  border-radius: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--bt-border);
+  border-radius: 8px;
   background: var(--bt-surface-card);
-  box-shadow: 0 2px 12px rgb(20 45 30 / 4%);
 }
 #search-form > label {
   display: block;
+  color: var(--bt-muted);
+  font-size: 12.5px;
   font-weight: 650;
-  margin-bottom: 7px;
+  margin-bottom: 6px;
 }
 .search-row {
   display: flex;
@@ -154,35 +180,55 @@ h3 {
 }
 .search-row button {
   flex: 0 0 auto;
-  min-height: 44px;
+  min-height: 36px;
+  padding: 0 14px;
   white-space: nowrap;
 }
 #search-query {
   min-width: 0;
   width: 100%;
-  min-height: 44px;
+  min-height: 36px;
   max-height: calc(6lh + 1.1rem + 2px);
   field-sizing: content;
   resize: none;
-  padding: .55rem 1rem .55rem .8rem;
+  padding: 6px 10px;
 }
 .search-options {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  margin-top: 13px;
+  gap: 8px 14px;
+  margin-top: 10px;
+  font-size: 13px;
 }
 .scope-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   min-width: 0;
   max-width: 100%;
 }
 .scope-control select {
+  appearance: none;
+  -webkit-appearance: none;
   max-width: 100%;
+  min-height: 32px;
+  padding: 0 28px 0 10px;
 }
-.scope-value,
-.scope-chevron {
+.scope-value {
   display: none;
+}
+.scope-chevron {
+  display: block;
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 10px;
+  width: 6px;
+  height: 6px;
+  border: solid var(--bt-muted);
+  border-width: 0 1.75px 1.75px 0;
+  transform: translateY(-65%) rotate(45deg);
+  pointer-events: none;
 }
 .check-label {
   display: inline-flex;
@@ -244,8 +290,7 @@ h3 {
 }
 .result-area {
   min-width: 0;
-  grid-column: 1;
-  margin-top: 24px;
+  margin-top: 18px;
 }
 .results-heading,
 .dialog-head {
@@ -253,6 +298,15 @@ h3 {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+}
+.results-heading h2 {
+  font-size: 15px;
+  font-weight: 700;
+}
+.results-heading button {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12.5px;
 }
 #search-progress {
   color: var(--bt-muted);
@@ -297,7 +351,11 @@ h3 {
   font-weight: 650;
 }
 .empty-state {
-  padding: 42px 16px;
+  margin-top: 14px;
+  padding: 44px 20px;
+  border: 1px dashed var(--bt-border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bt-surface-card) 60%, transparent);
   text-align: center;
   color: var(--bt-muted);
 }
@@ -309,14 +367,15 @@ h3 {
 }
 .empty-icon {
   color: var(--bt-accent);
-  font-size: 38px;
+  font-size: 24px;
   line-height: 1;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
+  opacity: 0.78;
 }
 .result-page {
   min-width: 0;
-  border: 1px solid var(--bt-border-subtle);
-  border-radius: 10px;
+  border: 1px solid var(--bt-border);
+  border-radius: 8px;
   background: var(--bt-surface-card);
   overflow: hidden;
 }
@@ -325,7 +384,8 @@ h3 {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 15px 16px;
+  padding: 12px 16px;
+  background: var(--bt-surface);
 }
 .page-head > div {
   min-width: 0;
@@ -357,8 +417,8 @@ h3 {
 .hit-actions button,
 .hit-actions select,
 .show-more {
-  min-height: 32px;
-  padding: .3rem .6rem;
+  min-height: 28px;
+  padding: .25rem .6rem;
   font-size: 12px;
 }
 /* 弱化命中段落内的定位按钮边框，降低多条命中时的视觉噪音 */
@@ -375,7 +435,7 @@ h3 {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 11px;
-  padding: 13px 16px;
+  padding: 12px 16px;
   border-top: 1px solid var(--bt-border-subtle);
 }
 .result-block {
@@ -385,7 +445,7 @@ h3 {
   background: var(--bt-accent-soft);
 }
 .result-block input {
-  margin: 4px 0 0;
+  margin: 3px 0 0;
 }
 .snippet {
   white-space: pre-wrap;
@@ -412,35 +472,49 @@ mark {
 .show-more {
   margin: 10px 16px 14px;
 }
+body[data-session-state="idle"] .selection-bar {
+  display: none;
+}
 .selection-bar {
   display: flex;
-  grid-column: 2;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
   position: sticky;
-  top: 16px;
-  margin-top: 24px;
-  padding: 12px 14px;
+  top: 12px;
+  z-index: 5;
+  margin: 10px 0 12px;
+  padding: 8px 14px;
   border: 1px solid var(--bt-border);
-  border-radius: 10px;
-  background: var(--bt-surface-card);
-  box-shadow: 0 4px 16px rgb(12 25 18 / 8%);
+  border-radius: 8px;
+  background: var(--bt-surface);
 }
 .selection-status {
   color: var(--bt-warning-text);
 }
 .bar-actions {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
   gap: 8px;
+  margin-inline-start: auto;
 }
-/* 选中段落后轻度突出首选的摘录预览入口 */
-#preview-excerpts:not(:disabled) {
-  border-color: color-mix(in srgb, var(--bt-accent) 45%, var(--bt-border));
-  background: var(--bt-accent-soft);
-  color: var(--bt-accent-strong);
+.bar-actions button {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 12.5px;
   font-weight: 600;
+}
+/* 选中段落后突出首选的摘录预览入口 */
+#preview-excerpts:not(:disabled) {
+  border-color: transparent;
+  background: var(--bt-accent);
+  color: var(--bt-accent-contrast);
+}
+#preview-excerpts:hover:not(:disabled) {
+  background: var(--bt-accent-strong);
 }
 dialog {
   width: min(680px, calc(100vw - 24px));
@@ -491,20 +565,8 @@ dialog p {
   display: none;
 }
 @media (max-width: 760px) {
-  .search-shell {
-    display: block;
-  }
   .selection-bar {
     position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-top: 20px;
-  }
-  .bar-actions {
-    flex-direction: row;
-    flex-wrap: wrap;
-    margin-inline-start: auto;
   }
 }
 @media (max-width: 500px) {
@@ -562,6 +624,7 @@ dialog p {
 @media (max-width: 320px) {
   .scope-control {
     position: relative;
+    display: block;
     flex: 1 0 100%;
     min-height: 38px;
     border: 1px solid var(--bt-border);
@@ -605,6 +668,10 @@ dialog p {
   }
 }
 @media (forced-colors: active) {
+  input[type="checkbox"] {
+    appearance: auto;
+    -webkit-appearance: auto;
+  }
   .notice,
   #handoff-offer {
     border: 1px solid CanvasText;

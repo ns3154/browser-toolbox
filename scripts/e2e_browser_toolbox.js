@@ -1484,6 +1484,19 @@ async function testActionControls(browser, id, fixture, errors) {
       help: document.querySelector("#browser-toolbox-open-help")?.textContent.trim() || "",
       title: document.title,
       lang: document.documentElement.lang,
+      fullTextEntry: (() => {
+        const element = document.querySelector(".browser-toolbox-action-brand > #browser-toolbox-open-full-text-search");
+        if (!element) return null;
+        const icon = element.querySelector(".browser-toolbox-footer-icon");
+        const path = icon?.querySelector("svg path");
+        const bounds = path?.getBBox();
+        return { tag: element.tagName, icon: icon?.dataset.toolboxIcon,
+          svg: Boolean(path), path: path?.getAttribute("d")?.trim() || "",
+          pathWidth: bounds?.width || 0, pathHeight: bounds?.height || 0,
+          label: element.textContent.trim(),
+          tabIndex: element.tabIndex, visible: getComputedStyle(element).display !== "none" &&
+            getComputedStyle(element).visibility !== "hidden" && element.getBoundingClientRect().width > 0 };
+      })(),
       footerEntries: [...document.querySelectorAll(".browser-toolbox-action-footer > *")]
         .map((element) => element.id),
       footerLinks: [...document.querySelectorAll(".browser-toolbox-action-footer > .browser-toolbox-footer-link")]
@@ -1513,27 +1526,31 @@ async function testActionControls(browser, id, fixture, errors) {
     assert(["en", "zh-CN"].includes(initial.lang), `动作页应设置有效语言：${initial.lang}`);
     assert(
       initial.footerEntries.join(",") === [
-        "browser-toolbox-open-full-text-search", "browser-toolbox-open-command-center",
+        "browser-toolbox-open-command-center",
         "browser-toolbox-all-tools", "browser-toolbox-settings-footer-link",
         "browser-toolbox-open-help", "browser-toolbox-action-status",
       ].join(",") && !initial.legacyDetails,
-      "动作页应依序显示全文搜索、原有四个底部入口和状态节点，并移除旧版 Vimium 站点详情面板",
+      "动作页应保留原有四个底部入口和状态节点，并将全文搜索移入顶栏，同时移除旧版 Vimium 站点详情面板",
     );
     assert(
-      initial.footerLinks.length === 5 &&
-        initial.footerLinks.map((item) => item.tag).join(",") === "BUTTON,BUTTON,BUTTON,A,BUTTON" &&
-        initial.footerLinks.map((item) => item.icon).join(",") === "search,command,grid,settings,info" &&
+      initial.fullTextEntry && initial.fullTextEntry.tag === "BUTTON" &&
+        initial.fullTextEntry.icon === "search" && initial.fullTextEntry.svg &&
+        initial.fullTextEntry.visible && initial.fullTextEntry.tabIndex === 0 &&
+        initial.fullTextEntry.label === initial.fullTextLabel &&
+        initial.fullTextEntry.pathWidth > 0 && initial.fullTextEntry.pathHeight > 0 &&
+        initial.footerLinks.length === 4 &&
+        initial.footerLinks.map((item) => item.tag).join(",") === "BUTTON,BUTTON,A,BUTTON" &&
+        initial.footerLinks.map((item) => item.icon).join(",") === "command,grid,settings,info" &&
         initial.footerLinks.every((item) => item.svg && item.label && item.visible && item.tabIndex === 0) &&
-        initial.footerLinks[0].label === initial.fullTextLabel &&
         initial.footerStatus.tag === "P" && initial.footerStatus.hidden &&
         initial.footerStatus.role === "status" && initial.footerStatus.live === "polite" &&
         initial.footerStatus.text === "",
-      `动作页五个入口及初始状态提示应保留名称、图标和无障碍语义：${JSON.stringify(initial)}`,
+      `动作页顶栏全文搜索及底部四个入口与初始状态提示应保留名称、图标和无障碍语义：${JSON.stringify(initial)}`,
     );
     assert(
-      initial.footerLinks[1].path && initial.footerLinks[1].pathWidth > 0 &&
-        initial.footerLinks[1].pathHeight > 0 && initial.footerLinks[1].path !== initial.footerLinks[0].path,
-      `命令中心图标应有实际图形且不同于搜索图标：${JSON.stringify(initial.footerLinks.slice(0, 2))}`,
+      initial.footerLinks[0].path && initial.footerLinks[0].pathWidth > 0 &&
+        initial.footerLinks[0].pathHeight > 0 && initial.footerLinks[0].path !== initial.fullTextEntry.path,
+      `命令中心图标应有实际图形且不同于搜索图标：${JSON.stringify([initial.fullTextEntry, initial.footerLinks[0]])}`,
     );
     if (headless) await fixture.bringToFront();
     await action.evaluate(() => document.querySelector("#browser-toolbox-open-help").click()).catch(
