@@ -512,12 +512,21 @@ async function resetCounters(worker) {
 
 function summarizeCounters(stats) {
   const statuses = {};
+  const matches = {};
   for (const row of stats.rows) {
     const key = `${row.status}:${row.reason || "none"}`;
     statuses[key] = (statuses[key] || 0) + 1;
+    const matchKey = `${row.status}:${row.matches}`;
+    matches[matchKey] = (matches[matchKey] || 0) + 1;
   }
   const { rows: _rows, terminals, ...numbers } = stats;
-  return { ...numbers, rows: stats.rows.length, statuses, terminalCount: terminals.length };
+  return {
+    ...numbers,
+    rows: stats.rows.length,
+    statuses,
+    matches,
+    terminalCount: terminals.length,
+  };
 }
 
 async function installStopProbe(page) {
@@ -675,7 +684,22 @@ async function exercise(count, kind, { stopEarly = false } = {}) {
         45000,
       );
       stage = "核对结果与预算";
-      const stats = await readCounters(worker, ids);
+      // 界面进入终态只代表结果页已收到通知，后台可能仍在处理最后几页的 pageResult。
+      // 断言前等待后台真正空闲且所有行进入终态，避免在收尾窗口读到不稳定的行状态。
+      const stats = await waitFor(
+        async () => {
+          const current = await readCounters(worker, ids);
+          return current.sessionPresent && current.pending === 0 && current.running === 0 &&
+              current.rows.length === count &&
+              current.rows.every((row) =>
+                ["complete", "partial", "skipped", "failed", "cancelled"].includes(row.status)
+              )
+            ? current
+            : false;
+        },
+        "后台在界面终态后未进入稳定终态",
+        15000,
+      );
       failureDetails = summarizeCounters(stats);
       stage = "核对候选标签数";
       assert(stats.rows.length === count, "候选标签数量不符。");

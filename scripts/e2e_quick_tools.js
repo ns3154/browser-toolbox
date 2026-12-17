@@ -69,6 +69,23 @@ async function focusTargetPage(browser, page) {
   await page.bringToFront();
 }
 
+// 原生弹窗或上一阶段的标签关闭后，无头 Chrome 偶尔仍在回收 CDP 会话，
+// 此时创建新目标会报 “Session with given id not found”。只对这一种瞬时错误
+// 做有界重试；其他错误原样抛出。
+async function newPage(browser) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await browser.newPage();
+    } catch (error) {
+      if (!headless || attempt >= 9 ||
+        !error.message.includes("(Target.createTarget): Session with given id not found")) {
+        throw error;
+      }
+      await sleep(150);
+    }
+  }
+}
+
 function response(body, contentType) {
   return new Response(body, { headers: { "content-type": contentType } });
 }
@@ -181,7 +198,7 @@ export async function startBrowser(excludedPort, extraArgs = []) {
 }
 
 async function hasExtensionPage(browser, id) {
-  const probe = await browser.newPage();
+  const probe = await newPage(browser);
   try {
     const response = await probe.goto(`chrome-extension://${id}/pages/tools/index.html`, {
       waitUntil: "domcontentloaded",
@@ -211,7 +228,7 @@ async function extensionId(browser) {
 }
 
 async function openTool(browser, id, toolId, source = "action") {
-  const page = await browser.newPage();
+  const page = await newPage(browser);
   await page.bringToFront();
   await page.goto(
     `chrome-extension://${id}/pages/tools/index.html?tool=${encodeURIComponent(toolId)}&source=${source}`,
@@ -250,8 +267,8 @@ async function clickDocumentButton(page, action) {
 }
 
 async function testNativeActionPopup(browser, id, baseUrl) {
-  const fixture = await browser.newPage();
-  const controller = await browser.newPage();
+  const fixture = await newPage(browser);
+  const controller = await newPage(browser);
   let popupSession;
   let restoreFullTextSetting;
   try {
@@ -630,8 +647,8 @@ async function testCommandCenterKeyboard(browser, _id, action) {
 }
 
 async function testActionPopup(browser, id, baseUrl) {
-  const fixture = await browser.newPage();
-  const action = await browser.newPage();
+  const fixture = await newPage(browser);
+  const action = await newPage(browser);
   try {
     action.on("pageerror", (error) => console.log(`动作弹窗 pageerror：${error}`));
     action.on("console", (message) => console.log(`动作弹窗 console：${message.text()}`));
@@ -795,7 +812,7 @@ async function testActionPopup(browser, id, baseUrl) {
     await fixture.close().catch(() => {});
   }
 
-  const restricted = await browser.newPage();
+  const restricted = await newPage(browser);
   try {
     await restricted.goto(`chrome-extension://${id}/pages/action.html`, { waitUntil: "load" });
     await waitFor(() =>
@@ -824,15 +841,7 @@ async function testActionPopup(browser, id, baseUrl) {
 }
 
 async function testCommandCenterTarget(browser, id, baseUrl) {
-  const fixture = await browser.newPage().catch(async (error) => {
-    // 上个阶段的动作页关闭后，Chrome 偶尔还在回收原生工具栏的 CDP 会话。
-    if (!headless || !error.message.includes("(Target.createTarget): Session with given id not found")) {
-      throw error;
-    }
-    console.log("原生工具栏会话正在关闭，重试创建命令中心测试页。");
-    await sleep(150);
-    return browser.newPage();
-  });
+  const fixture = await newPage(browser);
   const pages = [fixture];
   const panelUrl = `chrome-extension://${id}/pages/command_panel_page.html`;
   const worker = await (await browser.waitForTarget((target) =>
@@ -1103,7 +1112,7 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
       assert(await tabCount() === before + 1, "打开工作台或设置只应增加目的地标签。");
       await (await destination.page()).close();
     }
-    const staleCenter = await browser.newPage();
+    const staleCenter = await newPage(browser);
     pages.push(staleCenter);
     await staleCenter.goto(`chrome-extension://${id}/pages/command_center.html?tabId=${tabId}`);
     await staleCenter.waitForSelector(pin);
@@ -1132,7 +1141,7 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
     pages.push(await listTarget.page());
     console.log("命令中心复制、固定原网页，目标关闭后提示无目标。");
 
-    const noSource = await browser.newPage();
+    const noSource = await newPage(browser);
     pages.push(noSource);
     for (const query of ["?tabId=" + tabId, ""]) {
       await noSource.goto(`chrome-extension://${id}/pages/command_center.html${query}`);
@@ -1246,8 +1255,8 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
 }
 
 async function testLiveTabList(browser, id, baseUrl) {
-  const source = await browser.newPage();
-  const list = await browser.newPage();
+  const source = await newPage(browser);
+  const list = await newPage(browser);
   let late;
   try {
     const longTitle = "团队联调排期与功能范围说明及上周问题跟进和验收记录补充文档预算";
@@ -1267,7 +1276,7 @@ async function testLiveTabList(browser, id, baseUrl) {
       return button.dataset.tabId;
     });
 
-    late = await browser.newPage();
+    late = await newPage(browser);
     await late.goto(`${baseUrl}/html`);
     await late.evaluate((title) => document.title = title, lateTitle);
     await list.bringToFront();
@@ -1404,7 +1413,7 @@ async function testWorkbenchGeometry(page, tool) {
 }
 
 async function withWorkbench(browser, id, tool, test) {
-  const page = await browser.newPage();
+  const page = await newPage(browser);
   const errors = [];
   const externalRequests = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -1951,7 +1960,7 @@ async function testToolPages(browser, id) {
 }
 
 async function testStartupDeduplication(browser, id, baseUrl) {
-  const page = await browser.newPage();
+  const page = await newPage(browser);
   const targetUrl = `${baseUrl}/startup-dedup`;
   try {
     await page.goto(`chrome-extension://${id}/pages/mouse_options.html#general`);
@@ -2063,7 +2072,7 @@ async function testStartupDeduplication(browser, id, baseUrl) {
 }
 
 async function testDocumentThemes(browser, json, id) {
-  const settings = await browser.newPage();
+  const settings = await newPage(browser);
   const checks = [
     ["bg", "body", "backgroundColor"],
     ["surface", ".browser-toolbox-document-toolbar", "backgroundColor"],
@@ -2132,7 +2141,7 @@ async function testDocumentThemes(browser, json, id) {
 
 export async function testDocumentFormatter(browser, baseUrl) {
   const id = await extensionId(browser);
-  const json = await browser.newPage();
+  const json = await newPage(browser);
   try {
     await json.bringToFront();
     await json.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
@@ -2266,7 +2275,7 @@ export async function testDocumentFormatter(browser, baseUrl) {
         "查看原文应显示独立的原始文本。");
       assert(await downloadText() === originalText, "查看原文时实际下载应匹配原始文本。");
       await clickDocumentButton(json, "toggle-original");
-      const js = await browser.newPage();
+      const js = await newPage(browser);
       try {
         await js.goto(baseUrl + "/price.js");
         await js.waitForSelector(".browser-toolbox-document-output");
@@ -2303,7 +2312,7 @@ export async function testDocumentFormatter(browser, baseUrl) {
     ["xml", "XML"], ["css", "CSS"], ["javascript", "JavaScript"], ["java", "Java"],
     ["css-continued", "CSS", continuedCss], ["javascript-continued", "JavaScript", continuedJavaScript],
   ]) {
-    const page = await browser.newPage();
+    const page = await newPage(browser);
     try {
       await page.bringToFront();
       await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
@@ -2427,7 +2436,7 @@ export async function testDocumentFormatter(browser, baseUrl) {
     }
   }
 
-  const largePage = await browser.newPage();
+  const largePage = await newPage(browser);
   try {
     await largePage.bringToFront();
     await largePage.goto(`${baseUrl}/large-js`, { waitUntil: "load" });
@@ -2451,7 +2460,7 @@ export async function testDocumentFormatter(browser, baseUrl) {
     await largePage.close();
   }
 
-  const ordinary = await browser.newPage();
+  const ordinary = await newPage(browser);
   try {
     await ordinary.goto(`${baseUrl}/html`, { waitUntil: "load" });
     await sleep(800);
@@ -2486,7 +2495,7 @@ export async function testDocumentFormatter(browser, baseUrl) {
 }
 
 export async function testSettings(browser, id) {
-  const page = await browser.newPage();
+  const page = await newPage(browser);
   try {
     await page.bringToFront();
     await page.setViewport({ width: 1180, height: 820, deviceScaleFactor: 1 });
@@ -2578,7 +2587,7 @@ export async function testSettings(browser, id) {
     assert(counts.directory === counts.expectedDirectory && counts.openLinks === counts.expectedDirectory, "工具总览应由注册表生成完整工具目录。 ");
     await focusTargetPage(browser, page);
     await page.screenshot({ path: "/tmp/browser-toolbox-settings-tools-overview.png", fullPage: true });
-    const center = await browser.newPage();
+    const center = await newPage(browser);
     try {
       for (const enabled of [false, true]) {
         await page.bringToFront();

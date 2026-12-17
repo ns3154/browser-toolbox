@@ -111,6 +111,10 @@ async function openDraft(search) {
     }
   }, { timeout: 15000 });
   const page = await target.page();
+  // 新标签在 URL 出现的瞬间即被匹配，此时主文档可能仍在导航。若此时启用请求拦截，
+  // 慢 CI 上会中断正在进行的加载，页面永远到不了 render()。先等文档提交再拦截，
+  // 拦截仍然只放行本机 fixture 与扩展资源，网络边界不变。
+  await page.waitForFunction(() => document.readyState !== "loading", { timeout: 15000 });
   await observe(page);
   await page.waitForSelector("#markdown-source", { visible: true, timeout: 15000 });
   return page;
