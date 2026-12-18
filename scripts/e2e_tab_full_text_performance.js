@@ -834,6 +834,9 @@ try {
     item.scenarioWallMs = performance.now() - scenarioStarted;
     report.scenarios.push(item);
     console.log(`完成 ${specification.kind}，合成标签 ${specification.count}`);
+    // 200 标签场景的浏览器树和内存峰值很高；关闭后给系统一点回收时间，
+    // 避免下一场景的隔离浏览器在资源尚未释放时启动失败。
+    if (specification.count >= 200) await new Promise((resolve) => setTimeout(resolve, 2000));
   }
   report.status = "passed";
 } catch (error) {
