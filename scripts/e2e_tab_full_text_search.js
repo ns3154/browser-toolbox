@@ -406,6 +406,7 @@ async function beginPopupHostBlur(sourceId, sourceWindow, evaluate) {
       hits: [],
       afterGets: [],
       proofs: [],
+      invokedPhases: [],
       popupAtReceipt: false,
     };
     // 只有确实存在受信弹窗且最近聚焦窗口未变，才模拟宿主窗口焦点标志。
@@ -488,7 +489,7 @@ async function endPopupHostBlur() {
     return {
       applied: true,
       total: evidence.length,
-      phases: [...new Set(evidence.map((hit) => hit.phase))],
+      phases: [...new Set([...evidence.map((hit) => hit.phase), ...state.invokedPhases])],
       afterActivation: state.hits.filter((hit) =>
         !hit.sourceActive && hit.authorizedResult &&
         ["openPopup", "openCommand"].includes(hit.phase)
@@ -1042,6 +1043,8 @@ try {
         const previous = globalThis.__fullTextPopupPhase;
         globalThis.__fullTextPopupPhase = method;
         try {
+          const activeTest = globalThis.__fullTextHostBlurTest;
+          if (activeTest) activeTest.invokedPhases.push(method);
           const value = await execute.apply(this, args);
           const test = globalThis.__fullTextHostBlurTest;
           if (test && (method === "openPopup" || method === "openCommand")) {

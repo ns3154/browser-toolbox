@@ -974,9 +974,10 @@ try {
     });
     const workspace = await workspaceTarget.page();
     await observe(workspace);
+    // 新标签首次渲染时无头环境可能不持续触发 rAF；用间隔轮询等输入值就绪。
     await workspace.waitForFunction(
       (value) => document.querySelector("textarea.editor-text")?.value === value,
-      { timeout: 15000 },
+      { timeout: 15000, polling: 50 },
       marker,
     );
     const repeated = await workspace.evaluate(async () => {

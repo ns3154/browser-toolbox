@@ -399,6 +399,7 @@ try {
     globalThis.__handoffTestExternalSearch = 0;
     globalThis.__handoffTestRequests = 0;
     globalThis.__handoffTestExternalTabs = 0;
+    globalThis.__handoffTestOpenResults = [];
     const inspectUrl = (url) => {
       if (/^https?:/i.test(url || "") && !url.startsWith(`${origin}/`)) {
         globalThis.__handoffTestExternalTabs++;
@@ -411,7 +412,9 @@ try {
       const original = coordinator.openSelection;
       coordinator.openSelection = async function (...args) {
         globalThis.__handoffTestRequests++;
-        return await original.apply(this, args);
+        const result = await original.apply(this, args);
+        globalThis.__handoffTestOpenResults.push(result);
+        return result;
       };
     }
     const execute = chrome.scripting.executeScript;
@@ -492,6 +495,7 @@ try {
     } catch (error) {
       const diagnostics = await worker.evaluate(async () => ({
         requests: globalThis.__handoffTestRequests,
+        openResults: globalThis.__handoffTestOpenResults,
         tabs: (await chrome.tabs.query({})).map((tab) => ({
           id: tab.id,
           url: tab.url,
