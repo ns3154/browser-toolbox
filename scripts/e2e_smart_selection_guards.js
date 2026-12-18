@@ -195,7 +195,7 @@ try {
   await waitFor(async () => (await probe(source, "install"))?.ready, "测试页面的输入控制器未就绪");
 
   async function updateSettings(change) {
-    await worker.evaluate(async (change) => {
+    const apply = async (activeWorker) => await activeWorker.evaluate(async (change) => {
       const writer = globalThis.BrowserToolboxConfigurationWriterInstance;
       const current = await writer.read();
       const toolbox = structuredClone(current.toolboxSource.value);
@@ -238,6 +238,20 @@ try {
       }
       await writer.commit({ toolbox, baseline: { toolbox: current.toolboxSource.value } });
     }, change);
+    try {
+      await Promise.race([
+        apply(worker),
+        sleep(5000).then(() => { throw new Error(`更新设置 ${change} 时后台未响应`); }),
+      ]);
+    } catch (error) {
+      const fresh = await service.worker();
+      if (!fresh || fresh === worker) throw error;
+      worker = fresh;
+      await Promise.race([
+        apply(worker),
+        sleep(5000).then(() => { throw new Error(`重启后台后更新设置 ${change} 仍未响应`); }),
+      ]);
+    }
   }
   await worker.evaluate((origin) => globalThis.__guardOrigin = origin, origin);
   await updateSettings("bind");

@@ -67,9 +67,10 @@ async function openSearch(source) {
   const page = await target.page();
   await observe(page);
   try {
-    await page.waitForFunction(() => !document.querySelector("#search-submit")?.disabled, {
-      timeout: 15000,
-    });
+    await page.waitForFunction(
+      () => !document.querySelector("#search-submit")?.disabled,
+      { timeout: 15000, polling: 50 },
+    );
   } catch (error) {
     const ui = await page.evaluate(() => ({
       state: document.body.dataset.sessionState,
@@ -139,10 +140,31 @@ async function openDraft(search) {
     }
   }, { timeout: 15000 });
   const page = await target.page();
-  await page.waitForFunction(() => document.readyState !== "loading", { timeout: 15000 });
+  await page.waitForFunction(
+    () => document.readyState !== "loading",
+    { timeout: 15000, polling: 50 },
+  );
   await observe(page);
   await waitForDraftReady(page);
   return page;
+}
+
+async function waitForDraftValue(page, expected) {
+  try {
+    await page.waitForFunction(
+      (value) => document.querySelector("#markdown-source")?.value === value,
+      { timeout: 15000, polling: 50 },
+      expected,
+    );
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      ready: document.body.dataset.toolReady || null,
+      value: document.querySelector("#markdown-source")?.value?.length ?? null,
+      expectedLength: globalThis.__draftExpectedLength || null,
+      state: document.body.dataset.sessionState || null,
+    })).catch(() => null);
+    throw new Error(`草稿内容未就绪：${JSON.stringify(diagnostics)}`, { cause: error });
+  }
 }
 
 async function pauseDelivery() {
@@ -368,11 +390,7 @@ try {
   console.log("通过：模拟复制成功和拒绝回退，隔离目录下载内容一致");
 
   const first = await openDraft(search);
-  await first.waitForFunction(
-    (expected) => document.querySelector("#markdown-source")?.value === expected,
-    { timeout: 15000 },
-    preview,
-  );
+  await waitForDraftValue(first, preview);
   assert(
     await first.$eval(
       ".tool-workbench",
@@ -426,11 +444,7 @@ try {
     "第一份手工稿接收后未确认",
   );
   const second = await openDraft(search);
-  await second.waitForFunction(
-    (expected) => document.querySelector("#markdown-source")?.value === expected,
-    { timeout: 15000 },
-    preview,
-  );
+  await waitForDraftValue(second, preview);
   assert(
     await first.$eval("#markdown-source", (input, expected) => input.value === expected, edited),
     "第二份手工稿覆盖了第一份已编辑内容",
