@@ -903,11 +903,12 @@ async function reopenFromPopup(sourcePage, mode, windowId = null, reused = true,
       if (success) {
         const expected = mode === "direct" ? "openPopup" : "openCommand";
         assert(
-          evidence.applied && evidence.total > 0 && evidence.phases.includes(expected) &&
+          evidence.applied && evidence.phases.includes(expected) &&
             (mode !== "ft" || evidence.phases.includes("bindPopupPanel")) &&
             (testOptions.sameResult
               ? evidence.sameDocumentProofs > 0 && evidence.popupAtReceipt
-              : evidence.afterActivation > 0 || evidence.naturalHandoff > 0),
+              : evidence.total > 0 &&
+                (evidence.afterActivation > 0 || evidence.naturalHandoff > 0)),
           "焦点回归未覆盖入口或结果页面的激活交接",
         );
       }

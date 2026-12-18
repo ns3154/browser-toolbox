@@ -210,9 +210,21 @@ export async function guardPageNetwork(page, origin, blocked) {
 export async function focusSource(page) {
   await page.bringToFront();
   await page.mouse.click(1, 1);
-  await page.waitForFunction(() => document.hasFocus() && document.visibilityState === "visible", {
-    timeout: 15000,
-  });
+  try {
+    await page.waitForFunction(
+      () => document.hasFocus() && document.visibilityState === "visible",
+      { timeout: 15000, polling: 50 },
+    );
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      focused: document.hasFocus(),
+      visibility: document.visibilityState,
+      readyState: document.readyState,
+      active: document.activeElement?.id || document.activeElement?.tagName || null,
+      url: location.href,
+    })).catch(() => null);
+    throw new Error(`来源页未获得原生焦点：${JSON.stringify(diagnostics)}`, { cause: error });
+  }
 }
 
 export async function waitNormalMode(worker, page, key, command) {

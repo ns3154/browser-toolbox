@@ -664,9 +664,22 @@ try {
     await page.keyboard.press("o");
     await waitFor(async () => page.frames().some((frame) => frame.url().includes("vomnibar_page")));
     const frame = page.frames().find((frame) => frame.url().includes("vomnibar_page"));
-    await frame.waitForFunction(() =>
-      BrowserToolboxUIAuthorization.session && document.activeElement?.id === "vomnibar-search"
-    );
+    try {
+      await frame.waitForFunction(() =>
+        Boolean(BrowserToolboxUIAuthorization.session) &&
+          document.activeElement?.id === "vomnibar-search",
+      { timeout: 30000, polling: 50 });
+    } catch (error) {
+      const diagnostics = await frame.evaluate(() => ({
+        authorized: Boolean(BrowserToolboxUIAuthorization.session),
+        authorizationError: BrowserToolboxUIAuthorization.lastErrorCode || null,
+        active: document.activeElement?.id || document.activeElement?.tagName || null,
+        focused: document.hasFocus(),
+      })).catch(() => null);
+      throw new Error(`等待 Vomnibar 授权与焦点超时：${JSON.stringify(diagnostics)}`, {
+        cause: error,
+      });
+    }
     await stopWorker();
     const result = await frame.evaluate(() =>
       chrome.runtime.sendMessage({

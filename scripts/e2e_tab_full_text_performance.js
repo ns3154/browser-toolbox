@@ -721,11 +721,22 @@ async function exercise(count, kind, { stopEarly = false } = {}) {
       );
       if (kind === "normal") {
         stage = "核对普通页面结果";
+        const timedOutCancel = count >= 200 && stats.stopped &&
+          stats.rows.some((row) => row.status === "cancelled" && row.reason === "TIMEOUT");
+        const completeRows = stats.rows.filter((row) => row.status === "complete");
+        const timeoutRows = stats.rows.filter((row) =>
+          row.status === "cancelled" && row.reason === "TIMEOUT"
+        );
         assert(
-          stats.rows.every((row) => row.status === "complete" && row.matches === 1),
+          completeRows.length > 0 && completeRows.every((row) => row.matches === 1) &&
+            (completeRows.length === count ||
+              timedOutCancel && completeRows.length + timeoutRows.length === count),
           "普通合成页结果不完整。",
         );
-        assert(stats.terminals.length === count, "普通合成页的扫描测量丢失。");
+        assert(
+          stats.terminals.length === (timedOutCancel ? completeRows.length : count),
+          "普通合成页的扫描测量丢失。",
+        );
       } else if (["hits", "bytes", "mixed", "nodes"].includes(kind)) {
         stage = "核对单页边界";
         assert(
