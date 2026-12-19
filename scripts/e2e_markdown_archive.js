@@ -86,7 +86,6 @@ try {
     args: ["--no-first-run", "--no-default-browser-check", "--disable-background-networking"],
   });
   const page = await browser.newPage();
-  await page.setRequestInterception(true);
   let blockedOutside = 0;
   let redirectMode = false;
   let redirectResponseCount = 0;
@@ -114,6 +113,7 @@ try {
       void request.abort();
     }
   });
+  await page.setRequestInterception(true);
   await page.goto(`http://127.0.0.1:${server.addr.port}/`);
   await page.waitForFunction(() => window.ready === true);
   await page.$eval("#markdown-zip-start", (element) => element.click());

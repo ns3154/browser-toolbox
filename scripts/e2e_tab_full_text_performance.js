@@ -385,6 +385,19 @@ async function openSearch(browser, worker, sourceId, kind) {
       document.readyState === "complete" && document.contentType === "text/html",
     { timeout: 15000 },
   );
+  await waitFor(
+    async () =>
+      await worker.evaluate(async ({ id, expectedUrl }) => {
+        const tab = await chrome.tabs.get(id);
+        if (!tab.active || tab.url !== expectedUrl) return false;
+        const [active] = await chrome.tabs.query({ active: true, windowId: tab.windowId });
+        if (active?.id !== tab.id) return false;
+        const last = await chrome.windows.getLastFocused({ windowTypes: ["normal"] });
+        return last?.id === tab.windowId && last.focused === true;
+      }, { id: sourceId, expectedUrl }),
+    "合成来源未恢复为当前聚焦窗口的活动标签",
+    15000,
+  );
 
   stage = "打开搜索入口";
   const entry = await worker.evaluate(async ({ id, expectedUrl }) => {

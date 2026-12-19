@@ -191,7 +191,6 @@ export async function startFixtureServer() {
 
 export async function guardPageNetwork(page, origin, blocked) {
   assert(Array.isArray(blocked), "网络记录必须是数组。");
-  await page.setRequestInterception(true);
   page.on("request", (request) => {
     const url = request.url();
     if (
@@ -205,6 +204,7 @@ export async function guardPageNetwork(page, origin, blocked) {
       void request.abort().catch(() => {});
     }
   });
+  await page.setRequestInterception(true);
 }
 
 export async function focusSource(page) {
@@ -221,34 +221,89 @@ export async function focusSource(page) {
       visibility: document.visibilityState,
       readyState: document.readyState,
       active: document.activeElement?.id || document.activeElement?.tagName || null,
-      url: location.href,
     })).catch(() => null);
     throw new Error(`来源页未获得原生焦点：${JSON.stringify(diagnostics)}`, { cause: error });
   }
 }
 
+async function readSourceKeyboardState(worker, page, key, command) {
+  return await worker.evaluate(async ({ url, key, command }) => {
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (!tab || tab.url !== url) return { activeIsSource: false, runtime: null };
+    let runtime = null;
+    try {
+      const [checked] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id, frameIds: [0] },
+        world: "ISOLATED",
+        args: [key, command],
+        func: (key, command) => {
+          const host = globalThis.BrowserToolboxRuntimeHostInstance;
+          const mode = typeof normalMode === "undefined" ? null : normalMode;
+          return {
+            documentFocused: document.hasFocus(),
+            visible: !document.hidden,
+            runtimeActive: host?.state === "active",
+            modeActive: mode?.modeIsActive === true,
+            mappingCorrect: mode?.keyMapping?.[key]?.command === command,
+          };
+        },
+      });
+      runtime = checked?.result || null;
+    } catch (_) { /* 失败时只保留原生标签与窗口信息。 */ }
+    return {
+      activeIsSource: true,
+      active: tab.active,
+      windowFocused: (await chrome.windows.get(tab.windowId)).focused,
+      runtime,
+    };
+  }, { url: page.url(), key, command });
+}
+
+function keyboardReady(state) {
+  const runtime = state?.runtime;
+  return Boolean(state?.activeIsSource && state.active &&
+    runtime?.documentFocused && runtime.visible && runtime.runtimeActive &&
+    runtime.modeActive && runtime.mappingCorrect && state.windowFocused);
+}
+
+export async function waitForSourceReady(
+  worker,
+  page,
+  key = ":",
+  command = "BrowserToolbox.openCommandCenter",
+  { timeout = 15000, label = "来源页", click = true } = {},
+) {
+  // 无头 Linux 的多窗口环境中，CDP 的 bringToFront 不保证原生窗口聚焦；
+  // 先让扩展 API 聚焦目标标签所在窗口并激活标签。
+  await waitFor(() =>
+    worker.evaluate(async (url) => {
+      const tabs = await chrome.tabs.query({});
+      const matching = tabs.filter((candidate) => candidate.url === url);
+      if (matching.length !== 1) return false;
+      const [tab] = matching;
+      await chrome.windows.update(tab.windowId, { focused: true });
+      await chrome.tabs.update(tab.id, { active: true });
+      return true;
+    }, page.url()), "来源标签无法唯一激活", 5000);
+  // click=false 不做真实点击，只切回来源页并保留已有焦点元素与选区。
+  if (click) await focusSource(page);
+  else await page.bringToFront();
+  const message = `${label}键盘运行时未就绪`;
+  try {
+    return await waitFor(async () =>
+      keyboardReady(await readSourceKeyboardState(worker, page, key, command)),
+    message, timeout);
+  } catch (error) {
+    const state = await readSourceKeyboardState(worker, page, key, command).catch(() => null);
+    throw new Error(`${message}：${JSON.stringify(state)}`, { cause: error });
+  }
+}
+
 export async function waitNormalMode(worker, page, key, command) {
-  return await waitFor(() =>
-    worker.evaluate(async ({ url, key, command }) => {
-      const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-      if (!tab || tab.url !== url) return false;
-      try {
-        const result = await chrome.scripting.executeScript({
-          target: { tabId: tab.id, frameIds: [0] },
-          world: "ISOLATED",
-          args: [key, command],
-          func: (key, command) => {
-            const host = globalThis.BrowserToolboxRuntimeHostInstance;
-            const mode = typeof normalMode === "undefined" ? null : normalMode;
-            return document.hasFocus() && !document.hidden && host?.state === "active" &&
-              mode?.modeIsActive === true && mode.keyMapping?.[key]?.command === command;
-          },
-        });
-        return result[0]?.result === true;
-      } catch (_) {
-        return false;
-      }
-    }, { url: page.url(), key, command }), "来源页键盘运行时未就绪");
+  // 只读等待：不激活窗口、不点击页面，避免改变已有选区或焦点。
+  return await waitFor(async () =>
+    keyboardReady(await readSourceKeyboardState(worker, page, key, command)),
+  "来源页键盘运行时未就绪");
 }
 
 export async function clickReal(page, frame, selector) {

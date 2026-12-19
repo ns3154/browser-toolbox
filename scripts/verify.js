@@ -4,6 +4,7 @@ import { buildArtifacts, commandOutput } from "./release_artifacts.js";
 import puppeteer from "npm:puppeteer";
 import { prepareLegacyRuntime } from "./legacy_runtime_fixture.js";
 import { buildInputCanary } from "./build_runtime_canary.js";
+import { compareRuntimePerformance, validateRuntimeBaselines } from "./runtime_performance.js";
 
 const root = path.dirname(path.dirname(path.fromFileUrl(import.meta.url)));
 Deno.chdir(root);
@@ -24,6 +25,9 @@ for (let index = 0; index < Deno.args.length; index++) {
 }
 if (skipE2e && storeZipOutput) throw new Error("保存已验证的商店 ZIP 需要运行浏览器端到端测试");
 if (reportFile) await Deno.mkdir(path.dirname(reportFile), { recursive: true });
+const reportPathWithSuffix = (suffix) => reportFile
+  ? `${reportFile.endsWith(".json") ? reportFile.slice(0, -5) : reportFile}${suffix}.json`
+  : "";
 const pageCuaQueue = Deno.env.get("BROWSER_TOOLBOX_PAGE_CUA_LAUNCH_QUEUE") ??
   Deno.env.get("BROWSER_TOOLBOX_CUA_LAUNCH_QUEUE") ?? "";
 const report = {
@@ -86,7 +90,12 @@ async function runOnce(args, env = {}, timeoutMs = 600000, captureStderr = false
   const child = new Deno.Command(Deno.execPath(), {
     args,
     cwd: root,
-    env: { PUPPETEER_EXECUTABLE_PATH: executable, ...env },
+    env: {
+      PUPPETEER_EXECUTABLE_PATH: executable,
+      BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORT: "",
+      BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORTS: "",
+      ...env,
+    },
     stdout: "inherit",
     stderr: captureStderr ? "piped" : "inherit",
   }).spawn();
@@ -128,6 +137,10 @@ async function runOnce(args, env = {}, timeoutMs = 600000, captureStderr = false
 }
 
 async function run(args, env = {}, timeoutMs = 600000) {
+  if (args.includes("scripts/e2e_runtime_host.js")) {
+    await runRuntime(args, env, timeoutMs);
+    return;
+  }
   const headedScript = args.find((argument) => headedOnlyScripts.has(argument));
   if (headedScript && Deno.env.get("BROWSER_TOOLBOX_ALLOW_HEADED_TESTS") !== "true") {
     throw new HeadedTestSkipped(`按用户要求不启动有头专项：${headedScript}`);
@@ -168,31 +181,182 @@ for (
 }
 
 const temporary = await Deno.makeTempDir({ prefix: "browser-toolbox-verify-" });
+const runtimeGroups = new Map();
+const runtimeProfiles = new Set();
+let runtimeEvidenceDir;
+let legacyRuntimePromise;
+
+function registerRuntimeProfile(profile) {
+  if (typeof profile !== "string" || !path.isAbsolute(profile) ||
+    runtimeProfiles.has(path.normalize(profile))) {
+    throw new Error("运行时采样缺少独立 profile 或复用了本轮 profile");
+  }
+  runtimeProfiles.add(path.normalize(profile));
+}
+
+async function sampleRuntimeBaseline(legacyPath, output, timeoutMs) {
+  const args = ["run", "-A", "scripts/e2e_runtime_host.js"];
+  const { status } = await runOnce(args, {
+    BROWSER_TOOLBOX_E2E_EXTENSION_PATH: legacyPath,
+    BROWSER_TOOLBOX_E2E_HEADLESS: "true",
+    BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
+    BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
+    BROWSER_TOOLBOX_RUNTIME_KEEP_OPEN: "false",
+    BROWSER_TOOLBOX_RUNTIME_BASELINE: "true",
+    BROWSER_TOOLBOX_RUNTIME_CANARY: "false",
+    BROWSER_TOOLBOX_RUNTIME_PLAN_VERSION: "",
+    BROWSER_TOOLBOX_RUNTIME_TRACE: "false",
+    BROWSER_TOOLBOX_RUNTIME_EVIDENCE_DIR: "",
+    BROWSER_TOOLBOX_RUNTIME_REPORT: output,
+  }, timeoutMs);
+  if (!status.success) throw new Error(`冻结运行时采样退出码 ${status.code}：${output}`);
+  const sample = JSON.parse(await Deno.readTextFile(output));
+  if (sample.status !== "passed" || sample.baseline !== true || sample.canary !== false ||
+    sample.extensionPath !== legacyPath) {
+    throw new Error(`冻结运行时报告身份不符：${output}`);
+  }
+  registerRuntimeProfile(sample.profile);
+  return sample;
+}
+
+async function runtimeBaselineGroup(group, timeoutMs) {
+  let state = runtimeGroups.get(group);
+  if (!state) {
+    runtimeEvidenceDir ??= await Deno.makeTempDir({
+      dir: reportFile ? path.dirname(reportFile) : temporary,
+      prefix: "browser-toolbox-runtime-",
+    });
+    const paths = [
+      path.join(runtimeEvidenceDir, `baseline-${group}-1.json`),
+      path.join(runtimeEvidenceDir, `baseline-${group}-2.json`),
+      path.join(runtimeEvidenceDir, `baseline-${group}-3.json`),
+    ];
+    state = { group, paths, status: "running" };
+    runtimeGroups.set(group, state);
+    console.log(`运行时基线组：${JSON.stringify({ group, paths })}`);
+    const start = performance.now();
+    try {
+      legacyRuntimePromise ??= prepareLegacyRuntime(root, temporary);
+      const legacyPath = await legacyRuntimePromise;
+      // 三次采样串行执行；任一次失败后该组不再采样或运行候选。
+      const first = await sampleRuntimeBaseline(legacyPath, paths[0], timeoutMs);
+      const second = await sampleRuntimeBaseline(legacyPath, paths[1], timeoutMs);
+      const third = await sampleRuntimeBaseline(legacyPath, paths[2], timeoutMs);
+      state.samples = [first, second, third];
+      validateRuntimeBaselines(state.samples);
+      state.status = "passed";
+    } catch (error) {
+      state.status = "failed";
+      state.error = error.message;
+    }
+    (report.runtimeBaselineGroups ??= []).push({
+      group,
+      paths,
+      status: state.status,
+      ...(state.error ? { error: state.error } : {}),
+    });
+    report.stages.push({
+      name: `冻结旧运行时性能基线（${group}）`,
+      status: state.status,
+      durationMs: Math.round(performance.now() - start),
+      group,
+      paths,
+      ...(state.error ? { error: state.error } : {}),
+    });
+  }
+  if (currentStageMeta) currentStageMeta.runtimeBaseline = { group, paths: state.paths };
+  if (state.status !== "passed") throw new Error(`运行时基线组 ${group} 失败：${state.error}`);
+  return state;
+}
+
+async function runRuntime(args, env, timeoutMs) {
+  const canary = env.BROWSER_TOOLBOX_RUNTIME_CANARY === "true";
+  const plan = canary ? Number(env.BROWSER_TOOLBOX_RUNTIME_PLAN_VERSION || 2) : 1;
+  if (!Number.isInteger(plan) || plan < 1 || plan > 9) throw new Error("运行时方案编号无效");
+  const group = plan <= 3 ? "1-3" : plan <= 6 ? "4-6" : "7-9";
+  const state = await runtimeBaselineGroup(group, timeoutMs);
+  let output = path.join(runtimeEvidenceDir, `plan-${plan}-runtime.json`);
+  if (currentStageMeta) currentStageMeta.runtimeReport = output;
+  console.log(`运行时方案 ${plan} 报告：${output}`);
+  const runtimeEnv = {
+    ...env,
+    BROWSER_TOOLBOX_E2E_HEADLESS: "true",
+    BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
+    BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
+    BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
+    BROWSER_TOOLBOX_RUNTIME_CANARY: canary ? "true" : "false",
+    BROWSER_TOOLBOX_RUNTIME_PLAN_VERSION: String(plan),
+    BROWSER_TOOLBOX_RUNTIME_KEEP_OPEN: "false",
+    BROWSER_TOOLBOX_RUNTIME_TRACE: "false",
+    BROWSER_TOOLBOX_RUNTIME_EVIDENCE_DIR: "",
+    BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORT: "",
+    BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORTS: JSON.stringify({ group, paths: state.paths }),
+    BROWSER_TOOLBOX_RUNTIME_REPORT: output,
+  };
+  let result = await runOnce(args, runtimeEnv, timeoutMs, true);
+  if (!result.status.success) {
+    const matched = transientCdpErrorPattern.exec(result.stderrTail);
+    let failedReport;
+    if (matched) {
+      try {
+        failedReport = JSON.parse(await Deno.readTextFile(output));
+      } catch (error) {
+        if (!(error instanceof Deno.errors.NotFound)) throw error;
+      }
+    }
+    const failedBudget = failedReport?.performance?.absoluteBudgetPassed === false ||
+      failedReport?.performance?.relativeBudgetPassed === false ||
+      failedReport?.error === "行为检查通过，但冻结性能或内存预算未通过";
+    const reportedCdpFailure = !failedReport || failedReport.status === "passed" ||
+      transientCdpErrorPattern.test(failedReport.error || "");
+    if (matched && reportedCdpFailure && !failedBudget) {
+      if (failedReport?.profile) registerRuntimeProfile(failedReport.profile);
+      console.warn(`检测到瞬时 CDP 断开（${matched[0]}），自动重试一次：${args.join(" ")}`);
+      if (currentStageMeta) {
+        currentStageMeta.retries = 1;
+        currentStageMeta.retryReason = matched[0];
+        currentStageMeta.runtimeFirstAttemptReport = output;
+      }
+      output = path.join(runtimeEvidenceDir, `plan-${plan}-runtime-retry.json`);
+      if (currentStageMeta) currentStageMeta.runtimeReport = output;
+      result = await runOnce(args, { ...runtimeEnv, BROWSER_TOOLBOX_RUNTIME_REPORT: output }, timeoutMs, true);
+    }
+  }
+  if (!result.status.success) throw new Error(`运行时方案 ${plan} 退出码 ${result.status.code}`);
+  const candidate = JSON.parse(await Deno.readTextFile(output));
+  const comparisons = candidate.performance?.relativeComparisons;
+  const used = candidate.performance?.baselineComparison;
+  if (candidate.status !== "passed" || candidate.baseline !== false || candidate.canary !== canary ||
+    candidate.extensionPath !== env.BROWSER_TOOLBOX_E2E_EXTENSION_PATH ||
+    candidate.performance?.relativeBudgetPassed !== true || used?.group !== group ||
+    JSON.stringify(used?.paths) !== JSON.stringify(state.paths)) {
+    throw new Error(`运行时方案 ${plan} 未完成分组相对比较`);
+  }
+  registerRuntimeProfile(candidate.profile);
+  const expected = compareRuntimePerformance(candidate, state.samples);
+  if (!Array.isArray(comparisons) || comparisons.length !== expected.length ||
+    !expected.every((item, index) => {
+      const actual = comparisons[index];
+      return item.passed && actual?.name === item.name && actual.current === item.current &&
+        actual.previous === item.previous && actual.regressionPercent === item.regressionPercent &&
+        actual.passed === item.passed &&
+        JSON.stringify(actual.baselineValues) === JSON.stringify(item.baselineValues);
+    })) {
+    throw new Error(`运行时方案 ${plan} 的比较结果与本组基线不一致`);
+  }
+}
+
 try {
   let artifacts;
   await stage("产物构建与归档校验", async () => {
     artifacts = await buildArtifacts({ root, output: temporary });
     report.artifacts = artifacts;
   });
-  const baselineRuntimeReport = reportFile
-    ? reportFile.replace(/\.json$/, "-baseline-runtime.json")
-    : path.join(temporary, "baseline-runtime.json");
   if (skipE2e || !artifacts || !report.browser) {
     report.stages.push({
       name: "冻结旧运行时性能基线",
       status: "skipped",
       reason: "浏览器/E2E 或产物未就绪",
-    });
-  } else {
-    await stage("冻结旧运行时性能基线", async () => {
-      const legacyPath = await prepareLegacyRuntime(root, temporary);
-      await run(["run", "-A", "scripts/e2e_runtime_host.js"], {
-        BROWSER_TOOLBOX_E2E_EXTENSION_PATH: legacyPath,
-        BROWSER_TOOLBOX_E2E_HEADLESS: "true",
-        BROWSER_TOOLBOX_RUNTIME_KEEP_OPEN: "false",
-        BROWSER_TOOLBOX_RUNTIME_BASELINE: "true",
-        BROWSER_TOOLBOX_RUNTIME_REPORT: baselineRuntimeReport,
-      });
     });
   }
   for (
@@ -238,16 +402,9 @@ try {
           BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
           BROWSER_TOOLBOX_RUNTIME_KEEP_OPEN: "false",
           BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
-          BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORT: baselineRuntimeReport,
-          BROWSER_TOOLBOX_CONFIGURATION_REPORT: reportFile
-            ? reportFile.replace(/\.json$/, "-configuration.json")
-            : "",
-          BROWSER_TOOLBOX_COMMAND_RUNTIME_REPORT: reportFile
-            ? reportFile.replace(/\.json$/, "-command-runtime.json")
-            : "",
-          BROWSER_TOOLBOX_RUNTIME_REPORT: reportFile
-            ? reportFile.replace(/\.json$/, "-runtime.json")
-            : "",
+          BROWSER_TOOLBOX_CONFIGURATION_REPORT: reportPathWithSuffix("-configuration"),
+          BROWSER_TOOLBOX_COMMAND_RUNTIME_REPORT: reportPathWithSuffix("-command-runtime"),
+          BROWSER_TOOLBOX_RUNTIME_REPORT: reportPathWithSuffix("-runtime"),
         }));
     }
   }
@@ -280,16 +437,9 @@ try {
           BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
           BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
           BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-          BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORT: baselineRuntimeReport,
-          BROWSER_TOOLBOX_INPUT_REPORT: reportFile
-            ? reportFile.replace(/\.json$/, suffix + ".json")
-            : "",
-          BROWSER_TOOLBOX_RUNTIME_REPORT: reportFile
-            ? reportFile.replace(/\.json$/, suffix + ".json")
-            : "",
-          BROWSER_TOOLBOX_COMMAND_RUNTIME_REPORT: reportFile
-            ? reportFile.replace(/\.json$/, suffix + ".json")
-            : "",
+          BROWSER_TOOLBOX_INPUT_REPORT: reportPathWithSuffix(suffix),
+          BROWSER_TOOLBOX_RUNTIME_REPORT: reportPathWithSuffix(suffix),
+          BROWSER_TOOLBOX_COMMAND_RUNTIME_REPORT: reportPathWithSuffix(suffix),
         }));}
   }
   let findCanary;
@@ -332,19 +482,10 @@ try {
           BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
           BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
           BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-          BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORT: baselineRuntimeReport,
-          BROWSER_TOOLBOX_FIND_REPORT: reportFile
-            ? reportFile.replace(/\.json$/, suffix + ".json")
-            : "",
-          BROWSER_TOOLBOX_INPUT_REPORT: reportFile
-            ? reportFile.replace(/\.json$/, suffix + ".json")
-            : "",
-          BROWSER_TOOLBOX_RUNTIME_REPORT: reportFile
-            ? reportFile.replace(/\.json$/, suffix + ".json")
-            : "",
-          BROWSER_TOOLBOX_COMMAND_RUNTIME_REPORT: reportFile
-            ? reportFile.replace(/\.json$/, suffix + ".json")
-            : "",
+          BROWSER_TOOLBOX_FIND_REPORT: reportPathWithSuffix(suffix),
+          BROWSER_TOOLBOX_INPUT_REPORT: reportPathWithSuffix(suffix),
+          BROWSER_TOOLBOX_RUNTIME_REPORT: reportPathWithSuffix(suffix),
+          BROWSER_TOOLBOX_COMMAND_RUNTIME_REPORT: reportPathWithSuffix(suffix),
         }));}
   }
   let visualCanary;
@@ -392,11 +533,10 @@ try {
           BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
           BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
           BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-          BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORT: baselineRuntimeReport,
           ...Object.fromEntries(
             ["VISUAL", "FIND", "INPUT", "RUNTIME", "COMMAND_RUNTIME"].map((kind) => [
               `BROWSER_TOOLBOX_${kind}_REPORT`,
-              reportFile ? reportFile.replace(/\.json$/, suffix + ".json") : "",
+              reportPathWithSuffix(suffix),
             ]),
           ),
         }));}
@@ -438,9 +578,8 @@ try {
       BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
       BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
       BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-      BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORT: baselineRuntimeReport,
       ...Object.fromEntries(["HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME", "COMMAND_RUNTIME"].map((kind) => [
-        `BROWSER_TOOLBOX_${kind}_REPORT`, reportFile ? reportFile.replace(/\.json$/, suffix + ".json") : "",
+        `BROWSER_TOOLBOX_${kind}_REPORT`, reportPathWithSuffix(suffix),
       ])),
     }));
   }
@@ -492,9 +631,8 @@ try {
       BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
       BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
       BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-      BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORT: baselineRuntimeReport,
       ...Object.fromEntries(["VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME", "COMMAND_RUNTIME"].map((kind) => [
-        `BROWSER_TOOLBOX_${kind}_REPORT`, reportFile ? reportFile.replace(/\.json$/, suffix + ".json") : "",
+        `BROWSER_TOOLBOX_${kind}_REPORT`, reportPathWithSuffix(suffix),
       ])),
     }));
   }
@@ -534,9 +672,8 @@ try {
       BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
       BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
       BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-      BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORT: baselineRuntimeReport,
       ...Object.fromEntries(["MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME", "COMMAND_RUNTIME"].map((kind) =>
-        [`BROWSER_TOOLBOX_${kind}_REPORT`, reportFile ? reportFile.replace(/\.json$/, suffix + ".json") : ""])),
+        [`BROWSER_TOOLBOX_${kind}_REPORT`, reportPathWithSuffix(suffix)])),
     }));
   }
   let uiCanary;
@@ -585,9 +722,8 @@ try {
       BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
       BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
       BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-      BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORT: baselineRuntimeReport,
       ...Object.fromEntries(["UI", "MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME", "COMMAND_RUNTIME"].map((kind) =>
-        [`BROWSER_TOOLBOX_${kind}_REPORT`, reportFile ? reportFile.replace(/\.json$/, suffix + ".json") : ""])),
+        [`BROWSER_TOOLBOX_${kind}_REPORT`, reportPathWithSuffix(suffix)])),
     }));
   }
   if (uiCanary) await stage("帮助页独立控制器与旧新键盘页面对照", () => run([
@@ -597,7 +733,7 @@ try {
     BROWSER_TOOLBOX_HELP_COMPAT_PATH: report.uiCompatPath,
     BROWSER_TOOLBOX_CUA_LAUNCH_QUEUE: pageCuaQueue,
     BROWSER_TOOLBOX_HELP_COMPAT_PLAN_VERSION: "7",
-    BROWSER_TOOLBOX_HELP_REPORT: reportFile ? reportFile.replace(/\.json$/, "-help-canary.json") : "",
+    BROWSER_TOOLBOX_HELP_REPORT: reportPathWithSuffix("-help-canary"),
   }));
   else report.stages.push({ name: "帮助页独立控制器与旧新键盘页面对照", status: "skipped", reason: "共享 UI Canary 未构建" });
   const settingsStage = "设置、Vimium 备份与附属说明旧新回退对照";
@@ -612,8 +748,7 @@ try {
             Deno.env.get("BROWSER_TOOLBOX_SETTINGS_CUA_LAUNCH_QUEUE") ?? pageCuaQueue,
           BROWSER_TOOLBOX_SETTINGS_COMPAT_PATH:
             Deno.env.get("BROWSER_TOOLBOX_SETTINGS_COMPAT_PATH") || uiCanary.extensionPath,
-          BROWSER_TOOLBOX_SETTINGS_REPORT:
-            reportFile ? reportFile.replace(/\.json$/, "-settings-canary.json") : "",
+          BROWSER_TOOLBOX_SETTINGS_REPORT: reportPathWithSuffix("-settings-canary"),
         });
       } finally {
         await Deno.remove(path.dirname(settings.extensionPath), { recursive: true });
@@ -637,7 +772,7 @@ try {
       pagesCanary = pages;
     });
   } else report.stages.push({ name: pagesBuildStage, status: "skipped", reason: "方案 8 构建未就绪" });
-  const pagesOutput = (suffix) => reportFile ? reportFile.replace(/\.json$/, suffix + ".json") : "";
+  const pagesOutput = reportPathWithSuffix;
   for (const [name, script, suffix] of [
     ["方案 9 新标签、自动 Vomnibar、启动与维护回退", "scripts/e2e_new_tab_canary.js", "-pages-new-tab"],
     ["方案 9 帮助冻结对照与回退", "scripts/e2e_help_canary.js", "-pages-help"],
@@ -682,7 +817,6 @@ try {
       BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
       BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
       BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-      BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORT: baselineRuntimeReport,
       ...Object.fromEntries(["NEW_TAB", "HELP", "SETTINGS", "UI", "MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME", "COMMAND_RUNTIME"]
         .map((kind) => [`BROWSER_TOOLBOX_${kind}_REPORT`, pagesOutput(suffix)])),
     }));

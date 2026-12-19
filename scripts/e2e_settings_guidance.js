@@ -149,7 +149,6 @@ try {
     `默认搜索输入期间不应请求在线联想：${JSON.stringify(suggestions)}`,
   );
   let submittedSearch = "";
-  await fixture.setRequestInterception(true);
   const interceptSearch = (request) => {
     if (request.isNavigationRequest() && request.url().startsWith("https://google.com/search?")) {
       submittedSearch = request.url();
@@ -159,6 +158,7 @@ try {
     }
   };
   fixture.on("request", interceptSearch);
+  await fixture.setRequestInterception(true);
   await fixture.keyboard.press("Enter");
   for (let attempt = 0; attempt < 100 && !submittedSearch; attempt++) await delay(100);
   assert(

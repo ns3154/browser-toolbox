@@ -104,7 +104,6 @@ async function openFixture(name) {
 async function watchPageNetwork(page, origin, source) {
   if (source === "pdf") {
     // Chrome 的本地 PDF 查看器需要固定的内置资源；该例外不扩展到网页或网络协议。
-    await page.setRequestInterception(true);
     page.on("request", (request) => {
       const url = request.url();
       let internal = false;
@@ -122,6 +121,7 @@ async function watchPageNetwork(page, origin, source) {
         void request.abort().catch(() => {});
       }
     });
+    await page.setRequestInterception(true);
     return;
   }
   await guardPageNetwork(page, origin, blocked);

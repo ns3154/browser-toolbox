@@ -13,7 +13,7 @@ import {
   startFixtureServer,
   startIsolatedBrowser,
   waitFor,
-  waitNormalMode,
+  waitForSourceReady,
 } from "./tab_full_text_test_helpers.js";
 
 const root = path.resolve(path.dirname(path.fromFileUrl(import.meta.url)), "..");
@@ -98,50 +98,19 @@ async function accessibilityTree(page) {
   }
 }
 async function panelOn(page, term, command) {
-  await focusSource(page);
-  try {
-    await waitNormalMode(worker, page, ":", "BrowserToolbox.openCommandCenter");
-  } catch (error) {
-    const sourceId = await tabId(page);
-    const state = await worker.evaluate(async (id) => {
-      const tab = await chrome.tabs.get(id), window = await chrome.windows.get(tab.windowId);
-      const [last] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-      let runtime = null;
-      try {
-        const checked = await chrome.scripting.executeScript({
-          target: { tabId: id, frameIds: [0] },
-          world: "ISOLATED",
-          func: () => {
-            const host = globalThis.BrowserToolboxRuntimeHostInstance;
-            const mode = typeof normalMode === "undefined" ? null : normalMode;
-            return {
-              documentFocused: document.hasFocus(),
-              visible: !document.hidden,
-              runtimeActive: host?.state === "active",
-              modeActive: mode?.modeIsActive === true,
-              mappingCorrect: mode?.keyMapping?.[":"]?.command ===
-                "BrowserToolbox.openCommandCenter",
-            };
-          },
-        });
-        runtime = checked[0]?.result || null;
-      } catch (_) { /* 失败时只记录能力是否可读。 */ }
-      return {
-        sourceActive: tab.active,
-        sourceWindowFocused: window.focused,
-        lastFocusedTabIsSource: last?.id === id,
-        lastFocusedWindowIsSource: last?.windowId === tab.windowId,
-        runtime,
-      };
-    }, sourceId);
-    throw new Error(`来源键盘模式未就绪：${JSON.stringify(state)}`, { cause: error });
-  }
+  await waitForSourceReady(worker, page, ":", "BrowserToolbox.openCommandCenter", {
+    label: "全文搜索来源页",
+  });
   await page.keyboard.press(":");
   const panel = await page.waitForFrame(
     (frame) => frame.url() === `${extensionBase}/pages/command_panel_page.html`,
     { timeout: 12000 },
   );
   await panel.waitForSelector("#command-center-search", { visible: true, timeout: 12000 });
+  await panel.waitForFunction(
+    () => document.hasFocus() && document.activeElement?.id === "command-center-search",
+    { timeout: 12000, polling: 50 },
+  );
   await page.keyboard.type(term);
   await panel.waitForFunction(
     (name) =>
@@ -2135,8 +2104,7 @@ try {
         "自定义映射未生效",
       );
       await source.reload({ waitUntil: "load" });
-      await focusSource(source);
-      await waitNormalMode(worker, source, "q", "BrowserToolbox.openTabFullTextSearch");
+      await waitForSourceReady(worker, source, "q", "BrowserToolbox.openTabFullTextSearch");
       const before = new Set(browser.targets());
       await source.keyboard.press("q");
       let target;
@@ -2170,8 +2138,7 @@ try {
       });
       await result.close();
       result = null;
-      await focusSource(source);
-      await waitNormalMode(worker, source, "T", "Vomnibar.activateTabSelection");
+      await waitForSourceReady(worker, source, "T", "Vomnibar.activateTabSelection");
       await source.keyboard.press("T");
       const vomnibar = await source.waitForFrame(
         (frame) => frame.url() === `${extensionBase}/pages/vomnibar_page.html`,
@@ -2179,8 +2146,7 @@ try {
       );
       await vomnibar.waitForSelector("#vomnibar-search", { visible: true });
       await keyStroke(source, "Escape");
-      await focusSource(source);
-      await waitNormalMode(worker, source, "/", "enterFindMode");
+      await waitForSourceReady(worker, source, "/", "enterFindMode");
       await source.keyboard.press("/");
       const id = await tabId(source);
       await waitFor(
@@ -2195,8 +2161,7 @@ try {
         "斜线未打开原有页内查找",
       );
       await keyStroke(source, "Escape");
-      await focusSource(source);
-      await waitNormalMode(worker, source, "*", "findSelected");
+      await waitForSourceReady(worker, source, "*", "findSelected");
       await source.$eval("#hit-one strong", (node) => {
         const range = document.createRange();
         range.selectNodeContents(node);

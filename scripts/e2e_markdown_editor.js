@@ -269,7 +269,6 @@ try {
   function intercept(page) {
     if (hooked.has(page)) return hooked.get(page);
     const promise = (async () => {
-      await page.setRequestInterception(true);
       page.on("request", (request) => {
         const url = request.url();
         if (
@@ -294,6 +293,7 @@ try {
           });
         } else void request.abort();
       });
+      await page.setRequestInterception(true);
     })();
     hooked.set(page, promise);
     return promise;

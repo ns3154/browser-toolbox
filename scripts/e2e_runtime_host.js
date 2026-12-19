@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 仅使用本地合成页面和独立 CFT。旧构建与当前构建复用同一性能与行为探针。
 import puppeteer from "npm:puppeteer";
+import { compareRuntimePerformance, validateRuntimeBaselines } from "./runtime_performance.js";
 import { assertSafeTestBrowser } from "./test_browser_safety.js";
 
 assertSafeTestBrowser({ headless: Deno.env.get("BROWSER_TOOLBOX_E2E_HEADLESS") !== "false" });
@@ -15,10 +16,13 @@ const keepOpen = Deno.env.get("BROWSER_TOOLBOX_RUNTIME_KEEP_OPEN") === "true";
 const headless = Deno.env.get("BROWSER_TOOLBOX_E2E_HEADLESS") !== "false";
 const reportPath = Deno.env.get("BROWSER_TOOLBOX_RUNTIME_REPORT");
 const baselineReportPath = Deno.env.get("BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORT");
+const baselineReportsJson = Deno.env.get("BROWSER_TOOLBOX_RUNTIME_BASELINE_REPORTS");
 const evidenceDir = Deno.env.get("BROWSER_TOOLBOX_RUNTIME_EVIDENCE_DIR");
 const trace = Deno.env.get("BROWSER_TOOLBOX_RUNTIME_TRACE") === "true";
 const canary = Deno.env.get("BROWSER_TOOLBOX_RUNTIME_CANARY") === "true";
 const canaryPlanVersion = Number(Deno.env.get("BROWSER_TOOLBOX_RUNTIME_PLAN_VERSION") || 2);
+// 输入未完整通过检查前不启动浏览器，也不写候选报告。
+const baselineComparison = await loadBaselineComparison();
 const profile = await Deno.makeTempDir({ prefix: "browser-toolbox-runtime-cft-" });
 function html(performanceOnly = false) {
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>运行时合成验收</title>
@@ -104,6 +108,85 @@ function stats(values) {
     p95: ordered[Math.ceil(ordered.length * .95) - 1],
     min: ordered[0],
     max: ordered.at(-1),
+  };
+}
+
+async function loadBaselineComparison() {
+  if (baseline) return null;
+  let group = null;
+  let paths;
+  if (baselineReportsJson !== undefined) {
+    let input;
+    try {
+      input = JSON.parse(baselineReportsJson);
+    } catch {
+      throw new Error("分组基线参数必须是包含 group 和 paths 的 JSON 对象");
+    }
+    const plan = canary ? canaryPlanVersion : 1;
+    const expectedGroup = plan >= 1 && plan <= 3 ? "1-3" : plan >= 4 && plan <= 6 ? "4-6" :
+      plan >= 7 && plan <= 9 ? "7-9" : null;
+    if (!Number.isInteger(plan) || !expectedGroup || input?.group !== expectedGroup ||
+      !Array.isArray(input?.paths) || input.paths.length !== 3 ||
+      !input.paths.every((value) => typeof value === "string" && path.isAbsolute(value))) {
+      throw new Error("分组基线必须匹配当前方案，并提供三份报告的绝对路径");
+    }
+    group = input.group;
+    paths = input.paths;
+  } else if (baselineReportPath) {
+    paths = [baselineReportPath];
+  } else {
+    return null;
+  }
+
+  let outputRealPath = null;
+  let outputInfo = null;
+  if (reportPath) {
+    try {
+      outputRealPath = await Deno.realPath(reportPath);
+      outputInfo = await Deno.stat(outputRealPath);
+    } catch (error) {
+      if (!(error instanceof Deno.errors.NotFound)) throw error;
+    }
+  }
+  const realPaths = new Set();
+  const fileIds = new Set();
+  const reports = [];
+  for (const [index, sourcePath] of paths.entries()) {
+    let realPath;
+    try {
+      realPath = await Deno.realPath(sourcePath);
+    } catch (error) {
+      throw new Error(`读取第 ${index + 1} 份基线报告路径失败：${error.message}`);
+    }
+    const sourceInfo = await Deno.stat(realPath);
+    if (!sourceInfo.isFile) throw new Error(`第 ${index + 1} 份基线报告不是文件`);
+    const fileId = sourceInfo.dev != null && sourceInfo.ino != null
+      ? `${sourceInfo.dev}:${sourceInfo.ino}`
+      : null;
+    if (outputRealPath === realPath ||
+      (outputInfo && outputInfo.dev != null && outputInfo.ino != null &&
+        sourceInfo.dev === outputInfo.dev && sourceInfo.ino === outputInfo.ino)) {
+      throw new Error("候选报告输出路径不能覆盖基线报告");
+    }
+    if (realPaths.has(realPath) || (fileId && fileIds.has(fileId))) {
+      throw new Error("分组基线报告路径必须各不相同");
+    }
+    realPaths.add(realPath);
+    if (fileId) fileIds.add(fileId);
+    try {
+      reports.push(JSON.parse(await Deno.readTextFile(realPath)));
+    } catch (error) {
+      throw new Error(`读取第 ${index + 1} 份基线报告失败：${error.message}`);
+    }
+  }
+  if (group) {
+    validateRuntimeBaselines(reports);
+  }
+  return {
+    group,
+    paths,
+    aggregation: group ? "median-of-three-p95" : "single-p95",
+    reports,
   };
 }
 
@@ -355,6 +438,26 @@ async function check(name, task) {
 }
 
 try {
+  if (baselineComparison) {
+    const { group, paths, aggregation } = baselineComparison;
+    report.performance.baselineComparison = { group, paths, aggregation };
+    if (group) {
+      assert(
+        baselineComparison.reports[0].browser === report.browser,
+        "候选与冻结报告的浏览器必须一致",
+      );
+      assert(
+        baselineComparison.reports[0].performance.protocol === report.performance.protocol,
+        "候选与冻结报告的性能测量协议必须一致",
+      );
+      assert(
+        baselineComparison.reports.every((item) =>
+          path.normalize(item.profile) !== path.normalize(profile)
+        ),
+        "候选报告必须使用不同于各冻结报告的独立 profile",
+      );
+    }
+  }
   const target = await browser.waitForTarget((target) =>
     target.type() === "service_worker" && target.url().endsWith("/background_scripts/main.js")
   );
@@ -902,37 +1005,8 @@ try {
   report.performance.absoluteBudgetPassed = report.performance.inputSyncMs.p95 <= 2 &&
     report.performance.hintsActivationMs.p95 <= 100 &&
     report.performance.commandFeedbackMs.p95 <= 100;
-  if (baselineReportPath && !baseline) {
-    const previous = JSON.parse(await Deno.readTextFile(baselineReportPath)).performance;
-    assert(previous.protocol === report.performance.protocol, "旧新性能测量协议必须一致");
-    const comparisons = [
-      [
-        "冷文档初始化观测",
-        report.performance.initializationObservedMs.coldDocuments.p95,
-        previous.initializationObservedMs.coldDocuments.p95,
-      ],
-      [
-        "热缓存初始化观测",
-        report.performance.initializationObservedMs.warmCacheReloads.p95,
-        previous.initializationObservedMs.warmCacheReloads.p95,
-      ],
-      ["脚本执行", report.performance.scriptExecutionMs.p95, previous.scriptExecutionMs.p95],
-      ["V8 编译", report.performance.v8CompileMs.p95, previous.v8CompileMs.p95],
-      ["同步输入", report.performance.inputSyncMs.p95, previous.inputSyncMs.p95],
-      [
-        "稳定内存",
-        report.performance.memory.stableHeapBytes.p95,
-        previous.memory.stableHeapBytes.p95,
-      ],
-    ].map(([name, current, previous]) => ({
-      name,
-      current,
-      previous,
-      regressionPercent: (current / previous - 1) * 100,
-      passed: name === "稳定内存"
-        ? current <= previous * 1.25
-        : current <= Math.max(previous * 1.25, .25),
-    }));
+  if (baselineComparison) {
+    const comparisons = compareRuntimePerformance(report, baselineComparison.reports);
     report.performance.relativeComparisons = comparisons;
     report.performance.relativeBudgetPassed = comparisons.every((item) => item.passed);
   }
@@ -998,7 +1072,9 @@ try {
   console.error(error);
   Deno.exitCode = 1;
 } finally {
-  if (reportPath) await Deno.writeTextFile(reportPath, JSON.stringify(report, null, 2) + "\n");
+  if (reportPath) {
+    await Deno.writeTextFile(reportPath, JSON.stringify(report, null, 2) + "\n");
+  }
   if (!keepOpen) {
     await browser.close();
     await server.shutdown();

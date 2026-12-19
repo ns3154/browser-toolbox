@@ -2,6 +2,7 @@
 
 // 快捷工具和原始文档格式化器的独立浏览器 E2E；只使用本地 fixture、独立 profile 和本地扩展目录。
 import puppeteer from "npm:puppeteer";
+import { waitForSourceReady } from "./tab_full_text_test_helpers.js";
 
 const projectRoot = decodeURIComponent(new URL("../", import.meta.url).pathname).replace(/\/$/, "");
 const extensionPath = Deno.env.get("BROWSER_TOOLBOX_E2E_EXTENSION_PATH") ||
@@ -852,8 +853,12 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
   const closed = (page) => waitFor(() => page.evaluate(() => !Array.from(document.querySelectorAll(".vimium-reset"))
     .some((host) => host.shadowRoot?.querySelector("iframe.browser-toolbox-command-frame.vimium-ui-component-visible"))), 6000);
   const openCenter = async (source = fixture) => {
-    await source.bringToFront();
     const count = await tabCount();
+    await waitForSourceReady(worker, source, ":", "BrowserToolbox.openCommandCenter", {
+      timeout: 8000,
+      label: "快捷工具来源页",
+      click: false,
+    });
     await source.keyboard.press(":");
     const panel = await source.waitForFrame((frame) => frame.url() === panelUrl, { timeout: 6500 });
     await panel.waitForFunction(() => document.hasFocus() && document.activeElement?.id === "command-center-search" &&
@@ -1039,6 +1044,8 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
     await closed(fixture);
     await child.waitForFunction(() => document.hasFocus(), { timeout: 4000 });
     await fixture.$eval("#panel-source-frame", (frame) => frame.remove());
+    await fixture.mouse.click(1, 1);
+    await fixture.waitForFunction(() => document.hasFocus(), { timeout: 4000 });
     console.log("网页按冒号、取消、恢复阅读位置和来源 frame，以及可编辑区输入通过。");
     const center = await openCenter();
     const duplicate = '[data-entry-id="command:duplicateTab"]';

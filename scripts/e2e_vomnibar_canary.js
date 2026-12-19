@@ -789,7 +789,6 @@ async function run(name, extensionPath, plan) {
         try { metadata.nativeFocusEvents.push(JSON.parse(value.slice(13))); } catch (_) { /* 仅保留有效事件。 */ }
       }
     });
-    await page.setRequestInterception(true);
     page.on("request", (request) => {
       const target = new URL(request.url());
       if (
@@ -811,6 +810,7 @@ async function run(name, extensionPath, plan) {
         })
         : request.abort();
     });
+    await page.setRequestInterception(true);
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(url);
     await session.activatePage(page, options);

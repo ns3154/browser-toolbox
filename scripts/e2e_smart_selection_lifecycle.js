@@ -62,7 +62,6 @@ async function observePage(page) {
   if (!page) return;
   if (observedPages.has(page)) return await observedPages.get(page);
   const ready = (async () => {
-    await page.setRequestInterception(true);
     page.on("request", (request) => {
       const url = request.url();
       if (
@@ -75,6 +74,7 @@ async function observePage(page) {
         void request.abort().catch(() => {});
       }
     });
+    await page.setRequestInterception(true);
     await page.evaluateOnNewDocument(() => {
       try {
         Object.defineProperty(navigator, "clipboard", {

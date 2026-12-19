@@ -116,20 +116,19 @@ try {
   const observed = new WeakMap();
   const observe = (page) => {
     if (observed.has(page)) return observed.get(page);
-    const pending = page.setRequestInterception(true).then(() => {
-      page.on("request", (request) => {
-        const url = request.url();
-        if (
-          url.startsWith(`${origin}/`) || url.startsWith(`${extensionBase}/`) ||
-          url.startsWith("data:") || url.startsWith("blob:") || url === "about:blank"
-        ) {
-          void request.continue().catch(() => {});
-        } else {
-          forbiddenRequests.push("page");
-          void request.abort().catch(() => {});
-        }
-      });
+    page.on("request", (request) => {
+      const url = request.url();
+      if (
+        url.startsWith(`${origin}/`) || url.startsWith(`${extensionBase}/`) ||
+        url.startsWith("data:") || url.startsWith("blob:") || url === "about:blank"
+      ) {
+        void request.continue().catch(() => {});
+      } else {
+        forbiddenRequests.push("page");
+        void request.abort().catch(() => {});
+      }
     });
+    const pending = page.setRequestInterception(true);
     observed.set(page, pending);
     return pending;
   };

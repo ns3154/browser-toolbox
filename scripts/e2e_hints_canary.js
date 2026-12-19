@@ -54,6 +54,7 @@ const server = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen() {} }, (re
   });
 });
 const url = `http://127.0.0.1:${server.addr.port}/fixture`;
+const hintFramePaths = ["/child", "/cross", "/fixture"];
 const report = {
   startedAt: new Date().toISOString(),
   status: "running",
@@ -74,6 +75,37 @@ async function wait(predicate, message = "等待提示状态超时") {
     await sleep(20);
   }
   throw new Error(message);
+}
+async function waitForSession(predicate, message, timeoutMs = 10000) {
+  const deadline = Date.now() + timeoutMs;
+  let last = null;
+  while (Date.now() < deadline) {
+    last = await predicate();
+    if (last.ready) return last;
+    await sleep(20);
+  }
+  throw new Error(`${message}：${JSON.stringify(last?.diagnostic ?? null)}`);
+}
+function sessionSummary(frames, extra = {}) {
+  const paths = frames.map((state) => state.path).sort();
+  const interactionIds = [...new Set(frames.map((state) => state.interactionId))];
+  return {
+    paths,
+    interactionIds,
+    active: frames.map((state) => state.hintActive),
+    failures: frames.map((state) => state.failure),
+    ...extra,
+  };
+}
+function sessionReady(frames) {
+  const paths = frames.map((state) => state.path);
+  return frames.length === 3 &&
+    paths.length === hintFramePaths.length &&
+    new Set(paths).size === hintFramePaths.length &&
+    hintFramePaths.every((path) => paths.includes(path)) &&
+    frames.every((state) => state.hintActive && !state.failure) &&
+    frames[0].interactionId != null &&
+    new Set(frames.map((state) => state.interactionId)).size === 1;
 }
 async function withoutActivation(frame, callback, input) {
   const result = await frame.mainRealm().client.send("Runtime.callFunctionOn", {
@@ -528,7 +560,17 @@ async function run(name, extensionPath, plan) {
     }
     async function enter(keys = "f") {
       await page.keyboard.type(keys);
-      await wait(async () => (await inspect("state", {}, true)).every((state) => state.hintActive));
+      // 三 frame 的相同交互编号表示本次按键已覆盖全部 frame。
+      await waitForSession(
+        async () => {
+          const frames = await inspect("state", {}, true);
+          return {
+            ready: sessionReady(frames),
+            diagnostic: sessionSummary(frames),
+          };
+        },
+        `三 frame 未进入同一提示会话：${keys}`,
+      );
     }
     async function snapshot(label, expectedPrefix = null) {
       if (expectedPrefix != null) {
@@ -571,12 +613,31 @@ async function run(name, extensionPath, plan) {
       return frames;
     }
     async function choose(id, framePath = "/fixture") {
-      const frames = await inspect("state", {}, true);
-      const marker = frames.find((state) => state.path === framePath)?.markers.find((marker) =>
-        marker.id === id
+      // 2f/zq 重入时新 frame 可能稍后到齐，只有限等待会话；不重试按键。
+      const session = await waitForSession(
+        async () => {
+          const frames = await inspect("state", {}, true);
+          const target = frames.find((state) => state.path === framePath);
+          const matches = target?.markers.filter((item) => item.id === id) ?? [];
+          const ready = sessionReady(frames) &&
+            matches.length === 1 && typeof matches[0].code === "string" &&
+            matches[0].code.length > 0;
+          return {
+            ready,
+            diagnostic: sessionSummary(frames, {
+              id,
+              framePath,
+              markerCount: matches.length,
+              markerCode: matches[0]?.code ?? null,
+            }),
+          };
+        },
+        `未发现有效候选 ${framePath} ${id}`,
+        2000,
       );
-      assert(marker, `未发现候选 ${framePath} ${id}`);
-      await page.keyboard.type(marker.code.toLowerCase());
+      // waitForSession 只返回本次读取的紧凑诊断，不保存完整 frame 快照。
+      metadata.lastChoose = session.diagnostic;
+      await page.keyboard.type(session.diagnostic.markerCode.toLowerCase());
     }
     async function configure(legacyPatch) {
       const result = await options.evaluate(
@@ -898,6 +959,16 @@ async function run(name, extensionPath, plan) {
         (await inspect()).hintActive
       );
       await choose("beta");
+      await waitForSession(
+        async () => {
+          const frames = await inspect("state", {}, true);
+          return {
+            ready: sessionReady(frames),
+            diagnostic: sessionSummary(frames),
+          };
+        },
+        "zq 第二个候选未进入同一提示会话",
+      );
       await wait(async () =>
         (await tabs()).filter((tab) => !before.includes(tab.id)).length === 2 &&
         (await inspect()).hintActive
@@ -1092,7 +1163,15 @@ async function run(name, extensionPath, plan) {
       await enter();
       await choose("body", "/child");
       const child = page.frames().find((frame) => new URL(frame.url()).pathname === "/child");
-      await wait(() => child.evaluate(() => document.hasFocus()));
+      try {
+        await wait(() => child.evaluate(() => document.hasFocus()));
+      } catch (error) {
+        metadata.frameFocusFailure = {
+          message: error.message,
+          childFocused: await child.evaluate(() => document.hasFocus()).catch(() => null),
+        };
+        throw error;
+      }
       values.frameFocus = true;
       await page.reload();
       await ready();
@@ -1310,8 +1389,28 @@ async function run(name, extensionPath, plan) {
       await check("悬停和聚焦独立路由及 Esc 退出", async () => {
         await reset();
         await enter("zf");
-        await choose("alpha");
-        await wait(() => page.evaluate(() => document.activeElement.id === "alpha"));
+        const focusBefore = await page.evaluate(() => document.activeElement?.id ?? null);
+        try {
+          await choose("alpha");
+          await wait(() => page.evaluate(() => document.activeElement.id === "alpha"));
+        } catch (error) {
+          metadata.focusActionFailure = {
+            message: error.message,
+            activeIdBefore: focusBefore,
+            activeElement: await page.evaluate(() => ({
+              id: document.activeElement?.id,
+              tag: document.activeElement?.localName,
+              focused: document.hasFocus(),
+            })).catch(() => null),
+          };
+          console.error(`zf 聚焦失败诊断：${JSON.stringify({
+            message: error.message,
+            activeIdBefore: focusBefore,
+            activeElement: metadata.focusActionFailure.activeElement,
+            lastChoose: metadata.lastChoose ?? null,
+          })}`);
+          throw error;
+        }
         await sleep(450);
         await reset();
         await enter("zh");

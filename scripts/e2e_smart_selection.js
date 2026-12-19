@@ -95,47 +95,33 @@ try {
       (await target.page())?.close().catch(() => {});
     }
   });
-  const source = await browser.newPage();
-  const options = await browser.newPage();
   const blocked = [];
   serviceNetwork.on("Network.requestWillBeSent", ({ request }) => {
     if (/^https?:/.test(request.url) && !request.url.startsWith(`${origin}/`)) blocked.push(true);
   });
   const copied = [];
   const openDurations = [];
-  const observedPages = new WeakMap();
+  const { attachFirstLoadMonitor } = await import(
+    "./smart_selection_first_load.js"
+  );
+  const { observe, waitForResource, checkErrors } = await attachFirstLoadMonitor(browser, {
+    origin,
+    extensionBase,
+    blocked,
+    serviceNetwork,
+  });
+  const source = await browser.newPage();
+  const options = await browser.newPage();
+  await observe(source.target());
+  await observe(options.target());
   await source.exposeFunction(
     "__testObserveSmartClipboard",
     (matches) => copied.push(matches === true),
   );
-  const observe = (page) => {
-    if (observedPages.has(page)) return observedPages.get(page);
-    const pending = page.setRequestInterception(true).then(() => {
-      page.on("request", (request) => {
-        const url = request.url();
-        if (
-          url.startsWith(`${origin}/`) || url.startsWith(`${extensionBase}/`) ||
-          url.startsWith("data:") || url.startsWith("blob:") || url === "about:blank"
-        ) void request.continue();
-        else {
-          blocked.push(true);
-          void request.abort();
-        }
-      });
-    });
-    observedPages.set(page, pending);
-    return pending;
-  };
-  browser.on("targetcreated", (target) => {
-    if (target.type() === "page") {
-      target.page().then((page) => page && observe(page)).catch(() => {});
-    }
-  });
-  await observe(source);
-  await observe(options);
-  await source.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
   await source.bringToFront();
   await source.goto(`${origin}/`, { waitUntil: "load" });
+  await source.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+  await source.bringToFront();
   const windowGeometry = await source.evaluate(() => ({
     outerWidth,
     outerHeight,
@@ -972,13 +958,31 @@ try {
       target.url().startsWith(`${extensionBase}/pages/tools/index.html?tool=json.format`), {
       timeout: 15000,
     });
-    const workspace = await workspaceTarget.page();
-    await observe(workspace);
+    const workspace = await observe(workspaceTarget);
     // 新标签首次渲染时无头环境可能不持续触发 rAF；用间隔轮询等输入值就绪。
-    await workspace.waitForFunction(
-      (value) => document.querySelector("textarea.editor-text")?.value === value,
-      { timeout: 15000, polling: 50 },
-      marker,
+    try {
+      await workspace.waitForFunction(
+        (value) => document.querySelector("textarea.editor-text")?.value === value,
+        { timeout: 15000, polling: 50 },
+        marker,
+      );
+    } catch (error) {
+      const diagnostics = await workspace.evaluate(() => {
+        const input = document.querySelector("textarea.editor-text");
+        return {
+          ready: document.body.dataset.toolReady === "true",
+          hasInput: Boolean(input),
+          length: input?.value.length ?? null,
+          status: document.querySelector("#tool-status")?.textContent ?? null,
+          activeTag: document.activeElement?.tagName ?? null,
+          sourceFocused: document.hasFocus(),
+        };
+      }).catch(() => null);
+      throw new Error(`工具工作台未接收到选区输入：${JSON.stringify(diagnostics)}`, { cause: error });
+    }
+    assert(
+      await waitForResource(workspaceTarget),
+      "工作台首载未捕获到 index.js 特征资源",
     );
     const repeated = await workspace.evaluate(async () => {
       const params = new URL(location.href).searchParams;
@@ -1196,6 +1200,7 @@ try {
     await settingsControl("toolsOverview", "zh_CN", "settings-tools.png", false);
   }
   assert(blocked.length === 0, `发现 ${blocked.length} 个被阻止的外部请求`);
+  checkErrors();
   console.log("无头专项完成；系统原生菜单可视点击、真实系统剪贴板、系统输入法和真实读屏另行验收。");
 } finally {
   if (chromeProcess) {

@@ -94,7 +94,6 @@ try {
   async function observe(page) {
     if (!page || observed.has(page)) return;
     observed.add(page);
-    await page.setRequestInterception(true);
     page.on("request", (request) => {
       const url = request.url();
       if (
@@ -107,6 +106,7 @@ try {
         void request.abort().catch(() => {});
       }
     });
+    await page.setRequestInterception(true);
   }
   browser.on("targetcreated", async (target) => {
     if (target.type() !== "page") return;

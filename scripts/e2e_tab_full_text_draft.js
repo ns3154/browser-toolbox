@@ -23,7 +23,6 @@ async function observe(page) {
   if (!page) return;
   if (observed.has(page)) return await observed.get(page);
   const ready = (async () => {
-    await page.setRequestInterception(true);
     page.on("request", (request) => {
       const url = request.url();
       if (
@@ -35,6 +34,7 @@ async function observe(page) {
         void request.abort().catch(() => {});
       }
     });
+    await page.setRequestInterception(true);
   })();
   observed.set(page, ready);
   await ready;

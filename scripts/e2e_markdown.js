@@ -35,44 +35,43 @@ function fixture(name) {
     </article></body></html>`;
 }
 function interceptor(page, calls, origin, sourcePage = false) {
-  return page.setRequestInterception(true).then(() => {
-    page.on("request", (request) => {
-      const url = request.url();
-      if (
-        url.startsWith(origin) || url.startsWith("chrome-extension:") || url.startsWith("blob:") ||
-        url.startsWith("data:")
-      ) {
-        void request.continue();
-        return;
-      }
-      if (url.startsWith("https://assets.example.com/")) {
-        calls.push({ url, headers: request.headers(), method: request.method(), sourcePage });
-        if (url.endsWith("/ok.png")) {
-          void request.respond({
-            status: 200,
-            contentType: "image/png",
-            headers: { "access-control-allow-origin": "*", "cache-control": "no-store" },
-            body: Buffer.from(PNG),
-          });
-        } else if (url.endsWith("/manual.pdf")) {
-          void request.respond({
-            status: 200,
-            contentType: "application/pdf",
-            headers: { "access-control-allow-origin": "*", "cache-control": "no-store" },
-            body: Buffer.from(PDF),
-          });
-        } else {void request.respond({
-            status: 404,
-            contentType: "text/plain",
-            headers: { "access-control-allow-origin": "*" },
-            body: "missing",
-          });}
-        return;
-      }
-      calls.push({ url, unexpected: true, sourcePage });
-      void request.abort();
-    });
+  page.on("request", (request) => {
+    const url = request.url();
+    if (
+      url.startsWith(origin) || url.startsWith("chrome-extension:") || url.startsWith("blob:") ||
+      url.startsWith("data:")
+    ) {
+      void request.continue().catch(() => {});
+      return;
+    }
+    if (url.startsWith("https://assets.example.com/")) {
+      calls.push({ url, headers: request.headers(), method: request.method(), sourcePage });
+      if (url.endsWith("/ok.png")) {
+        void request.respond({
+          status: 200,
+          contentType: "image/png",
+          headers: { "access-control-allow-origin": "*", "cache-control": "no-store" },
+          body: Buffer.from(PNG),
+        }).catch(() => {});
+      } else if (url.endsWith("/manual.pdf")) {
+        void request.respond({
+          status: 200,
+          contentType: "application/pdf",
+          headers: { "access-control-allow-origin": "*", "cache-control": "no-store" },
+          body: Buffer.from(PDF),
+        }).catch(() => {});
+      } else {void request.respond({
+          status: 404,
+          contentType: "text/plain",
+          headers: { "access-control-allow-origin": "*" },
+          body: "missing",
+        }).catch(() => {});}
+      return;
+    }
+    calls.push({ url, unexpected: true, sourcePage });
+    void request.abort().catch(() => {});
   });
+  return page.setRequestInterception(true);
 }
 async function listFiles(directory) {
   const names = [];
