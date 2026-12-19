@@ -318,7 +318,8 @@ const Commands = {
 
     await chrome.storage.session.set({ mapKeyRegistry: this.mapKeyRegistry });
     await this.installKeyStateMapping();
-    this.prepareHelpPageData();
+    // 帮助页映射也是键位缓存的一部分，恢复时需要获知它的写入结果。
+    const helpPageWrite = this.prepareHelpPageData();
 
     // Push the key mappings from any passNextKey commands into storage so that they're's available
     // to the front end so they can be detected during insert mode. We exclude single-key mappings
@@ -328,7 +329,7 @@ const Commands = {
     const passNextKeys = Object.entries(this.keyToRegistryEntry)
       .filter(([key, v]) => v.command == "passNextKey" && key.length > 1)
       .map(([key, v]) => key);
-    await chrome.storage.session.set({ passNextKeyKeys: passNextKeys });
+    await Promise.all([helpPageWrite, chrome.storage.session.set({ passNextKeyKeys: passNextKeys })]);
   },
 
   // This generates and installs a nested key-to-command mapping structure. There is an example in
@@ -402,7 +403,7 @@ const Commands = {
       commandToOptionsToKeys[registryEntry.command][optionString] ||= [];
       commandToOptionsToKeys[registryEntry.command][optionString].push(key);
     }
-    chrome.storage.session.set({ commandToOptionsToKeys });
+    return chrome.storage.session.set({ commandToOptionsToKeys });
   },
 };
 

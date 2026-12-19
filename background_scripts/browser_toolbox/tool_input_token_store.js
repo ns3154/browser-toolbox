@@ -5,6 +5,7 @@
   const TOKEN_PREFIX = "browserToolboxToolInput:";
   const TOKEN_BYTES = 16;
   const TTL_MS = 60 * 1000;
+  const CLEANUP_INTERVAL_MS = TTL_MS;
   const MAX_STORAGE_BYTES = 1 * 1024 * 1024;
   const tokenPattern = /^[a-f0-9]{32}$/;
   const lockedTokens = new Set();
@@ -28,8 +29,15 @@
   }
 
   class ToolInputTokenStore {
-    constructor(storage = chrome.storage.session) {
+    constructor(
+      storage = chrome.storage.session,
+      { now = () => Date.now(), cleanupIntervalMs = CLEANUP_INTERVAL_MS } = {},
+    ) {
       this.storage = storage;
+      this.now = typeof now === "function" ? now : () => Date.now();
+      this.cleanupIntervalMs = Math.max(0, cleanupIntervalMs);
+      this.lastCleanupAt = null;
+      this.cleanupPromise = null;
     }
 
     async put({ toolId, input, source = "selection", tabId = null, smartSelection = false }) {
@@ -38,8 +46,10 @@
         throw new Error("工具或输入来源无效。");
       }
       const inputBytes = descriptor.inputMode === "none" ? 0 : assertInput(input || "", descriptor);
+      // 仅在工具输入写入路径按需限频回收过期令牌，既避免长期后台积累，也不拖慢新标签页热路径。
+      await this.maybeCleanup();
       const token = createToken();
-      const now = Date.now();
+      const now = this.now();
       const value = {
         token,
         toolId,
@@ -65,7 +75,7 @@
       const key = `${TOKEN_PREFIX}${token}`;
       try {
         const value = (await this.storage.get(key))?.[key];
-        if (!value || value.token !== token || value.target || value.expiresAt <= Date.now()) return false;
+        if (!value || value.token !== token || value.target || value.expiresAt <= this.now()) return false;
         await this.storage.set({ [key]: { ...value, target: { ...target } } });
         return true;
       } finally {
@@ -89,7 +99,7 @@
         if (authorize && !await authorize(value)) return null;
         // 先删除再返回，令牌即使被页面重复提交也不能再次使用。
         await this.storage.remove(key);
-        const now = Date.now();
+        const now = this.now();
         if (!value || typeof value !== "object" || Array.isArray(value)) return null;
         if (
           value.token !== token || value.toolId !== toolId ||
@@ -119,13 +129,42 @@
       }
     }
 
-    async cleanup(now = Date.now()) {
+    maybeCleanup() {
+      if (this.cleanupPromise) return this.cleanupPromise.catch(() => 0);
+      const now = this.now();
+      if (
+        this.lastCleanupAt !== null &&
+        now >= this.lastCleanupAt &&
+        now - this.lastCleanupAt < this.cleanupIntervalMs
+      ) {
+        return Promise.resolve(0);
+      }
+      return this.cleanup().catch(() => 0);
+    }
+
+    cleanup(explicitNow) {
+      if (explicitNow === undefined) {
+        if (this.cleanupPromise) return this.cleanupPromise;
+        const promise = this.runCleanup(undefined).finally(() => {
+          if (this.cleanupPromise === promise) this.cleanupPromise = null;
+        });
+        this.cleanupPromise = promise;
+        return promise;
+      }
+      return this.runCleanup(explicitNow);
+    }
+
+    async runCleanup(explicitNow) {
       if (!this.storage?.get || !this.storage?.remove) return 0;
       const values = await this.storage.get(null);
+      // 未显式指定时钟时在快照读取后采样，避免把读取期间并发写入的有效新令牌误判为未来时间。
+      const now = explicitNow === undefined ? this.now() : explicitNow;
       const expired = [];
       for (const [key, value] of Object.entries(values || {})) {
         if (!key.startsWith(TOKEN_PREFIX)) continue;
         const token = key.slice(TOKEN_PREFIX.length);
+        // 正在绑定目标或消费中的令牌由持锁路径处理，清理时跳过避免竞态。
+        if (lockedTokens.has(token)) continue;
         const descriptor = registry.get(value?.toolId);
         let invalidInput = !descriptor;
         if (descriptor?.inputMode === "none") invalidInput = value.input !== "";
@@ -147,6 +186,7 @@
         ) expired.push(key);
       }
       if (expired.length > 0) await this.storage.remove(expired);
+      if (explicitNow === undefined) this.lastCleanupAt = now;
       return expired.length;
     }
   }
@@ -155,6 +195,7 @@
     TOKEN_PREFIX,
     TOKEN_BYTES,
     TTL_MS,
+    CLEANUP_INTERVAL_MS,
     MAX_STORAGE_BYTES,
     tokenPattern,
     createToken,

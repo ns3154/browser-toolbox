@@ -2099,6 +2099,47 @@ async function testStartupDeduplication(browser, id, baseUrl) {
       item.type() === "service_worker" && item.url() === `chrome-extension://${id}/background_scripts/main.js`
     );
     const worker = await target.worker();
+    // 在同一后台中删除键位缓存，恢复不应依赖再次开页或重启后台。
+    const keys = [
+      "normalModeKeyStateMapping", "commandToOptionsToKeys", "mapKeyRegistry",
+      "passNextKeyKeys", "useVimLikeEscape",
+    ];
+    const initial = await worker.evaluate((keys) => chrome.storage.session.get(keys), keys);
+    assert(initial.normalModeKeyStateMapping?.j?.command, "应已加载普通模式键位。");
+    // 启动标记先丢失，再删除键位并拒绝一次写入。恢复出的键位不能代替启动确认。
+    await worker.evaluate(async (keys, initial) => {
+      const storage = chrome.storage.session;
+      const marker = BrowserToolboxBrowserStartup.SESSION_SETTLED_KEY;
+      const original = storage.set;
+      let writes = 0;
+      storage.set = function (items, ...args) {
+        if (items.normalModeKeyStateMapping && ++writes === 1) {
+          return Promise.reject(new Error("模拟一次键位写入失败"));
+        }
+        return original.call(this, items, ...args);
+      };
+      try {
+        await storage.remove(marker);
+        await storage.remove(keys);
+        for (let i = 0; i < 100; i++) {
+          const current = await storage.get([marker, ...keys]);
+          if (current[marker] === false && writes === 2 &&
+            keys.every((key) => JSON.stringify(current[key]) === JSON.stringify(initial[key]))) return;
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        throw new Error("分批删除缓存后应保留启动保护并重试恢复键位。");
+      } finally {
+        storage.set = original;
+      }
+    }, keys, initial);
+    for (const removed of [keys.slice(0, 1), keys]) {
+      await worker.evaluate((removed) => chrome.storage.session.remove(removed), removed);
+      await waitFor(() => worker.evaluate(async (keys, initial) => {
+        const current = await chrome.storage.session.get(keys);
+        return keys.every((key) => current[key] !== undefined &&
+          JSON.stringify(current[key]) === JSON.stringify(initial[key]));
+      }, keys, initial));
+    }
     // 调用真实后台导航器和标签 API；临时扩展加载不等同于真实浏览器重启事件。
     const result = await worker.evaluate(async () =>
       browserToolboxStartupNavigator.openConfiguredPage(browserToolboxSettingsRepository.getSettings())

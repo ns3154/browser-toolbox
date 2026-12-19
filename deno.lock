@@ -15,6 +15,7 @@
     "jsr:@std/http@^1.0.12": "1.0.12",
     "jsr:@std/media-types@^1.1.0": "1.1.0",
     "jsr:@std/net@^1.0.4": "1.0.4",
+    "jsr:@std/path@*": "1.0.8",
     "jsr:@std/path@0.213.1": "0.213.1",
     "jsr:@std/path@^1.0.8": "1.0.8",
     "jsr:@std/path@~0.213.1": "0.213.1",
@@ -26,6 +27,7 @@
     "npm:json5@*": "2.2.3",
     "npm:json5@^2.2.3": "2.2.3",
     "npm:puppeteer-core@*": "24.6.1",
+    "npm:puppeteer-core@24.6.1": "24.6.1",
     "npm:puppeteer@*": "24.6.1",
     "npm:puppeteer@24.6.1": "24.6.1"
   },

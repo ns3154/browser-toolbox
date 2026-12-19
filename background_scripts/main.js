@@ -2090,8 +2090,11 @@ async function injectContentScriptsAndCSSIntoExistingTabs() {
 }
 
 let browserToolboxInitializationPromise = null;
+let browserToolboxInitialized = false;
+let browserToolboxKeyMappingsWriteStarted = false;
 
 function initializeExtension() {
+  if (browserToolboxInitialized) return Promise.resolve();
   if (browserToolboxInitializationPromise) return browserToolboxInitializationPromise;
   const run = (async () => {
     await Settings.onLoaded();
@@ -2101,16 +2104,102 @@ function initializeExtension() {
     } catch (_) {
       // session storage 暂时不可用时不阻断既有 Vimium 能力；后续启动会再次清理。
     }
+    // 在本轮写入任何键位会话缓存前关闭唤醒探针，避免将本轮自身写入误判为前任后台留下的证据。
+    browserToolboxKeyMappingsWriteStarted = true;
     await Commands.init();
     await browserToolboxToolContextMenuManager.reconcile(
       browserToolboxSettingsRepository.getSettings(),
     );
+    browserToolboxInitialized = true;
   })();
   const promise = run.finally(() => {
     if (browserToolboxInitializationPromise === promise) browserToolboxInitializationPromise = null;
   });
   browserToolboxInitializationPromise = promise;
   return promise;
+}
+
+const browserToolboxKeyMappingKeys = [
+  "normalModeKeyStateMapping",
+  "commandToOptionsToKeys",
+  "mapKeyRegistry",
+  "passNextKeyKeys",
+  "useVimLikeEscape",
+];
+
+// 补写的键位不是原来的会话证据。分批删除时也要记住哪些键已经丢失，直到确认新会话。
+const lostKeyMappings = new Set();
+const startupSessionKey = globalThis.BrowserToolboxBrowserStartup.SESSION_SETTLED_KEY;
+let restoringKeyMappings = false;
+let keyMappingsMissing = false;
+let checkStartupEvidence = false;
+
+// 两类存储操作独立重试一次。即使启动标记暂时不可读，也要尝试恢复键盘。
+async function retrySessionRepair(task) {
+  try {
+    await task();
+  } catch (_) {
+    try {
+      await task();
+    } catch (error) {
+      Utils.debugLog(`恢复会话缓存失败：${error?.message || error}`);
+    }
+  }
+}
+
+async function checkLostStartupEvidence() {
+  const stored = await chrome.storage.session.get(startupSessionKey);
+  // 读取期间若收到新的启动确认，保留该确认。
+  if (stored[startupSessionKey] === undefined && lostKeyMappings.size === browserToolboxKeyMappingKeys.length) {
+    await chrome.storage.session.set({ [startupSessionKey]: false });
+  }
+}
+
+async function restoreKeyMappings() {
+  if (restoringKeyMappings) return;
+  restoringKeyMappings = true;
+  try {
+    if (browserToolboxInitializationPromise) await browserToolboxInitializationPromise;
+    while (keyMappingsMissing || checkStartupEvidence) {
+      const reload = keyMappingsMissing;
+      const check = checkStartupEvidence;
+      keyMappingsMissing = false;
+      checkStartupEvidence = false;
+      // 先处理启动证据，再补写键位。恢复期间若再次删除，下一轮合并处理。
+      if (check) await retrySessionRepair(checkLostStartupEvidence);
+      if (reload) await retrySessionRepair(() => Commands.loadKeyMappings(Settings.get("keyMappings")));
+    }
+  } finally {
+    restoringKeyMappings = false;
+  }
+}
+
+chrome.storage.onChanged.addListener(async (changes, area) => {
+  if (area !== "session" || !browserToolboxKeyMappingsWriteStarted) return;
+  if (changes[startupSessionKey]?.newValue === true) lostKeyMappings.clear();
+  const removed = (key) => changes[key]?.oldValue !== undefined && changes[key].newValue === undefined;
+  const deleted = browserToolboxKeyMappingKeys.filter(removed);
+  if (!deleted.length && !removed(startupSessionKey)) return;
+  for (const key of deleted) lostKeyMappings.add(key);
+  if (deleted.length) keyMappingsMissing = true;
+  if (lostKeyMappings.size === browserToolboxKeyMappingKeys.length) checkStartupEvidence = true;
+  await restoreKeyMappings().catch((error) => Utils.debugLog(`恢复键位失败：${error?.message || error}`));
+});
+
+const browserToolboxStartupSession = globalThis.BrowserToolboxBrowserStartup
+  .createStartupSessionTracker({
+    navigator: browserToolboxStartupNavigator,
+    getStorage: () => chrome.storage?.session,
+    wakeSessionKeys: browserToolboxKeyMappingKeys,
+    canProbeWakeKeys: () => !browserToolboxKeyMappingsWriteStarted,
+  });
+
+function markStartupSessionSettled() {
+  browserToolboxStartupSession.markSettled();
+}
+
+function syncStartupSessionSettled() {
+  return browserToolboxStartupSession.sync();
 }
 
 /**
@@ -2121,28 +2210,35 @@ function initializeExtension() {
 async function redirectBrowserToolboxNewTab(tab) {
   let currentTab = tab;
   if (tab?.incognito === true) return;
-  if (!globalThis.BrowserToolboxBrowserStartup.isNewTabTab(currentTab)) {
-    if (
-      tab?.url ||
-      tab?.pendingUrl ||
-      !Number.isInteger(tab?.id) ||
-      typeof chrome.tabs.get !== "function"
-    ) return;
-    try {
-      currentTab = await chrome.tabs.get(tab.id);
-    } catch (_) {
-      return;
+  const native = globalThis.BrowserToolboxBrowserStartup.isNewTabTab(tab);
+  if (!native && (tab?.url || tab?.pendingUrl || !Number.isInteger(tab?.id) ||
+    typeof chrome.tabs.get !== "function")) return;
+
+  // 必须在首次等待之前登记，否则启动查询失败时，尚在加载设置的标签会漏过启动决定。
+  const release = browserToolboxStartupNavigator.trackStartupCandidate(tab.id);
+  try {
+    if (!native) {
+      try {
+        currentTab = await chrome.tabs.get(tab.id);
+      } catch (_) {
+        return;
+      }
+      if (!globalThis.BrowserToolboxBrowserStartup.isNewTabTab(currentTab)) return;
     }
-  }
-  if (!globalThis.BrowserToolboxBrowserStartup.isNewTabTab(currentTab)) return;
 
-  await initializeExtension();
-  const settings = browserToolboxSettingsRepository.getSettings();
-  if (!settings.browserStartup?.newTabEnabled) return;
+    // 新标签页热路径只等待配置与会话启动标记，不阻塞在键位初始化或右键菜单重建之后。
+    const [settings] = await Promise.all([
+      browserToolboxSettingsRepository.ensureLoaded(globalThis.BrowserToolboxCommandRegistry),
+      syncStartupSessionSettled(),
+    ]);
+    if (!settings.browserStartup?.newTabEnabled) return;
 
-  const result = await browserToolboxStartupNavigator.redirectNewTab(currentTab, settings);
-  if (result.redirected) {
-    Utils.debugLog(`新标签页已跳转：${result.url}`);
+    const result = await browserToolboxStartupNavigator.redirectNewTab(currentTab, settings);
+    if (result.redirected) {
+      Utils.debugLog(`新标签页已跳转：${result.url}`);
+    }
+  } finally {
+    release?.();
   }
 }
 
@@ -2177,6 +2273,7 @@ if (chrome.tabs.onRemoved?.addListener) {
 // having to reload those pages.
 chrome.runtime.onInstalled.addListener(async (details) => {
   Utils.debugLog("chrome.runtime.onInstalled");
+  markStartupSessionSettled();
 
   // NOTE(philc): In my testing, when the onInstalled event occurs, the onStartup event does not
   // also occur, so we need to initialize Vimium here.
@@ -2211,6 +2308,7 @@ chrome.runtime.onStartup.addListener(async () => {
     Utils.debugLog(`浏览器启动导航失败：${error?.message || error}`);
   } finally {
     browserToolboxStartupNavigator.finishStartup();
+    markStartupSessionSettled();
   }
 });
 
@@ -2230,4 +2328,5 @@ Object.assign(globalThis, {
 
 // The chrome.runtime.onStartup and onInstalled events are not fired when disabling and then
 // re-enabling the extension in developer mode, so we also initialize the extension here.
+syncStartupSessionSettled();
 initializeExtension();
