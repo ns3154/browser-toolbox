@@ -423,6 +423,9 @@ async function testNativeActionPopup(browser, id, baseUrl) {
         samples.push({
           width: innerWidth,
           outerWidth,
+          clientWidth: document.documentElement.clientWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          htmlWidth: document.documentElement.getBoundingClientRect().width,
           bodyWidth: document.body.getBoundingClientRect().width,
           scrollbarWidth: innerWidth - document.documentElement.clientWidth,
           columns: getComputedStyle(footer).gridTemplateColumns.split(" ").length,
@@ -445,13 +448,33 @@ async function testNativeActionPopup(browser, id, baseUrl) {
       globalThis.__quickToolsPopupLayoutRecording = false;
       const status = document.querySelector("#browser-toolbox-action-status");
       const footer = document.querySelector(".browser-toolbox-action-footer");
+      const root = document.documentElement;
       const rect = status.getBoundingClientRect(), footerRect = footer.getBoundingClientRect();
+      const overflowingElements = [...document.querySelectorAll("*")].map((element) => {
+        const elementRect = element.getBoundingClientRect();
+        if (elementRect.width <= 0 || elementRect.right <= root.clientWidth + 0.5) return null;
+        return {
+          tag: element.tagName,
+          id: element.id,
+          className: String(element.className || "").slice(0, 80),
+          left: Math.round(elementRect.left * 10) / 10,
+          right: Math.round(elementRect.right * 10) / 10,
+          width: Math.round(elementRect.width * 10) / 10,
+        };
+      }).filter(Boolean).slice(0, 10);
       return {
         samples: globalThis.__quickToolsPopupLayoutSamples,
+        innerWidth,
+        innerHeight,
+        clientWidth: root.clientWidth,
+        scrollWidth: root.scrollWidth,
+        htmlWidth: root.getBoundingClientRect().width,
+        scrollbarWidth: innerWidth - root.clientWidth,
+        overflowingElements,
         statusFits: rect.left >= footerRect.left - 1 && rect.right <= footerRect.right + 1 &&
           rect.top >= footerRect.top - 1 && rect.bottom <= footerRect.bottom + 1 &&
           rect.bottom <= innerHeight + 1 && status.scrollWidth <= status.clientWidth + 1,
-        horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+        horizontalOverflow: root.scrollWidth > root.clientWidth + 1,
       };
     });
     const firstLayout = layout.samples[0];
@@ -872,8 +895,54 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
           node.shadowRoot?.querySelector("iframe.browser-toolbox-command-frame")?.className).filter(Boolean) })));
       throw error;
     });
+    await source.waitForFunction(() => {
+      const iframe = [...document.querySelectorAll(".vimium-reset")]
+        .map((host) => host.shadowRoot?.querySelector("iframe.browser-toolbox-command-frame"))
+        .find(Boolean);
+      if (!iframe || !iframe.classList.contains("vimium-ui-component-visible")) return false;
+      if (iframe.classList.contains("browser-toolbox-command-loading")) return false;
+      const style = getComputedStyle(iframe);
+      const rect = iframe.getBoundingClientRect();
+      return style.pointerEvents !== "none" && parseFloat(style.opacity) >= 0.99 && rect.height > 350;
+    }, { timeout: 6500 });
+    // 等待父页和子框架各提交两帧，确保浏览器进程 Viz 命中区域已同步最新高度与可点击状态。
+    await source.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await panel.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert(await tabCount() === count, "按冒号应在来源网页上打开面板，标签数保持原值。");
     return panel;
+  };
+  const prepareCommandEntry = async (source, panel, selector) => {
+    // 长列表在跨进程子框架内滚动；先滚到可视区居中并等待子框架与父页命中一致，再发送一次真实点击。
+    await panel.$eval(selector, (row) => row.scrollIntoView({ block: "center", behavior: "instant" }));
+    await panel.waitForFunction((targetSelector) => {
+      const row = document.querySelector(targetSelector);
+      const list = document.querySelector("#command-center-results");
+      if (!row || !list) return false;
+      const box = row.getBoundingClientRect();
+      const listBox = list.getBoundingClientRect();
+      const cx = box.x + box.width / 2;
+      const cy = box.y + box.height / 2;
+      return document.hasFocus() && box.width > 0 && box.height > 0 &&
+        cy > listBox.top && cy < listBox.bottom &&
+        row.contains(document.elementFromPoint(cx, cy));
+    }, { timeout: 6500 }, selector);
+    await panel.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await source.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const point = await panel.$eval(selector, (row) => {
+      const box = row.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    });
+    await source.waitForFunction(({ x, y }) => {
+      const host = [...document.querySelectorAll(".vimium-reset")]
+        .find((node) => node.shadowRoot?.querySelector("iframe.browser-toolbox-command-frame"));
+      const iframe = host?.shadowRoot?.querySelector("iframe.browser-toolbox-command-frame");
+      if (!host || !iframe || iframe.classList.contains("browser-toolbox-command-loading")) return false;
+      const rect = iframe.getBoundingClientRect();
+      const px = rect.left + x;
+      const py = rect.top + y;
+      return document.elementFromPoint(px, py) === host &&
+        host.shadowRoot.elementFromPoint(px, py) === iframe;
+    }, { timeout: 6500 }, point);
   };
   const sourceId = (url) => worker.evaluate(async (url) => (await chrome.tabs.query({})).find((tab) =>
     tab.url === url).id, url);
@@ -1104,17 +1173,47 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
     for (const [entry, path] of [["tool:json.format", "/pages/tools/index.html?tool=json.format"],
       ["setting:mouse", "/pages/mouse_options.html#mouse"]]) {
       const palette = await openCenter();
+      const selector = `[data-entry-id="${entry}"]`;
       const before = await tabCount();
+      await prepareCommandEntry(fixture, palette, selector);
       const [destination] = await Promise.all([
         browser.waitForTarget((target) => target.url().startsWith(`chrome-extension://${id}${path}`), { timeout: 5000 })
           .catch(async (error) => {
-            console.log("命令目的地", entry, await palette.evaluate(() => ({
-              focus: document.activeElement?.id, status: document.querySelector("#command-center-status").textContent,
-              selected: document.querySelector('[aria-selected="true"]')?.dataset.entryId,
-            })), browser.targets().map((target) => target.url()));
+            const panelState = await palette.evaluate((targetSelector) => {
+              const row = document.querySelector(targetSelector);
+              const list = document.querySelector("#command-center-results");
+              const box = row?.getBoundingClientRect();
+              const hit = box ? document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) : null;
+              return {
+                focus: document.activeElement?.id,
+                activeTag: document.activeElement?.tagName,
+                hasFocus: document.hasFocus(),
+                status: document.querySelector("#command-center-status").textContent,
+                selected: document.querySelector('[aria-selected="true"]')?.dataset.entryId,
+                scrollTop: list?.scrollTop,
+                innerHeight,
+                rowRect: box ? { x: box.x, y: box.y, width: box.width, height: box.height } : null,
+                hitTag: hit?.tagName,
+                hitEntry: hit?.closest?.("[data-entry-id]")?.dataset?.entryId || null,
+              };
+            }, selector).catch((diagnosticError) => ({ error: String(diagnosticError) }));
+            const parentState = await fixture.evaluate(() => {
+              const iframe = [...document.querySelectorAll(".vimium-reset")]
+                .map((host) => host.shadowRoot?.querySelector("iframe.browser-toolbox-command-frame"))
+                .find(Boolean);
+              const style = iframe ? getComputedStyle(iframe) : null;
+              const rect = iframe?.getBoundingClientRect();
+              return {
+                className: iframe?.className || "",
+                pointerEvents: style?.pointerEvents || null,
+                opacity: style?.opacity || null,
+                rect: rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null,
+              };
+            }).catch((diagnosticError) => ({ error: String(diagnosticError) }));
+            console.log("命令目的地", entry, panelState, parentState, browser.targets().map((target) => target.url()));
             throw error;
           }),
-        palette.click(`[data-entry-id="${entry}"]`),
+        palette.locator(selector).click(),
       ]);
       assert(await tabCount() === before + 1, "打开工作台或设置只应增加目的地标签。");
       await (await destination.page()).close();
@@ -1221,14 +1320,7 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
       const center = await openCenter(source);
       const selector = `[data-entry-id="command:${command}"]`;
       const clickRangeCommand = async () => {
-        // 长列表在子框架内滚动。等目标行确实能接收指针，再发送真实点击。
-        await center.$eval(selector, (row) => row.scrollIntoView({ block: "center", behavior: "instant" }));
-        await center.waitForFunction((selector) => {
-          const row = document.querySelector(selector);
-          if (!row) return false;
-          const box = row.getBoundingClientRect();
-          return document.hasFocus() && row.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-        }, {}, selector);
+        await prepareCommandEntry(source, center, selector);
         await center.locator(selector).click();
       };
       await clickRangeCommand();

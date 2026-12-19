@@ -38,6 +38,32 @@ export async function waitFor(test, message, timeout = 15000) {
   throw new Error(message);
 }
 
+export async function waitForFirstInstall(browser, extensionBase, timeout = 20000) {
+  const deadline = Date.now() + timeout;
+  const remaining = () => Math.max(1, deadline - Date.now());
+  let target;
+  try {
+    target = await browser.waitForTarget(
+      (item) => item.type() === "page" && item.url() === `${extensionBase}/pages/onboarding.html`,
+      { timeout: remaining() },
+    );
+  } catch (error) {
+    throw new Error("首次安装引导页未出现", { cause: error });
+  }
+  const page = await bounded(target.page(), remaining(), "首次安装引导页无法连接");
+  assert(page, "首次安装引导页无法连接");
+  try {
+    await page.waitForFunction(() => document.readyState === "complete", {
+      timeout: remaining(),
+      polling: 50,
+    });
+  } catch (error) {
+    throw new Error("首次安装引导页未加载完成", { cause: error });
+  }
+  await bounded(page.close(), remaining(), "首次安装引导页无法关闭");
+  await waitFor(() => !browser.targets().includes(target), "首次安装引导页关闭未完成", remaining());
+}
+
 export async function startIsolatedBrowser(excludedPort = 0, extraArgs = []) {
   if (
     Deno.env.get("BROWSER_TOOLBOX_E2E_HEADLESS") === "false" ||
@@ -79,9 +105,6 @@ export async function startIsolatedBrowser(excludedPort = 0, extraArgs = []) {
     const page = await target.page().catch(() => null);
     await page?.close().catch(() => {});
   };
-  started.browser.on("targetcreated", closeOnboarding);
-  started.browser.on("targetchanged", closeOnboarding);
-  await Promise.all((await started.browser.targets()).map(closeOnboarding));
   let closed = false;
   const isolated = {
     ...started,
@@ -124,7 +147,7 @@ export async function startIsolatedBrowser(excludedPort = 0, extraArgs = []) {
   };
   try {
     // CDP 可能先报告 worker target，再安装扩展 API；必须检查实际上下文，不用固定延时。
-    await waitFor(
+    const service = await waitFor(
       async () => {
         const target = started.browser.targets().find((item) =>
           item.type() === "service_worker" &&
@@ -133,10 +156,11 @@ export async function startIsolatedBrowser(excludedPort = 0, extraArgs = []) {
         if (!target) return false;
         try {
           const worker = await target.worker();
-          return await worker?.evaluate(() =>
+          const ready = await worker?.evaluate(() =>
             typeof chrome !== "undefined" &&
             Boolean(chrome.runtime && chrome.scripting?.executeScript)
           );
+          return ready ? target : false;
         } catch (_) {
           return false;
         }
@@ -144,6 +168,13 @@ export async function startIsolatedBrowser(excludedPort = 0, extraArgs = []) {
       "独立扩展后台 API 未就绪",
       20000,
     );
+    const extensionBase = `chrome-extension://${new URL(service.url()).hostname}`;
+    // 新 profile 的安装事件在 API 可用后仍可能创建活动引导页。
+    // 必须等真实引导页加载并关闭，才能开始依赖来源标签和窗口焦点的测试。
+    await waitForFirstInstall(started.browser, extensionBase);
+    started.browser.on("targetcreated", closeOnboarding);
+    started.browser.on("targetchanged", closeOnboarding);
+    await Promise.all(started.browser.targets().map(closeOnboarding));
     return isolated;
   } catch (error) {
     await isolated.close();

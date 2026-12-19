@@ -363,6 +363,7 @@ async function openSearch(browser, worker, sourceId, kind) {
       resultsUnchanged: before.results === after.results,
     };
   }, { id: sourceId, expectedUrl });
+  failureDetails = { ...(failureDetails || {}), entryChecks: { inactive: inactiveCheck } };
   if (inactiveCheck.attempted) {
     assert(
       inactiveCheck.sourceMatches && inactiveCheck.rejected && inactiveCheck.tabsUnchanged &&
@@ -378,50 +379,113 @@ async function openSearch(browser, worker, sourceId, kind) {
   );
   const sourcePage = await sourceTarget.page();
   assert(sourcePage, "合成来源页面不可用。");
+  // CDP 切换页面不保证无头 Linux 中原生窗口也被聚焦，先激活对应窗口和标签。
+  const activated = await worker.evaluate(async ({ id, expectedUrl }) => {
+    const tab = await chrome.tabs.get(id);
+    if (tab.url !== expectedUrl || tab.incognito !== false) return false;
+    await chrome.windows.update(tab.windowId, { focused: true });
+    await chrome.tabs.update(tab.id, { active: true });
+    return true;
+  }, { id: sourceId, expectedUrl });
+  assert(activated, "合成来源无法安全激活。");
   await focusSource(sourcePage);
   await sourcePage.waitForFunction(
     () =>
       document.hasFocus() && document.visibilityState === "visible" &&
       document.readyState === "complete" && document.contentType === "text/html",
-    { timeout: 15000 },
+    { timeout: 15000, polling: 50 },
   );
+  // 这里只轮询来源状态，不重复触发打开操作；等待文档身份和原生焦点同时可核验。
   await waitFor(
-    async () =>
-      await worker.evaluate(async ({ id, expectedUrl }) => {
-        const tab = await chrome.tabs.get(id);
-        if (!tab.active || tab.url !== expectedUrl) return false;
-        const [active] = await chrome.tabs.query({ active: true, windowId: tab.windowId });
-        if (active?.id !== tab.id) return false;
-        const last = await chrome.windows.getLastFocused({ windowTypes: ["normal"] });
-        return last?.id === tab.windowId && last.focused === true;
-      }, { id: sourceId, expectedUrl }),
-    "合成来源未恢复为当前聚焦窗口的活动标签",
+    async () => {
+      const [documentState, sourceState] = await Promise.all([
+        sourcePage.evaluate(() => ({
+          pageFocused: document.hasFocus(),
+          pageVisible: document.visibilityState === "visible",
+          pageReady: document.readyState === "complete" && document.contentType === "text/html",
+        })),
+        worker.evaluate(async ({ id, expectedUrl }) => {
+          const tab = await chrome.tabs.get(id);
+          const [window, active, last, frame] = await Promise.all([
+            chrome.windows.get(tab.windowId),
+            chrome.tabs.query({ active: true, windowId: tab.windowId }),
+            chrome.windows.getLastFocused({ windowTypes: ["normal"] }),
+            chrome.webNavigation.getFrame({ tabId: id, frameId: 0 }),
+          ]);
+          return {
+            active: tab.active === true && active.length === 1 && active[0].id === tab.id,
+            focused: window.focused === true && window.incognito === false &&
+              window.type === "normal" && last?.id === tab.windowId && last.focused === true,
+            loaded: tab.status === "complete" && !tab.discarded &&
+              (!tab.pendingUrl || tab.pendingUrl === tab.url),
+            sourceMatches: tab.url === expectedUrl,
+            documentMatches: typeof frame?.documentId === "string" && frame.url === expectedUrl &&
+              (!frame.documentLifecycle || frame.documentLifecycle === "active"),
+          };
+        }, { id: sourceId, expectedUrl }),
+      ]);
+      const readiness = { ...documentState, ...sourceState };
+      failureDetails = { ...failureDetails, entryChecks: { inactive: inactiveCheck, readiness } };
+      return Object.values(readiness).every(Boolean);
+    },
+    "合成来源的焦点、活动标签或文档身份未就绪",
     15000,
   );
 
   stage = "打开搜索入口";
-  const entry = await worker.evaluate(async ({ id, expectedUrl }) => {
-    const tab = await chrome.tabs.get(id);
-    const [window, active, frame] = await Promise.all([
-      chrome.windows.get(tab.windowId),
-      chrome.tabs.query({ active: true, windowId: tab.windowId }),
-      chrome.webNavigation.getFrame({ tabId: id, frameId: 0 }),
-    ]);
-    const verified = {
-      active: tab.active === true && active.length === 1 && active[0].id === tab.id,
-      focused: window.focused === true && window.incognito === false && window.type === "normal",
-      loaded: tab.status === "complete" && !tab.discarded,
-      sourceMatches: tab.url === expectedUrl,
-      documentMatches: typeof frame?.documentId === "string" && frame.url === expectedUrl &&
-        (!frame.documentLifecycle || frame.documentLifecycle === "active"),
-    };
-    if (!Object.values(verified).every(Boolean)) return { verified, opened: null };
-    const opened = await globalThis.BrowserToolboxTabFullTextSearchInstance.openCommand({
-      tab: { ...tab, documentId: frame.documentId },
-    });
-    return { verified, opened };
-  }, { id: sourceId, expectedUrl });
+  let entry;
+  try {
+    entry = await worker.evaluate(async ({ id, expectedUrl }) => {
+      const probe = globalThis.__browserToolboxPerformanceEntryProbe = { phase: "读取来源" };
+      const tab = await chrome.tabs.get(id);
+      probe.phase = "核对窗口与文档";
+      const [window, active, frame] = await Promise.all([
+        chrome.windows.get(tab.windowId),
+        chrome.tabs.query({ active: true, windowId: tab.windowId }),
+        chrome.webNavigation.getFrame({ tabId: id, frameId: 0 }),
+      ]);
+      const verified = {
+        active: tab.active === true && active.length === 1 && active[0].id === tab.id,
+        focused: window.focused === true && window.incognito === false && window.type === "normal",
+        loaded: tab.status === "complete" && !tab.discarded,
+        sourceMatches: tab.url === expectedUrl,
+        documentMatches: typeof frame?.documentId === "string" && frame.url === expectedUrl &&
+          (!frame.documentLifecycle || frame.documentLifecycle === "active"),
+      };
+      probe.source = verified;
+      if (!Object.values(verified).every(Boolean)) return { verified, opened: null };
+      probe.phase = "调用协调器";
+      const opened = await globalThis.BrowserToolboxTabFullTextSearchInstance.openCommand({
+        tab: { ...tab, documentId: frame.documentId },
+      });
+      const response = {
+        ok: opened?.ok === true,
+        code: typeof opened?.code === "string" && /^[A-Z_]+$/.test(opened.code)
+          ? opened.code
+          : null,
+        reused: typeof opened?.reused === "boolean" ? opened.reused : null,
+      };
+      probe.phase = "协调器已回复";
+      probe.opened = response;
+      return { verified, opened: response };
+    }, { id: sourceId, expectedUrl });
+  } catch (error) {
+    // 仅读取阶段和布尔状态，不记录正文、网址或文档标识；保留原始异常继续失败。
+    const probe = await bounded(
+      worker.evaluate(() => globalThis.__browserToolboxPerformanceEntryProbe || null),
+      3000,
+      "读取入口诊断超时",
+    ).catch(() => null);
+    failureDetails.entryChecks = { ...failureDetails.entryChecks, probe };
+    throw error;
+  }
+  failureDetails = {
+    ...failureDetails,
+    entryChecks: { ...failureDetails.entryChecks, source: entry.verified, opened: entry.opened },
+  };
+  stage = "核对入口前提";
   assert(Object.values(entry.verified).every(Boolean), "合成来源不是已加载且聚焦的活动文档。");
+  stage = "核对入口响应";
   assert(entry.opened?.ok, "无法通过协调器打开搜索页。");
   stage = "等待搜索页";
   const target = await browser.waitForTarget((item) =>
@@ -437,7 +501,7 @@ async function openSearch(browser, worker, sourceId, kind) {
     "搜索页尚未连接后台",
     20000,
   );
-  return { page, entryChecks: { inactive: inactiveCheck, source: entry.verified } };
+  return { page, entryChecks: failureDetails.entryChecks };
 }
 
 async function submit(page, query = marker) {

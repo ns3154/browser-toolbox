@@ -4,6 +4,11 @@
 import * as path from "@std/path";
 import { buildArtifacts } from "./release_artifacts.js";
 import {
+  prepareFreshSearchEntry,
+  submitFreshSearchEntry,
+  waitForPreparedSourceFocus,
+} from "./tab_full_text_search_entry.js";
+import {
   assert,
   bounded,
   clickReal,
@@ -97,10 +102,11 @@ async function accessibilityTree(page) {
     await client.detach().catch(() => {});
   }
 }
-async function panelOn(page, term, command) {
+async function panelOn(page, term, command, identity = null) {
   await waitForSourceReady(worker, page, ":", "BrowserToolbox.openCommandCenter", {
     label: "全文搜索来源页",
   });
+  if (identity) await waitForPreparedSourceFocus(worker, page, identity);
   await page.keyboard.press(":");
   const panel = await page.waitForFrame(
     (frame) => frame.url() === `${extensionBase}/pages/command_panel_page.html`,
@@ -113,19 +119,24 @@ async function panelOn(page, term, command) {
   );
   await page.keyboard.type(term);
   await panel.waitForFunction(
-    (name) =>
-      document.querySelector('[aria-selected="true"]')?.dataset.entryId === `command:${name}`,
-    { timeout: 12000 },
+    (name, expected) => {
+      const input = document.querySelector("#command-center-search");
+      return document.hasFocus() && document.activeElement === input && input?.value === expected &&
+        document.querySelector('[aria-selected="true"]')?.dataset.entryId === `command:${name}`;
+    },
+    { timeout: 12000, polling: 50 },
     command,
+    term,
   );
   return panel;
 }
 async function openSearch(page, verifyChinese = false) {
-  const before = new Set(browser.targets());
+  const identity = await prepareFreshSearchEntry(worker, page);
   const panel = await panelOn(
     page,
     verifyChinese ? "全文搜索" : "ft",
     "BrowserToolbox.openTabFullTextSearch",
+    identity,
   );
   if (verifyChinese) {
     await clearWithKeys(page, panel, "#command-center-search");
@@ -159,17 +170,23 @@ async function openSearch(page, verifyChinese = false) {
     await page.reload({ waitUntil: "load" });
     return await openSearch(page);
   }
-  await page.keyboard.press("Enter");
-  const target = await browser.waitForTarget(
-    (item) =>
-      !before.has(item) && item.type() === "page" &&
-      item.url() === `${extensionBase}/pages/tab_full_text_search.html`,
-    { timeout: 15000 },
-  );
+  const target = await submitFreshSearchEntry({
+    browser,
+    worker,
+    source: page,
+    panel,
+    extensionBase,
+    identity,
+    term: "ft",
+  });
   const pageResult = await target.page();
   await guardPageNetwork(pageResult, fixture.origin, blocked);
-  await pageResult.waitForFunction(() => !document.querySelector("#search-submit")?.disabled, {
+  await pageResult.waitForFunction(() => {
+    const submit = document.querySelector("#search-submit");
+    return Boolean(submit && !submit.disabled);
+  }, {
     timeout: 15000,
+    polling: 50,
   });
   return pageResult;
 }
@@ -2185,6 +2202,7 @@ try {
     keyboardFailure = error;
     console.error(`快捷键失败详情：${error.message}`);
   }
+  let localizationPhase = "关闭旧搜索页";
   await stage("F12 五语、明暗主题、窄屏及真实 200% 放大", async () => {
     await result?.close();
     result = null;
@@ -2192,8 +2210,11 @@ try {
       if (page.url() === `${extensionBase}/pages/tab_full_text_search.html`) await page.close();
     }
     for (const locale of ["zh_CN", "zh_TW", "en", "ja", "es"]) {
+      localizationPhase = `${locale} 保存语言`;
       await setLanguage(locale);
+      localizationPhase = `${locale} 从命令面板新建搜索页`;
       result = await openSearch(source);
+      localizationPhase = `${locale} 设置真实缩放`;
       const id = await tabId(result);
       await result.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
       await worker.evaluate(async (tabId) => await chrome.tabs.setZoom(tabId, 2), id);
@@ -2207,6 +2228,7 @@ try {
       const catalog = JSON.parse(
         await Deno.readTextFile(path.join(root, `_locales/${locale}/messages.json`)),
       );
+      localizationPhase = `${locale} 搜索和选择结果`;
       await search("免费额度", "current");
       assert((await visiblePaths()).length >= 3, `${locale} 缩放视口没有真实搜索结果`);
       const firstId = await resultPageId("/one.html");
@@ -2217,6 +2239,7 @@ try {
       );
       const colors = [];
       for (const scheme of ["light", "dark"]) {
+        localizationPhase = `${locale}/${scheme} 主题与语言`;
         await result.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
         await result.bringToFront();
         await result.waitForFunction(
@@ -2278,6 +2301,7 @@ try {
             path: path.join(evidence, `result-${locale}-${scheme}-200.png`),
           });
         }
+        localizationPhase = `${locale}/${scheme} 打开摘录预览`;
         await clickReal(result, result, "#preview-excerpts");
         await result.waitForFunction(() =>
           document.querySelector("#extract-dialog")?.open &&
@@ -2312,6 +2336,7 @@ try {
             `${locale} 摘录弹窗的键盘焦点逃逸`,
           );
         }
+        localizationPhase = `${locale}/${scheme} 摘录布局与正文`;
         assert(
           await result.evaluate((title) => {
             const dialog = document.querySelector("#extract-dialog"),
@@ -2365,6 +2390,7 @@ try {
       }
       assert(colors[0] !== colors[1], `${locale} 明暗主题没有实际切换`);
       if (locale === "zh_CN") {
+        localizationPhase = `${locale} 恢复桌面视口`;
         await worker.evaluate(async (tabId) => await chrome.tabs.setZoom(tabId, 1), id);
         await result.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
         await result.waitForFunction(() => document.documentElement.clientWidth >= 1200, {
@@ -2386,6 +2412,8 @@ try {
       await result.close();
       result = null;
     }
+  }).catch((error) => {
+    throw new Error(`F12 五语测试在“${localizationPhase}”失败：${error.message}`, { cause: error });
   });
   assert(blocked.length === 0, `发现 ${blocked.length} 次被阻断的外部请求`);
   if (nativePopupFailure || keyboardFailure) {

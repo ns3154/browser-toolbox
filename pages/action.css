@@ -702,14 +702,18 @@ html::-webkit-scrollbar-thumb {
 }
 
 @media (max-height: 600px) {
-  /* 为原生弹窗预留滚动条空间，避免提示出现时浏览器重新计算宽度。 */
+  /* 为原生弹窗预留滚动条槽位并限制根元素与主体不超过可用视口，避免滚动条切换或重算宽度时横向溢出或跳动。 */
   html {
-    width: calc(388px + 100% - 100vw);
-    min-width: calc(388px + 100% - 100vw);
+    box-sizing: border-box;
+    width: 388px;
+    min-width: 0;
+    max-width: 100%;
+    padding-right: max(0px, calc(5px - (100vw - 100%)));
+    background: var(--bt-surface-card);
   }
   body.browser-toolbox-action-page {
     width: 383px;
-    min-width: 383px;
+    min-width: 0;
     max-width: 100%;
   }
 }
