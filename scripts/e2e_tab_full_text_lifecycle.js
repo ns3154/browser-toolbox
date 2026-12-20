@@ -6,6 +6,10 @@ import {
   waitFor,
 } from "./tab_full_text_test_helpers.js";
 
+import {
+  prepareFreshSearchEntry, submitFreshSearchEntry, waitForPreparedSourceFocus,
+} from "./tab_full_text_search_entry.js";
+
 const fixture = await startFixtureServer();
 let started, browser, extensionId, worker, result, privateWindow, control;
 const blocked = [];
@@ -163,7 +167,7 @@ async function waitSourceNormal(page, key, expected) {
   }, { id, key, expected }), "来源页键盘运行时未就绪");
 }
 
-async function openCommand(page, alias, command, { preserveSelection = false } = {}) {
+async function openCommand(page, alias, command, { preserveSelection = false, identity = null } = {}) {
   if (!preserveSelection) await focusTab(page);
   try {
     await waitSourceNormal(page, ":", "BrowserToolbox.openCommandCenter");
@@ -186,11 +190,14 @@ async function openCommand(page, alias, command, { preserveSelection = false } =
     console.error(`来源运行态：${JSON.stringify(state)}`);
     throw failure;
   }
+  if (identity) await waitForPreparedSourceFocus(worker, page, identity);
   await page.keyboard.press(":");
   const panel = await page.waitForFrame((frame) =>
     frame.url() === `chrome-extension://${extensionId}/pages/command_panel_page.html`, { timeout: 12000 });
   await panel.waitForSelector("#command-center-search", { visible: true });
-  await panel.focus("#command-center-search");
+  await panel.waitForFunction(() =>
+    document.hasFocus() && document.activeElement === document.querySelector("#command-center-search"),
+  { timeout: 12000, polling: 50 });
   const length = await panel.$eval("#command-center-search", (node) => [...node.value].length);
   await page.keyboard.press("End");
   for (let index = 0; index < length; index++) await page.keyboard.press("Backspace");
@@ -199,19 +206,21 @@ async function openCommand(page, alias, command, { preserveSelection = false } =
   await panel.waitForFunction((name) =>
     document.querySelector('[aria-selected="true"]')?.dataset.entryId === `command:${name}`,
   { timeout: 12000 }, command);
-  await page.keyboard.press("Enter");
+  if (!identity) await page.keyboard.press("Enter");
   return panel;
 }
 
 async function openSearch(page) {
-  const old = new Set(browser.targets());
-  await openCommand(page, "ft", "BrowserToolbox.openTabFullTextSearch");
-  const target = await browser.waitForTarget((item) =>
-    !old.has(item) && item.type() === "page" &&
-    item.url() === `chrome-extension://${extensionId}/pages/tab_full_text_search.html`, { timeout: 15000 });
+  const identity = await prepareFreshSearchEntry(worker, page);
+  const panel = await openCommand(page, "ft", "BrowserToolbox.openTabFullTextSearch", { identity });
+  const target = await submitFreshSearchEntry({
+    browser, worker, source: page, panel, identity, term: "ft",
+    extensionBase: `chrome-extension://${extensionId}`,
+  });
   const search = await target.page();
   await watchPageNetwork(search, fixture.origin, "result");
-  await search.waitForFunction(() => !document.querySelector("#search-submit")?.disabled, { timeout: 15000 });
+  await waitFor(() => search.evaluate(() =>
+    document.querySelector("#search-submit")?.disabled === false), "新结果页未连接后台", 15000);
   return search;
 }
 
@@ -462,7 +471,7 @@ try {
   const protectedPage = await openFixture("protected");
   control = await browser.newPage();
   await control.goto(`chrome-extension://${extensionId}/pages/options.html`);
-  privateWindow = await bounded(control.evaluate(async (url) => await chrome.windows.create({ url, incognito: true }),
+  privateWindow = await bounded(control.evaluate(async (url) => await chrome.windows.create({ url, incognito: true, focused: false }),
     `${fixture.origin}/private.html`), 12000, "独立无痕窗口创建超时");
   const privateTarget = await browser.waitForTarget((item) => item.url() === `${fixture.origin}/private.html`);
   const privatePage = await privateTarget.page();
@@ -475,8 +484,8 @@ try {
     const address = `chrome-extension://${extensionId}/pages/mouse_options.html#toolsOverview`;
     const open = async () => {
       await bounded(options.goto(address, { waitUntil: "load" }), 10000, "设置页打开超时");
-      await options.waitForFunction(() => document.querySelector("main")?.dataset.settingsReady === "true",
-        { timeout: 15000 });
+      await waitFor(() => options.evaluate(() =>
+        document.querySelector("main")?.dataset.settingsReady === "true"), "设置页未就绪", 15000);
     };
     const prefs = async () => await worker.evaluate(async () => {
       const repo = globalThis.BrowserToolboxSettingsRepositoryInstance;
@@ -490,7 +499,14 @@ try {
       await clickReal(options, options, "#tool-tab-full-text-search-enabled");
       await options.waitForFunction(() => !document.querySelector("#save-settings").disabled, { timeout: 10000 });
       await clickReal(options, options, "#save-settings");
-      await waitFor(async () => (await prefs()).search === expected, "设置开关未保存");
+      // 后台值更新早于保存页完成回写，必须同时确认页面退出忙碌状态和后台持久化。
+      await waitFor(async () => await options.evaluate(() =>
+        !document.querySelector("main")?.hasAttribute("aria-busy") &&
+        document.querySelector("#save-settings")?.disabled === true &&
+        !document.querySelector("#dirty-status")?.textContent &&
+        !document.querySelector("#settings-error")?.textContent &&
+        Boolean(document.querySelector("#save-status")?.textContent)
+      ) && (await prefs()).search === expected, "设置开关未保存", 15000);
       await options.goto("about:blank");
       await open();
       assert(await options.$eval("#tool-tab-full-text-search-enabled", (node) => node.checked) === expected,
@@ -501,7 +517,9 @@ try {
       const before = await prefs();
       assert(before.search === true, "全文搜索默认开关不符合预期");
       await save(false);
-      await result.waitForFunction(() => document.body.dataset.sessionState === "disconnected", { timeout: 15000 });
+      // 保存时结果页已在后台，不能依赖隐藏页面的动画帧轮询断连状态。
+      await waitFor(() => result.evaluate(() =>
+        document.body.dataset.sessionState === "disconnected"), "禁用后旧结果页未断连", 15000);
       const count = browser.targets().filter((item) =>
         item.type() === "page" && item.url() === `chrome-extension://${extensionId}/pages/tab_full_text_search.html`).length;
       const panel = await openCommand(one, "ft", "BrowserToolbox.openTabFullTextSearch");
@@ -648,6 +666,12 @@ try {
       Boolean(document.querySelector('[data-action="copyOriginal"]')), { timeout: 12000 });
     await clickReal(privatePage, frame, '[data-action="close"]');
   });
+
+  // 无痕隔离和划词已核验。无头 CFT 可能同时报告两个窗口聚焦，先结束本场景再测普通来源。
+  await bounded(worker.evaluate((id) => chrome.windows.remove(id), privateWindow.id),
+    5000, "无痕场景窗口未关闭");
+  await waitFor(() => privatePage.isClosed(), "无痕测试标签未释放", 5000);
+  privateWindow = null;
 
   await stage("同址刷新使旧结果失效并允许单页重试", async () => {
     await search("免费额度");

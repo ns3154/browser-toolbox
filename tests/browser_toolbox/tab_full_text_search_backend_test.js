@@ -820,6 +820,132 @@ Deno.test("打开已撤销后迟到的端口 ready 不得发出旧挑战", async
   }
 });
 
+Deno.test("占位页尚未提交时等待真实空白文档，期间接管或失焦均撤销", async () => {
+  for (const mode of ["ready", "taken", "focus", "moved", "pending", "discarded"]) {
+    const h = await openingFixture();
+    const create = h.api.tabs.create;
+    let observed = false;
+    h.api.tabs.create = async (options) => {
+      const created = await create(options);
+      const tab = h.tabs.get(created.id);
+      Object.assign(tab, { url: "", pendingUrl: "about:blank", status: "loading" });
+      return { ...tab };
+    };
+    const get = h.api.tabs.get;
+    h.api.tabs.get = async (id) => {
+      const tab = await get(id);
+      if (id === 200) observed = true;
+      return { ...tab };
+    };
+    try {
+      const opening = h.open();
+      await waitFor(() => observed);
+      assert.equal(h.calls.length, 0);
+      const tab = h.tabs.get(200);
+      tab.url = "about:blank";
+      delete tab.pendingUrl;
+      if (mode === "taken") h.events.activated.fire({ tabId: 200, windowId: 1 });
+      if (mode === "focus") h.events.focused.fire(-1);
+      if (mode === "moved") tab.index++;
+      if (mode === "pending") tab.pendingUrl = "https://other.invalid/";
+      if (mode === "discarded") tab.discarded = true;
+      h.complete();
+      if (mode === "ready") {
+        await waitFor(() => h.calls.length > 0);
+        h.commit();
+        h.connectUi();
+        h.complete();
+        assert.equal((await opening).ok, true);
+        assert.deepEqual(h.calls.map((call) => call.changes), [
+          { url: "chrome-extension://test/pages/tab_full_text_search.html" },
+          { active: true },
+        ]);
+      } else {
+        assert.equal((await opening).code, "SOURCE_CHANGED", mode);
+        assert.equal(h.calls.length, 0, mode);
+      }
+    } finally {
+      h.finish();
+    }
+  }
+});
+
+Deno.test("占位页迟到提交后只回收未接管的后台空白标签", async () => {
+  for (const mode of [
+    "blur", "timeout", "activated", "moved", "redirected", "pinned", "discarded",
+    "expired", "during-get", "late-create", "read-failed", "replaced-blank", "pending-taken",
+  ]) {
+    const h = await openingFixture();
+    const create = h.api.tabs.create, get = h.api.tabs.get;
+    let reads = 0, release;
+    h.coordinator.openingCleanupTimeout = 80;
+    if (mode === "timeout") h.coordinator.openingTimeout = 20;
+    h.api.tabs.create = async (options) => {
+      const { id } = await create(options);
+      const tab = h.tabs.get(id);
+      Object.assign(tab, { url: "", pendingUrl: "about:blank", status: "loading" });
+      if (mode === "late-create") await new Promise((resolve) => release = resolve);
+      return { ...tab };
+    };
+    const commitBlank = () => {
+      const tab = h.tabs.get(200);
+      tab.url = "about:blank";
+      delete tab.pendingUrl;
+      h.commit("first-blank");
+      h.complete();
+    };
+    h.api.tabs.get = async (id) => {
+      const snapshot = { ...await get(id) };
+      if (id === 200) {
+        reads++;
+        if (mode === "during-get" && reads === 2) commitBlank();
+        if (mode === "read-failed" && reads > 2) throw new Error("读取失败");
+      }
+      return snapshot;
+    };
+    let timer;
+    try {
+      const task = h.open();
+      await waitFor(() => mode === "late-create" ? release : reads > 0);
+      if (mode !== "timeout") h.events.focused.fire(-1);
+      const result = await Promise.race([
+        task,
+        new Promise((_, reject) => timer = setTimeout(() => reject(Error(mode)), 500)),
+      ]);
+      assert.equal(result.code, mode === "timeout" ? "TIMEOUT" : "SOURCE_CHANGED", mode);
+      if (release) {
+        release();
+        await waitFor(() => reads > 0);
+      }
+      if (mode === "activated") {
+        h.events.activated.fire({ tabId: 200, windowId: 1 });
+        h.events.activated.fire({ tabId: 1, windowId: 1 });
+      }
+      if (mode === "moved") h.events.moved.fire(200);
+      if (mode === "redirected") h.events.updated.fire(200, { url: "https://other.invalid/" });
+      if (mode === "pending-taken") {
+        h.events.updated.fire(200, { status: "loading" }, {
+          ...h.tabs.get(200), pendingUrl: "https://other.invalid/",
+        });
+      }
+      if (mode === "pinned") h.tabs.get(200).pinned = true;
+      if (mode === "discarded") h.tabs.get(200).discarded = true;
+      if (mode === "expired") await waitFor(() => !h.coordinator.openingAttempts.size);
+      if (mode !== "during-get") commitBlank();
+      if (mode === "replaced-blank") h.commit("other-blank");
+      await waitFor(() => !h.coordinator.openingAttempts.size);
+      assert.deepEqual(h.removed, ["blur", "timeout", "during-get", "late-create"].includes(mode) ? [200] : [], mode);
+      assert.deepEqual(h.calls, [], mode);
+      assert.equal(h.coordinator.pages.size, 0);
+      assert.equal(h.coordinator.opening.size, 0);
+    } finally {
+      clearTimeout(timer);
+      release?.();
+      h.finish();
+    }
+  }
+});
+
 Deno.test("结果端口、首文档提交和加载完成的先后不同都只激活一次", async () => {
   for (const order of ["port-first", "commit-first", "complete-first"]) {
     const h = await openingFixture();

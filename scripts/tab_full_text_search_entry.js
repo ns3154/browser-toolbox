@@ -73,8 +73,10 @@ async function nativeSourceState(worker, identity, url) {
       return {
         active: tab.windowId === identity.windowId && tab.active === true &&
           active.length === 1 && active[0].id === identity.tabId,
-        focused: window.focused === true && window.incognito === false &&
-          window.type === "normal" && last?.id === identity.windowId && last.focused === true,
+        windowFocused: window.focused === true && window.incognito === false &&
+          window.type === "normal",
+        lastFocused: last?.focused === true,
+        sameWindow: last?.id === identity.windowId,
         loaded: tab.url === url && tab.status === "complete" && !tab.discarded &&
           (!tab.pendingUrl || tab.pendingUrl === tab.url),
         document: frame?.documentId === identity.documentId && frame.url === url &&

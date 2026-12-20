@@ -302,6 +302,26 @@ context("配置持久提交、配额与冲突", () => {
     }
   });
 
+  should("键盘只读投影保持首次、热缓存和写入期间的已提交版本与数据隔离", async () => {
+    const writer = harness().create();
+    const first = await writer.read(0, { keyboardOnly: true });
+    const full = await writer.read();
+    const expected = { keyboard: full.keyboard, revision: full.revision };
+    assert.equal(expected, first);
+    first.keyboard.keyMappings = "changed";
+    const previous = writer.view;
+    writer.view = () => { throw new Error("键盘热读不应复制工具箱"); };
+    try {
+      assert.equal(expected, await writer.read(full.revision, { keyboardOnly: true }));
+      writer.busy = writer.dirty = true;
+      assert.equal(expected, await writer.read(full.revision, { keyboardOnly: true }));
+    } finally {
+      writer.view = previous;
+      writer.busy = writer.dirty = false;
+    }
+    assert.equal(full, await writer.read());
+  });
+
   should("v9 与旧默认搜索规则同时升级，保留缺失同步键并备份 v9", async () => {
     const h = harness({ sync: { browserToolboxSettings: oldToolbox() } });
     const oldSearch = "bd: https://www.baidu.com/s?wd=%s 百度";

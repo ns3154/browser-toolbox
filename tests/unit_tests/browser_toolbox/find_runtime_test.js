@@ -77,7 +77,55 @@ function historyApi(stored = {}) {
   };
   return { api, values, writes, listeners };
 }
+context("兼容查找历史", () => {
+  should("输入模式已预读普通历史时不重复请求，副本独立并继续接收更新", async () => {
+    stub(chrome, "extension", { inIncognitoContext: false });
+    for (const list of [undefined, [], ["第一条"]]) {
+      const h = historyApi();
+      h.api.storage.session.get = () => { throw new Error("不得重复读取"); };
+      const history = Object.assign(Object.create(FindModeHistory), {
+        storage: h.api.storage.session, rawQueryList: null, storageListener: null,
+      });
+      try {
+        await history.init({ findModeRawQueryList: list });
+        assert.equal(list || [], history.rawQueryList);
+        history.rawQueryList.push("本地");
+        assert.isFalse(Boolean(list?.includes("本地")));
+        history.storageListener({ findModeRawQueryList: { newValue: ["更新"] } }, "session");
+        assert.equal("更新", history.getQuery());
+      } finally {
+        history.destroy();
+      }
+    }
+  });
+
+  should("输入快照缺少历史字段时仍读取实际列表", async () => {
+    stub(chrome, "extension", { inIncognitoContext: false });
+    const h = historyApi({ findModeRawQueryList: ["已有"] });
+    const history = Object.assign(Object.create(FindModeHistory), { storage: h.api.storage.session });
+    try {
+      await history.init({});
+      assert.equal("已有", history.getQuery());
+    } finally {
+      history.destroy();
+    }
+  });
+});
+
 context("默认键盘的无痕查找历史", () => {
+  should("独立输入模式回退兼容查找时用最新无痕历史，不复用预读的普通历史", async () => {
+    stub(chrome, "extension", { inIncognitoContext: true });
+    const h = historyApi({ findModeRawQueryListIncognito: ["私有"] });
+    const history = Object.assign(Object.create(FindModeHistory), { storage: h.api.storage.session });
+    try {
+      await history.init({ findModeRawQueryList: ["普通"], findModeRawQueryListIncognito: [] });
+      assert.equal(["私有"], history.rawQueryList);
+      assert.equal(0, h.writes.length);
+    } finally {
+      history.destroy();
+    }
+  });
+
   should("新标签只在私有历史缺省时复制普通历史", async () => {
     stub(chrome, "extension", { inIncognitoContext: true });
     for (const privateList of [undefined, [], ["amber"]]) {

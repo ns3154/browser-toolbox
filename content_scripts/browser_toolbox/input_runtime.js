@@ -531,6 +531,13 @@
       InsertMode.permanentInstance = null;
     }
   }
+  // 仅在已启动预读的 Canary 网页复用同一份文档级订阅。重定向或页面退出时
+  // 由初始上下文作废，前端接管前不安装按键监听器。
+  const initial = globalThis.BrowserToolboxInitialRuntimeContext;
+  if (initial && !initial.invalidated && !initial.closed && !initial.claimed) {
+    initial.inputSnapshot = new SessionSnapshotReader(chrome, BrowserToolboxDocumentResources);
+    initial.inputSnapshot.preload().catch(() => {});
+  }
   globalThis.BrowserToolboxInputRuntime = Object.freeze({
     KeySequence,
     NormalMode,

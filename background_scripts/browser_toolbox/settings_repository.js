@@ -217,8 +217,9 @@
      * @returns {Object} 带有效模块状态的设置。
      */
     getEffectiveSettings(url = "", sessionOverrides = this.sessionOverrides) {
-      const settings = this.getSettings();
-      let exclusionRules = settings.exclusionRules;
+      // 策略入口先深拷贝再应用站点规则，避免每个 frame 先在仓库重复复制一次。
+      const settings = this.settings || schema.DEFAULT_SETTINGS;
+      let exclusionRules = null;
       try {
         if (this.vimiumSettings?.isLoaded?.()) {
           exclusionRules = this.vimiumSettings.get("exclusionRules");

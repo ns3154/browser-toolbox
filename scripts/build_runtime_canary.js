@@ -25,6 +25,8 @@ export function assertCanaryManifest(manifest) {
   if (!Array.isArray(scripts)) throw new Error("隔离构建缺少内容脚本清单");
   const anchors = [
     "lib/settings.js",
+    "content_scripts/mode.js",
+    "content_scripts/mode_visual.js",
     "lib/browser_toolbox/compat_runtime.js",
     "content_scripts/vimium_frontend.js",
   ];
@@ -35,7 +37,9 @@ export function assertCanaryManifest(manifest) {
   }
   if (
     !(scripts.indexOf(anchors[0]) < scripts.indexOf(anchors[1]) &&
-      scripts.indexOf(anchors[1]) < scripts.indexOf(anchors[2]))
+      scripts.indexOf(anchors[1]) < scripts.indexOf(anchors[2]) &&
+      scripts.indexOf(anchors[2]) < scripts.indexOf(anchors[3]) &&
+      scripts.indexOf(anchors[3]) < scripts.indexOf(anchors[4]))
   ) {
     throw new Error("隔离构建内容脚本入口顺序异常");
   }
@@ -189,10 +193,18 @@ export async function buildInputCanary(
     const router = await Deno.readTextFile(
       path.join(destination, "content_scripts/browser_toolbox/hints_compat_router.js"),
     );
-    // 旧文件逐字保留在包内；隔离入口只加载路由，兼容准备阶段再加载本地旧文件。
+    // 方案 5 起所有使用旧选择模式的方案也使用旧提示。网页切回兼容方案时
+    // 通过已有的文档授权一次加载两个本地实现，扩展页面仍由原模块清单加载选择模式。
+    const visualFile = "content_scripts/mode_visual.js";
+    const legacyVisual = await Deno.readTextFile(path.join(destination, visualFile));
+    const scripts = manifest.content_scripts[0].js;
+    scripts.splice(scripts.indexOf(visualFile), 1);
     await Deno.writeTextFile(
       path.join(destination, "content_scripts/browser_toolbox/compat_link_hints.js"),
-      legacyHints,
+      `if (!location.protocol.endsWith("extension:")) {
+${legacyVisual}
+}
+${legacyHints}`,
     );
     await Deno.writeTextFile(legacyHintsFile, router);
   }
@@ -227,7 +239,11 @@ export async function buildInputCanary(
   // 首读不依赖模式声明，提前发送现有握手和配置请求，避免回包排在首轮布局/绘制之后。
   scripts.splice(scripts.indexOf("lib/browser_toolbox/compat_runtime.js"), 1);
   scripts.splice(scripts.indexOf("lib/settings.js") + 1, 0, "lib/browser_toolbox/compat_runtime.js");
-  scripts.splice(scripts.indexOf("content_scripts/vimium_frontend.js"), 0, ...modules);
+  // 输入快照只依赖 Mode 和前面的库。提前并行读取，执行权仍由前端主机在授权后交付。
+  const inputFile = "content_scripts/browser_toolbox/input_runtime.js";
+  scripts.splice(scripts.indexOf("content_scripts/mode.js") + 1, 0, inputFile);
+  scripts.splice(scripts.indexOf("content_scripts/vimium_frontend.js"), 0,
+    ...modules.filter((file) => file !== inputFile));
   manifest.name = pages ? "浏览器工具箱页面 Canary" : ui ? "浏览器工具箱界面 Canary" : marks ? "浏览器工具箱标记 Canary" : vomnibar
     ? "浏览器工具箱导航 Canary"
     : hints

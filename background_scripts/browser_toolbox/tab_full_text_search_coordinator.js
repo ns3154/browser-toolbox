@@ -163,7 +163,7 @@ export class TabFullTextSearchCoordinator {
       }
     });
     api.permissions?.onRemoved?.addListener((change) => this.permissionRemoved(change));
-    api.tabs?.onUpdated?.addListener((id, change) => {
+    api.tabs?.onUpdated?.addListener((id, change, tab) => {
       if (change?.discarded || change?.status === "loading" || change?.url) {
         this.cancelSelectionForTab(id, "SOURCE_CHANGED");
       }
@@ -172,14 +172,16 @@ export class TabFullTextSearchCoordinator {
           id === opening.sourceTabId &&
           (change?.discarded || change?.status === "loading" || change?.url)
         ) opening.abort("SOURCE_CHANGED");
-        if (
-          opening.tabId == null && id !== opening.sourceTabId &&
-          (change?.discarded || change?.url && change.url !== "about:blank")
-        ) {
+        // 用户发起的导航可能尚未提交。即使随后取消，也不能再把标签当成自有占位页。
+        const pending = tab?.pendingUrl ?? change?.pendingUrl;
+        const claimed = change?.pinned || change?.discarded ||
+          pending && pending !== "about:blank" || change?.url && change.url !== "about:blank";
+        if (opening.tabId == null && id !== opening.sourceTabId && claimed) {
           this.markOpeningTouched(opening, id);
         }
         if (id !== opening.tabId) continue;
         if (
+          opening.created && !opening.navigating && claimed ||
           change?.discarded || change?.url && change.url !== this.api.runtime.getURL(UI_PAGE) &&
             (change.url !== "about:blank" || opening.documentId) ||
           opening.documentReady && change?.status === "loading"
@@ -220,12 +222,14 @@ export class TabFullTextSearchCoordinator {
         if (tabId === opening.tabId) {
           const resultUrl = this.api.runtime.getURL(UI_PAGE);
           if (
+            url === "about:blank" && opening.blankDocumentId && opening.blankDocumentId !== documentId ||
             url !== "about:blank" && url !== resultUrl || opening.documentId &&
               (url !== resultUrl || documentId !== opening.documentId)
           ) {
             opening.taken = true;
             opening.abort("SOURCE_CHANGED");
           } else if (url === resultUrl && validId(documentId)) opening.documentId = documentId;
+          else if (url === "about:blank" && validId(documentId)) opening.blankDocumentId = documentId;
           opening.wake?.();
         }
       }
@@ -813,7 +817,10 @@ export class TabFullTextSearchCoordinator {
     };
     opening.cancelled = new Promise((resolve) => {
       opening.abort = (reason) => {
-        if (opening.reason) return;
+        if (opening.reason) {
+          if (opening.cleaningBlank && opening.taken) opening.wake?.();
+          return;
+        }
         opening.reason = reason;
         resolve(reason);
         opening.wake?.();
@@ -870,6 +877,35 @@ export class TabFullTextSearchCoordinator {
     }
   }
 
+  isPendingBlank(tab, expected) {
+    return tab?.id === expected.tabId && tab.windowId === expected.windowId &&
+      tab.index === expected.index && tab.active === false && tab.incognito === false &&
+      !tab.discarded && !tab.pinned && tab.url === "" &&
+      tab.pendingUrl === "about:blank" && tab.status === "loading";
+  }
+
+  async waitOpeningBlank(opening, expected, source, entry, popupAuthority) {
+    for (;;) {
+      // 先登记唤醒再读快照，避免 tabs.get 往返期间漏掉首次空白文档提交。
+      const changed = new Promise((resolve) => opening.wake = resolve);
+      const tab = await opening.guard(() => this.api.tabs.get(expected.tabId));
+      if (
+        !tab || tab.discarded || opening.taken || opening.unknownTouched ||
+        opening.touchedTabs.has(expected.tabId) || opening.documentId
+      ) throw fail("SOURCE_CHANGED");
+      if (tab.pinned) throw fail("SOURCE_CHANGED");
+      if (globalThis.BrowserToolboxToolLauncher.isUntouchedBlankTab(tab, expected)) {
+        opening.wake = null;
+        return;
+      }
+      // Chrome 可先返回空字符串和指向 about:blank 的 pendingUrl。只等这个占位状态，
+      // 不重发创建或导航，不接受其他空地址，沿用原打开超时和失焦撤销。
+      if (!this.isPendingBlank(tab, expected)) throw fail("SOURCE_CHANGED");
+      await opening.guard(() => changed);
+      await opening.guard(() => this.verifyOpeningSource(source, entry, { popupAuthority }));
+    }
+  }
+
   async waitOpeningDocument(page, opening, expected) {
     const url = this.api.runtime.getURL(UI_PAGE);
     for (;;) {
@@ -895,6 +931,50 @@ export class TabFullTextSearchCoordinator {
     }
   }
 
+  // 取消不能继续导航，也不阻塞调用方。只在原观察窗口内复核迟到的首个空白文档。
+  async watchCancelledBlank(opening, expected) {
+    opening.cleaningBlank = true;
+    const finish = () => {
+      if (!opening.cleaningBlank) return;
+      opening.cleaningBlank = false;
+      opening.wake?.();
+      opening.wake = null;
+      this.openingAttempts.delete(opening);
+    };
+    const timer = setTimeout(finish, this.openingCleanupTimeout);
+    timer?.unref?.();
+    const owned = () => opening.cleaningBlank && this.openingAttempts.has(opening) &&
+      !opening.taken && !opening.unknownTouched && !opening.documentId &&
+      !opening.touchedTabs.has(expected.tabId);
+    try {
+      // 登记后立即重读，补上首次清理读取与登记之间可能已送达的提交事件。
+      while (owned()) {
+        const changed = new Promise((resolve) => opening.wake = resolve);
+        const tab = await this.api.tabs.get(expected.tabId);
+        if (!owned()) return;
+        if (this.isPendingBlank(tab, expected)) {
+          await changed;
+          continue;
+        }
+        if (
+          !tab?.pinned && !tab?.discarded &&
+          globalThis.BrowserToolboxToolLauncher.isUntouchedBlankTab(tab, expected)
+        ) {
+          if (tab.pendingUrl) {
+            await changed;
+            continue;
+          }
+          await this.api.tabs.remove?.(expected.tabId);
+        }
+        return;
+      }
+    } catch (_) { /* 无法确认归属时保留标签。 */ }
+    finally {
+      clearTimeout(timer);
+      finish();
+    }
+  }
+
   async cleanupOpeningTarget(opening, created, page = null) {
     if (
       !created || opening.taken || opening.unknownTouched ||
@@ -906,11 +986,18 @@ export class TabFullTextSearchCoordinator {
       incognito: false,
       index: created.index,
     };
+    opening.tabId ??= created.id;
     let currentAttempt = true, timer;
     const cleanup = async () => {
       const current = await this.api.tabs.get(created.id);
-      if (!currentAttempt) return;
-      let untouched = globalThis.BrowserToolboxToolLauncher.isUntouchedBlankTab(current, expected);
+      if (!currentAttempt || current?.discarded || current?.pinned) return;
+      if (!opening.navigating && (this.isPendingBlank(current, expected) ||
+        current?.pendingUrl && globalThis.BrowserToolboxToolLauncher.isUntouchedBlankTab(current, expected))) {
+        void this.watchCancelledBlank(opening, expected);
+        return;
+      }
+      let untouched = !opening.documentId &&
+        globalThis.BrowserToolboxToolLauncher.isUntouchedBlankTab(current, expected);
       if (
         !untouched && !opening.revealed && page?.documentId &&
         page.documentId === page.firstDocumentId && current.id === expected.tabId &&
@@ -1635,7 +1722,7 @@ export class TabFullTextSearchCoordinator {
             opening.creating = false;
             if (opening.finished) {
               clearTimeout(opening.lateTimer);
-              this.openingAttempts.delete(opening);
+              if (!opening.cleaningBlank) this.openingAttempts.delete(opening);
             }
           });
         });
@@ -1662,19 +1749,17 @@ export class TabFullTextSearchCoordinator {
         this.touch(page);
         expected = { tabId: tab.id, windowId: tab.windowId, incognito: false, index: tab.index };
         await opening.guard(() => this.verifyOpeningSource(source, entry, { popupAuthority }));
-        let current = await opening.guard(() => this.api.tabs.get(tab.id));
-        if (!globalThis.BrowserToolboxToolLauncher.isUntouchedBlankTab(current, expected)) {
-          throw fail("SOURCE_CHANGED");
-        }
+        await this.waitOpeningBlank(opening, expected, source, entry, popupAuthority);
         // 先让已登记的后台页完成文档和端口绑定，再根据同一次打开的意图激活。
-        await opening.guard(() =>
-          this.api.tabs.update(tab.id, { url: this.api.runtime.getURL(UI_PAGE) })
-        );
+        await opening.guard(() => {
+          opening.navigating = true;
+          return this.api.tabs.update(tab.id, { url: this.api.runtime.getURL(UI_PAGE) });
+        });
         await this.waitOpeningDocument(page, opening, expected);
         await opening.guard(() => this.verifyOpeningSource(source, entry, { popupAuthority }));
         await opening.guard(() => this.verifyUi(page));
         await opening.guard(() => this.verifyOpeningSource(source, entry, { popupAuthority }));
-        current = await opening.guard(() => this.api.tabs.get(tab.id));
+        let current = await opening.guard(() => this.api.tabs.get(tab.id));
         if (
           !page.alive || this.pages.get(tab.id) !== page || current.id !== expected.tabId ||
           current.windowId !== expected.windowId || current.incognito !== false ||
@@ -1769,7 +1854,7 @@ export class TabFullTextSearchCoordinator {
       if (this.opening.get(key) === record) this.opening.delete(key);
       if (popupAuthority) popupAuthority.cancelled = true;
       clearTimeout(opening.timer);
-      opening.wake = null;
+      if (!opening.cleaningBlank) opening.wake = null;
       opening.finished = true;
       if (opening.creating) {
         opening.lateTimer = setTimeout(() => {
@@ -1777,7 +1862,7 @@ export class TabFullTextSearchCoordinator {
           this.openingAttempts.delete(opening);
         }, this.lateOpeningTimeout);
         opening.lateTimer?.unref?.();
-      } else this.openingAttempts.delete(opening);
+      } else if (!opening.cleaningBlank) this.openingAttempts.delete(opening);
     }
   }
 

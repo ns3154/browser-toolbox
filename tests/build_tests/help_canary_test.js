@@ -278,6 +278,23 @@ Deno.test("所有已登记依赖组在隔离包中成套接入且默认源码不
         throw new Error(`依赖组接入不完整：${JSON.stringify(options)}`);
       }
       const pageScripts = await read("pages/all_content_scripts.js");
+      const visualFile = "content_scripts/mode_visual.js";
+      const originalVisual = await Deno.readTextFile(visualFile);
+      if (
+        input !== scripts.indexOf("content_scripts/mode.js") + 1 ||
+        scripts.includes(visualFile) !== (version < 5) ||
+        !pageScripts.includes(`import "../${visualFile}";`) ||
+        await read(visualFile) !== originalVisual
+      ) {
+        throw new Error(`输入预读顺序或旧选择入口不完整：${version}`);
+      }
+      if (version >= 5) {
+        const fallback = await read("content_scripts/browser_toolbox/compat_link_hints.js");
+        if (!fallback.includes(originalVisual) ||
+          !fallback.endsWith(await Deno.readTextFile("content_scripts/link_hints.js"))) {
+          throw new Error(`兼容恢复缺少原选择或提示实现：${version}`);
+        }
+      }
       for (const [minimum, module] of modules) {
         const occurrences = scripts.filter((item) => item === module).length;
         const imports = pageScripts.split(`import "../${module}";`).length - 1;

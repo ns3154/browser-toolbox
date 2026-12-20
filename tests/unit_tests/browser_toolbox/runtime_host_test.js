@@ -550,6 +550,22 @@ context("Canary 初次上下文读取与输入所有权分离", () => {
     h.bridge.destroy();
   });
 
+  should("初次上下文只移交原输入快照，换址作废且未移交时清理", () => {
+    for (const reason of ["claim", "url-change", "pagehide", "dispose"]) {
+      const h = initialContext();
+      let invalidated = 0, destroyed = 0;
+      const snapshot = { invalidate: () => invalidated++, destroy: () => destroyed++ };
+      h.initial.inputSnapshot = snapshot;
+      if (reason === "url-change") h.changeUrl();
+      if (reason === "pagehide") h.listeners.get("pagehide")();
+      if (reason !== "dispose") assert.equal(snapshot, h.initial.claim().inputSnapshot);
+      h.resources.dispose();
+      assert.equal(reason === "dispose" ? 1 : 0, destroyed);
+      assert.equal(["url-change", "pagehide"].includes(reason) ? 1 : 0, invalidated);
+      h.bridge.destroy();
+    }
+  });
+
   should("预读完成后收到配置变化，领取时重新读取最新版本", async () => {
     const h = initialContext();
     h.respond(0, "current");

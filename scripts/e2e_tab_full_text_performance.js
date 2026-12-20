@@ -10,6 +10,8 @@ import {
   waitFor,
 } from "./tab_full_text_test_helpers.js";
 
+import { waitForPreparedSourceFocus } from "./tab_full_text_search_entry.js";
+
 const reportPath = Deno.env.get("BROWSER_TOOLBOX_TAB_FULL_TEXT_PERFORMANCE_REPORT");
 if (reportPath && (!path.isAbsolute(reportPath) || !reportPath.endsWith(".json"))) {
   throw new Error("性能报告必须使用调用方指定的绝对 JSON 路径。");
@@ -432,10 +434,18 @@ async function openSearch(browser, worker, sourceId, kind) {
     15000,
   );
 
+  // 与真实命令入口一样，在激活事件送达后连续核对同一份文档，不能以同址新文档代替。
+  const identity = await worker.evaluate(async (id) => {
+    const tab = await chrome.tabs.get(id);
+    const frame = await chrome.webNavigation.getFrame({ tabId: id, frameId: 0 });
+    return { tabId: id, windowId: tab.windowId, documentId: frame?.documentId };
+  }, sourceId);
+  assert(identity.documentId, "合成来源缺少文档身份。");
+  await waitForPreparedSourceFocus(worker, sourcePage, identity);
   stage = "打开搜索入口";
   let entry;
   try {
-    entry = await worker.evaluate(async ({ id, expectedUrl }) => {
+    entry = await worker.evaluate(async ({ id, expectedUrl, identity }) => {
       const probe = globalThis.__browserToolboxPerformanceEntryProbe = { phase: "读取来源" };
       const tab = await chrome.tabs.get(id);
       probe.phase = "核对窗口与文档";
@@ -445,11 +455,11 @@ async function openSearch(browser, worker, sourceId, kind) {
         chrome.webNavigation.getFrame({ tabId: id, frameId: 0 }),
       ]);
       const verified = {
-        active: tab.active === true && active.length === 1 && active[0].id === tab.id,
+        active: tab.windowId === identity.windowId && tab.active === true && active.length === 1 && active[0].id === tab.id,
         focused: window.focused === true && window.incognito === false && window.type === "normal",
         loaded: tab.status === "complete" && !tab.discarded,
         sourceMatches: tab.url === expectedUrl,
-        documentMatches: typeof frame?.documentId === "string" && frame.url === expectedUrl &&
+        documentMatches: frame?.documentId === identity.documentId && frame.url === expectedUrl &&
           (!frame.documentLifecycle || frame.documentLifecycle === "active"),
       };
       probe.source = verified;
@@ -468,7 +478,7 @@ async function openSearch(browser, worker, sourceId, kind) {
       probe.phase = "协调器已回复";
       probe.opened = response;
       return { verified, opened: response };
-    }, { id: sourceId, expectedUrl });
+    }, { id: sourceId, expectedUrl, identity });
   } catch (error) {
     // 仅读取阶段和布尔状态，不记录正文、网址或文档标识；保留原始异常继续失败。
     const probe = await bounded(
@@ -497,7 +507,7 @@ async function openSearch(browser, worker, sourceId, kind) {
   await page.waitForSelector("#search-query", { timeout: 20000 });
   stage = "等待搜索页连接";
   await waitFor(
-    async () => !await page.$eval("#search-submit", (item) => item.disabled),
+    async () => await page.$eval("#search-submit", (item) => item.disabled === false),
     "搜索页尚未连接后台",
     20000,
   );

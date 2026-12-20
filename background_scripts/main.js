@@ -1343,8 +1343,9 @@ const sendRequestHandlers = {
     ) return { ok: false, code: "PERMISSION_DENIED" };
     try {
       let value;
-      if (action === "read") value = await writer.read(input.minimumRevision || 0);
-      else if (action === "readMarkdownPresets") value = await writer.readMarkdownPresets();
+      if (action === "read") {
+        value = await writer.read(input.minimumRevision || 0, { keyboardOnly: input.keyboardOnly === true });
+      } else if (action === "readMarkdownPresets") value = await writer.readMarkdownPresets();
       else if (action === "saveMarkdownPresets") value = await writer.saveMarkdownPresets({
         expectedRevision: input.expectedRevision, items: input.items,
       });

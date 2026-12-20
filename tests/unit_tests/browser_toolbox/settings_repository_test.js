@@ -178,6 +178,13 @@ context("Settings repository", () => {
       assert.isFalse(effective.effectiveModules.keyboard);
       assert.isFalse(effective.effectiveModules.cursor);
       assert.isTrue(events.length >= 2);
+      effective.general.enabled = false;
+      effective.siteRules[0].modules.mouse = true;
+      effective.exclusionRules.length = 0;
+      const reread = repository.getEffectiveSettings("https://example.com/page");
+      assert.isTrue(reread.general.enabled);
+      assert.isFalse(reread.siteRules[0].modules.mouse);
+      assert.isFalse(reread.effectiveModules.keyboard);
 
       globalThis.Settings = {
         isLoaded: () => true,

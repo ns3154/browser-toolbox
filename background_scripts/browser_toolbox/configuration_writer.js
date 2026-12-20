@@ -656,9 +656,13 @@
       };
     }
 
+    keyboardSettings(value) {
+      return { ...clone(value.keyboard), settingsVersion: "2.4.2" };
+    }
+
     view(value) {
       return {
-        keyboard: { ...clone(value.keyboard), settingsVersion: "2.4.2" },
+        keyboard: this.keyboardSettings(value),
         toolboxSource: {
           value: clone(value.toolbox),
           area: value.area,
@@ -1819,15 +1823,20 @@
       return this.view(snapshot);
     }
 
-    read(minimumRevision = 0) {
+    read(minimumRevision = 0, { keyboardOnly = false } = {}) {
       // APPLYING 期间继续提供完整的上一次提交，不能读取跨区域写入的中间值。
       if (
         this.lastSnapshot && this.lastSnapshot.revision >= minimumRevision &&
         (this.busy || !this.dirty)
       ) {
-        return Promise.resolve(this.view(this.lastSnapshot));
+        // 文档初始化只用键盘字段。复用同一个已提交快照及版本检查，避免复制完整工具箱。
+        const snapshot = this.lastSnapshot;
+        return Promise.resolve(keyboardOnly
+          ? { keyboard: this.keyboardSettings(snapshot), revision: snapshot.revision }
+          : this.view(snapshot));
       }
-      return this.enqueue(() => this.readInternal());
+      const pending = this.enqueue(() => this.readInternal());
+      return keyboardOnly ? pending.then(({ keyboard, revision }) => ({ keyboard, revision })) : pending;
     }
 
     async preview() {

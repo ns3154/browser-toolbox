@@ -158,7 +158,9 @@ function installModes(plan = BrowserToolboxRuntime.COMPAT_PLAN, inputSettings = 
   normalMode.setPassKeys(globalThis.BrowserToolboxFrameRuntimeBridgeInstance?.session?.passKeys);
   // Initialize components upon which normal mode depends.
   Scroller.init();
-  if (plan.moduleImplementations.find !== "browser-toolbox") FindModeHistory.init();
+  if (plan.moduleImplementations.find !== "browser-toolbox") {
+    FindModeHistory.init(independentInput ? inputSettings : null);
+  }
   new input.InsertMode({ permanent: true, ...(independentInput ? { passNextKeyKeys: inputSettings.passNextKeyKeys } : {}) });
   if (isEnabledForUrl) {
     new GrabBackFocus();
@@ -702,7 +704,8 @@ function createCompatRuntimeHost() {
   const bridge = initial?.bridge || new compat.FrameRuntimeBridge(chrome.runtime);
   // 只在隔离输入包预读既有 session 数据，默认兼容包不创建额外读取或订阅。
   const inputSnapshot = globalThis.BrowserToolboxRuntimePlans?.COMPILED_CANARY
-    ? new BrowserToolboxInputRuntime.SessionSnapshotReader(chrome, BrowserToolboxDocumentResources)
+    ? initial?.inputSnapshot ||
+      new BrowserToolboxInputRuntime.SessionSnapshotReader(chrome, BrowserToolboxDocumentResources)
     : null;
   (inputSnapshot?.preload ? inputSnapshot.preload() : inputSnapshot?.read())?.catch(() => {});
   globalThis.BrowserToolboxSettingsProviderInstance = provider;

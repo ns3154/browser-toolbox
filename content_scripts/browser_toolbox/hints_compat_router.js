@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 仅提示 Canary 加载；旧算法保留在本地包内，兼容引擎准备时同步安装。
 (function () {
+  // 网页的旧选择实现随兼容提示一起安装。独立方案保留公开构造入口，
+  // 直接交给当前活跃控制器，不在每个 frame 同时编译两套选择算法。
+  if (!location.protocol.endsWith("extension:")) {
+    const visualEntry = (kind) => class {
+      constructor() {
+        const controller = globalThis.BrowserToolboxVisualControllerInstance;
+        if (!controller?.live()) throw new Error("VISUAL_CONTROLLER_UNAVAILABLE");
+        return controller.create(kind);
+      }
+    };
+    globalThis.VisualMode = visualEntry("visual");
+    globalThis.VisualLineMode = visualEntry("visual/line");
+  }
   let loading;
   globalThis.BrowserToolboxLoadCompatibleHints = async () => {
     if (globalThis.LocalHints?.getLocalHints) return;

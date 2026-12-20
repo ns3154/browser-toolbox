@@ -235,6 +235,11 @@ async function inspect(operation, input = {}) {
             independentScroll: Boolean(globalThis.BrowserToolboxScrollControllerInstance),
           };
         }
+        if (operation === "compatible-visual") {
+          return typeof globalThis.VisualMode?.prototype?.init === "function" &&
+            typeof globalThis.VisualLineMode?.prototype?.init === "function" &&
+            globalThis.VisualLineMode.prototype instanceof globalThis.VisualMode;
+        }
         if (operation === "probe") {
           if (probe) return;
           const next = globalThis.BrowserToolboxRuntimeTestProbe = {
@@ -573,6 +578,7 @@ try {
       await client.send("Performance.enable");
       const start = performance.now();
       await page.goto(fixtureUrl, { waitUntil: "load" });
+      const navigationMs = performance.now() - start;
       const initialized = await inspect("initialization", { baseline });
       assert(
         initialized?.ready && (baseline || initialized.host?.initializationState === "active"),
@@ -581,12 +587,15 @@ try {
       initialization.push(performance.now() - start);
       initializationTimings.push({
         sample: index,
+        navigationMs,
+        readyMs: initialization[index] - navigationMs,
         timings: initialized?.host?.initializationTimings || null,
       });
       const measured = (await client.send("Performance.getMetrics")).metrics;
       script.push((measured.find((entry) => entry.name === "ScriptDuration")?.value || 0) * 1000);
       const compiled = measured.find((entry) => entry.name === "V8CompileDuration");
-      if (compiled) compile.push(compiled.value * 1000);
+      assert(Number.isFinite(compiled?.value) && compiled.value >= 0, "每个文档都必须返回 V8 编译耗时");
+      compile.push(compiled.value * 1000);
       await client.detach();
     }
     report.performance.initializationObservedMs = {
@@ -596,8 +605,16 @@ try {
       includes: "本地导航、fixture解析、脚本初始化和一次原生观测往返；隔离世界有界等待原ready/active条件，不等同于纯注入耗时",
     };
     report.performance.scriptExecutionMs = stats(script);
-    report.performance.v8CompileMs = compile.length ? stats(compile) : { status: "unavailable" };
+    report.performance.v8CompileMs = stats(compile);
     report.performance.initializationTimings = initializationTimings;
+    report.performance.compileSamplesMs = compile;
+    console.log("初始化采样诊断：", JSON.stringify({
+      plan: baseline ? "baseline" : canary ? canaryPlanVersion : 1,
+      cold: initialization.slice(0, 30),
+      warm: initialization.slice(30),
+      navigation: initializationTimings.map((item) => item.navigationMs),
+      compile,
+    }));
   });
   await waitFor(async () => {
     const frames = await inspect("frames");
@@ -932,6 +949,9 @@ try {
         result.failedFrames === 0 && result.refreshRequiredFrames === 0,
         "维护恢复不应留下失败 frame",
       );
+      if (canary && canaryPlanVersion >= 5) {
+        assert(await inspect("compatible-visual"), "维护恢复后必须安装完整的旧选择模式");
+      }
       const status = await options.$eval("#runtime-maintenance-status", (node) => node.textContent);
       assert(status.length > 0 && !status.includes(fixtureUrl), "设置页应显示脱敏检查结果");
       await page.bringToFront();
