@@ -14,6 +14,8 @@ const compileFlags = [
   "PAGES_CANARY",
 ];
 
+const contentBundle = "content_scripts/browser_toolbox/canary_runtime_bundle.js";
+
 function requireSingle(text, needle, label) {
   if (text.split(needle).length !== 2) {
     throw new Error(`隔离构建入口异常：${label}`);
@@ -53,6 +55,7 @@ export function assertCanaryManifest(manifest) {
       "content_scripts/browser_toolbox/marks_runtime.js",
       "content_scripts/browser_toolbox/ui_runtime.js",
       "content_scripts/browser_toolbox/new_tab_runtime.js",
+      contentBundle,
     ]
   ) {
     if (scripts.includes(item)) throw new Error(`隔离构建入口已存在：${item}`);
@@ -242,8 +245,30 @@ ${legacyHints}`,
   // 输入快照只依赖 Mode 和前面的库。提前并行读取，执行权仍由前端主机在授权后交付。
   const inputFile = "content_scripts/browser_toolbox/input_runtime.js";
   scripts.splice(scripts.indexOf("content_scripts/mode.js") + 1, 0, inputFile);
+  const contentModules = modules.filter((file) => file !== inputFile);
+  let contentEntries = contentModules;
+  if (contentModules.length > 1) {
+    const bundleFile = path.join(destination, contentBundle);
+    try {
+      await Deno.lstat(bundleFile);
+      throw new Error(`隔离构建合并入口已存在：${contentBundle}`);
+    } catch (error) {
+      if (!(error instanceof Deno.errors.NotFound)) throw error;
+    }
+    // 这些模块原本相邻且各自封闭；只合并网页入口，页面模块导入和预读时序保持原样。
+    const sources = await Promise.all(
+      contentModules.map((file) => Deno.readTextFile(path.join(destination, file))),
+    );
+    await Deno.writeTextFile(
+      bundleFile,
+      sources.map((source, index) =>
+        `// 内容脚本来源：${contentModules[index]}\n${source}\n;\n`
+      ).join(""),
+    );
+    contentEntries = [contentBundle];
+  }
   scripts.splice(scripts.indexOf("content_scripts/vimium_frontend.js"), 0,
-    ...modules.filter((file) => file !== inputFile));
+    ...contentEntries);
   manifest.name = pages ? "浏览器工具箱页面 Canary" : ui ? "浏览器工具箱界面 Canary" : marks ? "浏览器工具箱标记 Canary" : vomnibar
     ? "浏览器工具箱导航 Canary"
     : hints

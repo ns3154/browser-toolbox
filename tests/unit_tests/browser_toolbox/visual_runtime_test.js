@@ -35,6 +35,24 @@ context("独立选择契约", () => {
       assert.isFalse(BrowserToolboxVisualWordCharacter(value));
     }
   });
+  should("按需构造的词字符正则与旧 Vimium 的整个 BMP 范围一致", async () => {
+    const legacy = await Deno.readTextFile("content_scripts/mode_visual.js");
+    const current = await Deno.readTextFile("lib/browser_toolbox/visual_word_characters.js");
+    const extract = (source) => source.match(/\/\[_0-9\\u0041[^\n]*?\]\//)?.[0];
+    const legacyLiteral = extract(legacy);
+    assert.isTrue(Boolean(legacyLiteral));
+    assert.equal(legacyLiteral, extract(current));
+    const expected = new RegExp(legacyLiteral.slice(1, -1));
+    for (let code = 0; code <= 0xFFFF; code++) {
+      const character = String.fromCharCode(code);
+      if (BrowserToolboxVisualWordCharacter(character) !== expected.test(character)) {
+        throw new Error(`词字符范围不一致：U+${code.toString(16).padStart(4, "0")}`);
+      }
+    }
+    for (const value of [null, undefined, 42, {}, ""]) {
+      assert.isFalse(BrowserToolboxVisualWordCharacter(value));
+    }
+  });
   should("默认包拒绝方案 4 及任意模块混合", () => {
     assert.isFalse(BrowserToolboxRuntimePlans.COMPILED_VISUAL_CANARY);
     assert.equal(

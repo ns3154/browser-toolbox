@@ -609,8 +609,9 @@
       if (!(await checkpoint())) return false;
       const raw = current.parts.join("");
       if (!(await checkpoint())) return false;
-      // 分段偏移表不需要整表倍增复制，长度变化时也只追加固定大小的页。
-      const pageBits = 13, pageSize = 1 << pageBits, pageMask = pageSize - 1;
+      // 短段使用较小的偏移页，长段仍按 8192 项分页；大小写展开时继续追加页面。
+      const pageBits = Math.min(13, Math.max(6, Math.ceil(Math.log2(raw.length))));
+      const pageSize = 1 << pageBits, pageMask = pageSize - 1;
       const starts = [], ends = [];
       const normalizedParts = [];
       let normalizedPart = "", normalizedLength = 0, previousSpace = false;

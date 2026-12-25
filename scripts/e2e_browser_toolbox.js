@@ -4254,11 +4254,18 @@ async function testSiteRule(page, options, base127) {
   await page.reload({ waitUntil: "load" });
 }
 
+export async function updateSessionFromAction(action, enabled) {
+  const result = await action.evaluate((enabled) => chrome.runtime.sendMessage({
+    handler: "browserToolbox.updateSession",
+    action: enabled ? "restore" : "patch",
+    ...(enabled ? {} : { patch: { enabled: false } }),
+  }), enabled);
+  assert(result?.ok === true, `更新会话覆盖失败：${JSON.stringify(result)}`);
+}
+
 async function testSettingsPropagation(browser, page, options, base127) {
   const home = base127 + "/fixture.html?live-settings";
   const editor = base127 + "/editor?live-settings";
-  const worker = await (await browser.waitForTarget((target) => target.type() === "service_worker" &&
-    target.url().endsWith("/background_scripts/main.js"))).worker();
   await patchSettings(options, { siteRules: [
     { id: "live-home", pattern: home, passKeys: "j", modules: { mouse: true } },
     { id: "live-editor", pattern: editor, passKeys: "k", modules: { mouse: false } },
@@ -4286,26 +4293,33 @@ async function testSettingsPropagation(browser, page, options, base127) {
   await page.evaluate((url) => history.replaceState(null, "", url), home);
   await framesMatch(home, true, "j");
 
-  const slow = await browser.newPage();
-  const lifecycle = await slow.createCDPSession();
+  const action = await browser.newPage();
   try {
-    await slow.goto(base127 + "/target.html?frozen");
-    await waitForController(options, slow.url());
-    await page.bringToFront();
-    await lifecycle.send("Page.setWebLifecycleState", { state: "frozen" });
-    for (const enabled of [false, true, false]) {
-      await worker.evaluate((enabled) => enabled ? browserToolboxSettingsRepository.clearSessionOverrides()
-        : browserToolboxSettingsRepository.setSessionOverrides({ enabled: false }), enabled);
-      await waitFor(async () => (await isolatedRuntimeSettings(options, home))?.controller?.mouse === enabled);
+    await action.goto(await options.evaluate(() => chrome.runtime.getURL("pages/action.html")));
+    // 先清空旧覆盖，再通过动作页消息切换，避免依赖可能已退出的后台调试目标。
+    await updateSessionFromAction(action, true);
+    const slow = await browser.newPage();
+    const lifecycle = await slow.createCDPSession();
+    try {
+      await slow.goto(base127 + "/target.html?frozen");
+      await waitForController(options, slow.url());
+      await page.bringToFront();
+      await lifecycle.send("Page.setWebLifecycleState", { state: "frozen" });
+      for (const enabled of [false, true, false]) {
+        await updateSessionFromAction(action, enabled);
+        await waitFor(async () => (await isolatedRuntimeSettings(options, home))?.controller?.mouse === enabled);
+      }
+      await lifecycle.send("Page.setWebLifecycleState", { state: "active" });
+      await waitFor(async () => (await isolatedRuntimeSettings(options, slow.url()))?.controller?.mouse === false);
+    } finally {
+      await lifecycle.send("Page.setWebLifecycleState", { state: "active" }).catch(() => {});
+      await lifecycle.detach();
+      await slow.close();
+      await updateSessionFromAction(action, true);
+      await patchSettings(options, { siteRules: [] });
     }
-    await lifecycle.send("Page.setWebLifecycleState", { state: "active" });
-    await waitFor(async () => (await isolatedRuntimeSettings(options, slow.url()))?.controller?.mouse === false);
   } finally {
-    await lifecycle.send("Page.setWebLifecycleState", { state: "active" }).catch(() => {});
-    await lifecycle.detach();
-    await slow.close();
-    await worker.evaluate(() => browserToolboxSettingsRepository.clearSessionOverrides());
-    await patchSettings(options, { siteRules: [] });
+    await action.close();
   }
 }
 

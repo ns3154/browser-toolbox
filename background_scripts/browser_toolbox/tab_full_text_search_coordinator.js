@@ -2691,18 +2691,24 @@ export class TabFullTextSearchCoordinator {
         session.blockCount + blocks.length > 1000 ||
         session.bytes + session.reserved + weight > MAX_BYTES
       ) throw fail("LIMIT");
-      const blockIds = new Set(session.blockIds);
-      const hitIds = new Set(session.hitIds);
+      // 只暂存本片编号；已有结果直接查集合，避免每片复制整轮搜索的编号。
+      const blockIds = new Set();
+      const hitIds = new Set();
       const pageHits = new Set(row.blocks.flatMap((block) => block.hitIds));
       for (const block of blocks) {
         if (
-          !validId(block?.blockId) || blockIds.has(block.blockId) || !Array.isArray(block.hitIds) ||
+          !validId(block?.blockId) || session.blockIds.has(block.blockId) ||
+          blockIds.has(block.blockId) || !Array.isArray(block.hitIds) ||
           !block.hitIds.length || !Array.isArray(block.snippets)
         ) throw fail("FAILED");
         blockIds.add(block.blockId);
+        const blockHits = new Set();
         for (const hitId of block.hitIds) {
-          if (!validId(hitId) || hitIds.has(hitId)) throw fail("FAILED");
+          if (!validId(hitId) || session.hitIds.has(hitId) || hitIds.has(hitId)) {
+            throw fail("FAILED");
+          }
           hitIds.add(hitId);
+          blockHits.add(hitId);
           pageHits.add(hitId);
         }
         let points = 0;
@@ -2713,7 +2719,7 @@ export class TabFullTextSearchCoordinator {
           points += [...snippet.text].length;
           for (const span of snippet.spans) {
             if (
-              !block.hitIds.includes(span.hitId) || !Number.isInteger(span.start) ||
+              !blockHits.has(span.hitId) || !Number.isInteger(span.start) ||
               !Number.isInteger(span.end) || span.start < 0 || span.end <= span.start ||
               span.end > snippet.text.length
             ) throw fail("FAILED");

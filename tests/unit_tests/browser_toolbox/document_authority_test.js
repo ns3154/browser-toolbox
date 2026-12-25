@@ -76,6 +76,21 @@ context("文档身份和组件授权", () => {
     await h.authority.attest(proof, h.identity, h.owner);
     return h.authority.finalize(proof, h.child);
   }
+  function deferred() {
+    let resolve;
+    const promise = new Promise((done) => resolve = done);
+    return { promise, resolve };
+  }
+  async function flushMicrotasks() {
+    for (let index = 0; index < 12; index++) await Promise.resolve();
+  }
+  function content(h, tabId, documentId = `document-${tabId}`) {
+    const sender = {
+      ...h.owner, tab: { id: tabId, incognito: false }, documentId, frameId: 0,
+    };
+    h.frames.set(documentId, { documentId, documentLifecycle: "active" });
+    return sender;
+  }
   should("重复登记和迟到清理不重复写，但活动文档及代次校验不能复用旧结果", async () => {
     const h = harness();
     let writes = 0, nativeChecks = 0;
@@ -110,6 +125,282 @@ context("文档身份和组件授权", () => {
     await h.authority.unregister({ ...h.identity, runtimeEpoch: 2 }, h.owner);
     assert.equal(3, writes);
     await rejects(h.authority.verify({ ...h.identity, runtimeEpoch: 2 }, h.owner), "STALE_RUNTIME");
+  });
+  should("独立内容文档批量持久化，批次有界且写入前不确认", async () => {
+    const h = harness(), started = deferred(), release = deferred();
+    const rawSet = h.api.storage.session.set, writes = [];
+    h.api.storage.session.set = async (items) => {
+      writes.push(structuredClone(items.browserToolboxRuntimeDocuments.documents));
+      if (writes.length === 1) {
+        started.resolve();
+        await release.promise;
+      }
+      await rawSet(items);
+    };
+    const first = h.authority.register(h.owner, 1);
+    await started.promise;
+    let confirmed = 0;
+    const senders = Array.from({ length: 40 }, (_, index) => content(h, 100 + index));
+    const pending = senders.map((sender) => h.authority.register(sender, 1).then((record) => {
+      confirmed++;
+      return record;
+    }));
+    await flushMicrotasks();
+    assert.equal(0, confirmed);
+    release.resolve();
+    await first;
+    const results = await Promise.all(pending);
+    assert.equal([1, 17, 33, 41], writes.map((documents) => documents.length));
+    assert.equal(senders.map((sender) => sender.documentId), results.map((record) => record.documentId));
+    assert.equal(41, (await h.authority.records()).length);
+  });
+  should("同一标签的后继文档不能与旧文档合并确认", async () => {
+    const h = harness(), firstStarted = deferred(), secondStarted = deferred();
+    const firstGate = deferred(), secondGate = deferred(), thirdGate = deferred();
+    const rawSet = h.api.storage.session.set, writes = [];
+    h.api.storage.session.set = async (items) => {
+      writes.push(structuredClone(items.browserToolboxRuntimeDocuments.documents));
+      if (writes.length === 1) {
+        firstStarted.resolve();
+        await firstGate.promise;
+      } else if (writes.length === 2) {
+        secondStarted.resolve();
+        await secondGate.promise;
+      } else if (writes.length === 3) await thirdGate.promise;
+      await rawSet(items);
+    };
+    const first = h.authority.register(h.owner, 1);
+    await firstStarted.promise;
+    const old = content(h, 200, "old-document"), peer = content(h, 201);
+    const next = content(h, 200, "next-document"), tail = content(h, 202);
+    const oldResult = h.authority.register(old, 1);
+    const peerResult = h.authority.register(peer, 1);
+    const nextResult = h.authority.register(next, 1);
+    const tailResult = h.authority.register(tail, 1);
+    await flushMicrotasks();
+    firstGate.resolve();
+    await secondStarted.promise;
+    assert.isTrue(writes[1].some((item) => item.documentId === old.documentId));
+    assert.isFalse(writes[1].some((item) => item.documentId === next.documentId));
+    secondGate.resolve();
+    assert.equal(old.documentId, (await oldResult).documentId);
+    assert.isTrue(h.values.browserToolboxRuntimeDocuments.documents.some((item) =>
+      item.documentId === old.documentId
+    ));
+    thirdGate.resolve();
+    await Promise.all([first, peerResult, nextResult, tailResult]);
+    const final = await h.authority.records();
+    assert.isFalse(final.some((item) => item.documentId === old.documentId));
+    assert.isTrue(final.some((item) => item.documentId === next.documentId));
+    assert.isTrue(final.some((item) => item.documentId === tail.documentId));
+  });
+  should("清理截断登记批次，后续登记不能越过撤销", async () => {
+    const h = harness(), started = deferred(), release = deferred();
+    const rawSet = h.api.storage.session.set, writes = [];
+    h.api.storage.session.set = async (items) => {
+      writes.push(structuredClone(items.browserToolboxRuntimeDocuments.documents));
+      if (writes.length === 1) {
+        started.resolve();
+        await release.promise;
+      }
+      await rawSet(items);
+    };
+    const first = h.authority.register(h.owner, 1);
+    await started.promise;
+    const a = content(h, 301), b = content(h, 302), c = content(h, 303), d = content(h, 304);
+    const before = [h.authority.register(a, 1), h.authority.register(b, 1)];
+    await flushMicrotasks();
+    const clear = h.authority.clearTab(a.tab.id);
+    const after = [h.authority.register(c, 1), h.authority.register(d, 1)];
+    await flushMicrotasks();
+    release.resolve();
+    await Promise.all([first, ...before, clear, ...after]);
+    assert.equal([1, 3, 2, 4], writes.map((documents) => documents.length));
+    const final = await h.authority.records();
+    assert.isFalse(final.some((item) => item.tabId === a.tab.id));
+    assert.isTrue([b, c, d].every((sender) => final.some((item) => item.tabId === sender.tab.id)));
+  });
+  should("接近文档上限时逐项保留成功和超额错误", async () => {
+    const h = harness(), key = "browserToolboxRuntimeDocuments";
+    h.values[key] = {
+      formatVersion: 1,
+      documents: Array.from({ length: 2047 }, (_, index) => ({
+        documentId: `stored-${index}`, tabId: 10000 + index, frameId: 0, role: "content",
+        runtimeEpoch: 1, planVersion: 1, incognito: false,
+      })),
+    };
+    const first = content(h, 401), second = content(h, 402);
+    const results = await Promise.allSettled([
+      h.authority.register(first, 1), h.authority.register(second, 1),
+    ]);
+    assert.equal("fulfilled", results[0].status);
+    assert.equal("DOCUMENT_AUTHORITY_FULL", results[1].reason?.code);
+    assert.equal(2048, h.values[key].documents.length);
+    assert.isTrue(h.values[key].documents.some((item) => item.documentId === first.documentId));
+    assert.isFalse(h.values[key].documents.some((item) => item.documentId === second.documentId));
+  });
+  should("批量写入失败隔离其他批次，撤销在途缓存并重新读取", async () => {
+    const h = harness(), started = deferred(), release = deferred(), listeners = [];
+    const key = "browserToolboxRuntimeDocuments";
+    const rawSet = h.api.storage.session.set, rawGet = h.api.storage.session.get;
+    const failure = new Error("synthetic-storage-failure");
+    h.api.storage.onChanged = { addListener: (listener) => listeners.push(listener) };
+    h.authority = new BrowserToolboxDocumentAuthority(h.api);
+    let writes = 0, reads = 0;
+    h.api.storage.session.get = async (...args) => {
+      reads++;
+      return rawGet(...args);
+    };
+    h.api.storage.session.set = async (items) => {
+      writes++;
+      if (writes === 1) {
+        started.resolve();
+        await release.promise;
+      }
+      if (writes === 2) {
+        // 模拟 set 未返回时先收到自身事件，随后写入失败。
+        for (const listener of listeners) {
+          listener({ [key]: { newValue: structuredClone(items[key]) } }, "session");
+        }
+        throw failure;
+      }
+      await rawSet(items);
+    };
+    const first = h.authority.register(h.owner, 1);
+    await started.promise;
+    const senders = Array.from({ length: 18 }, (_, index) => content(h, 501 + index));
+    const pending = Promise.allSettled(senders.map((sender) => h.authority.register(sender, 1)));
+    await flushMicrotasks();
+    release.resolve();
+    await first;
+    const results = await pending;
+    assert.isTrue(results.slice(0, 16).every((result) =>
+      result.status === "rejected" && result.reason === failure
+    ));
+    assert.isTrue(results.slice(16).every((result) => result.status === "fulfilled"));
+    assert.equal(3, h.values[key].documents.length);
+    assert.isFalse(h.values[key].documents.some((item) => item.documentId === senders[0].documentId));
+    const later = content(h, 550);
+    assert.equal(later.documentId, (await h.authority.register(later, 1)).documentId);
+    assert.equal(2, reads);
+    assert.equal(4, h.values[key].documents.length);
+  });
+  should("失效文档只拒绝自己的登记，其余独立文档仍可写入", async () => {
+    const h = harness(), started = deferred(), release = deferred();
+    const rawSet = h.api.storage.session.set;
+    let writes = 0;
+    h.api.storage.session.set = async (items) => {
+      writes++;
+      if (writes === 1) {
+        started.resolve();
+        await release.promise;
+      }
+      await rawSet(items);
+    };
+    const first = h.authority.register(h.owner, 1);
+    await started.promise;
+    const good = [content(h, 551), content(h, 552)], bad = content(h, 553);
+    h.frames.get(bad.documentId).documentLifecycle = "cached";
+    const pending = Promise.allSettled([
+      h.authority.register(good[0], 1), h.authority.register(bad, 1), h.authority.register(good[1], 1),
+    ]);
+    await flushMicrotasks();
+    release.resolve();
+    await first;
+    const results = await pending;
+    assert.equal(["fulfilled", "rejected", "fulfilled"], results.map((result) => result.status));
+    assert.equal("STALE_DOCUMENT", results[1].reason?.code);
+    assert.equal(2, writes);
+    assert.equal(3, h.values.browserToolboxRuntimeDocuments.documents.length);
+  });
+  should("批量写入在途收到外部变更后不能恢复旧缓存", async () => {
+    const h = harness(), started = deferred(), release = deferred(), listeners = [];
+    const key = "browserToolboxRuntimeDocuments", rawSet = h.api.storage.session.set;
+    h.api.storage.onChanged = { addListener: (listener) => listeners.push(listener) };
+    h.authority = new BrowserToolboxDocumentAuthority(h.api);
+    const external = {
+      documentId: "external-document", tabId: 999, frameId: 0, role: "content",
+      runtimeEpoch: 1, planVersion: 1, incognito: false,
+    };
+    let writes = 0;
+    h.api.storage.session.set = async (items) => {
+      writes++;
+      if (writes === 1) {
+        started.resolve();
+        await release.promise;
+      }
+      await rawSet(items);
+      if (writes === 2) {
+        h.values[key] = { formatVersion: 1, documents: [external] };
+        for (const listener of listeners) {
+          listener({ [key]: { newValue: structuredClone(h.values[key]) } }, "session");
+        }
+      }
+    };
+    const first = h.authority.register(h.owner, 1);
+    await started.promise;
+    const pending = [content(h, 601), content(h, 602)].map((sender) => h.authority.register(sender, 1));
+    await flushMicrotasks();
+    release.resolve();
+    await Promise.all([first, ...pending]);
+    assert.equal([external], await h.authority.records());
+  });
+  should("读取期间发生外部变更时丢弃旧读取并保留新记录", async () => {
+    const h = harness(), started = deferred(), release = deferred(), listeners = [];
+    const key = "browserToolboxRuntimeDocuments", rawGet = h.api.storage.session.get;
+    h.api.storage.onChanged = { addListener: (listener) => listeners.push(listener) };
+    h.authority = new BrowserToolboxDocumentAuthority(h.api);
+    let reads = 0;
+    h.api.storage.session.get = async (...args) => {
+      const snapshot = await rawGet(...args);
+      if (++reads === 1) {
+        started.resolve();
+        await release.promise;
+      }
+      return snapshot;
+    };
+    const pending = h.authority.register(h.owner, 1);
+    await started.promise;
+    const external = {
+      documentId: "external", tabId: 777, frameId: 0, role: "content",
+      runtimeEpoch: 1, planVersion: 1, incognito: false,
+    };
+    h.values[key] = { formatVersion: 1, documents: [external] };
+    for (const listener of listeners) {
+      listener({ [key]: { newValue: structuredClone(h.values[key]) } }, "session");
+    }
+    release.resolve();
+    await pending;
+    assert.equal(2, reads);
+    assert.equal([external.documentId, h.owner.documentId], h.values[key].documents.map((item) => item.documentId));
+  });
+  should("读取期间持续变更会有界拒绝，停止变更后队列可恢复", async () => {
+    const h = harness(), listeners = [];
+    const key = "browserToolboxRuntimeDocuments", rawGet = h.api.storage.session.get;
+    h.api.storage.onChanged = { addListener: (listener) => listeners.push(listener) };
+    h.authority = new BrowserToolboxDocumentAuthority(h.api);
+    let reads = 0, changing = true;
+    h.api.storage.session.get = async (...args) => {
+      const snapshot = await rawGet(...args);
+      reads++;
+      if (changing) {
+        h.values[key] = { formatVersion: 1, documents: [{
+          documentId: `external-${reads}`, tabId: 800, frameId: 0, role: "content",
+          runtimeEpoch: 1, planVersion: 1, incognito: false,
+        }] };
+        for (const listener of listeners) {
+          listener({ [key]: { newValue: structuredClone(h.values[key]) } }, "session");
+        }
+      }
+      return snapshot;
+    };
+    await rejects(h.authority.register(h.owner, 1), "DOCUMENT_AUTHORITY_UNAVAILABLE");
+    assert.equal(3, reads);
+    assert.isFalse(h.values[key].documents.some((item) => item.documentId === h.owner.documentId));
+    changing = false;
+    assert.equal(h.owner.documentId, (await h.authority.register(h.owner, 1)).documentId);
+    assert.equal(4, reads);
+    assert.isTrue(h.values[key].documents.some((item) => item.documentId === h.owner.documentId));
   });
   should("BFCache 子文档缺失时必须由原生注入身份补证，同 frame 的旧文档仍拒绝", async () => {
     const h = harness();

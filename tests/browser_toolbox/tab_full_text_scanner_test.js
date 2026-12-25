@@ -688,6 +688,32 @@ Deno.test("混合脚本、空白与代理对跨分块匹配仍映射原始字符
   }
 });
 
+Deno.test("大小写展开跨越短段及长段偏移页时仍能定位和摘录", async () => {
+  for (const [prefix, expanded] of [[63, 1], [8191, 32]]) {
+    const text = `${"a".repeat(prefix)}${"İ".repeat(expanded)}`;
+    const dom = fixture(`<p>${text}</p>`);
+    const run = harness(dom);
+    try {
+      const query = `a${"i\u0307".repeat(expanded)}`;
+      const result = await run.start(query);
+      equal(result.status, "complete", "完整段落应扫描完成");
+      equal(result.matchCount, 1, "大小写展开后的跨页匹配丢失");
+      const block = run.chunks()[0], snippet = block.snippets.find((item) => item.spans.length);
+      const span = snippet.spans[0];
+      equal(
+        snippet.text.slice(span.start, span.end),
+        `a${"İ".repeat(expanded)}`,
+        "跨页命中未映射回原文",
+      );
+      assert((await run.request("locate", { hitId: block.hitIds[0] })).ok, "跨页命中定位失败");
+      const extracted = await run.request("extract", { blockIds: [block.blockId] });
+      equal(extracted.value.blocks[0].text, text, "跨页摘录改变了原文");
+    } finally {
+      run.close();
+    }
+  }
+});
+
 Deno.test("前后导航失败只显示本地化固定提示并保留返回按钮", async () => {
   const dom = fixture("<p>合成目标</p>");
   let captured;

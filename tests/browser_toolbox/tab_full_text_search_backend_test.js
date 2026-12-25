@@ -1601,6 +1601,116 @@ Deno.test("全会话块编号不得重复，拒绝来自其他页的命中引用
   h.coordinator.closePage(h.page, "CANCELLED");
 });
 
+Deno.test("拒绝重复或跨段引用时不保留分片的任何编号和字节", async () => {
+  const block = (blockId, hitId, spanHit = hitId) => ({
+    blockId,
+    hitIds: [hitId],
+    snippets: [{ text: "test", spans: [{ start: 0, end: 1, hitId: spanHit }] }],
+  });
+  const cases = [
+    ["会话内重复段", block("saved-block", "other-hit")],
+    ["会话内重复命中", block("other-block", "saved-hit")],
+    ["分片内重复段", block("fresh-block", "other-hit")],
+    ["分片内重复命中", block("other-block", "fresh-hit")],
+    ["摘要引用另一段", block("other-block", "other-hit", "fresh-hit")],
+  ];
+  for (const [label, invalid] of cases) {
+    const h = harness(3);
+    try {
+      const response = await h.coordinator.start(h.page, {
+        scope: "current",
+        query: "test",
+        matchCase: false,
+      });
+      response.after();
+      await waitFor(() =>
+        h.scanners.length === 3 &&
+        h.scanners.every((item) => item.messages.some((message) => message.action === "start"))
+      );
+      scannerResult(h, 0, { blockId: "saved-block", hitId: "saved-hit" });
+      const session = h.page.session, bytes = session.bytes, count = session.blockCount;
+      const scanner = h.scanners[1], start = scanner.messages.find((m) => m.action === "start");
+      scanner.onMessage.fire({
+        action: "pageChunk",
+        sessionId: start.sessionId,
+        generation: start.generation,
+        pageId: start.pageId,
+        attemptId: start.attemptId,
+        chunkId: "invalid-chunk",
+        blocks: [block("fresh-block", "fresh-hit"), invalid],
+      });
+      assert.equal(scanner.messages.at(-1).accepted, false, label);
+      assert.equal(session.pages[1].status, "partial", label);
+      assert.equal(session.pages[1].reason, "LIMIT", label);
+      assert.equal(session.bytes, bytes, label);
+      assert.equal(session.blockCount, count, label);
+      assert.deepEqual([...session.blockIds], ["saved-block"], label);
+      assert.deepEqual([...session.hitIds], ["saved-hit"], label);
+
+      // 被拒绝片中看似合法的编号仍可由其他真实分片使用。
+      scannerResult(h, 2, { blockId: "fresh-block", hitId: "fresh-hit" });
+      assert.equal(session.pages[2].status, "complete", label);
+      assert.equal(session.blockCount, count + 1, label);
+      assert.ok(session.blockIds.has("fresh-block") && session.hitIds.has("fresh-hit"), label);
+    } finally {
+      h.coordinator.closePage(h.page, "CANCELLED");
+    }
+  }
+});
+
+Deno.test("每页一百个命中正常接收，下一片超限时保留已确认结果", async () => {
+  const h = harness(1);
+  try {
+    const response = await h.coordinator.start(h.page, {
+      scope: "current",
+      query: "test",
+      matchCase: false,
+    });
+    response.after();
+    await waitFor(() => h.scanners[0]?.messages.some((message) => message.action === "start"));
+    const scanner = h.scanners[0], start = scanner.messages.find((m) => m.action === "start");
+    const tuple = {
+      sessionId: start.sessionId,
+      generation: start.generation,
+      pageId: start.pageId,
+      attemptId: start.attemptId,
+    };
+    const hitIds = Array.from({ length: 100 }, (_, index) => `hit-${index}`);
+    scanner.onMessage.fire({
+      action: "pageChunk",
+      ...tuple,
+      chunkId: "dense-chunk",
+      blocks: [{
+        blockId: "dense-block",
+        hitIds,
+        snippets: [{
+          text: "x",
+          spans: hitIds.map((hitId) => ({ start: 0, end: 1, hitId })),
+        }],
+      }],
+    });
+    const session = h.page.session, row = session.pages[0], bytes = session.bytes;
+    assert.equal(scanner.messages.at(-1).accepted, true);
+    assert.equal(row.matchCount, 100);
+    scanner.onMessage.fire({
+      action: "pageChunk",
+      ...tuple,
+      chunkId: "excess-chunk",
+      blocks: [{ blockId: "excess-block", hitIds: ["excess-hit"], snippets: [] }],
+    });
+    assert.equal(scanner.messages.at(-1).accepted, false);
+    assert.equal(row.status, "partial");
+    assert.equal(row.reason, "LIMIT");
+    assert.equal(row.matchCount, 100);
+    assert.equal(session.bytes, bytes);
+    assert.equal(session.blockCount, 1);
+    assert.equal(session.blockIds.has("excess-block"), false);
+    assert.equal(session.hitIds.has("excess-hit"), false);
+  } finally {
+    h.coordinator.closePage(h.page, "CANCELLED");
+  }
+});
+
 Deno.test("长候选元数据和真实序列化分片共同计入含在途的 2 MiB 预算", async () => {
   const h = harness(500);
   for (const tab of h.tabs.values()) if (tab.id !== 99) tab.title = "synthetic title ".repeat(170);

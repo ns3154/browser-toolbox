@@ -18,6 +18,8 @@
     "pages/doc_search_completion.html",
   ];
   const fail = (code) => Object.assign(new Error(code), { code });
+  const MAX_REGISTRATION_BATCH = 16;
+  const MAX_RECORD_READ_ATTEMPTS = 3;
   class DocumentAuthority {
     constructor(
       api,
@@ -29,11 +31,14 @@
       this.planVersions = new Set(plans.map((plan) => plan.planVersion));
       this.grants = new Map();
       this.queue = Promise.resolve();
+      this.registrationBatch = null;
       this.cachedDocuments = null;
       this.loadingRecords = null;
+      this.recordsVersion = 0;
       this.writingDocuments = null;
       api.storage.onChanged?.addListener?.((changes, area) => {
         if (area !== "session" || !changes[KEY]) return;
+        this.recordsVersion++;
         const next = changes[KEY].newValue;
         if (next?.formatVersion !== 1 || !Array.isArray(next?.documents)) {
           this.cachedDocuments = null;
@@ -197,39 +202,127 @@
     async records() {
       if (this.cachedDocuments) return this.cachedDocuments;
       if (!this.loadingRecords) {
-        this.loadingRecords = this.api.storage.session.get(KEY).then((items) => {
-          const value = items[KEY];
-          if (value && (value.formatVersion !== 1 || !Array.isArray(value.documents))) {
-            throw fail("DOCUMENT_AUTHORITY_UNAVAILABLE");
+        this.loadingRecords = (async () => {
+          for (let attempt = 0; attempt < MAX_RECORD_READ_ATTEMPTS; attempt++) {
+            const version = this.recordsVersion;
+            const items = await this.api.storage.session.get(KEY);
+            // 读取期间收到外部更新时不能用迟到的旧读取重新填充缓存。
+            if (version !== this.recordsVersion) continue;
+            const value = items[KEY];
+            if (value && (value.formatVersion !== 1 || !Array.isArray(value.documents))) {
+              throw fail("DOCUMENT_AUTHORITY_UNAVAILABLE");
+            }
+            this.cachedDocuments = value?.documents || [];
+            return this.cachedDocuments;
           }
-          this.cachedDocuments = value?.documents || [];
-          return this.cachedDocuments;
-        }).finally(() => this.loadingRecords = null);
+          throw fail("DOCUMENT_AUTHORITY_UNAVAILABLE");
+        })().finally(() => this.loadingRecords = null);
       }
       return this.loadingRecords;
     }
-    mutate(action) {
-      const result = this.queue.then(async () => {
-        const previous = await this.records();
-        // 文档授权记录只包含扁平原始字段，浅拷贝可避免高频登记下的 structuredClone 开销。
-        const documents = previous.map((item) => ({ ...item }));
-        const value = await action(documents);
-        // 重复登记与迟到清理仍执行原生校验；记录完全未变时不重复写入及广播 session。
-        if (
-          previous === this.cachedDocuments &&
-          JSON.stringify(documents) === JSON.stringify(previous)
-        ) return value;
-        this.writingDocuments = documents;
-        try {
-          await this.api.storage.session.set({ [KEY]: { formatVersion: 1, documents } });
-          if (this.writingDocuments === documents) this.cachedDocuments = documents;
-        } finally {
-          if (this.writingDocuments === documents) this.writingDocuments = null;
+    async writeDocuments(documents) {
+      this.writingDocuments = documents;
+      try {
+        await this.api.storage.session.set({ [KEY]: { formatVersion: 1, documents } });
+        if (this.writingDocuments === documents) this.cachedDocuments = documents;
+      } catch (error) {
+        // 写入失败后不能把在途事件交付的快照当作成功结果；下次操作重新读取。
+        this.cachedDocuments = null;
+        throw error;
+      } finally {
+        if (this.writingDocuments === documents) this.writingDocuments = null;
+      }
+    }
+    async applyMutation(action) {
+      const previous = await this.records();
+      // 文档授权记录只包含扁平原始字段，浅拷贝可避免高频登记下的 structuredClone 开销。
+      const documents = previous.map((item) => ({ ...item }));
+      const value = await action(documents);
+      // 重复登记与迟到清理仍执行原生校验；记录完全未变时不重复写入及广播 session。
+      if (
+        previous === this.cachedDocuments &&
+        JSON.stringify(documents) === JSON.stringify(previous)
+      ) return value;
+      await this.writeDocuments(documents);
+      return value;
+    }
+    async flushRegistrations(entries) {
+      const separately = async (items) => {
+        for (const entry of items) {
+          try {
+            entry.resolve(await this.applyMutation(entry.action));
+          } catch (error) {
+            entry.reject(error);
+          }
         }
-        return value;
+      };
+      if (entries.length === 1) return separately(entries);
+      let previous;
+      try {
+        previous = await this.records();
+      } catch (error) {
+        // 第一次读取失败只影响队首，后续登记仍按原队列独立重试。
+        entries[0].reject(error);
+        return separately(entries.slice(1));
+      }
+      let independent;
+      try {
+        independent = previous.length + entries.length <= 2048 && entries.every(({ registration }) =>
+          !previous.some((item) => item.tabId === registration.tabId ||
+            item.documentId === registration.documentId || item.ownerDocumentId === registration.documentId)
+        );
+      } catch (_) {
+        return separately(entries);
+      }
+      if (!independent) return separately(entries);
+      let documents;
+      const values = [];
+      try {
+        documents = previous.map((item) => ({ ...item }));
+        for (const entry of entries) values.push(await entry.action(documents));
+      } catch (_) {
+        // 内容文档的新登记没有外部副作用；遇到异常时逐项执行以保留各自错误。
+        return separately(entries);
+      }
+      // 准备期间如有外部变更，丢弃暂存结果并按原路径重新读取，不能覆盖新快照。
+      if (previous !== this.cachedDocuments) return separately(entries);
+      try {
+        await this.writeDocuments(documents);
+        entries.forEach((entry, index) => entry.resolve(values[index]));
+      } catch (error) {
+        // 同一批只有一次持久化，失败时所有登记都收到原错误，不能提前确认。
+        entries.forEach((entry) => entry.reject(error));
+      }
+    }
+    mutate(action, registration = null) {
+      if (!registration) {
+        // 注销、组件变更和清理都必须截断登记批次，保持原有队列顺序。
+        this.registrationBatch = null;
+        const result = this.queue.then(() => this.applyMutation(action));
+        this.queue = result.catch(() => {});
+        return result;
+      }
+      return new Promise((resolve, reject) => {
+        let batch = this.registrationBatch;
+        if (
+          !batch || batch.entries.length >= MAX_REGISTRATION_BATCH ||
+          batch.entries.some((entry) => entry.registration.tabId === registration.tabId ||
+            entry.registration.documentId === registration.documentId)
+        ) {
+          batch = { entries: [] };
+          this.registrationBatch = batch;
+          const queued = this.queue.then(async () => {
+            if (this.registrationBatch === batch) this.registrationBatch = null;
+            try {
+              await this.flushRegistrations(batch.entries);
+            } catch (error) {
+              batch.entries.forEach((entry) => entry.reject(error));
+            }
+          });
+          this.queue = queued.catch(() => {});
+        }
+        batch.entries.push({ action, registration, resolve, reject });
       });
-      this.queue = result.catch(() => {});
-      return result;
     }
     async register(sender, runtimeEpoch, planVersion = 1) {
       // 在进入全局写队列前并发完成身份与存活 frame IPC 校验，避免多 frame 初始化串行排队。
@@ -240,6 +333,10 @@
         !this.planVersions.has(planVersion)
       ) throw fail("PERMISSION_DENIED");
       await this.active(sender);
+      const registration = role === "content" && Number.isInteger(sender.tab.id) &&
+          Number.isInteger(sender.frameId) && typeof sender.documentId === "string"
+        ? { tabId: sender.tab.id, documentId: sender.documentId }
+        : null;
       return this.mutate(async (documents) => {
         // frame 导航后旧文档不再拥有执行权；缓存恢复要重新注册，不能累积已失效组件记录。
         const obsolete = documents.filter((item) =>
@@ -285,7 +382,7 @@
         record.runtimeEpoch = runtimeEpoch;
         record.planVersion = planVersion;
         return { ...record };
-      });
+      }, registration);
     }
     async validateOwner(record) {
       const documents = await this.records();
@@ -378,6 +475,7 @@
           ownerOrigin: grant.ownerOrigin,
         };
       };
+      this.registrationBatch = null;
       const result = this.queue.then(action);
       this.queue = result.catch(() => {});
       return result;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 检查实际隔离产物与默认入口，防止帮助迁移暗中改变公开包或权限。
 import * as path from "@std/path";
+import vm from "node:vm";
 import { assertCanaryManifest, buildInputCanary } from "../../scripts/build_runtime_canary.js";
 import { buildArtifacts, readManifest } from "../../scripts/release_artifacts.js";
 
@@ -295,11 +296,80 @@ Deno.test("所有已登记依赖组在隔离包中成套接入且默认源码不
           throw new Error(`兼容恢复缺少原选择或提示实现：${version}`);
         }
       }
+      const bundleFile = "content_scripts/browser_toolbox/canary_runtime_bundle.js";
+      const contentModules = modules.filter(([minimum, module]) =>
+        version >= minimum && module !== "content_scripts/browser_toolbox/input_runtime.js"
+      ).map(([, module]) => module);
+      const bundled = contentModules.length > 1;
+      const bundle = bundled ? await read(bundleFile) : "";
+      if (
+        scripts.filter((item) => item === bundleFile).length !== Number(bundled) ||
+        bundled && scripts.indexOf(bundleFile) !== frontend - 1
+      ) throw new Error(`合并入口缺失、重复或顺序错误：${version}`);
+      if (bundled) {
+        const parts = await Promise.all(contentModules.map((module) => Deno.readTextFile(module)));
+        for (const [index, module] of contentModules.entries()) {
+          if (await read(module) !== parts[index]) {
+            throw new Error(`原模块内容发生变化：${version} ${module}`);
+          }
+        }
+        const expected = parts.map((source, index) =>
+          `// 内容脚本来源：${contentModules[index]}\n${source}\n;\n`
+        ).join("");
+        if (bundle !== expected) throw new Error(`合并内容或顺序错误：${version}`);
+        new vm.Script(bundle, { filename: bundleFile });
+        if (version === 8 && options.ui) {
+          const makeContext = () =>
+            vm.createContext({ Mode: class Mode {}, FindMode: class FindMode {} });
+          const separate = makeContext();
+          const combined = makeContext();
+          for (const [index, module] of contentModules.entries()) {
+            vm.runInContext(parts[index], separate, { filename: module });
+          }
+          vm.runInContext(bundle, combined, { filename: bundleFile });
+          const observe = (context) => {
+            const globals = Object.keys(context).filter((key) => key.startsWith("BrowserToolbox"))
+              .sort();
+            const exports = globals.map((key) => {
+              const value = context[key];
+              return [
+                key,
+                typeof value,
+                Object.keys(value).sort(),
+                typeof value === "function"
+                  ? Object.getOwnPropertyNames(value.prototype || {}).sort()
+                  : [],
+              ];
+            });
+            context.FindMode.query = { rawQuery: "旧查询" };
+            const legacy = context.FindMode.query.rawQuery;
+            context.BrowserToolboxFindControllerInstance = { query: { rawQuery: "当前查询" } };
+            const active = context.FindMode.query.rawQuery;
+            context.FindMode.query = { rawQuery: "更新查询" };
+            return JSON.stringify({
+              exports,
+              query: [legacy, active, context.BrowserToolboxFindControllerInstance.query.rawQuery],
+              find: context.BrowserToolboxFindRuntime.parse("合成 a.b"),
+              keys: context.BrowserToolboxVisualRuntime.keyMapping(),
+              hints: context.BrowserToolboxHintsMatcher.alphabetCodes(8, "ab"),
+              word: context.BrowserToolboxVisualWordCharacter("中"),
+              findInherits: context.BrowserToolboxFindRuntime.FindMode.prototype instanceof
+                context.Mode,
+              visualInherits: context.BrowserToolboxVisualRuntime.VisualMode.prototype instanceof
+                context.Mode,
+            });
+          };
+          if (observe(separate) !== observe(combined)) {
+            throw new Error("合并前后的运行时接口不一致");
+          }
+        }
+      }
       for (const [minimum, module] of modules) {
         const occurrences = scripts.filter((item) => item === module).length;
+        const embedded = bundled ? bundle.split(`// 内容脚本来源：${module}\n`).length - 1 : 0;
         const imports = pageScripts.split(`import "../${module}";`).length - 1;
         if (
-          occurrences !== Number(version >= minimum) ||
+          occurrences + embedded !== Number(version >= minimum) ||
           imports !== Number(version >= minimum)
         ) {
           throw new Error(`依赖组脚本不一致：${version} ${module}`);
