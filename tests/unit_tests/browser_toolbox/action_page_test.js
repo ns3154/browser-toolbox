@@ -1,4 +1,5 @@
 import * as testHelper from "../test_helper.js";
+import { JSDOM } from "jsdom";
 import { ActionPage } from "../../../pages/action.js";
 import { createCommandPanel } from "../../../pages/command_center.js";
 import { connectPopupFocusProof } from "../../../pages/tab_full_text_search/popup_source.js";
@@ -48,6 +49,76 @@ function proofFixture({ extensionSource = false } = {}) {
   };
   return { source, sourceIdentity, targetIdentity, sourceUrl, state, doc, win, port, posted, api };
 }
+
+context("BrowserToolbox action popup width constraints", () => {
+  should("主体以可用内容宽度为上限，同时保留原生弹窗和极窄窗口约束", async () => {
+    const css = await Deno.readTextFile(new URL("../../../pages/action.css", import.meta.url));
+    const dom = new JSDOM("<!doctype html><html><head></head><body></body></html>");
+    const style = dom.window.document.createElement("style");
+    style.textContent = css;
+    dom.window.document.head.append(style);
+    const rules = [...style.sheet.cssRules];
+    const rule = (items, selector) => [...items].find((item) => item.selectorText === selector);
+    const media = (condition) => rules.find((item) => item.media?.mediaText === condition);
+    const body = rule(rules, "body.browser-toolbox-action-page").style;
+    const root = rule(rules, "html").style;
+    const scrollbar = rule(rules, "html::-webkit-scrollbar").style;
+
+    // 百分比相对根内容区，避免把垂直滚动条包含进主体宽度。
+    assert.equal("400px", body.getPropertyValue("width"));
+    assert.equal("100%", body.getPropertyValue("max-width"));
+    assert.equal("0", body.getPropertyValue("min-width"));
+    assert.equal("auto", body.getPropertyValue("height"));
+    assert.equal("border-box", body.getPropertyValue("box-sizing"));
+    assert.equal("hidden", root.getPropertyValue("overflow-x"));
+    assert.equal("auto", root.getPropertyValue("overflow-y"));
+    assert.equal("5px", scrollbar.getPropertyValue("width"));
+    const resetFooter = rule(rules,
+      ".browser-toolbox-action-page:has(.browser-toolbox-link-reset:not([hidden])) .browser-toolbox-action-footer");
+    assert.equal("static", resetFooter.style.getPropertyValue("position"));
+
+    const nativeRules = media("(max-height: 600px)").cssRules;
+    const nativeRoot = rule(nativeRules, "html").style;
+    const nativeBody = rule(nativeRules, "body.browser-toolbox-action-page").style;
+    const nativeRootWidth = nativeRoot.getPropertyValue("width");
+    const nativeBodyWidth = nativeBody.getPropertyValue("width");
+    assert.equal("400px", nativeRootWidth);
+    assert.equal("border-box", nativeRoot.getPropertyValue("box-sizing"));
+    assert.equal("0", nativeRoot.getPropertyValue("min-width"));
+    assert.equal("100%", nativeRoot.getPropertyValue("max-width"));
+    assert.equal(
+      "max(0px, calc(5px - (100vw - 100%)))",
+      nativeRoot.getPropertyValue("padding-right"),
+    );
+    assert.equal("395px", nativeBodyWidth);
+    assert.equal("0", nativeBody.getPropertyValue("min-width"));
+    assert.equal("100%", nativeBody.getPropertyValue("max-width"));
+    const widthDifference = parseFloat(nativeRootWidth) - parseFloat(nativeBodyWidth);
+    assert.equal(5, widthDifference);
+    assert.equal(parseFloat(scrollbar.getPropertyValue("width")), widthDifference);
+
+    const narrowRules = media("(max-width: 260px)").cssRules;
+    assert.isFalse(Boolean(rule(narrowRules, "body.browser-toolbox-action-page")));
+    assert.equal(
+      "static",
+      rule(narrowRules, ".browser-toolbox-action-page .browser-toolbox-action-brand").style
+        .getPropertyValue("position"),
+    );
+    const compactRules = media("(max-width: 360px), (max-height: 420px)").cssRules;
+    assert.equal(
+      "static",
+      rule(compactRules, ".browser-toolbox-action-page .browser-toolbox-action-footer").style
+        .getPropertyValue("position"),
+    );
+    const lowRules = media("(max-height: 420px)").cssRules;
+    assert.equal(
+      "static",
+      rule(lowRules, ".browser-toolbox-action-page .browser-toolbox-action-brand").style
+        .getPropertyValue("position"),
+    );
+    dom.window.close();
+  });
+});
 
 context("BrowserToolbox action page", () => {
   let repository;
@@ -113,6 +184,18 @@ context("BrowserToolbox action page", () => {
     BrowserToolboxI18n.setLocale("auto");
   });
 
+  should("站点、会话、增强和工具的键盘顺序与显示顺序一致", () => {
+    const ids = [...document.querySelector(".browser-toolbox-action-shell").children]
+      .map((node) => node.id)
+      .filter((id) => ["browser-toolbox-controls", "browser-toolbox-session-controls",
+        "browser-toolbox-enhancement-summary", "browser-toolbox-tools"].includes(id));
+    assert.equal(["browser-toolbox-controls", "browser-toolbox-session-controls",
+      "browser-toolbox-enhancement-summary", "browser-toolbox-tools"], ids);
+    assert.equal(["browser-toolbox-toggle-mouse", "browser-toolbox-toggle-keyboard",
+      "browser-toolbox-toggle-drag", "browser-toolbox-toggle-wheel"],
+      [...document.querySelectorAll(".browser-toolbox-enhancement-grid input")].map((node) => node.id));
+  });
+
   should("restore all session overrides and honor saved site rules after pausing", async () => {
     settings.siteRules.push({ pattern: "https://example.com/*", modules: { mouse: false } });
     await ActionPage.init();
@@ -151,6 +234,39 @@ context("BrowserToolbox action page", () => {
     assert.equal(BrowserToolboxI18n.message("inactive"), document.querySelector("#browser-toolbox-site-badge").textContent);
   });
 
+  should("只对已核实来源显示运行状态，并随暂停和站点规则变化", async () => {
+    stub(ActionPage, "actionLinks", { hasValidSource: () => true });
+    await ActionPage.initSessionControls();
+    await ActionPage.initBrowserToolboxControls({ id: 7, url: "https://example.com/" });
+    const running = document.querySelector(".browser-toolbox-running");
+    const status = document.querySelector("#browser-toolbox-session-status");
+    assert.isFalse(running.hidden);
+    assert.isTrue(status.hidden);
+    await repository.setSessionOverrides({ enabled: false });
+    assert.isTrue(running.hidden);
+    assert.isFalse(status.hidden);
+    assert.equal(BrowserToolboxI18n.message("sessionDisabled"), status.textContent);
+    await repository.clearSessionOverrides();
+    assert.isFalse(running.hidden);
+    assert.isTrue(status.hidden);
+    settings.siteRules.push({ pattern: "https://example.com/*", modules: { enabled: false } });
+    await repository.setSessionOverrides({});
+    assert.isTrue(running.hidden);
+    settings.siteRules.length = 0;
+    ActionPage.actionLinks.hasValidSource = () => false;
+    await repository.setSessionOverrides({});
+    assert.isTrue(running.hidden);
+    ActionPage.actionLinks.hasValidSource = () => true;
+    const getEffectiveSettings = repository.getEffectiveSettings.bind(repository);
+    repository.getEffectiveSettings = (url) => {
+      const effective = getEffectiveSettings(url);
+      delete effective.effectiveModules.enabled;
+      return effective;
+    };
+    await repository.setSessionOverrides({});
+    assert.isTrue(running.hidden);
+  });
+
   should("restore a legacy pause from a restricted page and keep all tools working", async () => {
     repository.sessionOverrides = { enabled: false, mouse: false, keyboard: false, cursor: false };
     stub(chrome.tabs, "query", async () => [{ id: 7, url: "chrome://extensions/" }]);
@@ -159,6 +275,7 @@ context("BrowserToolbox action page", () => {
     });
     await ActionPage.init();
     assert.equal("block", document.querySelector("#not-enabled-error").style.display);
+    assert.isTrue(document.querySelector(".browser-toolbox-running").hidden);
     assert.equal("flex", document.querySelector("#browser-toolbox-session-controls").style.display);
     assert.isTrue(document.querySelector("#browser-toolbox-open-help").disabled);
     document.querySelector("#browser-toolbox-all-tools").click();
@@ -479,6 +596,31 @@ context("BrowserToolbox action page", () => {
       assert.isFalse(button.disabled);
     }
     assert.equal(0, requests);
+  });
+
+  should("全文搜索失败提示在视口外时滚入视口，已可见时不滚动", async () => {
+    ActionPage.fullTextSource = null;
+    ActionPage.fullTextSourceError = "SOURCE_CHANGED";
+    ActionPage.initUtilityControls(null);
+    const button = document.querySelector("#browser-toolbox-open-full-text-search");
+    const status = document.querySelector("#browser-toolbox-action-status");
+    let outside = true;
+    let scrolls = 0;
+    stub(status, "getBoundingClientRect", () => outside
+      ? { top: window.innerHeight + 10, bottom: window.innerHeight + 30 }
+      : { top: 20, bottom: 40 });
+    stub(status, "scrollIntoView", (options) => {
+      assert.equal({ block: "nearest" }, options);
+      scrolls++;
+    });
+    button.click();
+    await flushEvents();
+    assert.equal(1, scrolls);
+    outside = false;
+    button.click();
+    await flushEvents();
+    assert.equal(1, scrolls);
+    assert.isFalse(status.hidden);
   });
 
   should("原生弹窗点击只交接初始化时已捕获的扩展文档", async () => {

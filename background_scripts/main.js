@@ -43,6 +43,8 @@ import { MarkdownJobs } from "./browser_toolbox/markdown_jobs.js";
 import { SmartSelectionCoordinator } from "./browser_toolbox/smart_selection_coordinator.js";
 import { TabFullTextSearchCoordinator } from "./browser_toolbox/tab_full_text_search_coordinator.js";
 import { TabFullTextDraft } from "./browser_toolbox/tab_full_text_draft.js";
+import { LinkShare } from "./browser_toolbox/link_share.js";
+import { TabListOrigin } from "./browser_toolbox/tab_list_origin.js";
 import "./browser_toolbox/gesture_frame_coordinator.js";
 import "./browser_toolbox/runtime_maintenance.js";
 import "../content_scripts/mouse/cursor_controller.js";
@@ -525,6 +527,8 @@ browserToolboxSettingsRepository.addEventListener(() => {
   browserToolboxToolContextMenuManager.reconcile().catch(() => {});
 });
 
+globalThis.BrowserToolboxLinkShare = new LinkShare(chrome);
+globalThis.BrowserToolboxTabListOrigin = new TabListOrigin(chrome);
 const browserToolboxBrowserAdapter = new globalThis.BrowserToolboxBrowserCommandAdapter(
   browserToolboxSettingsRepository,
 );
@@ -1073,6 +1077,24 @@ const GESTURE_PORT_HANDLERS = new Set([
 ]);
 
 const sendRequestHandlers = {
+  "browserToolbox.tabListOrigin"(request, sender) {
+    if (request.action === "bind" &&
+      Object.keys(request).every((key) => ["handler", "action", "tabId"].includes(key))) {
+      return globalThis.BrowserToolboxTabListOrigin.bindPopup(sender, request.tabId);
+    }
+    if (Object.keys(request).every((key) => key === "handler")) {
+      return globalThis.BrowserToolboxTabListOrigin.claim(sender);
+    }
+    return { ok: false };
+  },
+  "browserToolbox.linkShare"(request, sender) {
+    if (Object.keys(request).some((key) => !["handler", "action"].includes(key))) {
+      return { ok: false, code: "INVALID_OPTIONS" };
+    }
+    if (request.action === "claim") return globalThis.BrowserToolboxLinkShare.claim(sender);
+    if (request.action === "revalidate") return globalThis.BrowserToolboxLinkShare.revalidate(sender);
+    return { ok: false, code: "INVALID_OPTIONS" };
+  },
   "browserToolbox.tabFullTextSearchSelected"(request, sender) {
     if (Object.keys(request).some((key) => !["handler", "items"].includes(key))) {
       return { ok: false, code: "INVALID_OPTIONS" };
@@ -1604,6 +1626,12 @@ const sendRequestHandlers = {
   },
   async runBackgroundCommand(request, sender) {
     if (bgUtils.isFirefox()) {
+      if (["BrowserToolbox.copyPageLink", "BrowserToolbox.showTabList"].includes(request.registryEntry.command)) {
+        const invocation = BrowserToolboxCommandInvocation.createInvocation(
+          request.registryEntry.command, {}, { type: "keyboard" }, { sourceFrameId: sender.frameId || 0 },
+        );
+        return browserToolboxDispatcher.dispatch(invocation, sender);
+      }
       return BackgroundCommands[request.registryEntry.command](request, sender);
     }
     return invokeCompatibleCommand(request.registryEntry, request.count, sender);
@@ -1972,6 +2000,7 @@ Utils.addChromeRuntimeOnMessageListener(
         "browserToolbox.invoke",
         "browserToolbox.markdownAction",
         "browserToolbox.tabFullTextSearchPopup",
+        "browserToolbox.tabListOrigin",
         "browserToolbox.commandRegistry",
         "browserToolbox.runtimeMaintenance",
         "browserToolbox.configuration",
@@ -1985,6 +2014,8 @@ Utils.addChromeRuntimeOnMessageListener(
         "browserToolbox.message",
         "browserToolbox.tabFullTextSearchSelected",
         "browserToolbox.tabFullTextSearchPopup",
+        "browserToolbox.tabListOrigin",
+        "browserToolbox.linkShare",
       ].includes(
         request.handler,
       )

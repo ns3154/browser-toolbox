@@ -31,7 +31,21 @@ context("命令契约的首次同步构造", () => {
     assert.isTrue(first === definitions.getCommand("scrollDown"));
     assert.equal(2, allocations);
     const commands = definitions.listCommands();
-    assert.equal(98, commands.length);
+    const oldCommands = commands.filter((command) => command.name !== "BrowserToolbox.copyPageLink");
+    assert.equal(98, oldCommands.length);
+    assert.equal(1, commands.filter((command) => command.name === "BrowserToolbox.copyPageLink").length);
+    assert.equal(["tabs"], definitions.getCommand("BrowserToolbox.showTabList").exactSearchAliases);
+    // 扣除约定的新搜索别名后，逐字段比对 d0d1144e 中 98 条冻结契约的摘要。
+    const originalContracts = oldCommands.map((command) => {
+      if (command.name !== "BrowserToolbox.showTabList") return command;
+      const { exactSearchAliases: _newAlias, ...original } = command;
+      return original;
+    });
+    const digest = await crypto.subtle.digest(
+      "SHA-256", new TextEncoder().encode(JSON.stringify(originalContracts)),
+    );
+    const fingerprint = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    assert.equal("0b4aa5ca8a0e71ab2643bc66ea14793e26bdf6215ce47948fac7e5d8f5273520", fingerprint);
     for (const command of commands) {
       assert.isTrue(Object.isFrozen(command));
       assert.isTrue(Object.isFrozen(command.countPolicy));
@@ -45,8 +59,28 @@ context("运行时替换的冻结契约", () => {
   should("默认键位与所有命令的参数、次数和执行位置不变", () => {
     assert.equal(fixture.defaultKeyMappings, defaultKeyMappings);
     const additions = new Set(["BrowserToolbox.openSmartSelection", "BrowserToolbox.smartSelectionFromDrag", "BrowserToolbox.openTabFullTextSearch"]);
-    assert.equal(fixture.commands, JSON.parse(JSON.stringify(allCommands.filter((entry) => !additions.has(entry.name)))));
+    const newName = "BrowserToolbox.copyPageLink";
+    const oldCommands = allCommands.filter((entry) => entry.name !== newName);
+    assert.equal(98, oldCommands.length);
+    assert.equal(fixture.commands, JSON.parse(JSON.stringify(oldCommands.filter((entry) => !additions.has(entry.name)))));
     assert.equal(3, allCommands.filter((entry) => additions.has(entry.name)).length);
+    const historicalAdditions = [
+      { name: "BrowserToolbox.openSmartSelection", desc: "Open smart selection", group: "links", noRepeat: true, supportedInputs: ["keyboard", "ui"] },
+      { name: "BrowserToolbox.openTabFullTextSearch", desc: "Search text in open tabs", group: "tabs", background: true, noRepeat: true, supportedInputs: ["keyboard", "ui"] },
+      { name: "BrowserToolbox.smartSelectionFromDrag", desc: "Open smart selection from dragged text", group: "links", noRepeat: true, supportedInputs: ["superDrag"], requiredContext: ["selection"] },
+    ];
+    assert.equal(historicalAdditions, JSON.parse(JSON.stringify(oldCommands.filter((entry) => additions.has(entry.name)))));
+    const originalInsertion = fixture.commands.findIndex((entry) => entry.name === "BrowserToolbox.openTool");
+    assert.isTrue(originalInsertion >= 0);
+    assert.equal([
+      ...fixture.commands.slice(0, originalInsertion), ...historicalAdditions,
+      ...fixture.commands.slice(originalInsertion),
+    ], JSON.parse(JSON.stringify(oldCommands)));
+    assert.equal([{
+      name: newName, desc: "Copy current page link", group: "links", background: true,
+      noRepeat: true, supportedInputs: ["keyboard", "mouseGesture", "ui"],
+    }], JSON.parse(JSON.stringify(allCommands.filter((entry) => entry.name === newName))));
+    assert.isFalse(Object.values(defaultKeyMappings).includes(newName));
   });
   for (const { input, result } of fixture.parserCases) {
     should(`原有映射语法保持既有输出：${input.replaceAll("\n", " / ")}`, () => {

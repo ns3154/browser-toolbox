@@ -640,6 +640,14 @@ const allCommands = [
     noRepeat: true,
   },
   {
+    name: "BrowserToolbox.copyPageLink",
+    desc: "Copy current page link",
+    group: "links",
+    background: true,
+    noRepeat: true,
+    supportedInputs: ["keyboard", "mouseGesture", "ui"],
+  },
+  {
     name: "BrowserToolbox.openSettings",
     desc: "Open Browser Toolbox settings",
     group: "settings",

@@ -1,9 +1,35 @@
 import "../test_helper.js";
+import { JSDOM } from "jsdom";
+import "../../../lib/browser_toolbox/value_utils.js";
+import "../../../lib/browser_toolbox/command_invocation.js";
+import "../../../lib/browser_toolbox/settings_schema.js";
+import "../../../lib/browser_toolbox/regex_safety.js";
+import "../../../lib/browser_toolbox/module_registry.js";
+import "../../../lib/browser_toolbox/browser_startup.js";
+import "../../../lib/browser_toolbox/settings_validator.js";
+import "../../../lib/browser_toolbox/site_rule_matcher.js";
+import "../../../lib/browser_toolbox/settings_policy.js";
 import "../../../background_scripts/browser_toolbox/command_registry_adapter.js";
+import "../../../background_scripts/browser_toolbox/settings_migrations.js";
+import "../../../background_scripts/browser_toolbox/settings_storage.js";
+import "../../../background_scripts/browser_toolbox/vimium_settings_adapter.js";
+import "../../../background_scripts/browser_toolbox/settings_repository.js";
+import "../../../pages/binding_editor.js";
 
 context("Command registry adapter", () => {
   should("执行契约独立声明，旧隐式标记不能改变执行位置", () => {
-    assert.equal(98, BrowserToolboxCommandDefinitions.listCommands().length);
+    const commands = BrowserToolboxCommandDefinitions.listCommands();
+    const added = commands.filter((item) => item.name === "BrowserToolbox.copyPageLink");
+    assert.equal(98, commands.filter((item) => item.name !== "BrowserToolbox.copyPageLink").length);
+    assert.equal(1, added.length);
+    assert.equal("background", added[0].execution);
+    assert.equal(["keyboard", "mouseGesture", "ui"], added[0].supportedInputs);
+    assert.equal([], added[0].requiredContext);
+    assert.equal(["tabs"], added[0].requiredPermissions);
+    assert.equal(["cpy"], added[0].exactSearchAliases);
+    assert.equal("interaction", added[0].resultKind);
+    assert.isFalse(added[0].repeatable);
+    assert.isTrue(added[0].countPolicy.noRepeat);
     const [command] = BrowserToolboxCreateCommandRegistry([
       { name: "scrollDown", background: true, noRepeat: true, repeatLimit: 1 },
     ]);
@@ -90,5 +116,46 @@ context("Command registry adapter", () => {
         { name: "duplicate", desc: "Two" },
       ])
     );
+  });
+
+  should("复制当前页可选手势、无默认绑定，保存后重载仍保留", async () => {
+    const registry = BrowserToolboxCommandRegistry;
+    const commandName = "BrowserToolbox.copyPageLink";
+    assert.isTrue(registry.validateBinding({ commandName, source: "mouseGesture", options: {} }).ok);
+    for (const source of ["superDrag", "wheel", "rocker"]) {
+      assert.isFalse(registry.validateBinding({ commandName, source, options: {} }).ok);
+    }
+    const defaults = BrowserToolboxSettingsSchema.DEFAULT_SETTINGS;
+    assert.isFalse(defaults.mouse.bindings.some((binding) => binding.commandName === commandName));
+    const document = new JSDOM("<!doctype html><select></select>").window.document;
+    const editor = new BrowserToolboxBindingEditor.BindingEditor({
+      documentRef: document, getSettings: () => defaults, getRegistry: () => registry,
+      message: (key) => key,
+    });
+    const select = document.querySelector("select");
+    editor.commandOptions(select, "scrollDown", "mouseGesture");
+    assert.isTrue([...select.options].some((option) => option.value === commandName));
+    editor.commandOptions(select, "scrollDown", "wheel");
+    assert.isFalse([...select.options].some((option) => option.value === commandName));
+
+    let saved;
+    const storage = {
+      sync: null,
+      areaForSettings: () => "local",
+      writeSettings: async (value) => saved = structuredClone(value),
+      readSettings: async () => ({ value: structuredClone(saved), legacy: false, area: "local" }),
+      readSessionOverrides: async () => ({ value: {}, legacy: false }),
+      writeMigrationBackup: async () => {},
+      restoreSettings: async () => {},
+    };
+    const binding = { id: "copy-page-test", enabled: true, pattern: ["D", "L", "D"], commandName, options: {} };
+    const settings = BrowserToolboxSettingsSchema.clone(defaults);
+    settings.mouse.bindings.push(binding);
+    const repository = new BrowserToolboxSettingsRepository(storage, null);
+    await repository.setSettings(settings, registry);
+    const reloaded = new BrowserToolboxSettingsRepository(storage, null);
+    reloaded.listenerInstalled = true;
+    const result = await reloaded.load(registry);
+    assert.equal(binding, result.mouse.bindings.find((item) => item.id === binding.id));
   });
 });

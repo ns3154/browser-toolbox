@@ -138,6 +138,28 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
   ]);
 
   const CODEC_DIRECTIONS = ["encode", "decode"];
+  const CODEC_FILE_LINE_LIMIT = 20000;
+
+  function codecPreviewLength(value, charLimit, lineLimit) {
+    let end = Math.min(value.length, charLimit);
+    let lines = 1;
+    for (let index = 0; index < end; index++) {
+      const char = value.charCodeAt(index);
+      if (char === 13 || char === 10 || char === 0x85 || char === 0x2028 || char === 0x2029) {
+        if (++lines > lineLimit) {
+          end = index;
+          break;
+        }
+        if (char === 13 && value.charCodeAt(index + 1) === 10) index++;
+      }
+    }
+    // 不把 CRLF 或代理对拆在预览边界上。
+    const previous = value.charCodeAt(end - 1);
+    const next = value.charCodeAt(end);
+    if ((previous === 13 && next === 10) ||
+      (previous >= 0xd800 && previous <= 0xdbff && next >= 0xdc00 && next <= 0xdfff)) end--;
+    return end;
+  }
 
   function icon(name) {
     return globalThis.BrowserToolboxToolIcons?.createIcon(name, {
@@ -160,7 +182,7 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
 
   function showSource(source) {
     state.source = source;
-    byId("tool-input").value = source?.asDataUrl ? "" : source?.text ?? "";
+    byId("tool-input").value = activeCodecFile() ? "" : source?.text ?? "";
     updateFileName(source?.name);
   }
 
@@ -257,13 +279,17 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
   }
 
   function activeCodecFile() {
-    return state.codecType.id === "dataUrl" && state.source?.asDataUrl ? state.source : null;
+    const source = state.source;
+    return source?.bytes && (state.codecType.id === "dataUrl" || !source.previewable) ? source : null;
   }
 
   function updateCodecFileSource() {
     const file = activeCodecFile();
+    const input = byId("tool-input");
+    if (file && !input.hidden) input.value = "";
+    else if (!file && input.hidden && state.source?.bytes) input.value = state.source.text ?? "";
     byId("codec-file-source").hidden = !file;
-    byId("tool-input").hidden = Boolean(file);
+    input.hidden = Boolean(file);
     if (file) {
       byId("codec-file-info").textContent = `${file.name}\n${
         file.mime || "application/octet-stream"
@@ -346,9 +372,20 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
     state.codecResults[direction] = result;
     const pane = byId(`codec-${direction}-result`);
     const output = pane.querySelector("pre");
-    output.textContent = result?.output ?? "";
+    const fullOutput = result?.output ?? "";
+    const previewLength = state.source?.bytes && state.source.highLineCount
+      ? codecPreviewLength(fullOutput, 64 * 1024, 1000)
+      : fullOutput.length;
+    const truncated = previewLength < fullOutput.length;
+    output.textContent = truncated
+      ? `${fullOutput.slice(0, previewLength)}…`
+      : fullOutput;
+    output.dataset.previewTruncated = String(truncated);
     output.hidden = !result;
-    byId(`codec-${direction}-note`).textContent = note;
+    byId(`codec-${direction}-note`).textContent = [
+      note,
+      truncated ? [message("tabFullTextPartial"), message("toolCopyAll"), message("toolDownloadShort")].join(" · ") : "",
+    ].filter(Boolean).join(" · ");
     byId(`codec-${direction}-copy`).disabled = !result || Boolean(result.binary);
     byId(`codec-${direction}-download`).disabled = !result;
 
@@ -373,7 +410,9 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
 
   async function runCodecDirection(mode, input, size, file) {
     if (!mode) return { note: message("toolCodecMd5Hint") };
-    if (input === null) return { note: message("toolCodecFileDecodeHint") };
+    if (input === null) {
+      return { note: message(mode === "dataUrlDecode" ? "toolCodecFileDecodeHint" : "toolCodecUseText") };
+    }
     // Data URL 的包装文本较大，解码可接收本工具生成的完整包装。
     const limit = mode === "dataUrlDecode"
       ? runtime.MAX_RENDER_BYTES
@@ -390,8 +429,10 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
   async function runCodec(revision) {
     // 文本框会把 CRLF 改成 LF。用户首次编辑前，展示和计算分别使用文本框与原始输入。
     const source = state.source;
-    const input = source && !source.asDataUrl ? source.text : byId("tool-input").value;
-    const file = source?.asDataUrl ? activeCodecFile() : source?.bytes ? source : null;
+    const input = source ? source.text : byId("tool-input").value;
+    const file = source?.bytes ? source : null;
+    const byteMode = ["base64", "binary", "octal", "decimal", "dataUrl", "md5"]
+      .includes(state.codecType.id);
     const size = file?.bytes.length ?? runtime.byteLength(input);
     byId("codec-input-count").textContent = message("toolCodecInputCount").replace(
       "{count}",
@@ -403,8 +444,8 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
       return;
     }
     const [encoded, decoded] = await Promise.all([
-      runCodecDirection(encode, input, size, file),
-      runCodecDirection(decode, file?.asDataUrl ? file.text : input, size),
+      runCodecDirection(encode, input ?? (file && byteMode ? "" : null), size, file),
+      runCodecDirection(decode, input, size),
     ]);
     if (revision !== state.inputRevision) return;
     renderCodecResult("encode", encoded);
@@ -419,7 +460,10 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
     const success = await runtime.copyText(result.output, { signal });
     if (signal?.aborted) return;
     if (result === state.codecResults[direction]) {
-      setStatus(message(success ? "toolCopied" : "toolCopyUnavailable"), !success);
+      const truncated = byId(`codec-${direction}-result`).querySelector("pre").dataset.previewTruncated === "true";
+      setStatus(success ? message("toolCopied") : truncated
+        ? `${message("markdownLinksCopyFailed")} · ${message("toolDownloadShort")}`
+        : message("toolCopyUnavailable"), !success);
     }
   }
 
@@ -552,12 +596,26 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
     }
     if (fileRevision !== state.fileLoadRevision || inputRevision !== state.inputRevision) return;
     let text = null;
-    try {
-      text = new TextDecoder("utf-8", { fatal: asDataUrl, ignoreBOM: !asDataUrl }).decode(bytes);
-    } catch (_) {
-      // 二进制文件仍可编码，解码栏只接收 Data URL 文本。
+    const mime = file.type.toLowerCase().split(";")[0];
+    const textType = mime
+      ? /^text\//.test(mime) ||
+        /^application\/(?:x-)?(?:json|xml|javascript|yaml|toml|sql|sh|shellscript|ndjson)$/.test(mime) ||
+        /^[^/]+\/[^/]+\+(?:json|xml)$/.test(mime)
+      : /\.(?:txt|json|xml|css|[cm]?js|java|csv|tsv|md|ya?ml|toml|ini|log|html?|svg)$/i.test(file.name);
+    if (textType) {
+      try {
+        const decoded = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+        if (!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(decoded)) text = decoded;
+      } catch (_) {
+        // 无法确认为 UTF-8 文本时保留原始字节，不交给文本转换。
+      }
     }
-    state.originalSource = { bytes, text, mime: file.type, name: file.name, asDataUrl };
+    // 超限文件或极高行数只展示文件信息，转换仍使用原始文件。
+    const highLineCount = text !== null &&
+      codecPreviewLength(text, Number.POSITIVE_INFINITY, CODEC_FILE_LINE_LIMIT) < text.length;
+    const previewable = text !== null && !highLineCount &&
+      bytes.length <= Math.min(descriptor.maxInputBytes, runtime.MAX_RENDER_BYTES);
+    state.originalSource = { bytes, text, mime: file.type, name: file.name, asDataUrl, previewable, highLineCount };
     showSource(state.originalSource);
     state.inputRevision++;
     updateCodecFileSource();

@@ -12,408 +12,1634 @@ import "../background_scripts/browser_toolbox/settings_migrations.js";
 import "../background_scripts/browser_toolbox/settings_storage.js";
 import "../background_scripts/browser_toolbox/vimium_settings_adapter.js";
 import "../background_scripts/browser_toolbox/settings_repository.js";
+import { buildLinkOutput } from "../lib/browser_toolbox/smart_links.js";
+import { loadLinkPreferences, saveLinkPreferences } from "../lib/browser_toolbox/link_preferences.js";
+import { createLinkCopy } from "./link_copy.js";
+import { duplicateGroups, groupInDisplayOrder, invalidateSnapshot, matchesSnapshot, selectableTab, selectedScope, snapshot, updateSelection, visibleTab } from "./tab_list/model.js";
 
-// 标签页列表只使用 tabs API，不申请 management 权限，也不保存标签历史。
-(function () {
-  const LOCALE_READ_TIMEOUT_MS = 500;
-  const TAB_REFRESH_DELAY_MS = 50;
-  let tabs = [];
-  let refreshRevision = 0;
-  let refreshTimer;
-  let currentContextIncognito = null;
-  const selected = new Map();
-  const message = (key) => globalThis.BrowserToolboxI18n?.message(key) || key;
-
-  function fuzzyScore(text, query) {
-    const normalizedText = text.toLowerCase();
-    const normalizedQuery = query.toLowerCase();
-    let index = 0;
-    for (const char of normalizedQuery) {
-      index = normalizedText.indexOf(char, index);
-      if (index < 0) return Number.NEGATIVE_INFINITY;
-      index++;
-    }
-    return normalizedQuery.length * 10 - index;
+// 旧搜索入口继续使用相同的模糊算法；界面只对已隔离和安全处理的字段调用它。
+function fuzzyScoreNormalized(source, needle) {
+  let index = 0;
+  for (const char of needle) {
+    index = source.indexOf(char, index);
+    if (index < 0) return Number.NEGATIVE_INFINITY;
+    index++;
   }
+  return needle.length * 10 - index;
+}
+function fuzzyScore(text, query) {
+  return fuzzyScoreNormalized(String(text).toLowerCase(), String(query).toLowerCase());
+}
+function searchFields(tab, parsedUrl) {
+  const candidates = [], addressCandidates = [];
+  let url = parsedUrl;
+  if (url === undefined) {
+    try { url = tab.url ? new URL(tab.url) : null; } catch (_) { url = null; }
+  }
+  const extension = url?.protocol.endsWith("-extension:");
+  if (!extension || tab.title !== tab.url) candidates.push(tab.title || "");
+  if (url) {
+    if (!extension) {
+      candidates.push(url.hostname);
+      const path = url.pathname + url.search + url.hash;
+      addressCandidates.push(url.href, url.host + path, path);
+    }
+    candidates.push(url.pathname, url.search, url.hash);
+  } else if (tab.url) candidates.push(tab.url);
+  return { candidates: candidates.map((text) => String(text).toLowerCase()),
+    addressCandidates: addressCandidates.map((text) => String(text).toLowerCase()) };
+}
+function scoreFields(fields, needle, includeAddress) {
+  let best = Number.NEGATIVE_INFINITY;
+  for (const text of fields.candidates) best = Math.max(best, fuzzyScoreNormalized(text, needle));
+  if (includeAddress) for (const text of fields.addressCandidates) best = Math.max(best, fuzzyScoreNormalized(text, needle));
+  return best;
+}
+function score(tab, query, parsedUrl) {
+  if (!query) return 0;
+  return scoreFields(searchFields(tab, parsedUrl), String(query).toLowerCase(), /[/:?#]/.test(query));
+}
+function filterTabs(tabs, query) {
+  const normalized = String(query || "").trim();
+  return tabs.map((tab, order) => ({ tab, order, score: score(tab, normalized) }))
+    .filter((entry) => Number.isFinite(entry.score))
+    .sort((a, b) => b.score - a.score || (a.tab.index ?? a.order) - (b.tab.index ?? b.order) || a.order - b.order)
+    .map(({ tab }) => tab);
+}
+function selectedTabSnapshot(tab) {
+  return { tabId: tab.id, windowId: tab.windowId, url: tab.url || "", title: tab.title || "", incognito: tab.incognito };
+}
+function eligibleTab(tab, incognito) {
+  return typeof incognito === "boolean" && typeof tab?.incognito === "boolean" &&
+    tab.incognito === incognito && selectableTab(tab);
+}
+async function selectedDocumentSnapshot(tab, incognito, api = chrome) {
+  const [current, frame] = await Promise.all([
+    api.tabs.get(tab.id), api.webNavigation.getFrame({ tabId: tab.id, frameId: 0 }),
+  ]);
+  if (!current || !eligibleTab(current, incognito) || typeof tab.incognito !== "boolean" ||
+      current.id !== tab.id || current.windowId !== tab.windowId || current.url !== tab.url ||
+      !frame || typeof frame.documentId !== "string" || !frame.documentId || frame.url !== current.url ||
+      frame.documentLifecycle && frame.documentLifecycle !== "active") return null;
+  return { ...selectedTabSnapshot(tab), documentId: frame.documentId };
+}
+function cleanListUrl(raw) {
+  const result = buildLinkOutput([{ url: raw, title: "" }], { format: "url", stripTracking: false, merge: false });
+  if (result.excluded || result.review || !result.count) throw new Error("UNSAFE_LINK");
+  return { url: result.rows[0].url, changed: result.cleaned > 0 };
+}
+function formatTabLinks(items) {
+  const result = buildLinkOutput(items, { format: "title", stripTracking: false, merge: false });
+  if (result.excluded || result.review || result.tooLarge) throw new Error("UNSAFE_LINK");
+  return result.text;
+}
+globalThis.BrowserToolboxTabList = Object.freeze({ fuzzyScore, score, filterTabs, selectedTabSnapshot, selectedDocumentSnapshot, eligibleTab, cleanListUrl, formatTabLinks });
 
-  function score(tab, query) {
-    if (!query) return 0;
-    const candidates = [];
-    let parsedUrl;
+const message = (key, values = {}) => {
+  let text = globalThis.BrowserToolboxI18n?.message(key) || key;
+  for (const [name, value] of Object.entries(values)) text = text.replaceAll(`{${name}}`, String(value));
+  return text;
+};
+const element = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+};
+// 标签只取已经过共享处理器检查的主机名，不请求站点图标。
+function siteMark(host) {
+  const parts = String(host || "").split(".").filter(Boolean);
+  const name = parts.length > 1 && !parts.every((part) => /^\d+$/.test(part)) ? parts.at(-2) : parts[0];
+  let hash = 0;
+  for (const char of String(host || "")) hash = (hash * 31 + char.codePointAt(0)) >>> 0;
+  return { letter: name ? Array.from(name)[0].toLocaleUpperCase() : "–", tone: hash % 6 };
+}
+function compactMessage(key, values, fallback) {
+  const translated = message(key, values);
+  return translated === key ? fallback : translated;
+}
+const COPY_EXCLUSION_REASONS = new Set(["invalid", "restricted", "malformed", "credentials", "session", "signature", "callback", "path", "nested", "title", "tracking", "merged"]);
+const SVG_NS = "http://www.w3.org/2000/svg";
+function restrictedBrowserPage(tab) {
+  if (!tab?.url || tab.pendingUrl || tab.status === "loading") return false;
+  try { return !["http:", "https:"].includes(new URL(tab.url).protocol); } catch (_) { return false; }
+}
+// 图标只是本地通用符号，绝不请求或冒充网站图标。
+function localIcon(name) {
+  const shapes = {
+    lock: "M5 10V7a4 4 0 0 1 8 0v3M4 10h10v7H4z",
+    recent: "M9 2a7 7 0 1 0 0 14A7 7 0 0 0 9 2zm0 3v4l3 2",
+    playing: "M5 3v12l9-6z", muted: "M2 7h3l4-3v10l-4-3H2zm10 0 4 4m0-4-4 4",
+    pinned: "M6 2h6l-1 4 3 3v1H4V9l3-3zm3 8v6",
+    sleeping: "M12 2a6 6 0 1 0 4 10A6 6 0 0 1 12 2z",
+    grouped: "M2 4h6v5H2zm8 0h6v5h-6zM2 11h6v5H2zm8 0h6v5h-6z",
+    duplicate: "M6 5h9v10H6zM3 12V2h9", loading: "M9 2a7 7 0 1 0 7 7",
+    signature: "M9 2 17 16H1zm0 5v4m0 2v1", excluded: "M9 2 17 16H1zm0 5v4m0 2v1",
+  };
+  const pathData = shapes[name];
+  if (!pathData) return null;
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 18 18"); svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.5"); svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round");
+  const path = document.createElementNS(SVG_NS, "path"); path.setAttribute("d", pathData); svg.append(path);
+  return svg;
+}
+
+export function createPage(api, options = {}) {
+  const $ = (selector) => document.querySelector(selector);
+  const browserKind = options.browserKind || (/Firefox\//i.test(navigator.userAgent) ? "firefox" :
+    /(?:Chrome|Chromium|Edg)\//i.test(navigator.userAgent) ? "chromium" : "unknown");
+  const makeCopy = options.createLinkCopy || createLinkCopy;
+  const selected = new Map(), generations = new Map(), safeCache = new Map(), eligibilityCache = new Map();
+  const rowNodes = new Map(), groupNodes = new Map(), selectedNodes = new Map();
+  const rowSignatures = new WeakMap(), rowParts = new WeakMap(), searchFieldsCache = new WeakMap();
+  const windowNumbers = new Map(), containers = new Map(), collapsed = new Set();
+  let context = null, ownTabId = null, contextRevision = 0, tabs = [], tabsById = new Map(), windows = new Map(), activeByWindow = new Map();
+  let revision = 0, timer = null, anchor = null, matching = [], visibleOrder = [];
+  let grouping = "window", view = "all", activeFilters = new Set(), siteFilter = "all", originId = null, originAlive = true;
+  let siteCandidate = "all", siteOptionsData = [], siteTypeahead = "", siteTypeaheadTimer = null;
+  let preferences = { format: "title", stripTracking: false }, copy = null;
+  let markdownRevision = 0, markdownItems = [], markdownGuard = null, scopeResolve = null, scopeGuard = null, scopeRefresh = null, searchResolve = null;
+  let destroyed = false, activeCopy = null, copyInFlight = false, preferenceQueue = Promise.resolve();
+  let scopedViewCache = null, windowViewCache = null, copySummaryCache = null, rowTemplate = null;
+  const narrowLayout = typeof window.matchMedia === "function" ? window.matchMedia("(max-width: 800px)") : null;
+  let panelCollapsed = false, panelFollowsViewport = true, hadSelection = false;
+  let selectionPointerScroll = null;
+  const isNarrowLayout = () => narrowLayout ? narrowLayout.matches : window.innerWidth <= 800;
+  function updateSelectedPanel() {
+    const panel = $("#selected-panel"), toggle = $("#toggle-selected");
+    const compact = panelCollapsed && isNarrowLayout();
+    panel.dataset.collapsed = String(panelCollapsed);
+    $("#selected-body").hidden = panelCollapsed;
+    toggle.setAttribute("aria-expanded", String(!panelCollapsed));
+    toggle.textContent = compact ? compactMessage("tabManageViewList", {}, "View list") : message(panelCollapsed ? "tabManageExpand" : "tabManageCollapse");
+    $("#selected-tabs-count").textContent = compact ?
+      compactMessage("tabManageSelectedCountCompact", { count: selected.size }, `Selected ${selected.size}`) :
+      compactMessage("tabManagePageCountCompact", { count: selected.size }, String(selected.size));
+    updateCopySummary();
+  }
+  function updateCopySummary() {
+    if (!copySummaryCache) return;
+    const availability = $("#selected-copy-summary"), result = copySummaryCache.result;
+    availability.hidden = result.excluded === 0;
+    if (availability.hidden) { availability.textContent = ""; return; }
+    availability.textContent = panelCollapsed && isNarrowLayout() ? compactMessage("tabManageCopyAvailabilityCompact", {
+      count: result.count, excluded: result.excluded,
+    }, `${result.count} copyable · ${result.excluded} excluded`) : compactMessage("tabManageCopyAvailability", {
+      selected: copySummaryCache.selectedCount, count: result.count, excluded: result.excluded,
+    }, `${copySummaryCache.selectedCount} selected · ${result.count} copyable · ${result.excluded} excluded`);
+  }
+  const generation = (id) => generations.get(id) || 0;
+  const status = (text) => { $("#tab-list-status").textContent = text || ""; };
+  const windowNumber = (id) => {
+    if (!windowNumbers.has(id)) windowNumbers.set(id, windowNumbers.size + 1);
+    return windowNumbers.get(id);
+  };
+  const windowLabel = (id) => id === context?.windowId ? message("tabManageCurrentWindow") :
+    message("tabManageWindowNumber", { number: windowNumber(id) });
+  const canSelect = (tab) => {
+    const previous = eligibilityCache.get(tab.id);
+    if (previous && previous.url === tab.url && previous.pendingUrl === tab.pendingUrl && previous.status === tab.status) return previous.value;
+    const value = selectableTab(tab);
+    eligibilityCache.set(tab.id, { url: tab.url, pendingUrl: tab.pendingUrl, status: tab.status, value, restricted: restrictedBrowserPage(tab) });
+    return value;
+  };
+  const restrictedFor = (tab) => { canSelect(tab); return eligibilityCache.get(tab.id)?.restricted === true; };
+  const safeFor = (tab) => {
+    if (!tab) return { title: message("tabManageChanged"), host: "", url: "", status: "excluded" };
+    const previous = safeCache.get(tab.id);
+    if (previous && previous.url === tab.url && previous.title === tab.title) return previous.safe;
+    const output = buildLinkOutput([{ title: tab.title || "", url: tab.url || "" }],
+      { format: "url", stripTracking: false, merge: false });
+    const row = output.rows?.[0] || {};
+    // 只能采用共享处理器保证安全的字段；受限页不能回退到未经处理的原值。
+    let host = "", parsedUrl = null;
+    try { if (row.url) { parsedUrl = new URL(row.url); host = parsedUrl.hostname; } } catch (_) { /* 只使用可解析的安全地址。 */ }
+    let title = row.title || "";
+    if (!title) {
+      try {
+        const protocol = new URL(tab.url).protocol;
+        if (!["http:", "https:"].includes(protocol) && tab.title && tab.title !== tab.url &&
+            !tab.title.includes(tab.url) && !/(?:chrome|moz|edge)-extension:\/\//i.test(tab.title)) {
+          const checked = buildLinkOutput([{ title: tab.title, url: "https://restricted.invalid/" }], { format: "url", stripTracking: false, merge: false }).rows?.[0];
+          if (checked?.title && checked.title !== "restricted.invalid") title = checked.title;
+        }
+      } catch (_) { /* 没有可信地址时不回显未经处理的标题。 */ }
+    }
+    const safe = { title: title || message("untitledTab"), host, url: row.url || "", parsedUrl, status: row.status || "excluded", reason: row.reason || "" };
+    safeCache.set(tab.id, { title: tab.title, url: tab.url, safe });
+    return safe;
+  };
+  function invalidateOutput(invalidId = null, reason = "invalid", guard = null) {
+    copySummaryCache = null;
+    if (invalidId != null && scopeResolve) finishScope(null);
+    if (activeCopy && (!guard || activeCopy.guard === guard)) {
+      const invalidIndices = [];
+      for (const [index, item] of activeCopy.items.entries()) {
+        if (item.tabId !== invalidId) continue;
+        if (item.invalid && (reason === "invalid" || item.invalidReason === reason)) continue;
+        invalidIndices.push(index);
+        activeCopy.items[index] = invalidateSnapshot(item, reason);
+      }
+      if (invalidIndices.length) activeCopy.ids.delete(invalidId);
+      if (invalidId == null || invalidIndices.length) copy?.[activeCopy.scope].invalidate(invalidIndices);
+    }
+    if (!guard || markdownGuard === guard) {
+      markdownRevision++;
+      const start = $("#markdown-batch-start");
+      if (start) start.disabled = true;
+      if ($("#markdown-batch-dialog")?.open) {
+        $("#markdown-batch-preview").replaceChildren();
+        $("#markdown-batch-status").textContent = message("tabManageChanged");
+      }
+    }
+  }
+  function invalidateTab(id, remove = false, reason = "invalid") {
+    generations.set(id, generation(id) + 1);
+    const affectsOutput = selected.has(id) || activeCopy?.items.some((item) => item.tabId === id &&
+      (!item.invalid || reason !== "invalid" && item.invalidReason !== reason)) || markdownItems.some((item) => item.tabId === id);
+    if (selected.has(id)) {
+      if (remove) selected.delete(id);
+      else selected.set(id, invalidateSnapshot(selected.get(id), reason));
+    }
+    safeCache.delete(id);
+    eligibilityCache.delete(id);
+    if (originId === id) originId = null;
+    if (affectsOutput) invalidateOutput(id, reason);
+  }
+  function clearDialogs({ keepCopy = false } = {}) {
+    if (scopeResolve) finishScope(null);
+    if (searchResolve) finishSearchConfirm(false);
+    if ($("#markdown-batch-dialog")?.open) $("#markdown-batch-dialog").close();
+    $("#markdown-batch-preview")?.replaceChildren();
+    $("#markdown-batch-status").textContent = "";
+    $("#search-unavailable-list")?.replaceChildren();
+    $("#search-unavailable-summary").textContent = "";
+    if (markdownGuard) { markdownGuard.changed = true; markdownGuard.cancel(); }
+    markdownItems = []; markdownGuard = null; markdownRevision++;
+    if (copy && !keepCopy) {
+      const singlePreferences = copy.singlePreferences;
+      copy.batch.destroy(); copy.single.destroy(); activeCopy = null;
+      copy = context && !destroyed ? newCopyInstances(singlePreferences) : null;
+    }
+  }
+  function pruneGroups(currentTabs) {
+    const keys = new Set();
+    for (const tab of currentTabs) {
+      keys.add(`window:${tab.windowId}`);
+      keys.add(`site:${safeFor(tab).host}`);
+    }
+    for (const key of groupNodes.keys()) if (!keys.has(key)) groupNodes.delete(key);
+  }
+  function purgeTab(id, remove = true, reason = "invalid") {
+    const affectsVisibleDialog = selected.has(id) || activeCopy?.ids.has(id) || markdownItems.some((item) => item.tabId === id);
+    if (remove && affectsVisibleDialog) clearDialogs({ keepCopy: true });
+    invalidateTab(id, remove, reason);
+    const removed = tabsById.get(id);
+    if (removed && activeByWindow.get(removed.windowId)?.id === id) activeByWindow.delete(removed.windowId);
+    tabs = tabs.filter((tab) => tab.id !== id);
+    tabsById.delete(id);
+    rowNodes.delete(id);
+    pruneGroups(tabs);
+    render();
+  }
+  function clearPrivateState() {
+    clearDialogs();
+    if (scopeGuard) { scopeGuard.changed = true; scopeGuard.cancel(); scopeGuard = null; }
+    scopeRefresh = null;
+    tabs = []; tabsById.clear(); windows.clear(); activeByWindow.clear(); selected.clear(); safeCache.clear(); eligibilityCache.clear(); originId = null;
+    scopedViewCache = null; windowViewCache = null; siteFilter = "all";
+    rowNodes.clear(); groupNodes.clear(); selectedNodes.clear();
+    invalidateOutput();
+  }
+  const visible = (tab, windowMap = windows) => visibleTab(tab, context, windowMap, browserKind);
+  const currentSelection = () => [...selected.values()];
+  function checkScopeGuard(onlyGuard = null) {
+    if (!onlyGuard && (!scopeGuard || scopeGuard.changed) && (!activeCopy?.guard || activeCopy.guard.changed) &&
+        (!markdownGuard || markdownGuard.changed)) return;
+    const guards = onlyGuard ? [onlyGuard] : new Set([scopeGuard, activeCopy?.guard, markdownGuard]);
+    const items = currentSelection(), ids = new Set(matching.map((tab) => tab.id));
+    for (const guard of guards) {
+      if (!guard || guard.changed) continue;
+      const selectionChanged = scopeGuard === guard && (!guard.executing || guard.confirmed) && (items.length !== guard.items.length ||
+        items.some((item, index) => item !== guard.items[index]));
+      const matchingChanged = !guard.all && guard.items.some((item) => selected.get(item.tabId) === item && !item.invalid &&
+        ids.has(item.tabId) !== guard.matchingIds.has(item.tabId));
+      if (!selectionChanged && !matchingChanged) continue;
+      // 筛选范围一旦变化，旧预览不能通过重新核实恢复；用户须重新发起操作。
+      guard.changed = true;
+      guard.cancel();
+      if (scopeGuard === guard && scopeResolve) finishScope(null);
+      if (guard.executing) {
+        invalidateOutput(null, "invalid", guard);
+        if (scopeGuard === guard && searchResolve) finishSearchConfirm(false);
+      }
+      if (context && !destroyed) status(message("commandCenterScopeChanged"));
+    }
+  }
+  async function scopeReady(guard) {
+    if (!guard) return true;
+    while (scopeRefresh && !guard.changed) await Promise.race([scopeRefresh, guard.stopped]);
+    checkScopeGuard(guard);
+    return !guard.changed && !destroyed && Boolean(context);
+  }
+  function scopeWait(promise, guard) {
+    return guard ? Promise.race([promise, guard.stopped.then(() => null)]) : promise;
+  }
+  function sameSelection(items) {
+    return items.every((item) => selected.get(item.tabId) === item &&
+      matchesSnapshot(item, tabsById.get(item.tabId), generation(item.tabId)));
+  }
+  function sourceData(item) {
+    if (item.invalid) return { invalid: true, invalidReason: item.invalidReason || "invalid" };
+    return { title: item.title, url: item.url, contextLabel: contextLabel(item) };
+  }
+  function contextLabel(item) {
+    if (item.invalid || !Number.isInteger(item.windowId)) return "";
+    const groupKey = grouping === "site" ? `site:${safeLabel(item).host}` : `window:${item.windowId}`;
+    return [windowLabel(item.windowId), collapsed.has(groupKey) ? message("tabManageGroupCollapsed") : ""].filter(Boolean).join(" · ");
+  }
+  function safeLabel(item) {
+    if (item.invalid) return { title: message("tabManageChanged"), host: "", url: "", status: "excluded" };
+    return safeFor({ id: item.tabId, title: item.title, url: item.url });
+  }
+  function updateSelectionTitle(tab) {
+    const item = selected.get(tab.id);
+    if (item && !item.invalid && item.title !== (tab.title || "")) {
+      item.title = tab.title || "";
+      invalidateOutput();
+    }
+  }
+  async function refreshTabs(expected) {
     try {
-      parsedUrl = tab.url ? new URL(tab.url) : null;
+      const [foundTabs, foundWindows] = await Promise.all([api.tabs.query({}), api.windows.getAll({ windowTypes: ["normal"] })]);
+      if (destroyed || expected !== revision) return;
+      const nextWindows = new Map(foundWindows.map((item) => [item.id, item]));
+      const ownWindow = nextWindows.get(context?.windowId);
+      if (!context || !ownWindow || ownWindow.type !== "normal" || ownWindow.incognito !== context.incognito) {
+        loseContext(); return;
+      }
+      windows = nextWindows;
+      const next = foundTabs.filter((tab) => visible(tab, nextWindows));
+      for (const tab of next) windowNumber(tab.windowId);
+      next.sort((a, b) => Number(a.windowId !== context.windowId) - Number(b.windowId !== context.windowId) ||
+        windowNumber(a.windowId) - windowNumber(b.windowId) || a.index - b.index);
+      const nextById = new Map(next.map((tab) => [tab.id, tab]));
+      const nextIds = new Set(nextById.keys());
+      if (tabs.some((tab) => !nextIds.has(tab.id))) pruneGroups(next);
+      const missing = new Set([...selected.keys(), ...(activeCopy?.ids || [])].filter((id) => !nextIds.has(id)));
+      if (missing.size) clearDialogs({ keepCopy: true });
+      for (const id of missing) invalidateTab(id, true);
+      for (const [id, item] of selected) {
+        const tab = nextById.get(id);
+        if (!item.invalid && !matchesSnapshot(item, tab, generation(id))) invalidateTab(id);
+        else updateSelectionTitle(tab);
+      }
+      for (const item of activeCopy?.items || []) {
+        if (item.invalid) continue;
+        const tab = nextById.get(item.tabId);
+        if (!matchesSnapshot(item, tab, generation(item.tabId))) invalidateTab(item.tabId);
+        else if (item.title !== (tab.title || "")) {
+          item.title = tab.title || "";
+          invalidateOutput();
+        }
+      }
+      tabs = next; tabsById = nextById;
+      activeByWindow = new Map(next.filter((tab) => tab.active).map((tab) => [tab.windowId, tab]));
+      if (originId != null && !nextById.has(originId)) originId = null;
+      for (const id of safeCache.keys()) if (!nextIds.has(id)) safeCache.delete(id);
+      for (const id of eligibilityCache.keys()) if (!nextIds.has(id)) eligibilityCache.delete(id);
+      for (const id of rowNodes.keys()) if (!nextIds.has(id)) rowNodes.delete(id);
+      render();
     } catch (_) {
-      parsedUrl = null;
+      if (expected !== revision) return;
+      clearPrivateState(); status(message("tabManageContextUnavailable")); render();
     }
-    const isExtensionUrl = parsedUrl?.protocol.endsWith("-extension:");
-    // 某些浏览器会把扩展 URL 临时暴露为标题，不能把其中的随机 ID当作搜索文本。
-    if (!isExtensionUrl || tab.title !== tab.url) candidates.push(tab.title || "");
-    if (parsedUrl) {
-      const url = parsedUrl;
-      // 扩展 ID 是随机值，不应参与用户搜索；普通网页再按 URL 组件分别匹配。
-      if (!isExtensionUrl) {
-        candidates.push(url.hostname);
-        if (/[/:?#]/.test(query)) {
-          const path = url.pathname + url.search + url.hash;
-          candidates.push(url.href, url.host + path, path);
-        }
+  }
+  function queueRefresh(immediate = false) {
+    if (destroyed) return;
+    // 浏览器事件可能改变统计依据；下一次展示前重新取当前快照计算。
+    scopedViewCache = null; windowViewCache = null;
+    const current = ++revision;
+    clearTimeout(timer);
+    const guarding = [scopeGuard, activeCopy?.guard, markdownGuard].some((guard) => guard && !guard.changed);
+    if (!immediate && !scopeRefresh && !guarding) {
+      timer = setTimeout(() => refreshTabs(current), 50);
+      return;
+    }
+    // 无完整标签数据时先阻止确认，拿到新快照再比较范围；无关更新不取消弹窗。
+    const pending = refreshTabs(current);
+    scopeRefresh = pending;
+    if (scopeResolve) updateScopeContinue();
+    void pending.finally(() => {
+      if (scopeRefresh !== pending) return;
+      scopeRefresh = null;
+      if (scopeResolve) updateScopeContinue();
+    });
+  }
+  function scheduleRefresh() { queueRefresh(); }
+  function applyScopeTab(tab, renderNow) {
+    const known = tabsById.get(tab.id);
+    if (known) { Object.assign(known, tab); tab = known; }
+    else {
+      tabs.push(tab); tabsById.set(tab.id, tab);
+      tabs.sort((a, b) => Number(a.windowId !== context.windowId) - Number(b.windowId !== context.windowId) ||
+        windowNumber(a.windowId) - windowNumber(b.windowId) || a.index - b.index);
+    }
+    scopedViewCache = null; windowViewCache = null;
+    const item = selected.get(tab.id);
+    if (item && !item.invalid && !matchesSnapshot(item, tab, generation(tab.id))) {
+      invalidateTab(tab.id);
+      if (!renderNow) checkScopeGuard();
+    }
+    if (renderNow) render();
+  }
+  function groupName(key, groupTabs) {
+    if (grouping === "site") return key || message("tabManageRestricted");
+    const id = Number(key), active = activeByWindow.get(id);
+    const safeTitle = active ? safeFor(active).title : "";
+    return `${windowLabel(id)}${safeTitle ? ` · ${safeTitle}` : ""}`;
+  }
+  function buildView() {
+    const windowSelect = $("#window-scope");
+    let scope = windowSelect.value || "all";
+    if (scope !== "all") {
+      const available = windowViewCache?.tabs === tabs ? windowViewCache.entries.has(Number(scope)) :
+        tabs.some((tab) => String(tab.windowId) === scope);
+      if (!available) scope = windowSelect.value = "all";
+    }
+    const sort = $("#sort-order").value;
+    // 只有标签快照或窗口范围变化时，才重新计算与输入内容无关的统计。
+    if (!scopedViewCache || scopedViewCache.tabs !== tabs || scopedViewCache.scope !== scope) {
+      const within = scope === "all" ? tabs : tabs.filter((tab) => String(tab.windowId) === scope);
+      const duplicates = duplicateGroups(within, browserKind, safeFor, canSelect);
+      const duplicateIds = new Set(duplicates.flatMap((group) => group.map((tab) => tab.id)));
+      const siteCounts = new Map(), statusCounts = { audible: 0, muted: 0, pinned: 0, discarded: 0, grouped: 0 };
+      for (const tab of within) {
+        const host = safeFor(tab).host; siteCounts.set(host, (siteCounts.get(host) || 0) + 1);
+        if (tab.audible) statusCounts.audible++;
+        if (tab.mutedInfo?.muted) statusCounts.muted++;
+        if (tab.pinned) statusCounts.pinned++;
+        if (tab.discarded) statusCounts.discarded++;
+        if (Number.isInteger(tab.groupId) && tab.groupId >= 0) statusCounts.grouped++;
       }
-      candidates.push(url.pathname, url.search, url.hash);
-    } else if (tab.url) {
-      candidates.push(tab.url);
+      const siteEntries = [...siteCounts].filter(([host]) => host).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      scopedViewCache = { tabs, scope, within, duplicates, duplicateIds, siteCounts, siteEntries, statusCounts };
     }
-    return Math.max(...candidates.map((text) => fuzzyScore(text, query)));
-  }
-
-  function filterTabs(value, query) {
-    const normalizedQuery = String(query || "").trim();
-    return value.map((tab) => ({ tab, score: score(tab, normalizedQuery) }))
-      .filter((item) => Number.isFinite(item.score))
-      .sort((a, b) => b.score - a.score || a.tab.index - b.tab.index)
-      .map(({ tab }) => tab);
-  }
-
-  // 标签页搜索算法独立暴露给性能回归和页面测试；真实标签数据仍只来自 tabs API。
-  function selectedTabSnapshot(tab) {
-    return { tabId: tab.id, windowId: tab.windowId, url: tab.url || "", title: tab.title || "", incognito: tab.incognito === true };
-  }
-
-  async function selectedDocumentSnapshot(tab, incognito, api = chrome) {
-    const [current, frame] = await Promise.all([
-      api.tabs.get(tab.id),
-      api.webNavigation.getFrame({ tabId: tab.id, frameId: 0 }),
-    ]);
-    if (
-      !current || typeof tab.incognito !== "boolean" || typeof current.incognito !== "boolean" ||
-      !eligibleTab(current, incognito) || current.id !== tab.id ||
-      current.windowId !== tab.windowId || current.url !== tab.url || !frame ||
-      typeof frame.documentId !== "string" || !frame.documentId || frame.url !== current.url ||
-      frame.documentLifecycle && frame.documentLifecycle !== "active"
-    ) return null;
-    return { ...selectedTabSnapshot(tab), documentId: frame.documentId };
-  }
-
-  function eligibleTab(tab, incognito) {
-    if (typeof incognito !== "boolean" || Boolean(tab.incognito) !== incognito) return false;
-    try { return ["http:", "https:"].includes(new URL(tab.url).protocol); } catch (_) { return false; }
-  }
-
-  // 链接清单保留普通参数；识别出的凭据、会话及签名不会进入剪贴板。
-  function cleanListUrl(raw) {
-    const url = new URL(raw);
-    if (!["http:", "https:"].includes(url.protocol)) throw new Error("RESTRICTED_PAGE");
-    let changed = Boolean(url.username || url.password);
-    url.username = ""; url.password = "";
-    const sensitive = /(?:^|[-_])(?:token|secret|password|passwd|authorization|auth|api[-_]?key|access[-_]?key|private[-_]?key|credential|signature|sig|session|jwt|code|state|key|sid)(?:$|[-_])/i;
-    const opaque = (value) => /(?:^|\.)eyJ[A-Za-z0-9_-]{12,}\.[A-Za-z0-9_-]+/.test(value) ||
-      /^[A-Za-z0-9_~+=-]{48,}$/.test(value);
-    for (const [key, value] of [...url.searchParams]) {
-      if (sensitive.test(key) || opaque(value)) { url.searchParams.delete(key); changed = true; }
+    const { within, duplicates, duplicateIds, siteCounts, siteEntries, statusCounts } = scopedViewCache;
+    if (siteFilter !== "all" && !siteCounts.has(siteFilter)) siteFilter = "all";
+    const site = siteFilter;
+    let result = within.filter((tab) => {
+      const host = safeFor(tab).host;
+      if (site !== "all" && host !== site) return false;
+      if (view === "duplicates" && !duplicateIds.has(tab.id)) return false;
+      for (const key of activeFilters) {
+        if (key === "muted" ? !tab.mutedInfo?.muted : key === "grouped" ? !(Number.isInteger(tab.groupId) && tab.groupId >= 0) : !tab[key]) return false;
+      }
+      return true;
+    });
+    const query = $("#query").value.trim();
+    const scoreById = new Map();
+    if (query) {
+      const needle = query.toLowerCase(), includeAddress = /[/:?#]/.test(query);
+      result = result.filter((tab) => {
+        const safe = safeFor(tab);
+        let fields = searchFieldsCache.get(safe);
+        if (!fields) { fields = searchFields(safe, safe.parsedUrl); searchFieldsCache.set(safe, fields); }
+        const value = scoreFields(fields, needle, includeAddress);
+        scoreById.set(tab.id, value); return Number.isFinite(value);
+      });
     }
-    const fragment = url.hash.slice(1);
-    const fragmentParams = new URLSearchParams(fragment.includes("?") ? fragment.split("?").slice(1).join("?") : fragment);
-    if (fragment && (sensitive.test(fragment.split(/[=&]/)[0]) || opaque(fragment) ||
-      [...fragmentParams].some(([key, value]) => sensitive.test(key) || opaque(value)))) {
-      url.hash = ""; changed = true;
+    const matchedSiteCounts = new Map();
+    if (sort === "count") for (const tab of result) {
+      const host = safeFor(tab).host; matchedSiteCounts.set(host, (matchedSiteCounts.get(host) || 0) + 1);
     }
-    if (url.pathname.split("/").some((part) => opaque(part))) throw new Error("SENSITIVE_PATH");
-    return { url: url.href, changed };
+    const tie = (a, b) => Number(a.windowId !== context?.windowId) - Number(b.windowId !== context?.windowId) ||
+      windowNumber(a.windowId) - windowNumber(b.windowId) || a.index - b.index;
+    // 默认无搜索时，刷新快照已经按同一窗口与位置规则排好序。
+    if (query || sort !== "default") result.sort((a, b) => {
+      if (sort === "count") return (matchedSiteCounts.get(safeFor(b).host) || 0) - (matchedSiteCounts.get(safeFor(a).host) || 0) || tie(a, b);
+      if (sort === "recent" || sort === "oldest") {
+        const av = Number.isFinite(a.lastAccessed) ? a.lastAccessed : null;
+        const bv = Number.isFinite(b.lastAccessed) ? b.lastAccessed : null;
+        if (av == null || bv == null) return av == null && bv == null ? tie(a, b) : av == null ? 1 : -1;
+        return (sort === "recent" ? bv - av : av - bv) || tie(a, b);
+      }
+      return query ? scoreById.get(b.id) - scoreById.get(a.id) || tie(a, b) : tie(a, b);
+    });
+    return { within, result, duplicates, duplicateIds, siteCounts, siteEntries, statusCounts };
   }
-
-  function formatTabLinks(items) {
-    return items.map((item) => {
-      const safe = cleanListUrl(item.url);
-      const title = (item.title || safe.url).split(item.url).join(safe.url);
-      return `${title}\n${safe.url}`;
-    }).join("\n\n");
+  function option(value, text, chosen) {
+    const node = element("option", "", text); node.value = String(value); node.selected = String(value) === chosen; return node;
   }
-
-  const tabListApi = Object.freeze({ fuzzyScore, score, filterTabs, selectedTabSnapshot, selectedDocumentSnapshot, eligibleTab, cleanListUrl, formatTabLinks });
-  globalThis.BrowserToolboxTabList = tabListApi;
-
-  function formatTabHost(url) {
-    if (!url) return "";
-    try {
-      const parsed = new URL(url);
-      if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.hostname;
-    } catch (_) { /* 忽略非标准网址 */ }
-    return "";
+  function updateOptions(select, options, chosen) {
+    const existing = select.options;
+    if (existing.length !== options.length || options.some((item, index) =>
+      existing[index].value !== String(item[0]) || existing[index].textContent !== item[1])) {
+      select.replaceChildren(...options.map(([value, text]) => option(value, text, chosen)));
+    }
+    if (select.value !== chosen) select.value = chosen;
   }
-
+  function renderControls(data) {
+    const windowSelect = $("#window-scope"), oldWindow = windowSelect.value || "all";
+    if (!windowViewCache || windowViewCache.tabs !== tabs) {
+      const entries = new Map();
+      for (const tab of tabs) {
+        let entry = entries.get(tab.windowId);
+        if (!entry) { entry = { count: 0, active: null }; entries.set(tab.windowId, entry); }
+        entry.count++;
+        if (tab.active && !entry.active) entry.active = tab;
+      }
+      windowViewCache = { tabs, entries };
+    }
+    const availableWindow = oldWindow === "all" || [...windowViewCache.entries.keys()].some((id) => String(id) === oldWindow) ? oldWindow : "all";
+    const windowOptions = [["all", message("tabManageAllWindows", { count: tabs.length })]];
+    for (const [id, { count }] of windowViewCache.entries) {
+      const pages = compactMessage("tabManagePageCountCompact", { count }, String(count));
+      windowOptions.push([id, `${windowLabel(id)} · ${pages}`]);
+    }
+    updateOptions(windowSelect, windowOptions, availableWindow);
+    $("#window-summary").textContent = [...windowViewCache.entries].map(([id, entry]) =>
+      `${windowLabel(id)} · ${compactMessage("tabManagePageCountCompact", { count: entry.count }, String(entry.count))}`).join("  ·  ");
+    const oldSite = siteFilter;
+    const availableSite = oldSite === "all" || data.siteCounts.has(oldSite) ? oldSite : "all";
+    siteFilter = availableSite;
+    const siteOptions = [["all", compactMessage("tabManageSiteAll", {}, "All websites"), data.within.length]];
+    for (const [host, count] of data.siteEntries) {
+      siteOptions.push([host, host, count]);
+    }
+    if (!$("#site-picker").open) siteCandidate = availableSite;
+    if (!siteOptions.some(([value]) => value === siteCandidate)) siteCandidate = availableSite;
+    siteOptionsData = siteOptions;
+    $("#site-filter-label").textContent = availableSite === "all" ?
+      compactMessage("tabManageFilterBySite", {}, message("tabManageWebsite")) : availableSite;
+    $("#site-filter-query").placeholder = compactMessage("tabManageFilterDomainPlaceholder", {}, message("search"));
+    $("#site-filter-total").textContent = compactMessage("tabManagePageCountCompact", { count: data.within.length }, String(data.within.length));
+    filterSiteOptions();
+    for (const key of ["window", "site"]) $(`#group-${key}`).setAttribute("aria-pressed", String(grouping === key));
+    $("#view-all").setAttribute("aria-pressed", String(view === "all"));
+    $("#view-duplicates").setAttribute("aria-pressed", String(view === "duplicates"));
+    $("#view-all").textContent = `${message("tabManageAll")} ${data.within.length}`;
+    $("#view-duplicates").textContent = `${message("tabManageDuplicates")} ${compactMessage("tabManageDuplicateGroupCount", { count: data.duplicates.length }, String(data.duplicates.length))}`;
+    const statusKeys = { audible: "tabManagePlaying", muted: "tabManageMuted", pinned: "tabManagePinned", discarded: "tabManageSleeping", grouped: "tabManageGrouped" };
+    for (const button of $("#status-filters").querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(activeFilters.has(button.dataset.status)));
+      button.textContent = `${message(statusKeys[button.dataset.status])} ${data.statusCounts[button.dataset.status]}`;
+    }
+    $("#clear-filters").hidden = !$("#query").value && availableWindow === "all" && availableSite === "all" &&
+      $("#sort-order").value === "default" && view === "all" && activeFilters.size === 0;
+    const hasTime = data.within.some((tab) => Number.isFinite(tab.lastAccessed));
+    for (const key of ["recent", "oldest"]) $("#sort-order").querySelector(`[value="${key}"]`).hidden = !hasTime;
+    if (!hasTime && ["recent", "oldest"].includes($("#sort-order").value)) $("#sort-order").value = "default";
+    $("#tab-list-total").textContent = `${data.result.length} / ${data.within.length}`;
+  }
+  function filterSiteOptions() {
+    const select = $("#site-filter"), query = $("#site-filter-query").value.trim().toLocaleLowerCase();
+    const options = siteOptionsData.filter(([value, name]) => !query || value !== "all" && name.toLocaleLowerCase().includes(query));
+    if (!options.some(([value]) => value === siteCandidate)) siteCandidate = options[0]?.[0] || "";
+    const signature = JSON.stringify([options, siteCandidate, siteFilter]);
+    if (select.dataset.signature !== signature) {
+      const fragment = document.createDocumentFragment();
+      options.forEach(([value, name, count], index) => {
+        const row = element("div", "tab-list-site-option");
+        row.id = `site-option-${index}`; row.dataset.value = value;
+        row.setAttribute("role", "option"); row.setAttribute("aria-selected", String(value === siteCandidate));
+        row.dataset.applied = String(value === siteFilter);
+        const mark = element("span", "tab-site-mark site-option-mark"); mark.setAttribute("aria-hidden", "true");
+        if (value !== "all") { const site = siteMark(value); mark.textContent = site.letter; mark.dataset.tone = String(site.tone); }
+        else mark.hidden = true;
+        row.append(mark, element("span", "site-option-name", name), element("span", "site-option-count", String(count)));
+        fragment.append(row);
+      });
+      select.replaceChildren(fragment); select.dataset.signature = signature;
+    }
+    const active = select.querySelector('[aria-selected="true"]');
+    if (active) select.setAttribute("aria-activedescendant", active.id); else select.removeAttribute("aria-activedescendant");
+    const empty = $("#site-filter-empty"); empty.hidden = options.length !== 0;
+    empty.textContent = empty.hidden ? "" : compactMessage("tabManageSiteNoResults", {}, "No matching websites");
+  }
+  function moveSiteCandidate(key) {
+    const rows = [...$("#site-filter").querySelectorAll('[role="option"]')];
+    if (!rows.length) return;
+    const current = Math.max(0, rows.findIndex((row) => row.dataset.value === siteCandidate));
+    const delta = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 }[key];
+    const index = key === "Home" ? 0 : key === "End" ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, current + delta));
+    siteCandidate = rows[index].dataset.value; filterSiteOptions();
+    $("#site-filter").querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" });
+  }
+  function createBadge([type, text]) {
+    const badge = element("span", "tab-badge"); badge.dataset.type = type;
+    const icon = localIcon(type === "restricted" ? "lock" : type);
+    if (icon) badge.append(icon);
+    badge.append(document.createTextNode(text)); return badge;
+  }
+  function createRowTemplate() {
+    if (!rowTemplate) {
+      const row = element("li", "tab-row");
+      row.dataset.selected = "false";
+      const check = element("input"); check.type = "checkbox";
+      const main = element("div", "tab-row-main"), activate = element("button");
+      activate.type = "button"; activate.dataset.action = "activate";
+      const mark = element("span", "tab-site-mark"); mark.setAttribute("aria-hidden", "true");
+      main.append(mark, activate, element("span", "tab-row-url"));
+      const details = element("details"), summary = element("summary", "", "⋯");
+      details.append(summary);
+      const meta = element("div", "tab-row-meta");
+      meta.dataset.signature = JSON.stringify([[], "", ""]);
+      row.append(check, main, meta, details);
+      rowTemplate = row;
+    }
+    return rowTemplate.cloneNode(true);
+  }
+  // 关闭的原生菜单不保留三个按钮；打开前同步创建，关闭后释放。
+  function ensureRowMenu(row, tab) {
+    const parts = rowParts.get(row);
+    if (!parts || !tab || parts.menu) return;
+    const menu = element("div", "tab-row-menu");
+    for (const format of ["url", "title", "markdown"]) {
+      const button = element("button", "", message({ url: "tabManageCopyUrl", title: "tabManageCopyTitle", markdown: "tabManageCopyMarkdown" }[format]));
+      button.type = "button"; button.dataset.action = `copy-${format}`;
+      button.dataset.tabId = String(tab.id); button.disabled = !canSelect(tab);
+      menu.append(button);
+    }
+    parts.details.append(menu); parts.menu = menu;
+  }
+  function releaseRowMenu(parts) {
+    if (!parts.menu) return;
+    // 菜单关闭时若焦点还在其中，先回到本行入口，避免移除节点后丢失焦点。
+    if (parts.details.isConnected && parts.menu.contains(parts.details.ownerDocument.activeElement)) parts.summary.focus({ preventScroll: true });
+    parts.menu.remove(); parts.menu = null;
+  }
+  function renderRow(tab, index, duplicateIds, labels) {
+    const safe = safeFor(tab);
+    let row = rowNodes.get(tab.id);
+    if (!row) {
+      row = createRowTemplate();
+      const check = row.children[0], main = row.children[1], meta = row.children[2], details = row.children[3];
+      const mark = main.children[0], activate = main.children[1], address = main.children[2], summary = details.children[0];
+      const id = String(tab.id);
+      row.dataset.tabId = id; check.dataset.tabId = id; activate.dataset.tabId = id;
+      rowParts.set(row, { check, mark, activate, address, meta, details, summary, menu: null });
+      rowNodes.set(tab.id, row);
+    }
+    const parts = rowParts.get(row);
+    if (parts.details.open) ensureRowMenu(row, tab);
+    else releaseRowMenu(parts);
+    const selectable = canSelect(tab), isSelected = selected.has(tab.id);
+    const windowText = grouping === "site" ? windowLabel(tab.windowId) : "";
+    const rowSignature = JSON.stringify([safe.title, safe.url, safe.host, grouping, selectable, isSelected, windowText, index,
+      tab.id === originId, tab.audible, tab.mutedInfo?.muted, tab.pinned, tab.discarded, tab.groupId,
+      tab.splitViewId, tab.cookieStoreId, tab.status, duplicateIds.has(tab.id)]);
+    if (rowSignatures.get(row) === rowSignature) return row;
+    rowSignatures.set(row, rowSignature);
+    if (row.dataset.selected !== String(isSelected)) row.dataset.selected = String(isSelected);
+    row.dataset.grouping = grouping;
+    row.dataset.restricted = String(!selectable);
+    const { check, mark, activate, address, meta, summary, menu } = rowParts.get(row);
+    check.checked = isSelected; check.disabled = !selectable && !isSelected;
+    check.setAttribute("aria-label", `${labels.select}: ${safe.title}`);
+    check.title = check.disabled ? labels.restricted : "";
+    if (activate.textContent !== safe.title) activate.textContent = safe.title;
+    const site = siteMark(safe.host);
+    const restrictedPage = restrictedFor(tab);
+    mark.dataset.restricted = String(restrictedPage);
+    if (restrictedPage) mark.replaceChildren(localIcon("lock"));
+    else { mark.textContent = site.letter; mark.dataset.tone = String(site.tone); }
+    const parsed = safe.parsedUrl;
+    const addressText = grouping === "site" && parsed
+      ? `${parsed.port ? `:${parsed.port}` : ""}${parsed.pathname}${parsed.search}${parsed.hash}` : safe.url || safe.host;
+    if (address.textContent !== addressText) address.textContent = addressText;
+    const badges = [];
+    if (tab.id === originId) badges.push(["recent", labels.recent]);
+    if (tab.audible) badges.push(["playing", labels.playing]);
+    if (tab.mutedInfo?.muted) badges.push(["muted", labels.muted]);
+    if (tab.pinned) badges.push(["pinned", labels.pinned]);
+    if (tab.discarded) badges.push(["sleeping", labels.sleeping]);
+    if (Number.isInteger(tab.groupId) && tab.groupId >= 0) badges.push(["grouped", labels.grouped]);
+    if (Number.isInteger(tab.splitViewId) && tab.splitViewId >= 0) badges.push(["split", labels.split]);
+    if (typeof tab.cookieStoreId === "string" && tab.cookieStoreId) {
+      if (!containers.has(tab.cookieStoreId)) containers.set(tab.cookieStoreId, containers.size + 1);
+      badges.push(["container", message("tabManageContainer", { number: containers.get(tab.cookieStoreId) })]);
+    }
+    if (tab.status === "loading") badges.push(["loading", labels.loading]);
+    if (!selectable) badges.push(["restricted", restrictedPage ? compactMessage("tabManageRestrictedBrowserPage", {}, "Restricted · browser page") : labels.restricted]);
+    if (selectable && safe.status === "excluded") {
+      const signature = safe.reason === "signature";
+      badges.push([signature ? "signature" : "excluded", signature ? compactMessage("tabManageSignatureLink", {}, "Signed link") : compactMessage("tabManageUnshareableLink", {}, "Cannot copy")]);
+    }
+    if (duplicateIds.has(tab.id)) badges.push(["duplicate", labels.duplicate]);
+    const numberText = index != null ? `#${String(index + 1).padStart(2, "0")}` : "";
+    const signature = JSON.stringify([badges, windowText, numberText]);
+    if (meta.dataset.signature !== signature) {
+      meta.replaceChildren(...badges.map(createBadge));
+      if (windowText) meta.append(element("span", "", windowText));
+      if (numberText) meta.append(element("span", "tab-number", numberText));
+      meta.dataset.signature = signature;
+    }
+    summary.setAttribute("aria-label", `${labels.actions}: ${safe.title}`);
+    if (menu) for (const button of menu.children) button.disabled = !selectable;
+    return row;
+  }
+  // 同一标签、组和已选项保留原 DOM 节点，状态事件只改发生变化的内容。
+  function reconcile(parent, nodes) {
+    if (!parent.firstChild && nodes.length) {
+      const fragment = document.createDocumentFragment();
+      fragment.append(...nodes);
+      parent.append(fragment);
+      return;
+    }
+    const wanted = new Set(nodes);
+    let child = parent.firstChild;
+    while (child) {
+      if (wanted.has(child)) { child = child.nextSibling; continue; }
+      const first = child;
+      do { child = child.nextSibling; } while (child && !wanted.has(child));
+      if (first.nextSibling === child) first.remove();
+      else {
+        const range = document.createRange();
+        range.setStartBefore(first);
+        if (child) range.setEndBefore(child);
+        else range.setEnd(parent, parent.childNodes.length);
+        range.deleteContents();
+      }
+    }
+    let cursor = parent.firstChild;
+    for (let i = 0; i < nodes.length;) {
+      const node = nodes[i];
+      if (node === cursor) { cursor = cursor.nextSibling; i++; }
+      else if (node.parentNode !== parent) {
+        // 已筛掉的行仍保留原节点；成段插回时只触发一次 DOM 插入。
+        const fragment = document.createDocumentFragment();
+        do { fragment.append(nodes[i++]); } while (i < nodes.length && nodes[i].parentNode !== parent);
+        parent.insertBefore(fragment, cursor);
+      } else { parent.insertBefore(node, cursor); i++; }
+    }
+  }
   function render() {
-    const query = document.querySelector("#query");
-    const list = document.querySelector("#tabs");
-    const active = document.activeElement;
-    const focusedId = list.contains(active) ? active.dataset.tabId : undefined;
-    const focusedKind = active?.type === "checkbox" ? "checkbox" : "button";
-    const rows = document.createDocumentFragment();
-    let focusedControl;
-    const visibleTabs = filterTabs(tabs, query.value);
-    const total = document.querySelector("#tab-list-total");
-    if (total) {
-      total.textContent = query.value.trim()
-        ? `${visibleTabs.length} / ${tabs.length}`
-        : String(tabs.length);
-    }
-    for (const tab of visibleTabs) {
-      const item = document.createElement("li");
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.dataset.tabId = String(tab.id);
-      checkbox.checked = selected.has(tab.id);
-      checkbox.disabled = !eligibleTab(tab, currentContextIncognito);
-      if (checkbox.disabled) checkbox.title = message("markdownTabNotSelectable");
-      checkbox.setAttribute("aria-label", `${message("markdownSelectTab")}: ${tab.title || tab.url || message("untitledTab")}`);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.tabId = String(tab.id);
-      button.textContent = (tab.pinned ? "📌 " : "") +
-        (tab.title || tab.url || message("untitledTab"));
-      if (button.dataset.tabId === focusedId) focusedControl = focusedKind === "checkbox" ? checkbox : button;
-      item.append(checkbox, button);
-      const host = formatTabHost(tab.url);
-      if (host) {
-        const hostSpan = document.createElement("span");
-        hostSpan.className = "tab-list-host";
-        hostSpan.textContent = host;
-        item.append(hostSpan);
-      }
-      rows.appendChild(item);
-    }
-    list.replaceChildren(rows);
-    if (focusedId != null) (focusedControl || query).focus({ preventScroll: true });
-    const selectedList = document.querySelector("#selected-tabs");
-    selectedList.replaceChildren();
-    for (const item of selected.values()) {
-      const row = document.createElement("li");
-      const label = document.createElement("span");
-      const actual = tabs.find((tab) => tab.id === item.tabId);
-      const changed = !actual || actual.url !== item.url || actual.title !== item.title ||
-        actual.windowId !== item.windowId || Boolean(actual.incognito) !== item.incognito;
-      label.textContent = `${item.title || message("untitledTab")} — ${item.url}${changed ? ` (${message("markdownSelectionChanged")})` : ""}`;
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.dataset.removeTabId = String(item.tabId);
-      remove.textContent = message("markdownRemoveSelected");
-      remove.setAttribute("aria-label", `${message("markdownRemoveSelected")}: ${item.title || item.url}`);
-      row.append(label, remove);
-      selectedList.append(row);
-    }
-    const visibleIds = new Set(visibleTabs.map((tab) => tab.id));
-    const hidden = [...selected.keys()].filter((id) => !visibleIds.has(id)).length;
-    document.querySelector("#selected-tabs-count").textContent =
-      `${message("markdownSelectedCount")}: ${selected.size} · ${message("markdownHiddenSelected")}: ${hidden}`;
-    document.querySelector("#copy-tab-links").disabled = selected.size === 0;
-    document.querySelector("#convert-selected-tabs").disabled = selected.size === 0 || selected.size > 20;
-    document.querySelector("#search-selected-tabs").disabled = selected.size === 0 ||
-      [...selected.values()].some((item) => !item.documentId);
-  }
-
-  function installBatchInteractions(list) {
-    const status = document.querySelector("#tab-list-status");
-    const dialog = document.querySelector("#markdown-batch-dialog");
-    const scope = document.querySelector("#markdown-batch-scope");
-    const previewList = document.querySelector("#markdown-batch-preview");
-    const dialogStatus = document.querySelector("#markdown-batch-status");
-    const start = document.querySelector("#markdown-batch-start");
-    let previewRevision = 0;
-    list.addEventListener("change", async (event) => {
-      const input = event.target;
-      if (input?.type !== "checkbox" || !input.dataset.tabId) return;
-      const tab = tabs.find((item) => String(item.id) === input.dataset.tabId);
-      if (!tab || !eligibleTab(tab, currentContextIncognito)) { input.checked = false; return; }
-      let snapshot;
-      if (input.checked) {
-        snapshot = selectedTabSnapshot(tab);
-        selected.set(tab.id, snapshot);
-      } else selected.delete(tab.id);
-      status.textContent = selected.size > 20 ? message("tabFullTextMarkdownBatchLimit") : "";
-      render();
-      if (!snapshot) return;
-      // 不改变原有勾选与 Markdown 操作；全文搜索另行记录浏览器原生顶层文档。
-      const bound = await selectedDocumentSnapshot(tab, currentContextIncognito).catch(() => null);
-      if (selected.get(tab.id) !== snapshot) return;
-      if (bound) selected.set(tab.id, bound);
-      else status.textContent = message("tabFullTextSelectionChanged");
-      render();
-    });
-    document.querySelector("#selected-tabs").addEventListener("click", (event) => {
-      const id = event.target?.dataset?.removeTabId;
-      if (id == null) return;
-      selected.delete(Number(id));
-      status.textContent = "";
-      render();
-    });
-    document.querySelector("#copy-tab-links").addEventListener("click", async () => {
-      try {
-        const items = [...selected.values()];
-        const redacted = items.some((item) => cleanListUrl(item.url).changed);
-        await navigator.clipboard.writeText(formatTabLinks(items));
-        status.textContent = message(redacted ? "markdownLinksRedacted" : "markdownLinksCopied");
-      } catch (failure) {
-        status.textContent = message(failure?.message === "SENSITIVE_PATH"
-          ? "markdownSensitiveLinkBlocked" : "markdownLinksCopyFailed");
-      }
-    });
-    document.querySelector("#search-selected-tabs").addEventListener("click", async (event) => {
-      const button = event.currentTarget;
-      const items = [...selected.values()].map(({ tabId, windowId, url, incognito, documentId }) =>
-        ({ tabId, windowId, url, incognito, documentId })
-      );
-      if (!items.length || items.some((item) => !item.documentId)) return;
-      button.disabled = true;
-      try {
-        const result = await chrome.runtime.sendMessage({
-          handler: "browserToolbox.tabFullTextSearchSelected", items,
-        });
-        if (!result?.ok) throw Object.assign(new Error("OPEN_FAILED"), { code: result?.code });
-        status.textContent = "";
-      } catch (error) {
-        const key = {
-          SOURCE_CHANGED: "tabFullTextSelectionChanged",
-          INCOGNITO_UNAVAILABLE: "tabFullTextIncognitoUnavailable",
-          TOOLS_DISABLED: "tabFullTextDisabled",
-        }[error?.code] || "tabFullTextOpenFailed";
-        status.textContent = message(key);
-      } finally {
-        render();
-      }
-    });
-    const preview = async () => {
-      const revision = ++previewRevision;
-      start.disabled = true;
-      dialogStatus.textContent = message("markdownBatchChecking");
-      previewList.replaceChildren();
-      try {
-        const result = await chrome.runtime.sendMessage({
-          handler: "browserToolbox.markdownBatch", action: "preview",
-          items: [...selected.values()].map(({ tabId, windowId, url, title, incognito }) =>
-            ({ tabId, windowId, url, title, incognito })
-          ),
-          scope: scope.value,
-        });
-        if (revision !== previewRevision) return;
-        if (!result?.ok || !Array.isArray(result.items)) throw new Error(result?.code || "BATCH_UNAVAILABLE");
-        for (const item of result.items) {
-          const row = document.createElement("li");
-          let host = "";
-          try { host = new URL(item.url).host; } catch (_) { /* 无效来源会由后台拒绝。 */ }
-          const reason = item.code === "SOURCE_CHANGED" ? message("markdownSelectionChanged")
-            : item.code ? message("markdownBatchUnavailable") : "";
-          row.textContent = `${item.title || item.url} — ${host || item.url}${reason ? ` (${reason})` : ""}`;
-          previewList.append(row);
-        }
-        dialogStatus.textContent = `${message("markdownSelectedCount")}: ${result.items.length}`;
-        start.disabled = result.items.length === 0 || result.items.length > 20 ||
-          result.items.some((item) => item.code === "SOURCE_CHANGED");
-      } catch (_) {
-        if (revision !== previewRevision) return;
-        dialogStatus.textContent = message("markdownBatchPreviewFailed");
-      }
+    if (!document.querySelector("#tabs")) return;
+    const list = $("#tabs"), selectionList = $("#selected-tabs"), active = document.activeElement;
+    const inList = list.contains(active), inSelected = selectionList.contains(active);
+    const oldRows = inList ? [...list.querySelectorAll('button[data-action="activate"]')] : [];
+    const oldRow = inList ? active.closest(".tab-row")?.querySelector('button[data-action="activate"]') : null;
+    const oldIndex = Math.max(0, oldRows.indexOf(oldRow));
+    const oldRemove = inSelected ? [...selectionList.querySelectorAll("button[data-remove-tab-id]")] : [];
+    const removeIndex = inSelected ? Math.max(0, oldRemove.indexOf(active)) : -1;
+    const data = buildView();
+    renderControls(data);
+    const selection = currentSelection();
+    const order = new Map(selection.map((item, index) => [item.tabId, index]));
+    const groups = groupInDisplayOrder(data.result, (tab) => grouping === "site" ? safeFor(tab).host : String(tab.windowId));
+    matching = [...groups.values()].flat();
+    checkScopeGuard();
+    const matchingIds = new Set(matching.map((tab) => tab.id));
+    const nodes = []; visibleOrder = [];
+    const labels = {
+      select: message("markdownSelectTab"), restricted: message("tabManageRestricted"),
+      actions: message("tabManageRowActions"), recent: message("tabManageRecentOrigin"),
+      playing: message("tabManagePlaying"), muted: message("tabManageMuted"), pinned: message("tabManagePinned"),
+      sleeping: message("tabManageSleeping"), grouped: message("tabManageGrouped"), split: message("tabManageSplit"),
+      loading: message("tabManageLoading"), duplicate: message("tabManageDuplicate"),
     };
-    document.querySelector("#convert-selected-tabs").addEventListener("click", () => {
-      dialog.showModal();
-      preview();
-    });
-    scope.addEventListener("change", preview);
-    document.querySelector("#markdown-batch-cancel").addEventListener("click", () => {
-      previewRevision++;
-      dialog.close();
-    });
-    dialog.addEventListener("cancel", () => { previewRevision++; });
-    start.addEventListener("click", async () => {
-      start.disabled = true;
-      try {
-        const result = await chrome.runtime.sendMessage({ handler: "browserToolbox.markdownBatch", action: "start" });
-        if (!result?.ok) throw new Error(result?.code || "BATCH_UNAVAILABLE");
-        dialog.close();
-        status.textContent = message("markdownBatchStarted");
-      } catch (failure) {
-        dialogStatus.textContent = message(failure?.message === "SOURCE_CHANGED"
-          ? "markdownSelectionChanged" : "markdownBatchStartFailed");
+    let eligibleCount = 0, chosen = 0;
+    const collapsedSelected = new Set();
+    for (const [key, groupTabs] of groups) {
+      const groupKey = `${grouping}:${key}`, isCollapsed = collapsed.has(groupKey);
+      let heading = groupNodes.get(groupKey);
+      if (!heading) {
+        heading = element("li", "tab-group-header");
+        const toggle = element("button"); toggle.type = "button"; toggle.dataset.action = "toggle-group"; toggle.dataset.groupKey = groupKey;
+        const check = element("input"); check.type = "checkbox"; check.dataset.action = "select-group"; check.dataset.groupKey = groupKey;
+        const mark = element("span", "tab-site-mark"); mark.setAttribute("aria-hidden", "true");
+        const title = element("span", "tab-group-title");
+        title.append(element("span", "tab-group-name"), element("span", "tab-group-subtitle"));
+        heading.append(toggle, check, mark, title, element("span", "tab-group-count"), element("span", "tab-group-selected-order"));
+        groupNodes.set(groupKey, heading);
       }
-    });
+      const toggle = heading.querySelector('button[data-action="toggle-group"]'), check = heading.querySelector("input");
+      toggle.textContent = isCollapsed ? "▸" : "▾";
+      const name = groupName(key, groupTabs); toggle.setAttribute("aria-expanded", String(!isCollapsed)); toggle.setAttribute("aria-label", name);
+      const mark = heading.querySelector(".tab-site-mark"), site = siteMark(key);
+      mark.hidden = grouping !== "site"; mark.textContent = site.letter; mark.dataset.tone = String(site.tone);
+      heading.dataset.grouping = grouping;
+      let groupEligible = 0, groupChosen = 0, count = 0, restrictedCount = 0;
+      const selectedNumbers = [];
+      for (const tab of groupTabs) {
+        const isSelected = selected.has(tab.id);
+        if (canSelect(tab)) { groupEligible++; if (isSelected) groupChosen++; }
+        if (grouping === "window" && restrictedFor(tab)) restrictedCount++;
+        if (isSelected) {
+          count++;
+          if (isCollapsed) { collapsedSelected.add(tab.id); selectedNumbers.push(order.get(tab.id) + 1); }
+        }
+      }
+      eligibleCount += groupEligible; chosen += groupChosen;
+      check.checked = groupEligible > 0 && groupChosen === groupEligible;
+      check.indeterminate = groupChosen > 0 && groupChosen < groupEligible;
+      check.disabled = !groupEligible; check.setAttribute("aria-label", message("tabManageSelectGroup", { name }));
+      const title = heading.querySelector(".tab-group-title"), counter = heading.querySelector(".tab-group-count");
+      const titleName = grouping === "site" ? name : windowLabel(Number(key));
+      const active = grouping === "window" ? activeByWindow.get(Number(key)) : null;
+      const subtitleParts = [];
+      if (active) subtitleParts.push(compactMessage("tabManageWindowActiveSummary", { title: safeFor(active).title }, `Active tab: ${safeFor(active).title}`));
+      if (restrictedCount) subtitleParts.push(compactMessage("tabManageWindowRestrictedCount", { count: restrictedCount }, `${restrictedCount} restricted pages`));
+      const subtitle = subtitleParts.length ? ` · ${subtitleParts.join(" · ")}` : "";
+      if (title.firstChild.textContent !== titleName) title.firstChild.textContent = titleName;
+      if (title.lastChild.textContent !== subtitle) title.lastChild.textContent = subtitle;
+      const totalText = compactMessage("tabManagePageCountCompact", { count: groupTabs.length }, String(groupTabs.length));
+      const selectedText = count ? compactMessage("tabManageGroupSelectedPart", { count }, `${count} selected`) : "";
+      const countText = count ? `${selectedText} / ${totalText}` : totalText;
+      if (counter.textContent !== countText || count && !counter.querySelector(".tab-group-selected-count")) {
+        if (count) counter.replaceChildren(element("span", "tab-group-selected-count", selectedText), document.createTextNode(` / ${totalText}`));
+        else counter.textContent = countText;
+      }
+      const selectedOrder = heading.querySelector(".tab-group-selected-order");
+      const numbers = selectedNumbers.sort((a, b) => a - b).map((number) => `#${String(number).padStart(2, "0")}`).join(" ");
+      if (selectedOrder.textContent !== numbers) selectedOrder.textContent = numbers;
+      selectedOrder.hidden = !numbers; selectedOrder.title = numbers;
+      nodes.push(heading);
+      if (!isCollapsed) for (const tab of groupTabs) {
+        visibleOrder.push(tab); nodes.push(renderRow(tab, order.get(tab.id), data.duplicateIds, labels));
+      }
+    }
+    reconcile(list, nodes);
+    $("#empty-tabs").hidden = matching.length > 0 || !context;
+    $("#select-all").checked = eligibleCount > 0 && chosen === eligibleCount;
+    $("#select-all").indeterminate = chosen > 0 && chosen < eligibleCount;
+    $("#select-all").disabled = !eligibleCount;
+    $("#matching-count").textContent = String(eligibleCount);
+    const eligibleLabel = $("#eligible-count");
+    eligibleLabel.hidden = !context || !windows.has(context.windowId);
+    eligibleLabel.textContent = eligibleLabel.hidden ? "" :
+      compactMessage("tabManageEligibleCount", { count: eligibleCount }, String(eligibleCount));
+    const outside = selection.filter((item) => !matchingIds.has(item.tabId)).length;
+    const selectionSummary = !selected.size ? "" : outside ?
+      message("tabManageSelectionSummary", { selected: selected.size, matching: selected.size - outside, outside }) :
+      compactMessage("tabManageSelectedCountCompact", { count: selected.size }, `${message("markdownSelectedTabs")} ${selected.size}`);
+    let foldedText = "";
+    if (collapsedSelected.size) {
+      const folded = compactMessage("tabManageCollapsedSelectionCount", { count: collapsedSelected.size },
+        `${message("tabManageCollapse")} ${collapsedSelected.size}`);
+      foldedText = `(${folded})`;
+    }
+    const summaryNode = $("#selection-summary"), fullSummary = selectionSummary + (foldedText ? ` · ${foldedText}` : "");
+    if (summaryNode.textContent !== fullSummary) {
+      if (foldedText) summaryNode.replaceChildren(document.createTextNode(`${selectionSummary} · `), element("span", "selection-folded", foldedText));
+      else summaryNode.textContent = selectionSummary;
+    }
+    $("#selection-hint").hidden = selected.size > 0;
+    const outsideSummary = $("#selected-outside-summary");
+    outsideSummary.hidden = outside === 0;
+    outsideSummary.textContent = outside ? message("tabManageSelectionSummary", { selected: selection.length, matching: selection.length - outside, outside }) : "";
+    const panel = $("#selected-panel"), hasSelection = selected.size > 0;
+    // 新的一轮选择跟随窗口宽度；用户手动展开或收起后保留其选择。
+    if (hasSelection && !hadSelection) { panelFollowsViewport = true; panelCollapsed = isNarrowLayout(); }
+    hadSelection = hasSelection;
+    panel.hidden = !hasSelection; $("#show-selected").hidden = !hasSelection;
+    updateSelectedPanel();
+    const scopedSelection = outside ? selection.filter((item) => matchingIds.has(item.tabId)) : selection;
+    const summaryKey = JSON.stringify([preferences.format, preferences.stripTracking, selection.map((item) => item.tabId), scopedSelection.map((item) => item.tabId)]);
+    if (!copySummaryCache || copySummaryCache.key !== summaryKey) {
+      const options = { format: preferences.format, stripTracking: preferences.stripTracking, merge: false };
+      const allResult = buildLinkOutput(selection.map(sourceData), options);
+      const result = outside ? buildLinkOutput(scopedSelection.map(sourceData), options) : allResult;
+      copySummaryCache = { key: summaryKey, allResult, result, selectedCount: scopedSelection.length, count: result.count, review: result.review || result.excluded > 0 || result.tooLarge };
+    }
+    updateCopySummary();
+    const selectedChildren = [], selectedIds = new Set();
+    for (const [i, item] of selection.entries()) {
+      selectedIds.add(item.tabId);
+      const safe = safeLabel(item);
+      const resultRow = copySummaryCache.allResult.rows[i];
+      const excluded = resultRow?.status === "excluded";
+      let row = selectedNodes.get(item.tabId);
+      if (!row) {
+        row = element("li");
+        const number = element("span", "selected-number");
+        const label = element("div", "selected-copy"); label.append(element("strong"), element("small"), element("span", "selected-reason"));
+        const remove = element("button", "", "×"); remove.type = "button"; remove.dataset.removeTabId = String(item.tabId);
+        row.append(number, label, remove); selectedNodes.set(item.tabId, row);
+      }
+      const hidden = !matchingIds.has(item.tabId);
+      const number = `#${String(i + 1).padStart(2, "0")}`;
+      const title = excluded ? compactMessage("linkCopyUnavailableItem", {}, "Unavailable item") : safe.title;
+      const groupState = hidden ? message("tabManageOutsideFilter") :
+        collapsedSelected.has(item.tabId) ? compactMessage("tabManageGroupCollapsed", {}, message("tabManageCollapse")) : "";
+      const detail = [excluded ? "" : safe.host || safe.url, item.windowId != null ? windowLabel(item.windowId) : "", groupState].filter(Boolean).join(" · ");
+      const reasonCode = COPY_EXCLUSION_REASONS.has(resultRow?.reason) ? resultRow.reason : "invalid";
+      const reasonKey = item.invalidReason === "closed" ? "tabManageSelectionClosed" : item.invalidReason === "navigated" ? "tabManageSelectionNavigated" : item.invalid ? "tabManageChanged" : `linkCopyReason${reasonCode[0].toUpperCase()}${reasonCode.slice(1)}`;
+      const reason = excluded ? compactMessage(reasonKey, {}, "Unavailable or unsafe link") : "";
+      const explanation = excluded ? compactMessage("tabManageSelectedExcluded", { reason }, `Excluded: ${reason}`) : "";
+      row.dataset.excluded = String(excluded);
+      if (row.querySelector(".selected-number").textContent !== number) row.querySelector(".selected-number").textContent = number;
+      if (row.querySelector("strong").textContent !== title) row.querySelector("strong").textContent = title;
+      if (row.querySelector("small").textContent !== detail) row.querySelector("small").textContent = detail;
+      const explanationNode = row.querySelector(".selected-reason");
+      explanationNode.hidden = !excluded;
+      if (explanationNode.textContent !== explanation) explanationNode.textContent = explanation;
+      const remove = row.querySelector("button");
+      remove.setAttribute("aria-label", `${message("markdownRemoveSelected")}: ${title}`);
+      selectedChildren.push(row);
+    }
+    reconcile(selectionList, selectedChildren);
+    for (const id of selectedNodes.keys()) if (!selectedIds.has(id)) selectedNodes.delete(id);
+    for (const button of $("#copy-formats").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.format === preferences.format));
+    $("#strip-tracking").checked = preferences.stripTracking;
+    const formatLabel = preferences.format === "markdown" ? "Markdown" : message(preferences.format === "url" ? "tabManageFormatUrl" : "tabManageFormatTitle");
+    const review = copySummaryCache.review;
+    const copyKey = outside ? (review ? "tabManageReviewMatchingCountFormat" : "tabManageCopyMatchingCountFormat") :
+      (review ? "tabManageReviewCountFormat" : "tabManageCopyCountFormat");
+    $("#copy-tab-links").textContent = compactMessage(copyKey, { count: copySummaryCache.count, format: formatLabel },
+      `${message("tabManageCopy")} · ${copySummaryCache.count} · ${formatLabel}`);
+    $("#copy-tab-links").disabled = selected.size === 0;
+    $("#preview-tab-links").disabled = selected.size === 0;
+    $("#convert-selected-tabs").disabled = selected.size === 0;
+    $("#search-selected-tabs").disabled = selected.size === 0 || context?.incognito !== false;
+    $("#search-selected-tabs").title = context?.incognito === true ? message("tabFullTextIncognitoUnavailable") : "";
+    if ((inList || inSelected) && document.activeElement !== active) {
+      if (active.isConnected) active.focus({ preventScroll: true });
+      else if (inSelected && selectedChildren.length) selectedChildren[Math.min(removeIndex, selectedChildren.length - 1)].querySelector("button").focus({ preventScroll: true });
+      else if (inList) {
+        const rows = [...list.querySelectorAll('button[data-action="activate"]')];
+        (rows[Math.min(oldIndex, rows.length - 1)] || list.querySelector('button[data-action="toggle-group"]') || $("#query")).focus({ preventScroll: true });
+      } else $("#query").focus({ preventScroll: true });
+    }
+    if (!hasSelection && panel.contains(active) && !inSelected) $("#clear-selection").focus({ preventScroll: true });
   }
-
-  async function refreshTabs(revision) {
-    const updated = await chrome.tabs.query({}).catch(() => null);
-    // 浏览器事件可能在查询期间到达，只用最新一轮的结果更新列表。
-    if (updated && revision === refreshRevision) {
-      tabs = updated;
-      render();
+  function listScrollPositions() {
+    return [document.scrollingElement || document.documentElement, $(".tab-list-main")]
+      .filter(Boolean).map((node) => ({ node, top: node.scrollTop, left: node.scrollLeft }));
+  }
+  function preserveListScroll(control, update) {
+    const positions = selectionPointerScroll?.control === control ? selectionPointerScroll.positions : listScrollPositions();
+    selectionPointerScroll = null;
+    update();
+    // 选择面板改变宽高时，保持操作前的文档和窄窗列表滚动位置。
+    for (const { node, top, left } of positions) {
+      if (node.scrollTop !== top) node.scrollTop = top;
+      if (node.scrollLeft !== left) node.scrollLeft = left;
     }
   }
-
-  function scheduleRefresh() {
-    const revision = ++refreshRevision;
-    clearTimeout(refreshTimer);
-    refreshTimer = setTimeout(() => refreshTabs(revision), TAB_REFRESH_DELAY_MS);
+  function renderSelection(control) { preserveListScroll(control, render); }
+  async function chooseScope(kind) {
+    const items = currentSelection(), matchingIds = new Set(matching.map((tab) => tab.id));
+    const inside = selectedScope(selected, matchingIds), outside = items.length - inside.length;
+    if (!outside) return { items, all: false };
+    const dialog = $("#scope-dialog");
+    const titles = { copy: ["tabManageScopeCopyTitle", "Confirm which links to copy"], preview: ["tabManageScopePreviewTitle", "Confirm which links to preview"],
+      search: ["tabManageScopeSearchTitle", "Confirm which pages to search"], convert: ["tabManageScopeConvertTitle", "Confirm which pages to convert to Markdown"] };
+    const [titleKey, titleFallback] = titles[kind] || titles.copy;
+    $("#scope-dialog-title").textContent = compactMessage(titleKey, {}, titleFallback);
+    $("#scope-summary").textContent = message("tabManageSelectionSummary", { selected: items.length, matching: inside.length, outside });
+    $("#scope-matching").textContent = message("tabManageOnlyMatching", { count: inside.length });
+    $("#scope-all").textContent = message("tabManageIncludeAll", { count: items.length });
+    $("#scope-matching-detail").textContent = compactMessage("tabManageScopeMatchingDetail", {}, "Use selected pages matching the current filters; exclude selected pages outside them.");
+    $("#scope-all-detail").textContent = compactMessage("tabManageScopeAllDetail", {}, "Also include selected pages outside the current filters.");
+    const numbers = new Map(items.map((item, index) => [item.tabId, `#${String(index + 1).padStart(2, "0")}`]));
+    const unknown = compactMessage("tabManageScopeSourceUnavailable", {}, "Source unavailable");
+    const groups = [];
+    for (const item of inside) {
+      const source = item.invalid || !Number.isInteger(item.windowId) ? unknown : windowLabel(item.windowId);
+      const last = groups.at(-1);
+      if (last?.source === source) last.numbers.push(numbers.get(item.tabId));
+      else groups.push({ source, numbers: [numbers.get(item.tabId)] });
+    }
+    const matchingText = groups.map(({ source, numbers: groupNumbers }) => compactMessage("tabManageScopeWindowEntries", {
+      items: groupNumbers.join(", "), window: source,
+    }, `${groupNumbers.join(", ")} · ${source}`)).join("; ");
+    const extraText = items.filter((item) => !matchingIds.has(item.tabId)).map((item) => {
+      const source = item.invalid ? unknown : [safeLabel(item).host, Number.isInteger(item.windowId) ? windowLabel(item.windowId) : ""].filter(Boolean).join(" · ") || unknown;
+      const number = numbers.get(item.tabId);
+      return compactMessage("tabManageScopeItemSource", { number, source }, `${number} (${source})`);
+    }).join("; ");
+    $("#scope-matching-items").textContent = compactMessage("tabManageScopeItems", { items: matchingText }, `Items: ${matchingText}`);
+    $("#scope-all-items").textContent = compactMessage("tabManageScopeAdditionalItems", { items: extraText }, `Additionally included: ${extraText}`);
+    $("#scope-no-matching").hidden = inside.length !== 0;
+    $("#scope-no-matching").textContent = inside.length ? "" : compactMessage("tabManageScopeNoMatching", {}, "No selected pages match. Choose all or cancel.");
+    const consequence = kind === "search" ? ["tabManageScopeSearchConsequence", "Page identity is checked before reading; no other pages are included."] :
+      kind === "convert" ? ["tabManageScopeConvertConsequence", "Review the reading scope next; up to 20 pages."] :
+      ["tabManageScopeCopyConsequence", "Sources and copyable content will be checked again."];
+    $("#scope-consequence").textContent = compactMessage(consequence[0], {}, consequence[1]);
+    dialog.dataset.matchingCount = String(inside.length); dialog.dataset.allCount = String(items.length);
+    dialog.querySelector('[value="matching"]').checked = true;
+    updateScopeContinue();
+    dialog.showModal();
+    return await new Promise((resolve) => { scopeResolve = (choice) => resolve(choice === "all" ? { items, all: true } :
+      choice === "matching" ? { items: inside, all: false } : null); });
   }
-
-  function tabFromEvent(event, list) {
-    const button = event.target?.closest?.("button[data-tab-id]");
-    if (!button || !list.contains(button)) return null;
-    return tabs.find((tab) => String(tab.id) === button.dataset.tabId) || null;
+  function updateScopeContinue() {
+    const dialog = $("#scope-dialog"), matchingChoice = dialog.querySelector(':checked')?.value !== "all";
+    const count = Number(matchingChoice ? dialog.dataset.matchingCount : dialog.dataset.allCount) || 0;
+    $("#scope-continue").disabled = count === 0 || Boolean(scopeRefresh);
+    $("#scope-continue").textContent = compactMessage("tabManageContinueCount", { count }, `Continue (${count} pages)`);
   }
-
-  function installListInteractions(list) {
-    // 列表使用事件委托，避免标签数量增长时为每个按钮创建长期闭包监听器。
-    list.addEventListener("click", async (event) => {
-      const tab = tabFromEvent(event, list);
-      if (!tab) return;
-      try {
-        const active = await chrome.tabs.update(tab.id, { active: true });
-        if (active?.windowId != null) await chrome.windows.update(active.windowId, { focused: true });
-        window.close();
-      } catch (_) {
-        scheduleRefresh();
+  function finishScope(choice) {
+    if (!scopeResolve) return;
+    if (scopeGuard && choice === "all") scopeGuard.all = true;
+    const done = scopeResolve; scopeResolve = null; $("#scope-dialog").close();
+    $("#scope-matching-items").textContent = ""; $("#scope-all-items").textContent = "";
+    done(choice);
+  }
+  async function withScope(action, kind) {
+    if (scopeGuard || destroyed || !context) return;
+    const guard = { items: currentSelection(), matchingIds: new Set(matching.map((tab) => tab.id)), changed: false };
+    guard.confirmed = guard.items.some((item) => !guard.matchingIds.has(item.tabId));
+    guard.stopped = new Promise((resolve) => { guard.cancel = resolve; });
+    scopeGuard = guard;
+    try {
+      while (scopeRefresh && !guard.changed) await Promise.race([scopeRefresh, guard.stopped]);
+      if (guard.changed || destroyed || !context) return;
+      const choice = await chooseScope(kind);
+      if (guard.changed || !choice?.items.length || destroyed || !context) return;
+      while (scopeRefresh && !guard.changed) await Promise.race([scopeRefresh, guard.stopped]);
+      checkScopeGuard();
+      if (guard.changed || destroyed || !context) return;
+      const { items } = choice;
+      if (items.some((item) => selected.get(item.tabId) !== item)) { status(message("commandCenterScopeChanged")); return; }
+      guard.all = choice.all;
+      guard.executing = true;
+      await action(items);
+    } finally {
+      if (scopeGuard === guard) scopeGuard = null;
+    }
+  }
+  async function mapLimited(items, limit, callback) {
+    const output = new Array(items.length);
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) { const index = next++; output[index] = await callback(items[index], index); }
+    }));
+    return output;
+  }
+  function updateScopeFromTab(guard, tab) {
+    if (!guard || guard.changed || guard.all) return;
+    const known = tabsById.get(tab.id);
+    if (!known) return;
+    const grouped = (value) => Number.isInteger(value) && value >= 0;
+    const filterChanged = [...activeFilters].some((key) => key === "muted" ?
+      Boolean(known.mutedInfo?.muted) !== Boolean(tab.mutedInfo?.muted) :
+      key === "grouped" ? grouped(known.groupId) !== grouped(tab.groupId) : Boolean(known[key]) !== Boolean(tab[key]));
+    const searchChanged = Boolean($("#query").value.trim()) && known.title !== tab.title;
+    const duplicateChanged = view === "duplicates" && (known.status !== tab.status || known.cookieStoreId !== tab.cookieStoreId);
+    if (filterChanged || searchChanged || duplicateChanged) applyScopeTab(tab, true);
+  }
+  async function refreshDuplicateScope(guard) {
+    if (!guard || guard.changed) return !guard?.changed;
+    if (guard.all || view !== "duplicates") return true;
+    // 重复关系还取决于未选中的标签，单独读取所选标签不足以核实当前范围。
+    queueRefresh(true);
+    return await scopeReady(guard);
+  }
+  async function revalidate(items, requireSelected, guard = null) {
+    if (guard && !await refreshDuplicateScope(guard)) return items.map(() => ({ invalid: true, invalidReason: "invalid" }));
+    let latestWindows;
+    try { latestWindows = new Map((await api.windows.getAll({ windowTypes: ["normal"] })).map((win) => [win.id, win])); }
+    catch (_) { return items.map((item) => ({ invalid: true, invalidReason: item.invalidReason || "invalid" })); }
+    return await mapLimited(items, 8, async (item) => {
+      if (item.invalid || requireSelected && selected.get(item.tabId) !== item) {
+        return { invalid: true, invalidReason: item.invalidReason || selected.get(item.tabId)?.invalidReason || "invalid" };
       }
+      try {
+        const tab = await api.tabs.get(item.tabId);
+        if (!visible(tab, latestWindows) || !matchesSnapshot(item, tab, generation(item.tabId)) ||
+            requireSelected && selected.get(item.tabId) !== item) {
+          return { invalid: true, invalidReason: selected.get(item.tabId)?.invalidReason || "invalid" };
+        }
+        updateScopeFromTab(guard, tab);
+        return { title: tab.title || "", url: tab.url, contextLabel: contextLabel(item) };
+      } catch (_) { return { invalid: true, invalidReason: selected.get(item.tabId)?.invalidReason || "invalid" }; }
+    });
+  }
+  async function copyItems(items, forcedPreview, isSingle = false, format = preferences.format) {
+    if (!copy || !items.length || copyInFlight) return;
+    copyInFlight = true;
+    const scope = isSingle ? "single" : "batch", instance = copy[scope];
+    const prefs = isSingle ? copy.singlePreferences : preferences;
+    if (isSingle && prefs.format !== format) void savePreferences("single", { format });
+    const previous = activeCopy;
+    const guard = isSingle ? null : scopeGuard;
+    const operation = { scope, ids: new Set(items.map((item) => item.tabId)), items: [...items], guard };
+    activeCopy = operation;
+    try {
+      const result = await instance.run({
+        items: items.map(sourceData), format, stripTracking: prefs.stripTracking, preview: forcedPreview,
+        onClose: () => {
+          if (guard) { guard.changed = true; guard.cancel(); }
+          if (activeCopy === operation) activeCopy = null;
+        },
+        revalidate: async () => {
+          if (!await scopeReady(guard)) return null;
+          const latest = await scopeWait(revalidate(operation.items, !isSingle, guard), guard);
+          return latest && await scopeReady(guard) ? latest : null;
+        },
+      });
+      if (activeCopy === operation && result?.status === "copied") activeCopy = null;
+      else if (activeCopy === operation && result?.status === "busy") activeCopy = previous;
+    } catch (_) {
+      if (activeCopy === operation) activeCopy = null;
+      status(message("markdownLinksCopyFailed"));
+    } finally { copyInFlight = false; }
+  }
+  async function savePreferences(scope, patch, fromComponent = false) {
+    const current = scope === "batch" ? preferences : copy.singlePreferences;
+    Object.assign(current, patch);
+    if (typeof patch.stripTracking === "boolean") {
+      preferences.stripTracking = patch.stripTracking;
+      if (copy) copy.singlePreferences.stripTracking = patch.stripTracking;
+    }
+    if (!fromComponent) invalidateOutput();
+    render();
+    if (fromComponent) return;
+    const incognito = context?.incognito;
+    preferenceQueue = preferenceQueue.then(() => saveLinkPreferences(scope, incognito, patch))
+      .catch(() => { status(message("tabManagePreferenceSaveFailed")); });
+    await preferenceQueue;
+  }
+  async function documentResults(items, guard) {
+    if (!await refreshDuplicateScope(guard)) return items.map((item) => ({ item, reason: "tabManageChanged" }));
+    let latestWindows;
+    try { latestWindows = new Map((await api.windows.getAll({ windowTypes: ["normal"] })).map((win) => [win.id, win])); }
+    catch (_) { return items.map((item) => ({ item, reason: "tabManageChanged" })); }
+    return mapLimited(items, 8, async (item) => {
+      if (item.invalid || selected.get(item.tabId) !== item) return { item, reason: "tabManageChanged" };
+      const expectedGeneration = generation(item.tabId);
+      try {
+        const current = await api.tabs.get(item.tabId);
+        if (selected.get(item.tabId) !== item || expectedGeneration !== generation(item.tabId) ||
+            !visible(current, latestWindows) || !matchesSnapshot(item, current, expectedGeneration)) return { item, reason: "tabManageChanged" };
+        updateScopeFromTab(guard, current);
+        if (current.discarded || current.status !== "complete") return { item, reason: "tabManageSearchNotLoaded" };
+        const frame = await api.webNavigation.getFrame({ tabId: item.tabId, frameId: 0 });
+        if (selected.get(item.tabId) !== item || expectedGeneration !== generation(item.tabId)) return { item, reason: "tabManageChanged" };
+        if (!frame || typeof frame.documentId !== "string" || !frame.documentId || frame.url !== current.url ||
+            frame.documentLifecycle && frame.documentLifecycle !== "active") return { item, reason: "tabManageSearchNoIdentity" };
+        return { item, value: { tabId: current.id, windowId: current.windowId, url: current.url, incognito: current.incognito, documentId: frame.documentId } };
+      } catch (_) { return { item, reason: "tabManageSearchNoIdentity" }; }
+    });
+  }
+  async function confirmAvailable(results) {
+    const failures = results.filter((entry) => !entry.value), available = results.filter((entry) => entry.value);
+    if (!failures.length) return available.map((entry) => entry.item);
+    $("#search-unavailable-summary").textContent = message("tabManageSearchAvailableCount", { available: available.length, unavailable: failures.length });
+    const fragment = document.createDocumentFragment();
+    for (const entry of failures) fragment.append(element("li", "", `${safeLabel(entry.item).title} — ${message(entry.reason)}`));
+    $("#search-unavailable-list").replaceChildren(fragment);
+    $("#search-unavailable-continue").disabled = available.length === 0;
+    $("#search-unavailable-dialog").showModal();
+    return await new Promise((resolve) => { searchResolve = (yes) => resolve(yes ? available.map((entry) => entry.item) : null); });
+  }
+  function finishSearchConfirm(yes) {
+    if (!searchResolve) return;
+    const done = searchResolve; searchResolve = null; $("#search-unavailable-dialog").close(); done(yes);
+  }
+  async function searchItems(items) {
+    if (context?.incognito !== false) { status(message("tabFullTextIncognitoUnavailable")); return; }
+    const guard = scopeGuard;
+    const results = await scopeWait(documentResults(items, guard), guard);
+    if (!results || !await scopeReady(guard)) return;
+    const approved = await confirmAvailable(results);
+    if (!approved?.length || !await scopeReady(guard)) return;
+    const final = await scopeWait(documentResults(approved, guard), guard);
+    if (!final || !await scopeReady(guard)) return;
+    if (final.some((entry) => !entry.value)) { status(message("tabManageChanged")); return; }
+    try {
+      const result = await scopeWait(api.runtime.sendMessage({ handler: "browserToolbox.tabFullTextSearchSelected", items: final.map((entry) => entry.value) }), guard);
+      if (!await scopeReady(guard)) return;
+      if (!result?.ok) throw Object.assign(new Error("OPEN_FAILED"), { code: result?.code });
+      status("");
+    } catch (error) {
+      if (guard?.changed) return;
+      status(message({ SOURCE_CHANGED: "tabFullTextSelectionChanged", INCOGNITO_UNAVAILABLE: "tabFullTextIncognitoUnavailable", TOOLS_DISABLED: "tabFullTextDisabled" }[error?.code] || "tabFullTextOpenFailed"));
+    }
+  }
+  async function previewMarkdown() {
+    const guard = markdownGuard, items = markdownItems;
+    const localRevision = ++markdownRevision;
+    $("#markdown-batch-start").disabled = true;
+    $("#markdown-batch-preview").replaceChildren();
+    if (!guard || guard.changed || !sameSelection(items)) { $("#markdown-batch-status").textContent = message("tabManageChanged"); return; }
+    $("#markdown-batch-status").textContent = message("markdownBatchChecking");
+    try {
+      const latest = await scopeWait(revalidate(items, true, guard), guard);
+      if (!latest || !await scopeReady(guard) || localRevision !== markdownRevision) return;
+      if (latest.some((item) => item.invalid) || !sameSelection(items)) { $("#markdown-batch-status").textContent = message("tabManageChanged"); return; }
+      const result = await scopeWait(api.runtime.sendMessage({
+        handler: "browserToolbox.markdownBatch", action: "preview", scope: $("#markdown-batch-scope").value,
+        items: items.map(({ tabId, windowId, url, title, incognito }) => ({ tabId, windowId, url, title, incognito })),
+      }), guard);
+      if (!await scopeReady(guard) || localRevision !== markdownRevision) return;
+      if (!result?.ok || !Array.isArray(result.items) || result.items.length !== markdownItems.length || !sameSelection(markdownItems)) throw new Error("SOURCE_CHANGED");
+      const fragment = document.createDocumentFragment();
+      for (const [index, item] of result.items.entries()) {
+        const safe = safeLabel(markdownItems[index]);
+        const reason = item.code ? ` (${message(item.code === "SOURCE_CHANGED" ? "markdownSelectionChanged" : "markdownBatchUnavailable")})` : "";
+        fragment.append(element("li", "", `${safe.title} — ${safe.host}${reason}`));
+      }
+      $("#markdown-batch-preview").replaceChildren(fragment);
+      $("#markdown-batch-status").textContent = `${message("markdownSelectedCount")}: ${result.items.length}`;
+      $("#markdown-batch-start").disabled = result.items.some((item) => item.code);
+    } catch (_) {
+      if (localRevision === markdownRevision) $("#markdown-batch-status").textContent = message("markdownBatchPreviewFailed");
+    }
+  }
+  async function convertItems(items) {
+    if (items.length > 20) { status(message("tabManageOverLimit", { count: items.length - 20 })); return; }
+    if (!sameSelection(items)) { status(message("tabManageChanged")); return; }
+    markdownItems = items; markdownGuard = scopeGuard;
+    $("#markdown-batch-dialog").showModal();
+    await previewMarkdown();
+  }
+  async function activate(tab) {
+    try {
+      const result = await api.tabs.update(tab.id, { active: true });
+      if (result?.windowId != null) await api.windows.update(result.windowId, { focused: true });
+      if (!selected.size) window.close();
+    } catch (_) { scheduleRefresh(); }
+  }
+  function protectedTab(tab) {
+    return Boolean(tab.pinned || tab.active || tab.audible || tab.id === originId ||
+      Number.isInteger(tab.groupId) && tab.groupId >= 0 || Number.isInteger(tab.splitViewId) && tab.splitViewId >= 0);
+  }
+  function installInteractions() {
+    const list = $("#tabs");
+    list.addEventListener("click", (event) => {
+      const summary = event.target.closest("summary"), details = summary?.parentElement, row = details?.parentElement;
+      const parts = rowParts.get(row);
+      if (parts?.summary === summary && !details.open) ensureRowMenu(row, tabsById.get(Number(row.dataset.tabId)));
+    }, true);
+    list.addEventListener("toggle", (event) => {
+      const details = event.target, row = details.parentElement, parts = rowParts.get(row);
+      if (!parts || parts.details !== details) return;
+      if (details.open) ensureRowMenu(row, tabsById.get(Number(row.dataset.tabId)));
+      else releaseRowMenu(parts);
+    }, true);
+    document.addEventListener("pointerdown", (event) => {
+      const control = event.target.closest('#tabs input[data-tab-id], #tabs input[data-action="select-group"], #select-all, #invert-selection, #clear-selection, #clear-selected-panel, #selected-tabs button[data-remove-tab-id], #toggle-selected, #show-selected');
+      selectionPointerScroll = event.button === 0 && control ? { control, positions: listScrollPositions() } : null;
+    });
+    document.addEventListener("pointercancel", () => { selectionPointerScroll = null; });
+    document.addEventListener("keydown", () => { selectionPointerScroll = null; });
+    list.addEventListener("click", async (event) => {
+      const control = event.target.closest("[data-action], input[data-tab-id]");
+      if (!control || !list.contains(control)) return;
+      const id = Number(control.dataset.tabId), tab = tabsById.get(id);
+      if (control.type === "checkbox" && tab) {
+        if (event.shiftKey && anchor != null) {
+          const start = visibleOrder.findIndex((item) => item.id === anchor), end = visibleOrder.findIndex((item) => item.id === id);
+          if (start >= 0 && end >= 0) updateSelection(selected, visibleOrder.slice(Math.min(start, end), Math.max(start, end) + 1), control.checked, generation);
+          else updateSelection(selected, [tab], control.checked, generation);
+        } else if (control.checked) updateSelection(selected, [tab], true, generation);
+        else selected.delete(id);
+        anchor = id; invalidateOutput(); renderSelection(control); return;
+      }
+      if (control.dataset.action === "toggle-group") {
+        const key = control.dataset.groupKey; collapsed.has(key) ? collapsed.delete(key) : collapsed.add(key);
+        render(); return;
+      }
+      if (!tab) return;
+      if (control.dataset.action === "activate") { await activate(tab); return; }
+      if (control.dataset.action?.startsWith("copy-")) {
+        const details = control.closest("details");
+        const item = snapshot(tab, generation(tab.id));
+        await copyItems([item], false, true, control.dataset.action.slice(5));
+        // 等待复制期间菜单可能已关闭并重开，旧按钮不能关闭新菜单。
+        if (details && control.closest("details") === details) {
+          const parts = rowParts.get(details.parentElement);
+          // 面板或其他控件已取得焦点时，不从那里夺回；仍在菜单中才返回本行入口。
+          if (parts?.menu?.contains(document.activeElement)) parts.summary.focus({ preventScroll: true });
+          details.open = false;
+        }
+      }
+    });
+    list.addEventListener("change", (event) => {
+      const input = event.target;
+      if (input.dataset.action !== "select-group") return;
+      const [type, ...parts] = input.dataset.groupKey.split(":"); const key = parts.join(":");
+      const groupTabs = matching.filter((tab) => (type === "window" ? String(tab.windowId) : safeFor(tab).host) === key);
+      updateSelection(selected, groupTabs, input.checked, generation); anchor = null; invalidateOutput(); renderSelection(input);
     });
     list.addEventListener("auxclick", async (event) => {
       if (event.button !== 1) return;
-      const tab = tabFromEvent(event, list);
+      const control = event.target.closest('button[data-tab-id][data-action="activate"]');
+      const tab = control && tabsById.get(Number(control.dataset.tabId));
       if (!tab) return;
       event.preventDefault();
-      // 标签可能在点击前被其它窗口关闭，仍刷新一次列表。
-      await chrome.tabs.remove(tab.id).catch(() => {});
+      const expected = { id: tab.id, windowId: tab.windowId, incognito: tab.incognito, url: tab.url };
+      let confirmed = false;
+      if (protectedTab(tab)) {
+        if (!window.confirm(message("tabManageConfirmSingleClose"))) return;
+        confirmed = true;
+      }
+      const expectedGeneration = generation(tab.id);
+      try {
+        const sameTarget = (current) => generation(expected.id) === expectedGeneration && visible(current) &&
+          current.id === expected.id && current.windowId === expected.windowId && current.incognito === expected.incognito && current.url === expected.url;
+        let current = await api.tabs.get(expected.id);
+        if (!sameTarget(current)) return;
+        if (!confirmed && protectedTab(current)) {
+          if (!window.confirm(message("tabManageConfirmSingleClose"))) return;
+          current = await api.tabs.get(expected.id);
+          if (!sameTarget(current)) return;
+        }
+        await api.tabs.remove(expected.id);
+      } catch (_) { /* 目标已不可核实时不改找其他标签。 */ }
       scheduleRefresh();
     });
+    list.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !event.isComposing && event.keyCode !== 229) {
+        const details = event.target.closest("details"), parts = rowParts.get(details?.parentElement);
+        if (parts?.details === details && details.open) {
+          event.preventDefault(); event.stopPropagation();
+          details.open = false; parts.summary.focus({ preventScroll: true }); releaseRowMenu(parts);
+          return;
+        }
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+        event.preventDefault(); updateSelection(selected, matching, true, generation); anchor = null; invalidateOutput(); renderSelection(null); return;
+      }
+      if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
+      const control = event.target.closest('button[data-action="activate"], input[data-tab-id]');
+      if (!control) return;
+      const controls = [...list.querySelectorAll(control.type === "checkbox" ? "input[data-tab-id]" : 'button[data-action="activate"]')];
+      const index = controls.indexOf(control), next = controls[index + (event.key === "ArrowDown" ? 1 : -1)];
+      if (next) { event.preventDefault(); next.focus(); }
+    });
+    $("#select-all").addEventListener("change", (event) => { updateSelection(selected, matching, event.target.checked, generation); anchor = null; invalidateOutput(); renderSelection(event.target); });
+    $("#invert-selection").addEventListener("click", (event) => {
+      const add = [], remove = [];
+      for (const tab of matching) (selected.has(tab.id) ? remove : add).push(tab);
+      updateSelection(selected, remove, false, generation); updateSelection(selected, add, true, generation);
+      anchor = null; invalidateOutput(); renderSelection(event.currentTarget);
+    });
+    const clear = (event) => { selected.clear(); anchor = null; invalidateOutput(); renderSelection(event.currentTarget); };
+    $("#clear-selection").addEventListener("click", clear); $("#clear-selected-panel").addEventListener("click", clear);
+    $("#selected-tabs").addEventListener("click", (event) => {
+      const id = event.target.dataset.removeTabId;
+      if (id == null) return; selected.delete(Number(id)); invalidateOutput(); renderSelection(event.target);
+    });
+    $("#toggle-selected").addEventListener("click", (event) => {
+      panelFollowsViewport = false; panelCollapsed = !panelCollapsed; preserveListScroll(event.currentTarget, updateSelectedPanel);
+    });
+    $("#show-selected").addEventListener("click", (event) => {
+      panelFollowsViewport = false; panelCollapsed = false;
+      preserveListScroll(event.currentTarget, () => { updateSelectedPanel(); $("#toggle-selected").focus({ preventScroll: true }); });
+    });
+    const updateLayout = () => {
+      if (!hadSelection || !panelFollowsViewport) return;
+      // 自动收起前将即将隐藏的焦点移到展开入口；主复制按钮在窄窗底栏仍可见。
+      const narrow = isNarrowLayout(), focused = document.activeElement;
+      if (narrow && ($("#selected-body").contains(focused) ||
+          $(".tab-list-actions").contains(focused) && focused !== $("#copy-tab-links"))) {
+        $("#toggle-selected").focus({ preventScroll: true });
+      }
+      panelCollapsed = narrow; updateSelectedPanel();
+    };
+    if (narrowLayout?.addEventListener) narrowLayout.addEventListener("change", updateLayout);
+    else if (narrowLayout?.addListener) narrowLayout.addListener(updateLayout);
+    else window.addEventListener("resize", updateLayout);
+    const changeFilter = () => { anchor = null; render(); };
+    $("#query").addEventListener("input", changeFilter);
+    for (const id of ["window-scope", "sort-order"]) $(`#${id}`).addEventListener("change", changeFilter);
+    const sitePicker = $("#site-picker"), siteQuery = $("#site-filter-query"), siteSelect = $("#site-filter");
+    const finishSitePicker = (apply, restoreFocus) => {
+      if (apply && siteCandidate) siteFilter = siteCandidate;
+      else siteCandidate = siteFilter;
+      sitePicker.open = false; siteQuery.value = "";
+      if (apply) changeFilter(); else filterSiteOptions();
+      if (restoreFocus) sitePicker.querySelector("summary").focus({ preventScroll: true });
+    };
+    sitePicker.addEventListener("toggle", () => {
+      if (globalThis.document !== sitePicker.ownerDocument) return;
+      if (sitePicker.open) {
+        siteCandidate = siteFilter; filterSiteOptions();
+        siteQuery.focus({ preventScroll: true });
+      } else {
+        siteCandidate = siteFilter; siteQuery.value = ""; filterSiteOptions();
+      }
+    });
+    siteQuery.addEventListener("input", filterSiteOptions);
+    siteQuery.addEventListener("keydown", (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
+      if (["ArrowDown", "ArrowUp"].includes(event.key)) {
+        event.preventDefault(); siteSelect.focus({ preventScroll: true });
+      } else if (event.key === "Enter" && siteCandidate) {
+        event.preventDefault(); finishSitePicker(true, true);
+      }
+    });
+    siteSelect.addEventListener("keydown", (event) => {
+      if (!sitePicker.open || event.isComposing || event.keyCode === 229) return;
+      if (["Enter", " "].includes(event.key) && siteCandidate) { event.preventDefault(); finishSitePicker(true, true); }
+      else if (["ArrowDown", "ArrowUp", "Home", "End", "PageDown", "PageUp"].includes(event.key)) {
+        event.preventDefault(); moveSiteCandidate(event.key);
+      } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        siteTypeahead += event.key.toLocaleLowerCase();
+        clearTimeout(siteTypeaheadTimer); siteTypeaheadTimer = setTimeout(() => { siteTypeahead = ""; }, 700);
+        const match = [...siteSelect.querySelectorAll('[role="option"]')].find((row) => row.dataset.value.toLocaleLowerCase().startsWith(siteTypeahead));
+        if (match) { siteCandidate = match.dataset.value; filterSiteOptions(); siteSelect.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" }); }
+      }
+    });
+    sitePicker.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !sitePicker.open || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault(); finishSitePicker(false, true);
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (sitePicker.open && !sitePicker.contains(event.target)) finishSitePicker(false, false);
+    });
+    sitePicker.addEventListener("focusout", () => {
+      setTimeout(() => { if (globalThis.document === sitePicker.ownerDocument && sitePicker.open && !sitePicker.contains(document.activeElement)) finishSitePicker(false, false); }, 0);
+    });
+    siteSelect.addEventListener("click", (event) => {
+      const option = event.target.closest('[role="option"]');
+      if (!option || !siteSelect.contains(option)) return;
+      siteCandidate = option.dataset.value; finishSitePicker(true, true);
+    });
+    for (const key of ["window", "site"]) $(`#group-${key}`).addEventListener("click", () => { grouping = key; changeFilter(); });
+    for (const key of ["all", "duplicates"]) $(`#view-${key}`).addEventListener("click", () => { view = key; changeFilter(); });
+    $("#status-filters").addEventListener("click", (event) => {
+      const key = event.target.dataset.status; if (!key) return;
+      activeFilters.has(key) ? activeFilters.delete(key) : activeFilters.add(key); changeFilter();
+    });
+    $("#clear-filters").addEventListener("click", () => {
+      $("#query").value = ""; $("#window-scope").value = "all"; siteFilter = "all"; siteCandidate = "all";
+      $("#sort-order").value = "default"; view = "all"; activeFilters.clear(); changeFilter();
+      $("#query").focus({ preventScroll: true });
+    });
+    $("#copy-formats").addEventListener("click", (event) => { if (event.target.dataset.format) savePreferences("batch", { format: event.target.dataset.format }); });
+    $("#strip-tracking").addEventListener("change", (event) => savePreferences("batch", { stripTracking: event.target.checked }));
+    $("#copy-tab-links").addEventListener("click", () => withScope((items) => copyItems(items, false), "copy"));
+    $("#preview-tab-links").addEventListener("click", () => withScope((items) => copyItems(items, true), "preview"));
+    $("#search-selected-tabs").addEventListener("click", () => withScope(searchItems, "search"));
+    $("#convert-selected-tabs").addEventListener("click", () => withScope(convertItems, "convert"));
+    $("#scope-dialog").addEventListener("change", updateScopeContinue);
+    $("#scope-close").addEventListener("click", () => finishScope(null));
+    $("#scope-cancel").addEventListener("click", () => finishScope(null));
+    $("#scope-continue").addEventListener("click", () => {
+      if (!scopeRefresh && !$("#scope-continue").disabled) finishScope($("#scope-dialog").querySelector(":checked").value);
+    });
+    $("#scope-dialog").addEventListener("cancel", (event) => { event.preventDefault(); finishScope(null); });
+    $("#search-unavailable-cancel").addEventListener("click", () => finishSearchConfirm(false));
+    $("#search-unavailable-continue").addEventListener("click", () => finishSearchConfirm(true));
+    $("#search-unavailable-dialog").addEventListener("cancel", (event) => { event.preventDefault(); finishSearchConfirm(false); });
+    $("#markdown-batch-scope").addEventListener("change", previewMarkdown);
+    const clearMarkdown = () => {
+      if (markdownGuard) { markdownGuard.changed = true; markdownGuard.cancel(); }
+      markdownRevision++; markdownGuard = null; markdownItems = [];
+      $("#markdown-batch-start").disabled = true;
+      $("#markdown-batch-preview").replaceChildren();
+    };
+    $("#markdown-batch-cancel").addEventListener("click", () => { clearMarkdown(); $("#markdown-batch-dialog").close(); });
+    $("#markdown-batch-dialog").addEventListener("cancel", clearMarkdown);
+    $("#markdown-batch-start").addEventListener("click", async () => {
+      const guard = markdownGuard, items = markdownItems, localRevision = markdownRevision;
+      if (!guard || !$("#markdown-batch-dialog").open || $("#markdown-batch-start").disabled) return;
+      $("#markdown-batch-start").disabled = true;
+      try {
+        const latest = await scopeWait(revalidate(items, true, guard), guard);
+        if (!latest || !await scopeReady(guard) || localRevision !== markdownRevision) return;
+        if (latest.some((item) => item.invalid) || !sameSelection(items)) { $("#markdown-batch-status").textContent = message("tabManageChanged"); return; }
+        const result = await scopeWait(api.runtime.sendMessage({ handler: "browserToolbox.markdownBatch", action: "start" }), guard);
+        if (!await scopeReady(guard) || localRevision !== markdownRevision) return;
+        if (!result?.ok) throw new Error(result?.code || "BATCH_UNAVAILABLE");
+        clearMarkdown(); $("#markdown-batch-dialog").close(); status(message("markdownBatchStarted"));
+      } catch (error) { $("#markdown-batch-status").textContent = message(error.message === "SOURCE_CHANGED" ? "markdownSelectionChanged" : "markdownBatchStartFailed"); }
+    });
   }
-
-  globalThis.BrowserToolboxTabListPage = Object.freeze({ filterTabs, installListInteractions });
-
-  globalThis.document?.addEventListener?.("DOMContentLoaded", async () => {
-    const locale = await Promise.race([
-      globalThis.BrowserToolboxSettingsRepositoryInstance.getStoredLocale().catch(() => null),
-      new Promise((resolve) => setTimeout(() => resolve(null), LOCALE_READ_TIMEOUT_MS)),
-    ]);
-    // 语言偏好只是显示增强项；存储事件竞争或浏览器暂时变慢时，不能阻塞标签页列表。
-    if (locale) BrowserToolboxI18n.setLocale(locale);
-    BrowserToolboxI18n.apply(document);
-    await globalThis.BrowserToolboxTheme?.applyStoredTheme?.(document);
-    globalThis.BrowserToolboxTheme?.watchTheme?.(document);
-    const currentTab = await chrome.tabs.getCurrent().catch(() => null);
-    currentContextIncognito = typeof currentTab?.incognito === "boolean" ? currentTab.incognito : null;
-    const list = document.querySelector("#tabs");
-    installListInteractions(list);
-    installBatchInteractions(list);
-    document.querySelector("#query").addEventListener("input", render);
-    for (const event of [
-      chrome.tabs.onCreated, chrome.tabs.onRemoved, chrome.tabs.onMoved,
-      chrome.tabs.onAttached, chrome.tabs.onDetached, chrome.tabs.onReplaced,
-    ]) event?.addListener(scheduleRefresh);
-    chrome.tabs.onUpdated?.addListener((_id, change) => {
-      if ("title" in change || "url" in change || "pinned" in change) scheduleRefresh();
+  function newCopyInstances(singlePreferences) {
+    return {
+      singlePreferences,
+      batch: makeCopy({ scope: "batch", incognito: context.incognito, onPreferences: (patch) => savePreferences("batch", patch, true) }),
+      single: makeCopy({ scope: "single", incognito: context.incognito, onPreferences: (patch) => savePreferences("single", patch, true) }),
+    };
+  }
+  function loseContext() {
+    contextRevision++; revision++; clearTimeout(timer); context = null; originAlive = false;
+    clearPrivateState(); status(message("tabManageContextUnavailable")); render();
+  }
+  async function restoreContext(windowId) {
+    const expected = ++contextRevision;
+    try {
+      const current = await api.tabs.get(ownTabId);
+      if (expected !== contextRevision || destroyed || current?.id !== ownTabId ||
+          current.windowId !== windowId || typeof current.incognito !== "boolean") return;
+      const [batch, single] = await Promise.all([
+        loadLinkPreferences("batch", current.incognito), loadLinkPreferences("single", current.incognito),
+      ]);
+      if (expected !== contextRevision || destroyed) return;
+      context = { tabId: current.id, windowId: current.windowId, incognito: current.incognito };
+      preferences = batch; single.stripTracking = batch.stripTracking; copy = newCopyInstances(single); status("");
+      await refreshTabs(++revision);
+    } catch (_) { if (expected === contextRevision) { status(message("tabManageContextUnavailable")); render(); } }
+  }
+  function installBrowserEvents() {
+    api.tabs.onCreated?.addListener((tab) => {
+      if (view === "duplicates" && tab && visible(tab)) applyScopeTab(tab, true);
+      if (view === "duplicates" && (!tab || !visible(tab))) queueRefresh(true);
+      else scheduleRefresh();
     });
-    chrome.webNavigation?.onCommitted?.addListener?.((details) => {
-      if (details.frameId !== 0) return;
-      const item = selected.get(details.tabId);
-      if (!item?.documentId || item.documentId === details.documentId) return;
-      // 同址刷新也是新文档，必须由用户重新勾选，不能借旧快照扩大范围。
-      selected.set(details.tabId, { ...item, documentId: null });
-      document.querySelector("#tab-list-status").textContent = message("tabFullTextSelectionChanged");
-      render();
+    api.tabs.onMoved?.addListener(scheduleRefresh);
+    api.tabs.onActivated?.addListener(scheduleRefresh);
+    api.tabs.onRemoved?.addListener((id) => { if (id === ownTabId) loseContext(); else { purgeTab(id, true, "closed"); scheduleRefresh(); } });
+    api.tabs.onDetached?.addListener((id) => { if (id === ownTabId) loseContext(); else { purgeTab(id); scheduleRefresh(); } });
+    api.tabs.onAttached?.addListener((id, info) => {
+      if (id === ownTabId) { loseContext(); void restoreContext(info?.newWindowId); }
+      else { purgeTab(id); if (view === "duplicates") queueRefresh(true); else scheduleRefresh(); }
     });
-    await refreshTabs(++refreshRevision);
-  });
-})();
+    api.tabs.onReplaced?.addListener((added, removed) => { purgeTab(removed); invalidateTab(added, true); if (view === "duplicates") queueRefresh(true); else scheduleRefresh(); });
+    api.tabs.onUpdated?.addListener((id, change, tab) => {
+      if (id === context?.tabId && ("windowId" in change || "incognito" in change || change.hidden === true)) {
+        loseContext(); return;
+      }
+      const known = tabsById.get(id);
+      if (known && (change.hidden === true || typeof change.incognito === "boolean" && change.incognito !== context?.incognito ||
+          Number.isInteger(change.windowId) && change.windowId !== known.windowId || tab && !visible(tab))) {
+        purgeTab(id); scheduleRefresh(); return;
+      }
+      const navigationChanged = "url" in change || "pendingUrl" in change || change.status === "loading";
+      if (navigationChanged) {
+        if (known || selected.has(id)) purgeTab(id, false, "url" in change ? "navigated" : "invalid");
+      } else if ("title" in change) {
+        safeCache.delete(id);
+        if (selected.has(id) || activeCopy?.ids.has(id) || markdownItems.some((item) => item.tabId === id)) invalidateOutput();
+      }
+      const fields = ["audible", "mutedInfo", "pinned", "discarded", "groupId", "title", "cookieStoreId", "status"];
+      if (known && fields.some((field) => field in change) && tabsById.has(id)) {
+        const current = { ...known, ...tab, ...change, id };
+        const affectsFilter = ("title" in change && Boolean($("#query").value.trim())) ||
+          [...activeFilters].some((key) => (key === "muted" ? "mutedInfo" : key === "grouped" ? "groupId" : key) in change) ||
+          view === "duplicates" && ("cookieStoreId" in change || "status" in change);
+        applyScopeTab(current, affectsFilter);
+      } else if (!known && view === "duplicates" && tab && visible(tab)) {
+        applyScopeTab(tab, true);
+      }
+      if (view === "duplicates" && (navigationChanged || !known && (!tab || !visible(tab)))) queueRefresh(true);
+      else scheduleRefresh();
+    });
+    for (const name of ["onBeforeNavigate", "onCommitted", "onHistoryStateUpdated", "onReferenceFragmentUpdated"]) {
+      api.webNavigation?.[name]?.addListener?.((details) => {
+        if (details.frameId !== 0 || details.tabId === context?.tabId) return;
+        if (tabsById.has(details.tabId) || selected.has(details.tabId) || activeCopy?.items.some((item) => item.tabId === details.tabId)) {
+          purgeTab(details.tabId, false, name === "onBeforeNavigate" ? "invalid" : "navigated");
+        }
+        if (view === "duplicates") queueRefresh(true); else scheduleRefresh();
+      });
+    }
+    api.windows?.onRemoved?.addListener?.((id) => {
+      for (const tab of [...tabs]) if (tab.windowId === id) purgeTab(tab.id);
+      if (id === context?.windowId) loseContext();
+      scheduleRefresh();
+    });
+    window.addEventListener("blur", () => { originAlive = false; if (originId != null) { originId = null; render(); } });
+    window.addEventListener("pagehide", () => {
+      destroyed = true; clearTimeout(timer); copy?.batch.destroy(); copy?.single.destroy(); clearPrivateState(); render();
+    }, { once: true });
+  }
+  async function initialize() {
+    installInteractions();
+    installBrowserEvents();
+    let current;
+    try { current = await api.tabs.getCurrent(); } catch (_) { current = null; }
+    if (!Number.isInteger(current?.id) || !Number.isInteger(current?.windowId) || typeof current.incognito !== "boolean") {
+      status(message("tabManageContextUnavailable")); render(); return;
+    }
+    ownTabId = current.id;
+    context = { tabId: current.id, windowId: current.windowId, incognito: current.incognito };
+    const initialContextRevision = ++contextRevision;
+    try {
+      const [batch, single] = await Promise.all([
+        loadLinkPreferences("batch", context.incognito), loadLinkPreferences("single", context.incognito),
+      ]);
+      if (initialContextRevision !== contextRevision || !context || destroyed) return;
+      preferences = batch;
+      single.stripTracking = batch.stripTracking;
+      copy = newCopyInstances(single);
+    } catch (_) {
+      if (initialContextRevision !== contextRevision || !context || destroyed) return;
+      copy = newCopyInstances({ format: "markdown", stripTracking: false });
+      status(message("tabManagePreferenceSaveFailed"));
+    }
+    // 来源只从后台领取一次；失焦、来源变化或领取失败时不作推测。
+    const originReceipt = api.runtime.sendMessage({ handler: "browserToolbox.tabListOrigin" }).catch(() => null);
+    await refreshTabs(++revision);
+    const result = await originReceipt;
+    if (result?.ok && Number.isInteger(result.tabId) && !destroyed && context && originAlive) {
+      const tab = tabsById.get(result.tabId);
+      if (tab && visible(tab) && tab.windowId === context.windowId && generation(tab.id) === 0) {
+        originId = result.tabId; render();
+      }
+    }
+  }
+  return { initialize };
+}
+
+globalThis.BrowserToolboxTabListPage = Object.freeze({ filterTabs });
+globalThis.document?.addEventListener?.("DOMContentLoaded", async () => {
+  const locale = await Promise.race([
+    globalThis.BrowserToolboxSettingsRepositoryInstance.getStoredLocale().catch(() => null),
+    new Promise((resolve) => setTimeout(() => resolve(null), 500)),
+  ]);
+  if (locale) BrowserToolboxI18n.setLocale(locale);
+  BrowserToolboxI18n.apply(document);
+  await globalThis.BrowserToolboxTheme?.applyStoredTheme?.(document);
+  globalThis.BrowserToolboxTheme?.watchTheme?.(document);
+  await createPage(chrome).initialize();
+});

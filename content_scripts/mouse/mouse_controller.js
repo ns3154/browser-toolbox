@@ -9,6 +9,7 @@
   const NATIVE_MENU_RETRY_DISTANCE_PX = 10;
   const NATIVE_MENU_CLICK_MAX_MS = 320;
   const NATIVE_MENU_CLICK_MAX_MOVE_PX = 6;
+  const SMART_LINK_CONTEXT_MS = 10000;
 
   function trusted(event) {
     return globalThis.isUnitTests || event.isTrusted === true;
@@ -71,6 +72,8 @@
       this.initializing = false;
       this.settingsReady = false;
       this.settingsLoadPromise = null;
+      this.smartLinkContext = null;
+      this.smartLinkTimer = null;
       globalThis.addEventListener?.("pageshow", this.pageshowListener, true);
     }
 
@@ -103,6 +106,7 @@
         this.installListeners();
         this.settingsListener = (settings) => {
           this.settings = settings;
+          if (!this.smartLinkContextEnabled()) this.clearSmartLinkContext();
           this.overlay?.setTheme?.(this.settings?.general?.theme);
           this.drag?.updateSettings(this.settings.superDrag);
           if (!this.effective("mouse") && this.gesture) this.cancelAll("settings-disabled");
@@ -180,6 +184,65 @@
     smartSelectionEnabled() {
       return this.effective("smartSelection") && this.settings?.tools?.enabled !== false &&
         this.settings?.tools?.smartSelection?.enabled !== false;
+    }
+
+    smartLinkContextEnabled() {
+      return this.settingsReady && this.effective("enabled") &&
+        this.settings?.tools?.enabled === true &&
+        this.settings?.tools?.contextMenu?.enabled === true;
+    }
+
+    clearSmartLinkContext() {
+      this.smartLinkContext = null;
+      if (this.smartLinkTimer != null) clearTimeout(this.smartLinkTimer);
+      this.smartLinkTimer = null;
+    }
+
+    captureSmartLinkContext(event) {
+      if (!trusted(event) || event.button !== 2 || event.defaultPrevented ||
+        !this.smartLinkContextEnabled() || this.document?.visibilityState !== "visible" ||
+        globalThis.window?.top !== globalThis.window) return;
+      const target = event.target;
+      if (!target) return;
+      const path = typeof event.composedPath === "function" ? event.composedPath() : [target];
+      const protectedSelector = "form, input, textarea, select, option, button, [contenteditable], " +
+        "[inert], [hidden], [aria-hidden='true' i], [role='textbox' i], [role='searchbox' i], " +
+        ".vimium-reset, .monaco-editor, .CodeMirror, .ace_editor, .cm-editor, img, picture, svg, canvas";
+      // 路径可能跨过 shadow root；只检查 target.closest 会漏掉宿主和外层表单。
+      for (const node of [target, ...path]) {
+        if (node?.isContentEditable || node?.matches?.(protectedSelector) ||
+          node?.closest?.(protectedSelector)) return;
+        if (node?.nodeType === 1) {
+          const style = this.document.defaultView?.getComputedStyle?.(node);
+          if (style && (style.display === "none" || style.visibility === "hidden" ||
+            style.visibility === "collapse" || style.contentVisibility === "hidden" ||
+            style.opacity !== "" && Number(style.opacity) === 0)) return;
+        }
+      }
+      const anchor = path.find((node) => node?.tagName?.toLowerCase() === "a" && node.href) ||
+        target.closest?.("a[href]");
+      if (!anchor || anchor.isConnected === false || !anchor.getClientRects?.().length) return;
+      const style = this.document.defaultView?.getComputedStyle?.(anchor);
+      if (style && (style.display === "none" || style.visibility !== "visible" || style.opacity === "0")) return;
+      const raw = typeof anchor.innerText === "string" ? anchor.innerText : "";
+      if (!raw || raw.length > 300 || /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(raw)) return;
+      const title = raw.replace(/\s+/gu, " ").trim();
+      const url = anchor.href;
+      if (!title || /(?:https?:\/\/|www\.)/iu.test(title) || title === url ||
+        /^[^\s/]+\.[a-z]{2,}(?::\d+)?(?:[/?#]|$)/iu.test(title)) return;
+      const pageUrl = this.document.location?.href;
+      if (typeof pageUrl !== "string" || typeof url !== "string") return;
+      this.smartLinkContext = { title, url, pageUrl, expires: Date.now() + SMART_LINK_CONTEXT_MS };
+      this.smartLinkTimer = setTimeout(() => this.clearSmartLinkContext(), SMART_LINK_CONTEXT_MS);
+    }
+
+    consumeSmartLinkContext(url) {
+      const candidate = this.smartLinkContext;
+      this.clearSmartLinkContext();
+      if (!candidate || !this.smartLinkContextEnabled() || Date.now() >= candidate.expires ||
+        candidate.pageUrl !== this.document.location?.href || candidate.url !== url ||
+        this.document.visibilityState !== "visible" || globalThis.window?.top !== globalThis.window) return null;
+      return { title: candidate.title };
     }
 
     async waitForSettings() {
@@ -395,6 +458,9 @@
       this.listen("keydown", (event) => this.onKeyDown(event), capture);
       const blurTarget = this.document.defaultView;
       if (blurTarget?.addEventListener) {
+        const onPageHide = () => this.clearSmartLinkContext();
+        blurTarget.addEventListener("pagehide", onPageHide, true);
+        this.listeners.push(() => blurTarget.removeEventListener("pagehide", onPageHide, true));
         const onWindowBlur = () => {
           // Chrome 在超级拖拽起始阶段可能短暂触发页面失焦，保留已分类的拖拽会话。
           if (this.drag) return;
@@ -447,6 +513,7 @@
     onPointerDown(event) {
       if (this.teardownIfContextInvalidated()) return;
       if (!trusted(event) || event.pointerType && event.pointerType !== "mouse") return;
+      this.clearSmartLinkContext();
       this.skipNextRockerRightDown = false;
       if (!this.gesture) {
         // 上一次已完成轨迹可能等待浏览器补发 contextmenu；新的鼠标输入开始时丢弃过期的一次性保护。
@@ -874,6 +941,8 @@
 
     onContextMenu(event) {
       if (this.teardownIfContextInvalidated()) return;
+      // 每次菜单事件都替换旧候选；被手势拦截或键盘呼出的菜单不留下链接文字。
+      this.clearSmartLinkContext();
       if (this.gestureButton() === 2 && event.button === 0) {
         // 键盘呼出原生菜单也会接管后续鼠标焦点，清理未完成的摇杆状态但不拦截菜单本身。
         if (!event.defaultPrevented) this.rocker?.cancel();
@@ -931,6 +1000,7 @@
           // 未越过阈值的菜单进入终态；原生菜单会消费后续鼠标抬起事件，必须同步清理摇杆状态。
           this.gesture = null;
           this.cancelAll("native-context-menu");
+          this.captureSmartLinkContext(event);
           return;
         } else if (result.state === "CANCELLED") {
           this.cancelAll("timeout");
@@ -940,6 +1010,7 @@
       // 凡未被阻止的原生右键菜单都将接管输入，清理摇杆按住态避免下一次左键点击误触发后退。
       if (!event.defaultPrevented) {
         this.rocker?.cancel();
+        this.captureSmartLinkContext(event);
       }
     }
 
@@ -997,6 +1068,7 @@
 
     onKeyDown(event) {
       if (this.teardownIfContextInvalidated()) return;
+      if (trusted(event)) this.clearSmartLinkContext();
       if (event.key === "Escape" && (this.gesture?.isActive() || this.drag?.active)) {
         event.preventDefault();
         this.cancelAll("escape");
@@ -1004,6 +1076,7 @@
     }
 
     cancelAll(reason, { preserveRocker = false } = {}) {
+      if (reason !== "native-context-menu") this.clearSmartLinkContext();
       globalThis.BrowserToolboxSmartSelection?.cancelDrag();
       this.smartSelectionDragCaptured = false;
       this.clearGestureTimeout();
@@ -1046,6 +1119,11 @@
     }
 
     async dispatchBinding(binding, sourceType, context, requestId = null) {
+      if (sourceType === "mouseGesture" && binding?.commandName === "BrowserToolbox.copyPageLink" &&
+        (!globalThis.window || globalThis.window.top !== globalThis.window)) {
+        // 子框架无法证明开始手势时的顶层文档；先拒绝，不能把之后查询到的新文档当成来源。
+        return invocationApi.createResult(false, invocationApi.ERROR_CODES.COMMAND_CANCELLED);
+      }
       const invocation = invocationApi.createInvocation(
         binding.commandName,
         binding.options || {},
@@ -1094,6 +1172,7 @@
     }
 
     destroy() {
+      this.clearSmartLinkContext();
       this.cancelAll("destroy");
       for (const remove of this.listeners) remove();
       this.listeners = [];

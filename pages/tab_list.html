@@ -4,55 +4,98 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
-    <title data-i18n="tabs">Browser Toolbox Tabs</title>
+    <title data-i18n="tabManageTitle">Tab management</title>
     <link rel="stylesheet" href="theme_tokens.css">
     <link rel="stylesheet" href="tab_list.css">
+    <link rel="stylesheet" href="link_copy.css">
     <script src="../lib/i18n.js"></script>
     <script src="../lib/browser_toolbox/theme.js"></script>
     <script type="module" src="tab_list.js"></script>
   </head>
   <body>
     <main class="tab-list-shell">
-      <header class="tab-list-header">
-        <div class="tab-list-breadcrumb">
-          <a href="mouse_options.html#general" target="_blank" rel="noopener" data-i18n="browserToolbox">Browser Toolbox</a>
-          <span class="tab-list-slash" aria-hidden="true">/</span>
-          <h1 data-i18n="tabs">Tabs</h1>
+      <section class="tab-list-main" aria-label="Tab management" data-i18n-aria-label="tabManageTitle">
+        <header class="tab-list-header">
+          <div class="tab-list-breadcrumb">
+            <a href="mouse_options.html#general" target="_blank" rel="noopener" data-i18n="browserToolbox">Browser Toolbox</a>
+            <span aria-hidden="true">/</span><h1 data-i18n="tabManageTitle">Tab management</h1>
+          </div>
+          <div class="tab-list-window-controls"><span id="window-summary"></span><label><span class="sr-only" data-i18n="tabManageWindowScope">Window scope</span><select id="window-scope"></select></label></div>
+        </header>
+        <div class="tab-list-toolbar">
+          <label class="tab-list-search"><span class="sr-only" data-i18n="search">Search</span><span class="tab-list-search-icon" aria-hidden="true"></span><input id="query" type="search" autofocus data-i18n-placeholder="tabManageSearchPlaceholder" data-i18n-aria-label="search" placeholder="Search titles, URLs or domains"><span id="tab-list-total" aria-live="polite"></span></label>
+          <details class="tab-list-site-picker" id="site-picker">
+            <summary><span id="site-filter-label" data-i18n="tabManageWebsite">Website</span></summary>
+            <div class="tab-list-site-popover">
+              <div class="tab-list-site-popover-head"><strong data-i18n="tabManageWebsite">Website</strong><span id="site-filter-total"></span></div>
+              <label><span class="sr-only" data-i18n="search">Search</span><input id="site-filter-query" type="search" data-i18n-placeholder="tabManageFilterDomainPlaceholder" placeholder="Filter domains"></label>
+              <div id="site-filter" role="listbox" tabindex="0" data-i18n-aria-label="tabManageWebsite" aria-label="Website" aria-describedby="site-filter-help"></div>
+              <p id="site-filter-empty" hidden></p>
+              <small id="site-filter-help"><kbd>↑</kbd> <kbd>↓</kbd> <span data-i18n="tabManageSiteMove">Move</span> · <kbd>Enter</kbd> <span data-i18n="tabManageSiteApply">Apply</span> · <kbd>Esc</kbd> <span data-i18n="cancel">Cancel</span></small>
+            </div>
+          </details>
+          <div class="tab-list-segment" role="group" data-i18n-aria-label="tabManageGrouping">
+            <button type="button" id="group-window" data-i18n="tabManageByWindow">By window</button><button type="button" id="group-site" data-i18n="tabManageBySite">By website</button>
+          </div>
+          <label><span class="sr-only" data-i18n="tabManageSort">Sort</span><select id="sort-order">
+            <option value="default" data-i18n="tabManageSortDefault">Tab order</option><option value="count" data-i18n="tabManageSortCount">Website count</option><option value="recent" data-i18n="tabManageSortRecent">Recently visited</option><option value="oldest" data-i18n="tabManageSortOldest">Least recently visited</option>
+          </select></label>
         </div>
-        <span id="tab-list-total" class="tab-list-total" aria-live="polite"></span>
-      </header>
-      <label class="tab-list-search"><span data-i18n="search">Search</span><input id="query" type="search" autofocus
-        aria-label="Search" data-i18n-aria-label="search"></label>
-      <ul id="tabs" aria-live="polite"></ul>
-      <section class="tab-list-selected-panel" aria-labelledby="selected-tabs-title">
-        <div class="tab-list-selected-head">
-          <h2 id="selected-tabs-title" data-i18n="markdownSelectedTabs">Selected tabs</h2>
-          <p id="selected-tabs-count" role="status" aria-live="polite"></p>
+        <div class="tab-list-filters">
+          <div class="tab-list-segment" role="group" data-i18n-aria-label="tabManageView"><button type="button" id="view-all" data-i18n="tabManageAll">All</button><button type="button" id="view-duplicates" data-i18n="tabManageDuplicates">Duplicates</button></div>
+          <div id="status-filters" role="group" data-i18n-aria-label="tabManageStatusFilters">
+            <button type="button" data-status="audible" data-i18n="tabManagePlaying">Playing</button><button type="button" data-status="muted" data-i18n="tabManageMuted">Muted</button><button type="button" data-status="pinned" data-i18n="tabManagePinned">Pinned</button><button type="button" data-status="discarded" data-i18n="tabManageSleeping">Sleeping</button><button type="button" data-status="grouped" data-i18n="tabManageGrouped">Grouped</button>
+          </div>
+          <button type="button" id="clear-filters" data-i18n="tabManageClearFilters">Clear filters</button>
+          <span id="eligible-count" aria-live="polite"></span>
         </div>
-        <ol id="selected-tabs"></ol>
-        <div class="tab-list-actions">
-          <button type="button" id="copy-tab-links" data-i18n="markdownCopyTabLinks">Copy link list</button>
-          <button type="button" id="convert-selected-tabs" data-i18n="markdownConvertSelectedTabs">Convert selected tabs</button>
-          <button type="button" id="search-selected-tabs" data-i18n="tabFullTextSearchSelected">Search selected pages</button>
+        <div class="tab-list-selection-bar">
+          <label><input id="select-all" type="checkbox"> <span data-i18n="tabManageSelectMatching">Select matching</span> <span id="matching-count"></span></label>
+          <button type="button" id="invert-selection" data-i18n="tabManageInvert">Invert</button>
+          <button type="button" id="clear-selection" data-i18n="tabManageClearSelection">Clear selection</button>
+          <span id="selection-summary" aria-live="polite"></span>
+          <span id="selection-hint" data-i18n="tabManageSelectionHint">Select checkboxes to choose multiple tabs; select a title to switch tabs.</span>
+          <button type="button" id="show-selected" hidden aria-controls="selected-panel" data-i18n="tabManageShowSelected">Show selected</button>
         </div>
         <p id="tab-list-status" role="status" aria-live="polite"></p>
+        <ul id="tabs" aria-label="Tabs" data-i18n-aria-label="tabs"></ul>
+        <p id="empty-tabs" hidden data-i18n="tabManageNoResults">No matching tabs.</p>
       </section>
-      <dialog id="markdown-batch-dialog" aria-labelledby="markdown-batch-title">
-        <form method="dialog">
-          <h2 id="markdown-batch-title" data-i18n="markdownBatchConfirmTitle">Confirm pages to read</h2>
-          <label for="markdown-batch-scope" data-i18n="markdownBatchScope">Reading scope</label>
-          <select id="markdown-batch-scope">
-            <option value="page" data-i18n="markdownBatchFullPage">Loaded page</option>
-            <option value="article" data-i18n="markdownBatchArticle">Article</option>
-          </select>
-          <p data-i18n="markdownBatchConfirmHint">Only these selected pages will be read, in the order shown.</p>
-          <ol id="markdown-batch-preview"></ol>
-          <p id="markdown-batch-status" role="status" aria-live="polite"></p>
-          <div class="tab-list-actions">
-            <button type="button" id="markdown-batch-cancel" data-i18n="cancel">Cancel</button>
-            <button type="button" id="markdown-batch-start" data-i18n="markdownBatchStart">Start</button>
+      <aside id="selected-panel" class="tab-list-selected-panel" hidden aria-labelledby="selected-tabs-title">
+        <div class="tab-list-selected-head"><h2 id="selected-tabs-title" data-i18n="tabManageSelectedList">Selected list</h2><span id="selected-tabs-count" aria-live="polite"></span><button type="button" id="clear-selected-panel" data-i18n="tabManageClearSelection">Clear</button><button type="button" id="toggle-selected" aria-controls="selected-body" aria-expanded="true" data-i18n="tabManageCollapse">Collapse</button></div>
+        <p id="selected-outside-summary" hidden aria-live="polite"></p>
+        <div id="selected-body">
+          <ol id="selected-tabs"></ol>
+        </div>
+        <div class="tab-list-actions">
+            <div class="tab-list-copy-header"><strong data-i18n="tabManageCopyFormat">Copy format</strong><span data-i18n="tabManagePlainTextLinks">Plain-text links</span></div>
+            <div class="tab-list-segment" id="copy-formats" role="group" data-i18n-aria-label="tabManageCopyFormat"><button type="button" data-format="url" data-i18n="tabManageFormatUrl">URL only</button><button type="button" data-format="title" data-i18n="tabManageFormatTitle">Title and URL</button><button type="button" data-format="markdown">Markdown</button></div>
+            <label><input type="checkbox" id="strip-tracking"> <span data-i18n="tabManageStripTracking">Remove known tracking parameters</span></label>
+            <p id="selected-copy-summary" hidden aria-live="polite"></p>
+            <div class="tab-list-copy-actions"><button type="button" id="copy-tab-links" data-i18n="tabManageCopy">Copy links</button><button type="button" id="preview-tab-links" data-i18n="tabManagePreview">Preview</button></div>
+            <div class="tab-list-workflow-actions"><button type="button" id="search-selected-tabs" data-i18n="tabFullTextSearchSelected">Search selected pages</button>
+            <button type="button" id="convert-selected-tabs" data-i18n="markdownConvertSelectedTabs">Convert selected tabs</button></div>
           </div>
-        </form>
+      </aside>
+      <dialog id="scope-dialog" aria-labelledby="scope-dialog-title">
+        <div class="scope-header"><h2 id="scope-dialog-title" data-i18n="tabManageScopeTitle">Confirm the action range</h2><button type="button" id="scope-close" data-i18n-aria-label="close" aria-label="Close"><span aria-hidden="true">×</span></button></div>
+        <p id="scope-summary"></p>
+        <label class="scope-option"><input type="radio" name="scope-choice" value="matching" checked> <span><strong id="scope-matching"></strong> <span class="scope-default" data-i18n="tabManageScopeDefault">Default</span><span class="scope-option-detail" id="scope-matching-detail"></span><span class="scope-option-items" id="scope-matching-items" tabindex="0"></span></span></label>
+        <label class="scope-option"><input type="radio" name="scope-choice" value="all"> <span><strong id="scope-all"></strong><span class="scope-option-detail" id="scope-all-detail"></span><span class="scope-option-items" id="scope-all-items" tabindex="0"></span></span></label>
+        <p id="scope-no-matching" hidden></p>
+        <p id="scope-consequence"></p>
+        <div class="dialog-actions"><button type="button" id="scope-cancel" data-i18n="cancel">Cancel</button><button type="button" id="scope-continue" data-i18n="tabManageContinue">Continue</button></div>
+      </dialog>
+      <dialog id="search-unavailable-dialog" aria-labelledby="search-unavailable-title">
+        <h2 id="search-unavailable-title" data-i18n="tabManageSearchCheck">Check pages to search</h2><p id="search-unavailable-summary"></p><ul id="search-unavailable-list"></ul>
+        <div class="dialog-actions"><button type="button" id="search-unavailable-cancel" data-i18n="cancel">Cancel</button><button type="button" id="search-unavailable-continue" data-i18n="tabManageSearchAvailable">Search available pages</button></div>
+      </dialog>
+      <dialog id="markdown-batch-dialog" aria-labelledby="markdown-batch-title">
+        <h2 id="markdown-batch-title" data-i18n="markdownBatchConfirmTitle">Confirm pages to read</h2>
+        <label for="markdown-batch-scope" data-i18n="markdownBatchScope">Reading scope</label>
+        <select id="markdown-batch-scope"><option value="page" data-i18n="markdownBatchFullPage">Loaded page</option><option value="article" data-i18n="markdownBatchArticle">Article</option></select>
+        <p data-i18n="markdownBatchConfirmHint">Only these selected pages will be read, in the order shown.</p><ol id="markdown-batch-preview"></ol><p id="markdown-batch-status" role="status" aria-live="polite"></p>
+        <div class="dialog-actions"><button type="button" id="markdown-batch-cancel" data-i18n="cancel">Cancel</button><button type="button" id="markdown-batch-start" data-i18n="markdownBatchStart">Start</button></div>
       </dialog>
     </main>
   </body>

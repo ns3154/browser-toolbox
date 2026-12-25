@@ -650,9 +650,14 @@ try {
       { timeout: 15000 },
     );
     const list = await target.page();
+    await list.setViewport({ width: 1440, height: 1100 });
     await observePage(list);
     const sourceId = await tabId(source);
     await clickReal(list, list, `#tabs input[data-tab-id="${sourceId}"]`);
+    assert(await list.$$eval("#selected-tabs > li", (rows, id) =>
+      rows.length === 1 && Number(rows[0].querySelector("button[data-remove-tab-id]")?.dataset.removeTabId) === id &&
+      rows[0].querySelector("strong")?.textContent.trim().length > 0, sourceId),
+    "指定范围的已选清单应展示唯一来源的真实条目。");
     await clickReal(list, list, "#search-selected-tabs");
     await result.waitForFunction(() => !document.querySelector("#selection-offer")?.hidden, {
       timeout: 15000,

@@ -7037,5 +7037,925 @@
   "tabFullTextNavigationFailed": {
     "message": "Could not locate the text. Return to the results and search again.",
     "description": "跨标签页全文搜索"
+  },
+  "tabManageTitle": {
+    "message": "Tab management",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageWindowScope": {
+    "message": "Window scope",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSearchPlaceholder": {
+    "message": "Search titles, URLs or domains",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageWebsite": {
+    "message": "Website",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageGrouping": {
+    "message": "Group tabs",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageByWindow": {
+    "message": "By window",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageBySite": {
+    "message": "By website",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSort": {
+    "message": "Sort",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSortDefault": {
+    "message": "Tab order",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSortCount": {
+    "message": "Website count",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSortRecent": {
+    "message": "Recently visited",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSortOldest": {
+    "message": "Least recently visited",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageView": {
+    "message": "View",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageAll": {
+    "message": "All",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageDuplicates": {
+    "message": "Duplicates",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageStatusFilters": {
+    "message": "Status filters",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManagePlaying": {
+    "message": "Playing",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageMuted": {
+    "message": "Muted",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManagePinned": {
+    "message": "Pinned",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSleeping": {
+    "message": "Sleeping",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageGrouped": {
+    "message": "Grouped",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageClearFilters": {
+    "message": "Clear filters",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectMatching": {
+    "message": "Select matching",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageInvert": {
+    "message": "Invert selection",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageClearSelection": {
+    "message": "Clear selection",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCollapse": {
+    "message": "Collapse",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageExpand": {
+    "message": "Expand",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyFormat": {
+    "message": "Copy format",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageFormatUrl": {
+    "message": "URL only",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageFormatTitle": {
+    "message": "Title and URL",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageStripTracking": {
+    "message": "Remove known tracking parameters",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopy": {
+    "message": "Copy links",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManagePreview": {
+    "message": "Preview",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageShowSelected": {
+    "message": "Show selected",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeTitle": {
+    "message": "Confirm the action range",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageContinue": {
+    "message": "Continue",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSearchCheck": {
+    "message": "Check pages to search",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSearchAvailable": {
+    "message": "Search available pages",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageChanged": {
+    "message": "Source changed; select again",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCurrentWindow": {
+    "message": "Current window",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageWindowNumber": {
+    "message": "Window {number}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageContextUnavailable": {
+    "message": "Cannot verify this window or its privacy mode. Tabs are unavailable.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageRestricted": {
+    "message": "Restricted or unavailable",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageAllWindows": {
+    "message": "All windows · {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageAllSites": {
+    "message": "All websites · {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectGroup": {
+    "message": "Select group {name}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageGroupCount": {
+    "message": "{selected} selected / {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageRecentOrigin": {
+    "message": "Previously viewed",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSplit": {
+    "message": "Split view",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageContainer": {
+    "message": "Container {number}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageLoading": {
+    "message": "Loading",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageDuplicate": {
+    "message": "Exact duplicate",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageRowActions": {
+    "message": "Tab actions",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyUrl": {
+    "message": "Copy URL",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyTitle": {
+    "message": "Copy title and URL",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyMarkdown": {
+    "message": "Copy Markdown link",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageNoResults": {
+    "message": "No matching tabs.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectionSummary": {
+    "message": "Selected {selected} · matching {matching} · outside filter {outside}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageOutsideFilter": {
+    "message": "Outside filter",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageOnlyMatching": {
+    "message": "Matching only: {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageIncludeAll": {
+    "message": "All selected: {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManagePreferenceSaveFailed": {
+    "message": "Could not save the copy preference.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSearchNotLoaded": {
+    "message": "Page is sleeping or not loaded",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSearchNoIdentity": {
+    "message": "Document identity unavailable",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSearchAvailableCount": {
+    "message": "Available {available} · unavailable {unavailable}. Continue with available pages only?",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageOverLimit": {
+    "message": "A batch can include 20 pages. Remove {count} before continuing.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageConfirmSingleClose": {
+    "message": "Close this protected tab? Unsaved changes may be lost.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyHeading": {
+    "message": "Review links to copy",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFormatLabel": {
+    "message": "Copy format",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFormatUrl": {
+    "message": "URL only",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFormatTitle": {
+    "message": "Title and URL",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFormatMarkdown": {
+    "message": "Markdown",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReset": {
+    "message": "Restore defaults",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyPreferenceSaveFailed": {
+    "message": "Could not save the copy preferences on this device.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyClose": {
+    "message": "Close",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyAuditLabel": {
+    "message": "Review each item",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyOutputLabel": {
+    "message": "Complete output",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFilterAll": {
+    "message": "All {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFilterCleaned": {
+    "message": "Cleaned {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFilterSkipped": {
+    "message": "Skipped {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFilterHint": {
+    "message": "Filters only affect this list, not the output.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySearchPlaceholder": {
+    "message": "Filter by title or host",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySearchLabel": {
+    "message": "Filter review items",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStripTracking": {
+    "message": "Remove known tracking parameters",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyMergeOnce": {
+    "message": "Merge identical output (this time only)",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySelectAll": {
+    "message": "Select all text",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyOutputHint": {
+    "message": "Numbers are outside the output and will not be copied.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualTextLabel": {
+    "message": "Read-only text for manual copying",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualHint": {
+    "message": "Select all text, then press {shortcut} to copy.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualReady": {
+    "message": "Source checked. The full text is selected for manual copying.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFocusLost": {
+    "message": "Return here and select the text again to copy it manually.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyWriteFailed": {
+    "message": "The browser could not write to the clipboard. Select the text and copy it manually.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyRecheck": {
+    "message": "Check sources again",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStaleNotice": {
+    "message": "A source changed. The old output was cleared; check the original selection again.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStaleSummary": {
+    "message": "Old output is unavailable until sources are checked again.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyChangedReview": {
+    "message": "Sources were checked again. Review the remaining items before copying.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyVerifyFailed": {
+    "message": "Could not verify the original sources. Copying is unavailable until they can be checked.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyChecking": {
+    "message": "Checking sources…",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyBusy": {
+    "message": "Another copy check is in progress. Please wait.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyTooLarge": {
+    "message": "Output exceeds 1 MiB. Reduce the selection before copying.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyNoValid": {
+    "message": "No shareable links remain.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySummary": {
+    "message": "Copyable: {count} · Cleaned: {cleaned} · Excluded: {excluded} · Merged: {merged}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyCopyCount": {
+    "message": "Copy links: {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyCopyValid": {
+    "message": "Copy available links only: {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyCopied": {
+    "message": "Links copied: {count} · {format} · Tracking parameters removed: {removed}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyItemNumber": {
+    "message": "Item {number}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyUnavailableItem": {
+    "message": "Unavailable item",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusKept": {
+    "message": "Kept",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusCleaned": {
+    "message": "Cleaned",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusReview": {
+    "message": "Review",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusExcluded": {
+    "message": "Skipped",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusMerged": {
+    "message": "Merged",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonInvalid": {
+    "message": "Source unavailable or changed",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonRestricted": {
+    "message": "Restricted page",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonMalformed": {
+    "message": "Address cannot be safely parsed",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonCredentials": {
+    "message": "May involve credentials",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonSession": {
+    "message": "May involve sensitive session data",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonSignature": {
+    "message": "Signed address skipped",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonCallback": {
+    "message": "Authorization callback skipped",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonPath": {
+    "message": "Sensitive address path skipped",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonNested": {
+    "message": "Sensitive nested address skipped",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonTitle": {
+    "message": "Title replaced for review",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonTracking": {
+    "message": "Tracking parameters removed",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonMerged": {
+    "message": "Same final address as an earlier item",
+    "description": "标签页管理与智能链接复制"
+  },
+  "command_BrowserToolbox_copyPageLink": {
+    "message": "Copy current page link",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkShareTitle": {
+    "message": "Copy link",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkShareDescription": {
+    "message": "Review the link before copying.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkShareReview": {
+    "message": "Review link",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkShareUnavailable": {
+    "message": "The source is unavailable or changed. Open the action again from the original page.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkShareExpired": {
+    "message": "This link review expired. Open the action again from the original page.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkShareCopied": {
+    "message": "Copied: {format} · Tracking parameters removed: {removed}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuLink": {
+    "message": "Copy link",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuPage": {
+    "message": "Copy current page",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuLinkFormat": {
+    "message": "Copy link as {format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuPageFormat": {
+    "message": "Copy current page as {format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuFormatUrl": {
+    "message": "URL",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuFormatTitle": {
+    "message": "title and URL",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuLinkPreview": {
+    "message": "More link formats and preview…",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuPagePreview": {
+    "message": "More page formats and preview…",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksSection": {
+    "message": "Page and tab actions",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksChecking": {
+    "message": "Checking the current page…",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksPreview": {
+    "message": "Preview",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksFormatLabel": {
+    "message": "Copy format",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksFormatUrl": {
+    "message": "URL only",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksFormatTitle": {
+    "message": "Title and URL",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksFormatMarkdown": {
+    "message": "Markdown",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksCopyAs": {
+    "message": "Copy as {format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksReset": {
+    "message": "Reset copy preferences",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksManageTabs": {
+    "message": "Manage tabs",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksTabCount": {
+    "message": "Windows: {windows} · Tabs: {tabs}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksUnknown": {
+    "message": "Cannot verify this page or its permissions.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksLoading": {
+    "message": "This page is still loading or has not committed.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksNoUrl": {
+    "message": "The browser did not provide a page URL.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksRestricted": {
+    "message": "This page does not have a shareable HTTP(S) URL.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksChanged": {
+    "message": "The original page changed. Reopen the popup to copy it.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksUnsafeTitle": {
+    "message": "Review this page before sharing",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksManageFailed": {
+    "message": "Could not open tab management.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManagePageCountCompact": {
+    "message": "{count} pages",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectedCountCompact": {
+    "message": "Selected {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyCountFormat": {
+    "message": "Copy {count} · {format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageReviewCountFormat": {
+    "message": "Review {count} · {format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyMatchingCountFormat": {
+    "message": "Copy matching {count} · {format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageReviewMatchingCountFormat": {
+    "message": "Review matching {count} · {format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageFilterBySite": {
+    "message": "Filter by website",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageFilterDomainPlaceholder": {
+    "message": "Filter domains",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSiteFilterKeyboardHelp": {
+    "message": "↑ ↓ Move · Enter Apply · Esc Cancel",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageEligibleCount": {
+    "message": "Selectable: {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageDuplicateGroupCount": {
+    "message": "(groups: {count})",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCollapsedSelectionCount": {
+    "message": "Includes {count} in collapsed groups",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageGroupCollapsed": {
+    "message": "Group collapsed",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectedList": {
+    "message": "Selected tabs",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyRemovedKeys": {
+    "message": "Removed {keys}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyKeptParts": {
+    "message": "Kept {parts}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyCurrentMatch": {
+    "message": "Current: {number} {detail}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyTextStats": {
+    "message": "Plain-text {format}: {count} · {bytes} B UTF-8 · Numbers are not copied",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyChangedBanner": {
+    "message": "{selected} selected · {valid} sources valid · {changed} unavailable or changed — The old output is invalid. Only rechecked items are shown; navigated pages are excluded.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyChangedSummary": {
+    "message": "{selected} selected · {valid} sources valid · {changed} unavailable or changed",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusClosed": {
+    "message": "Closed",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusNavigated": {
+    "message": "Navigated",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusInvalid": {
+    "message": "Unavailable",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonClosed": {
+    "message": "The original tab was closed and cannot be copied.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonNavigated": {
+    "message": "The original tab navigated; its new address is not included.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyChangedReselect": {
+    "message": "To include navigated pages, return to tab management and select them again.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualDescription": {
+    "message": "Could not copy to the clipboard automatically. The links are ready in selection order: {count} · {format} · tracking parameters removed: {removed}.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualSelected": {
+    "message": "Links selected: {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualPress": {
+    "message": "Press",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualCopyKey": {
+    "message": "to copy",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReturnAdjust": {
+    "message": "Back to review",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReturnReselect": {
+    "message": "Back to selection",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyScrollHint": {
+    "message": "Scroll down to see the remaining content",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySummaryAvailable": {
+    "message": "{count} available",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySummaryCleaned": {
+    "message": "including {count} cleaned",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySummarySkipped": {
+    "message": "{count} skipped",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySummaryMerged": {
+    "message": "{count} merged",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectionHint": {
+    "message": "Select checkboxes to choose multiple tabs; select a title to switch tabs.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageRestrictedBrowserPage": {
+    "message": "Restricted · browser page",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyAvailability": {
+    "message": "{selected} selected · {count} copyable · {excluded} excluded",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectedExcluded": {
+    "message": "Excluded: {reason}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectionClosed": {
+    "message": "Tab closed",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectionNavigated": {
+    "message": "Tab navigated; select it again",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSiteMove": {
+    "message": "Move",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSiteApply": {
+    "message": "Apply",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSiteNoResults": {
+    "message": "No matching websites",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeCopyTitle": {
+    "message": "Confirm which links to copy",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopePreviewTitle": {
+    "message": "Confirm which links to preview",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeSearchTitle": {
+    "message": "Confirm which pages to search",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeConvertTitle": {
+    "message": "Confirm which pages to convert to Markdown",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeDefault": {
+    "message": "Default",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeMatchingDetail": {
+    "message": "Use selected pages matching the current filters; exclude selected pages outside them.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeAllDetail": {
+    "message": "Also include selected pages outside the current filters.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeItems": {
+    "message": "Items: {items}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeSearchConsequence": {
+    "message": "Page identity is checked before reading; no other pages are included.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeConvertConsequence": {
+    "message": "Review the reading scope next; up to 20 pages.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeCopyConsequence": {
+    "message": "Sources and copyable content will be checked again.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageContinueCount": {
+    "message": "Continue ({count})",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageWindowActiveSummary": {
+    "message": "Active tab: {title}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageWindowRestrictedCount": {
+    "message": "Restricted: {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageOutsideCount": {
+    "message": "{count} outside current filters",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSiteAll": {
+    "message": "All websites",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeAdditionalItems": {
+    "message": "Additionally included: {items}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeWindowEntries": {
+    "message": "{items} · {window}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeItemSource": {
+    "message": "{number} ({source})",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeSourceUnavailable": {
+    "message": "Source unavailable",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeNoMatching": {
+    "message": "No selected pages match. Choose all or cancel.",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSignatureLink": {
+    "message": "Signed link",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageUnshareableLink": {
+    "message": "Cannot copy",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageGroupSelectedPart": {
+    "message": "{count} selected",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyAvailabilityCompact": {
+    "message": "{count} copyable · {excluded} excluded",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageViewList": {
+    "message": "View list",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManagePlainTextLinks": {
+    "message": "Plain-text links",
+    "description": "标签页管理与智能链接复制"
   }
 }

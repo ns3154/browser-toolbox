@@ -1571,6 +1571,8 @@ try {
       { timeout: 15000 },
     );
     const list = await listTarget.page();
+    // 多选联动按桌面列表验证，窄窗展开由标签管理专项单独覆盖。
+    await list.setViewport({ width: 1440, height: 1100 });
     await guardPageNetwork(list, fixture.origin, blocked);
     for (const page of [source, two]) {
       const id = await tabId(page);
@@ -1807,6 +1809,7 @@ try {
       { timeout: 15000 },
     );
     const list = await target.page();
+    await list.setViewport({ width: 1440, height: 1100 });
     await guardPageNetwork(list, fixture.origin, blocked);
     for (const [index, page] of batch.slice(0, 21).entries()) {
       const id = await tabId(page);
@@ -1820,19 +1823,46 @@ try {
     await list.waitForFunction(() => !document.querySelector("#search-selected-tabs")?.disabled, {
       timeout: 15000,
     });
+    const batchIds = await Promise.all(batch.slice(0, 21).map((page) => tabId(page)));
     assert(
-      await list.$eval("#convert-selected-tabs", (node) => node.disabled),
-      "超过 20 页时原有 Markdown 转换限制消失",
+      JSON.stringify(await list.$$eval("#selected-tabs button[data-remove-tab-id]", (nodes) =>
+        nodes.map((node) => Number(node.dataset.removeTabId)))) === JSON.stringify(batchIds),
+      "已选清单必须展示全部 21 项并保持勾选顺序",
     );
+    await clickReal(list, list, `#selected-tabs button[data-remove-tab-id="${batchIds[20]}"]`);
+    await clickReal(list, list, "#convert-selected-tabs");
+    await list.waitForFunction(() =>
+      document.querySelector("#markdown-batch-dialog")?.open &&
+      !document.querySelector("#markdown-batch-start")?.disabled &&
+      document.querySelectorAll("#markdown-batch-preview > li").length === 20,
+    { timeout: 20000 });
+    assert(
+      await list.$$eval("#markdown-batch-preview > li", (nodes) =>
+        nodes.every((node) => node.textContent.trim().length > 0)),
+      "恰好 20 页时必须显示真实范围预览，而非空项",
+    );
+    await clickReal(list, list, "#markdown-batch-cancel");
+    await clickReal(list, list, `#tabs input[data-tab-id="${batchIds[20]}"]`);
+    assert(
+      !await list.$eval("#convert-selected-tabs", (node) => node.disabled),
+      "超过 20 页时应允许用户触发准确的超限提示",
+    );
+    await clickReal(list, list, "#convert-selected-tabs");
     assert(
       await list.$eval(
         "#tab-list-status",
-        (node) => node.textContent === BrowserToolboxI18n.message("tabFullTextMarkdownBatchLimit"),
+        (node) => node.textContent === BrowserToolboxI18n.message("tabManageOverLimit")
+          .replaceAll("{count}", "1"),
       ),
-      "超过 20 页时缺少准确提示",
+      "21 页必须准确提示超出 1 页",
+    );
+    assert(
+      await list.$$eval("#selected-tabs > li", (nodes) => nodes.length) === 21 &&
+        !await list.$eval("#markdown-batch-dialog", (dialog) => dialog.open),
+      "21 页不得截取前 20 页或打开可执行的转稿预览",
     );
     const middleId = await tabId(batch[21]);
-    const middleSelector = `#tabs button[data-tab-id="${middleId}"]`;
+    const middleSelector = `#tabs button[data-action="activate"][data-tab-id="${middleId}"]`;
     await list.evaluate(() => {
       document.addEventListener("auxclick", (event) => {
         if (event.isTrusted && event.button === 1) globalThis.__fullTextTrustedMiddle = true;
@@ -1871,8 +1901,17 @@ try {
     assert((await visiblePaths()).length === 21, "21 个指定标签未全部参与真实搜索");
     await list.bringToFront();
     const sourceId = await tabId(source);
-    await clickReal(list, list, `#tabs button[data-tab-id="${sourceId}"]`);
-    await waitFor(() => list.isClosed(), "普通点击后标签列表没有关闭");
+    await clickReal(list, list, `#tabs button[data-action="activate"][data-tab-id="${sourceId}"]`);
+    await waitFor(
+      () => worker.evaluate(async (id) => (await chrome.tabs.get(id)).active, sourceId),
+      "有选择时普通点击没有切换到目标标签",
+    );
+    assert(!list.isClosed() && await list.$$eval("#selected-tabs > li", (nodes) => nodes.length) === 21,
+      "有选择时切换必须保留列表及全部已选项");
+    await list.bringToFront();
+    await clickReal(list, list, "#clear-selection");
+    await clickReal(list, list, `#tabs button[data-action="activate"][data-tab-id="${sourceId}"]`);
+    await waitFor(() => list.isClosed(), "无选择时普通点击后标签列表没有关闭");
     assert(
       await worker.evaluate(async (id) => (await chrome.tabs.get(id)).active, sourceId),
       "普通点击没有切换到目标标签",

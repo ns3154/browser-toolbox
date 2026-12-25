@@ -3,22 +3,61 @@ html {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-padding: 46px 0 76px;
 }
 
 /* 动作弹窗使用主题语义令牌，内容高度由浏览器按可用空间确定。 */
 body.browser-toolbox-action-page {
   box-sizing: border-box;
-  width: min(400px, 100vw);
+  /* 使用根元素的内容宽度，避免把垂直滚动条算进主体。 */
+  width: 400px;
   min-width: 0;
-  max-width: 400px;
+  max-width: 100%;
   height: auto;
   margin: 0;
   background: var(--bt-surface-card);
   color: var(--bt-text);
   font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --bt-action-drawer: var(--bt-surface-card);
+  --bt-action-selected: var(--bt-accent-soft);
 }
 
+/* 仅调整弹窗的默认配色；其余外观预设继续继承各自的主题令牌。 */
+html:not([data-bt-theme]) body.browser-toolbox-action-page,
+html[data-bt-theme="sage-mist"] body.browser-toolbox-action-page {
+  --bt-surface-card: #ffffff;
+  --bt-surface-subtle: #f2f4f3;
+  --bt-border: #d0dbd4;
+  --bt-border-subtle: #e2e8e4;
+  --bt-border-strong: #9fb4a7;
+  --bt-text: #18271f;
+  --bt-muted: #4b5e54;
+  --bt-subtle: #5f7268;
+  --bt-accent-soft: #e3f0e7;
+  --bt-success: #166534;
+  --bt-success-soft: #e3f0e7;
+  --bt-action-drawer: #fafbfa;
+  --bt-action-selected: #eef6f0;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-bt-theme]) body.browser-toolbox-action-page,
+  html[data-bt-theme="sage-mist"] body.browser-toolbox-action-page {
+    --bt-surface-card: #151c19;
+    --bt-surface-subtle: #1a231f;
+    --bt-border: #2a3b33;
+    --bt-border-subtle: #223029;
+    --bt-border-strong: #415c4e;
+    --bt-text: #e6efe9;
+    --bt-muted: #a3b8ac;
+    --bt-subtle: #829a8d;
+    --bt-accent-soft: #1a3326;
+    --bt-success: #86efac;
+    --bt-success-soft: #1a3326;
+    --bt-action-drawer: #131a17;
+    --bt-action-selected: #172c21;
+  }
+}
 html::-webkit-scrollbar {
   width: 5px;
 }
@@ -106,9 +145,14 @@ html::-webkit-scrollbar-thumb {
   height: 20px;
 }
 .browser-toolbox-action-page .browser-toolbox-brand-copy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
+  container-type: inline-size;
 }
 .browser-toolbox-action-page .browser-toolbox-brand-copy h1 {
+  flex: 0 1 auto;
   min-width: 0;
   margin: 0;
   overflow: hidden;
@@ -120,7 +164,23 @@ html::-webkit-scrollbar-thumb {
   white-space: nowrap;
 }
 .browser-toolbox-action-page .browser-toolbox-running {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bt-accent-soft);
+  color: var(--bt-accent-strong);
+  font-size: 10.5px;
+  font-weight: 550;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.browser-toolbox-action-page .browser-toolbox-running[hidden] {
   display: none;
+}
+@container (max-width: 168px) {
+  .browser-toolbox-action-page .browser-toolbox-running {
+    display: none;
+  }
 }
 .browser-toolbox-action-page .browser-toolbox-ui-icon {
   display: block;
@@ -152,10 +212,204 @@ html::-webkit-scrollbar-thumb {
   min-width: 0;
   border: 0;
 }
+.browser-toolbox-action-page .browser-toolbox-universal-card {
+  order: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 8px 14px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--bt-border);
+  border-radius: 8px;
+  background: var(--bt-action-drawer);
+}
+.browser-toolbox-action-page .browser-toolbox-current-page-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.browser-toolbox-action-page .browser-toolbox-current-page-badge {
+  display: grid;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 1px solid var(--bt-border);
+  border-radius: 4px;
+  background: var(--bt-surface-subtle);
+  color: var(--bt-muted);
+  font: 700 10px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.browser-toolbox-action-page .browser-toolbox-current-page-badge[hidden] {
+  display: none;
+}
+.browser-toolbox-action-page .browser-toolbox-current-page-badge[data-initial="G"] {
+  background: #eceef2;
+  border-color: #d6dae2;
+  color: #2b313a;
+}
+@media (prefers-color-scheme: dark) {
+  .browser-toolbox-action-page .browser-toolbox-current-page-badge[data-initial="G"] {
+    background: #262b33;
+    border-color: #373f4a;
+    color: #cfd5df;
+  }
+}
+.browser-toolbox-action-page .browser-toolbox-current-page-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--bt-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.browser-toolbox-action-page .browser-toolbox-copy-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  min-width: 0;
+}
+.browser-toolbox-action-page .browser-toolbox-copy-row button {
+  min-width: 0;
+  min-height: 30px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.browser-toolbox-action-page .browser-toolbox-copy-row button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.browser-toolbox-action-page .browser-toolbox-format-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  min-width: 0;
+  padding: 2px;
+  border: 1px solid var(--bt-border-subtle);
+  border-radius: 6px;
+  background: var(--bt-surface-subtle);
+}
+.browser-toolbox-action-page .browser-toolbox-format-row button {
+  min-width: 0;
+  min-height: 22px;
+  padding: 2px 3px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--bt-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-shadow: none;
+  white-space: normal;
+}
+.browser-toolbox-action-page .browser-toolbox-format-row button[aria-pressed="true"] {
+  background: var(--bt-surface-card);
+  color: var(--bt-text);
+  font-weight: 650;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 10%);
+}
+.browser-toolbox-action-page .browser-toolbox-link-status {
+  margin: 0;
+  color: var(--bt-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.browser-toolbox-action-page .browser-toolbox-link-reset {
+  align-self: flex-end;
+  min-width: 0;
+  max-width: 100%;
+  padding: 1px 2px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--bt-accent-strong);
+  cursor: pointer;
+  font: inherit;
+  font-size: 10.5px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-align: right;
+  text-shadow: none;
+  white-space: normal;
+}
+.browser-toolbox-action-page .browser-toolbox-link-reset:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.browser-toolbox-action-page .browser-toolbox-link-reset[hidden] {
+  display: none;
+}
+.browser-toolbox-action-page .browser-toolbox-link-reset:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.browser-toolbox-action-page .browser-toolbox-link-status[hidden] {
+  display: none;
+}
+.browser-toolbox-action-page .browser-toolbox-tab-management {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 1px solid var(--bt-border-subtle);
+  border-radius: 6px;
+  background: var(--bt-surface-card);
+  box-shadow: none;
+  color: var(--bt-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  text-shadow: none;
+}
+.browser-toolbox-action-page .browser-toolbox-tab-management:hover {
+  border-color: var(--bt-accent);
+  color: var(--bt-accent-strong);
+}
+.browser-toolbox-action-page .browser-toolbox-tab-management-label,
+.browser-toolbox-action-page .browser-toolbox-tab-management-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.browser-toolbox-action-page .browser-toolbox-tab-management-label {
+  font-weight: 550;
+}
+.browser-toolbox-action-page .browser-toolbox-tab-management-icon {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--bt-accent);
+  stroke-width: 1.8;
+}
+.browser-toolbox-action-page .browser-toolbox-tab-management-meta {
+  margin-left: auto;
+  color: var(--bt-subtle);
+}
+.browser-toolbox-action-page .browser-toolbox-tab-count {
+  min-width: 0;
+  color: var(--bt-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
 .browser-toolbox-action-page #browser-toolbox-controls {
   order: 2;
-  margin: 8px 14px 0;
-  padding: 8px 11px;
+  margin: 6px 14px 0;
+  padding: 5px 10px;
   border: 1px solid var(--bt-border-subtle);
   border-radius: 8px;
   background: var(--bt-surface-subtle);
@@ -175,7 +429,7 @@ html::-webkit-scrollbar-thumb {
   margin: 0;
   overflow: hidden;
   color: var(--bt-text);
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 650;
   line-height: 1.3;
   text-overflow: ellipsis;
@@ -183,8 +437,8 @@ html::-webkit-scrollbar-thumb {
 }
 .browser-toolbox-action-page .browser-toolbox-site-badge {
   flex: 0 0 auto;
-  padding: 3.5px 8px;
-  border: 1px solid color-mix(in srgb, var(--bt-success) 26%, transparent);
+  padding: 1px 7px;
+  border: 1px solid transparent;
   border-radius: 999px;
   background: var(--bt-success-soft);
   color: var(--bt-success);
@@ -204,7 +458,7 @@ html::-webkit-scrollbar-thumb {
   justify-content: space-between;
   gap: 5px 10px;
   min-width: 0;
-  margin-top: 5px;
+  margin-top: 3px;
 }
 .browser-toolbox-action-page .browser-toolbox-site-status {
   flex: 1 1 145px;
@@ -217,9 +471,9 @@ html::-webkit-scrollbar-thumb {
   line-break: strict;
 }
 .browser-toolbox-action-page #browser-toolbox-manage-site {
-  min-height: 27px;
+  min-height: 23px;
   margin-left: auto;
-  padding: 4px 10px;
+  padding: 2px 8px;
 }
 
 .browser-toolbox-action-page .browser-toolbox-session-controls {
@@ -227,8 +481,8 @@ html::-webkit-scrollbar-thumb {
   flex-direction: column;
   align-items: stretch;
   gap: 4px;
-  margin: 5px 14px 0;
-  padding: 7px 11px;
+  margin: 4px 14px 0;
+  padding: 5px 10px;
   border: 1px solid var(--bt-border-subtle);
   border-left: 3px solid var(--bt-border-strong);
   border-radius: 8px;
@@ -256,7 +510,9 @@ html::-webkit-scrollbar-thumb {
   line-height: 1.25;
 }
 .browser-toolbox-action-page .browser-toolbox-session-heading-row button {
+  min-height: 23px;
   margin-left: auto;
+  padding: 2px 8px;
 }
 .browser-toolbox-action-page .browser-toolbox-session-status {
   width: 100%;
@@ -343,14 +599,14 @@ html::-webkit-scrollbar-thumb {
   line-height: 1.35;
 }
 
-/* DOM 次序保持兼容，视觉次序依次为作用域、增强、工具及导航。 */
+/* 增强、工具及导航顺序与键盘遍历顺序保持一致。 */
 .browser-toolbox-action-page #browser-toolbox-enhancement-summary {
   order: 3;
-  padding: 10px 14px 0;
+  padding: 5px 14px 0;
 }
 .browser-toolbox-action-page #browser-toolbox-tools {
   order: 4;
-  padding: 10px 14px 6px;
+  padding: 5px 14px 0;
 }
 .browser-toolbox-action-page .browser-toolbox-section-heading {
   display: flex;
@@ -386,8 +642,8 @@ html::-webkit-scrollbar-thumb {
 .browser-toolbox-action-page .browser-toolbox-enhancement-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 6px;
+  gap: 5px;
+  margin-top: 4px;
 }
 .browser-toolbox-action-page #browser-toolbox-enhancement-summary.is-paused-by-scope .browser-toolbox-enhancement-grid {
   opacity: 0.52;
@@ -395,14 +651,12 @@ html::-webkit-scrollbar-thumb {
 .browser-toolbox-action-page .browser-toolbox-enhancement-card {
   position: relative;
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 5px;
+  align-items: center;
   min-width: 0;
-  min-height: 49px;
-  padding: 7px 10px;
+  min-height: 31px;
+  padding: 5px 9px;
   border: 1px solid var(--bt-border-subtle);
-  border-radius: 8px;
+  border-radius: 7px;
   background: var(--bt-surface-card);
   cursor: pointer;
 }
@@ -413,40 +667,26 @@ html::-webkit-scrollbar-thumb {
   order: 1;
 }
 .browser-toolbox-action-page .browser-toolbox-enhancement-card:has(input:checked) {
-  border-color: color-mix(in srgb, var(--bt-accent) 26%, var(--bt-border-subtle));
-  background: var(--bt-surface-subtle);
-}
-.browser-toolbox-action-page .browser-toolbox-enhancement-card:has(input:checked) .browser-toolbox-enhancement-icon {
-  color: var(--bt-accent);
+  background: var(--bt-action-selected);
 }
 .browser-toolbox-action-page .browser-toolbox-enhancement-card:not(:has(input:checked)) .browser-toolbox-enhancement-copy {
   color: var(--bt-muted);
 }
 .browser-toolbox-action-page .browser-toolbox-enhancement-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
+  display: contents;
 }
 .browser-toolbox-action-page .browser-toolbox-enhancement-icon {
-  display: grid;
-  width: 15px;
-  height: 15px;
-  place-items: center;
-  color: var(--bt-muted);
-}
-.browser-toolbox-action-page .browser-toolbox-enhancement-icon .browser-toolbox-ui-icon {
-  width: 15px;
-  height: 15px;
+  display: none;
 }
 .browser-toolbox-action-page .browser-toolbox-enhancement-copy {
   display: block;
   width: 100%;
   min-width: 0;
+  padding-right: 34px;
 }
 .browser-toolbox-action-page .browser-toolbox-enhancement-copy strong {
   display: block;
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 550;
   line-height: 1.24;
   white-space: normal;
@@ -468,10 +708,13 @@ html::-webkit-scrollbar-thumb {
   white-space: nowrap;
 }
 .browser-toolbox-action-page .browser-toolbox-switch {
-  position: relative;
+  position: absolute;
+  right: 9px;
+  top: 50%;
   display: block;
-  width: 32px;
-  height: 18px;
+  width: 28px;
+  height: 16px;
+  transform: translateY(-50%);
 }
 .browser-toolbox-action-page .browser-toolbox-switch input {
   position: absolute;
@@ -491,8 +734,8 @@ html::-webkit-scrollbar-thumb {
 }
 .browser-toolbox-action-page .browser-toolbox-switch i::after {
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: 2px;
+  left: 2px;
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -504,7 +747,7 @@ html::-webkit-scrollbar-thumb {
   background: var(--bt-accent);
 }
 .browser-toolbox-action-page .browser-toolbox-switch input:checked + i::after {
-  transform: translateX(14px);
+  transform: translateX(12px);
   background: var(--bt-accent-contrast);
 }
 
@@ -520,19 +763,19 @@ html::-webkit-scrollbar-thumb {
 .browser-toolbox-action-page .browser-toolbox-tool-buttons {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 6px;
+  gap: 5px;
+  margin-top: 4px;
 }
 .browser-toolbox-action-page .browser-toolbox-tool-card {
   display: grid;
-  grid-template-columns: 15px minmax(0, 1fr);
+  grid-template-columns: 13px minmax(0, 1fr);
   align-items: center;
   gap: 7px;
   min-width: 0;
-  min-height: 34px;
-  padding: 5px 9px;
+  min-height: 28px;
+  padding: 4px 9px;
   border: 1px solid var(--bt-border-subtle);
-  border-radius: 8px;
+  border-radius: 7px;
   background: var(--bt-surface-card);
   box-shadow: none;
   color: var(--bt-text);
@@ -547,8 +790,8 @@ html::-webkit-scrollbar-thumb {
   color: var(--bt-accent-strong);
 }
 .browser-toolbox-action-page .browser-toolbox-tool-icon {
-  width: 15px;
-  height: 15px;
+  width: 13px;
+  height: 13px;
   color: var(--bt-accent);
 }
 .browser-toolbox-action-page .browser-toolbox-tool-card-copy {
@@ -557,7 +800,7 @@ html::-webkit-scrollbar-thumb {
 }
 .browser-toolbox-action-page .browser-toolbox-tool-card-copy strong {
   display: block;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   line-height: 1.24;
   white-space: normal;
@@ -573,13 +816,18 @@ html::-webkit-scrollbar-thumb {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2px 6px;
-  margin-top: auto;
-  padding: 4px 12px;
+  margin-top: 6px;
+  padding: 5px 12px;
   border-top: 1px solid var(--bt-border-subtle);
   background: var(--bt-surface-subtle);
 }
 .browser-toolbox-action-page .browser-toolbox-action-footer.has-scroll-bottom {
   box-shadow: 0 -3px 8px rgb(0 0 0 / 12%);
+}
+/* 恢复入口出现时内容变高，让底栏进入文档流，避免盖住快捷工具。 */
+.browser-toolbox-action-page:has(.browser-toolbox-link-reset:not([hidden])) .browser-toolbox-action-footer {
+  position: static;
+  box-shadow: none;
 }
 .browser-toolbox-action-page .browser-toolbox-footer-link {
   display: flex;
@@ -587,8 +835,8 @@ html::-webkit-scrollbar-thumb {
   justify-content: flex-start;
   gap: 6px;
   min-width: 0;
-  min-height: 28px;
-  padding: 3.5px 8px;
+  min-height: 24px;
+  padding: 2px 8px;
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
@@ -659,18 +907,45 @@ html::-webkit-scrollbar-thumb {
     font-size: 11px;
   }
   .browser-toolbox-action-page #browser-toolbox-controls,
+  .browser-toolbox-action-page .browser-toolbox-universal-card,
   .browser-toolbox-action-page .browser-toolbox-session-controls,
   .browser-toolbox-action-page .browser-toolbox-restricted-card {
     margin-left: 12px;
     margin-right: 12px;
   }
   .browser-toolbox-action-page .browser-toolbox-enhancement-card {
-    min-height: 48px;
-    padding: 6.5px 8px;
+    padding: 5px 8px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-switch {
+    right: 8px;
   }
   .browser-toolbox-action-page .browser-toolbox-tool-card {
     gap: 6px;
     padding: 5px 8px;
+  }
+}
+@media (max-width: 360px), (max-height: 420px) {
+  /* 窄窗或低高度时底栏进入正常文档流，快捷工具可滚动到无遮挡的位置。 */
+  html {
+    scroll-padding-bottom: 8px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-action-footer {
+    position: static;
+  }
+  .browser-toolbox-action-page .browser-toolbox-action-footer.has-scroll-bottom {
+    box-shadow: none;
+  }
+}
+@media (max-height: 420px) {
+  /* 低高度同时撤去吸顶，避免页头和底栏占满整个可见区域。 */
+  html {
+    scroll-padding-top: 8px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-action-brand {
+    position: static;
+  }
+  .browser-toolbox-action-page .browser-toolbox-action-brand.has-scroll-top {
+    box-shadow: none;
   }
 }
 @media (max-width: 340px) {
@@ -687,17 +962,98 @@ html::-webkit-scrollbar-thumb {
     font-size: 11.5px;
   }
   .browser-toolbox-action-page .browser-toolbox-enhancement-copy strong {
-    font-size: 12px;
+    font-size: 11.5px;
   }
   .browser-toolbox-action-page .browser-toolbox-tool-card-copy strong {
     font-size: 11.5px;
   }
 }
 @media (max-width: 260px) {
-  /* 极端缩放时保留 Chrome 动作弹窗的最小可读宽度。 */
-  body.browser-toolbox-action-page {
-    width: 316px;
-    min-width: 316px;
+  /* 放大后将页头分成两行，避免搜索入口被挤成逐字竖排。 */
+  .browser-toolbox-action-page .browser-toolbox-action-brand {
+    position: static;
+    grid-template-columns: 20px minmax(0, 1fr) 28px;
+    grid-template-areas:
+      "mark brand brand"
+      "search search settings";
+  }
+  .browser-toolbox-action-page .browser-toolbox-brand-mark {
+    grid-area: mark;
+  }
+  .browser-toolbox-action-page .browser-toolbox-brand-copy {
+    grid-area: brand;
+  }
+  .browser-toolbox-action-page .browser-toolbox-header-search {
+    grid-area: search;
+    justify-content: center;
+    height: auto;
+    min-height: 26px;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  .browser-toolbox-action-page .browser-toolbox-icon-button {
+    grid-area: settings;
+  }
+  .browser-toolbox-action-page :is(.browser-toolbox-secondary-button, .browser-toolbox-primary-button) {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .browser-toolbox-action-page .browser-toolbox-copy-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .browser-toolbox-action-page .browser-toolbox-copy-row button {
+    flex: 1 1 max-content;
+    max-width: 100%;
+    overflow-wrap: normal;
+  }
+  .browser-toolbox-action-page .browser-toolbox-format-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .browser-toolbox-action-page .browser-toolbox-format-row button {
+    overflow-wrap: normal;
+  }
+  .browser-toolbox-action-page .browser-toolbox-format-row [data-link-format="markdown"] {
+    grid-column: 1 / -1;
+  }
+  .browser-toolbox-action-page .browser-toolbox-tool-buttons {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+  }
+  /* 页头和底栏随内容滚动，低高度时不会遮挡焦点或入口。 */
+  .browser-toolbox-action-page .browser-toolbox-action-footer {
+    position: static;
+    padding: 4px 6px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-footer-link {
+    gap: 4px;
+    padding: 3.5px 4px;
+    font-size: 11px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-action-brand.has-scroll-top,
+  .browser-toolbox-action-page .browser-toolbox-action-footer.has-scroll-bottom {
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 650px), (max-height: 480px) {
+  /* 弹窗高度不足时让整个复核框滚动，避免按钮被固定页脚挤出视口。 */
+  .browser-toolbox-action-page .bt-link-copy[open] {
+    overflow: auto;
+  }
+  .browser-toolbox-action-page .bt-link-copy__body {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+  .browser-toolbox-action-page .bt-link-copy__header h2 {
+    flex-basis: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .browser-toolbox-action-page .bt-link-copy__summary {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -705,14 +1061,14 @@ html::-webkit-scrollbar-thumb {
   /* 为原生弹窗预留滚动条槽位并限制根元素与主体不超过可用视口，避免滚动条切换或重算宽度时横向溢出或跳动。 */
   html {
     box-sizing: border-box;
-    width: 388px;
+    width: 400px;
     min-width: 0;
     max-width: 100%;
     padding-right: max(0px, calc(5px - (100vw - 100%)));
     background: var(--bt-surface-card);
   }
   body.browser-toolbox-action-page {
-    width: 383px;
+    width: 395px;
     min-width: 0;
     max-width: 100%;
   }

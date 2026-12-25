@@ -408,7 +408,53 @@ async function showCommandPanel({ sourceFrameId, sourceDocumentId }) {
   }
 }
 
+function smartLinkBackgroundSender(sender) {
+  const runtime = globalThis.chrome?.runtime;
+  if (!runtime?.id || sender?.id !== runtime.id || sender.tab) return false;
+  const main = runtime.getURL("background_scripts/main.js");
+  const firefoxBackground = runtime.getURL("_generated_background_page.html");
+  // 后台身份必须能从地址确认；不能仅凭扩展 ID 信任其他扩展页面。
+  if (sender.url === main && sender.documentId == null) return true;
+  if (sender.url !== firefoxBackground) return false;
+  try { return Utils.isFirefox() === true; } catch (_) { return false; }
+}
+
+async function writeSmartLink(request, sender) {
+  const doc = globalThis.document;
+  const nav = globalThis.navigator;
+  const win = globalThis.window;
+  if (!smartLinkBackgroundSender(sender) || !win || win.top !== win ||
+    !doc || doc.visibilityState !== "visible" || !doc.hasFocus?.() ||
+    globalThis.BrowserToolboxRuntimeHostInstance?.maintenancePaused === true ||
+    typeof request.text !== "string" || !request.text ||
+    new TextEncoder().encode(request.text).byteLength > 1024 * 1024 ||
+    nav?.userActivation?.isActive !== true || typeof nav.clipboard?.writeText !== "function") {
+    return { ok: false };
+  }
+  const url = doc.location?.href;
+  if (typeof url !== "string" || !/^https?:\/\//i.test(url)) return { ok: false };
+  try {
+    // 保留每个字符，不借用会转换空格且不返回写入结果的旧 HUD 复制通道。
+    await nav.clipboard.writeText(request.text);
+    if (globalThis.document !== doc || globalThis.window !== win || doc.location?.href !== url ||
+      doc.visibilityState !== "visible" || !doc.hasFocus()) {
+      return { ok: false };
+    }
+    if (typeof request.successText === "string" && request.successText) {
+      Promise.resolve(HUD.show(request.successText, 2000)).catch(() => {});
+    }
+    return { ok: true };
+  } catch (_) {
+    return { ok: false };
+  }
+}
+
 const messageHandlers = {
+  "browserToolbox.writeSmartLink": writeSmartLink,
+  "browserToolbox.consumeSmartLinkContext"(request, sender) {
+    if (!smartLinkBackgroundSender(sender) || typeof request.url !== "string") return null;
+    return globalThis.BrowserToolboxMouseControllerInstance?.consumeSmartLinkContext(request.url) || null;
+  },
   "browserToolbox.showCommandPanel": showCommandPanel,
   "browserToolbox.runtimeDiagnostics"() {
     return globalThis.BrowserToolboxRuntimeHostInstance?.getDiagnostics();
@@ -476,6 +522,9 @@ const messageHandlers = {
 };
 
 async function handleMessage(request, sender) {
+  if (["browserToolbox.writeSmartLink", "browserToolbox.consumeSmartLinkContext"].includes(request?.handler)) {
+    return messageHandlers[request.handler](request, sender);
+  }
   if (
     !Utils.isFirefox() &&
     (!BrowserToolboxMessageProtocol.isTrustedSender(sender, chrome.runtime.id) ||

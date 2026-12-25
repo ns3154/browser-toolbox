@@ -1180,25 +1180,27 @@ async function testInformationPages(browser, id, errors) {
 async function testTabList(browser, id, base127, errors) {
   console.log("E2E: 标签页列表");
   const fixturePage = await createPage(browser, errors);
+  const secondFixture = await createPage(browser, errors);
   const tabList = await createPage(browser, errors);
   try {
     await fixturePage.goto(`${base127}/one.html`, { waitUntil: "load" });
+    await secondFixture.goto(`${base127}/two.html`, { waitUntil: "load" });
     await tabList.goto(`chrome-extension://${id}/pages/tab_list.html`, { waitUntil: "load" });
-    await tabList.waitForSelector("#tabs button");
+    await tabList.waitForSelector('#tabs button[data-action="activate"][data-tab-id]');
     const initial = await tabList.$$eval(
-      "#tabs button",
+      '#tabs button[data-action="activate"][data-tab-id]',
       (buttons) => buttons.map((button) => button.textContent.trim()),
     );
     assert(initial.length >= 2, "标签页列表应显示当前隔离浏览器中的标签页");
     assert(
-      await tabList.$eval("label span", (element) => element.textContent.trim()) === "Search",
+      await tabList.$eval("#query", (element) => element.getAttribute("aria-label")) === "Search",
       "标签页列表应应用当前英文语言设置",
     );
 
     await tabList.type("#query", "one");
     await waitFor(async () => {
       const matches = await tabList.$$eval(
-        "#tabs button",
+        '#tabs button[data-action="activate"][data-tab-id]',
         (buttons) => buttons.map((button) => button.textContent.trim()),
       );
       return matches.length === 1 && matches[0].includes("one");
@@ -1208,10 +1210,11 @@ async function testTabList(browser, id, base127, errors) {
       input.value = "browser-toolbox-no-such-tab";
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await waitFor(() => tabList.$$eval("#tabs button", (buttons) => buttons.length === 0));
+    await waitFor(() => tabList.$$eval('#tabs button[data-action="activate"][data-tab-id]', (buttons) => buttons.length === 0));
   } finally {
     await tabList.close().catch(() => {});
     await fixturePage.close().catch(() => {});
+    await secondFixture.close().catch(() => {});
   }
 }
 

@@ -1,7 +1,9 @@
 import "../test_helper.js";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
+import "../../../lib/browser_toolbox/command_definitions.js";
 import "../../../lib/browser_toolbox/command_center.js";
+import "../../../pages/settings_sections.js";
 
 context("Command center", () => {
   should("combine searchable commands, tools, and settings in stable order", () => {
@@ -118,6 +120,55 @@ context("Command center", () => {
     assert.equal(["md"], registry.get("page.markdown").exactSearchAliases);
     const json = registry.get("json.format");
     assert.isTrue(BrowserToolboxToolContract.validateDescriptor({ ...json, exactSearchAliases: ["MD"] }).length > 0);
+  });
+
+  should("五语显示标签管理，同时保留旧名称及已有别名搜索", async () => {
+    const api = BrowserToolboxCommandCenter;
+    const registry = BrowserToolboxToolRegistry;
+    const commands = BrowserToolboxCommandDefinitions.listCommands();
+    const { GROUPS, SECTIONS } = BrowserToolboxSettingsSections;
+    const specialKeys = {
+      mouse: ["commandCenterMouseSettings", "commandCenterMouseSettingsDescription"],
+      siteRules: ["commandCenterSiteRules", "commandCenterSiteRulesDescription"],
+      toolsOverview: ["commandCenterToolSettings", "commandCenterToolSettingsDescription"],
+    };
+    const oldTitles = {
+      en: "Show tab list", zh_CN: "显示标签页列表", zh_TW: "顯示分頁列表",
+      ja: "タブ一覧を表示", es: "Mostrar lista de pestañas",
+    };
+    for (const [locale, oldTitle] of Object.entries(oldTitles)) {
+      const catalog = JSON.parse(await Deno.readTextFile(`_locales/${locale}/messages.json`));
+      const localize = (key) => catalog[key]?.message || key;
+      const settings = SECTIONS.map(({ id, labelKey, group, searchKeys }) => {
+        const [titleKey, descriptionKey] = specialKeys[id] ||
+          [labelKey, GROUPS.find((item) => item.id === group).labelKey];
+        return {
+          id: id === "toolsOverview" ? "tools" : id,
+          hash: `#${id}`, title: localize(titleKey), description: localize(descriptionKey),
+          keywords: [id, localize(labelKey), ...searchKeys.map(localize)],
+        };
+      });
+      const entries = api.createEntries({
+        commands, tools: registry.list({ source: "command" }), settings, localize,
+      });
+      const tabEntry = entries.find((entry) => entry.commandName === "BrowserToolbox.showTabList");
+      assert.equal(oldTitle, localize("command_BrowserToolbox_showTabList"));
+      assert.equal(localize("tabManageTitle"), tabEntry.title);
+      assert.equal(tabEntry.id, api.searchEntries(entries, tabEntry.title)[0].id);
+      assert.equal(tabEntry.id, api.searchEntries(entries, oldTitle)[0].id);
+      for (const [query, id] of [
+        ["tabs", "command:BrowserToolbox.showTabList"],
+        ["cpy", "command:BrowserToolbox.copyPageLink"],
+        ["ft", "command:BrowserToolbox.openTabFullTextSearch"],
+        ["sel", "command:BrowserToolbox.openSmartSelection"],
+        ["md", "tool:page.markdown"],
+      ]) assert.equal(id, api.searchEntries(entries, query)[0].id);
+      assert.equal(
+        api.searchEntries(entries.filter((entry) => entry.commandName !== "BrowserToolbox.copyPageLink"), "cl")
+          .map((entry) => entry.id),
+        api.searchEntries(entries, "cl").map((entry) => entry.id),
+      );
+    }
   });
 
 });

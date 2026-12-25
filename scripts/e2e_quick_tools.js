@@ -678,6 +678,7 @@ async function testActionPopup(browser, id, baseUrl) {
     action.on("console", (message) => console.log(`动作弹窗 console：${message.text()}`));
     action.on("requestfailed", (request) => console.log(`动作弹窗 requestfailed：${request.url()} ${request.failure()?.errorText}`));
     await fixture.goto(`${baseUrl}/html`, { waitUntil: "load" });
+    await fixture.evaluate(() => { document.title = "工具栏标题回归样本"; });
     await fixture.bringToFront();
     await action.goto(`chrome-extension://${id}/pages/action.html`, { waitUntil: "load" });
     try {
@@ -704,13 +705,26 @@ async function testActionPopup(browser, id, baseUrl) {
         layers: [...shell.children]
           .filter((element) => [
             "browser-toolbox-action-brand",
+            "browser-toolbox-universal",
             "browser-toolbox-controls",
-            "browser-toolbox-tools",
+            "browser-toolbox-session-controls",
             "browser-toolbox-enhancement-summary",
+            "browser-toolbox-tools",
           ].some((name) => element.id === name || element.classList.contains(name)) ||
             element.classList.contains("browser-toolbox-action-footer"))
           .map((element) => element.id || [...element.classList].find((name) => name.startsWith("browser-toolbox-action-"))),
         cards: document.querySelectorAll("#browser-toolbox-tool-buttons [data-tool-id]").length,
+        universal: {
+          present: Boolean(document.querySelector("#browser-toolbox-universal")),
+          actions: ["#browser-toolbox-copy-page", "#browser-toolbox-preview-link", "#browser-toolbox-open-tab-management"]
+            .map((selector) => Boolean(document.querySelector(selector))),
+          formats: [...document.querySelectorAll("#browser-toolbox-universal [data-link-format]")]
+            .map((node) => node.dataset.linkFormat),
+        },
+        sectionGeometry: ["#browser-toolbox-enhancement-summary", "#browser-toolbox-tools"].map((selector) => {
+          const rect = document.querySelector(selector).getBoundingClientRect();
+          return { top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
+        }),
         expectedCards: BrowserToolboxToolRegistry.list({ source: "action", surface: "popup" }).length,
         icons: document.querySelectorAll("#browser-toolbox-tool-buttons .browser-toolbox-tool-icon").length,
         fullTextEntry: (() => {
@@ -754,21 +768,31 @@ async function testActionPopup(browser, id, baseUrl) {
     });
     assert(
       state.layers.includes("browser-toolbox-controls") &&
+        state.layers.includes("browser-toolbox-universal") &&
+        state.layers.includes("browser-toolbox-session-controls") &&
         state.layers.includes("browser-toolbox-enhancement-summary") &&
         state.layers.includes("browser-toolbox-tools") &&
         state.layers.includes("browser-toolbox-action-footer"),
-      `动作弹窗主内容应按四层、底部另有入口栏渲染：${JSON.stringify(state)}`,
+      `动作弹窗应保留站点、工具、增强及底部入口并加入通用操作：${JSON.stringify(state)}`,
     );
+    assert(state.universal.present && state.universal.actions.every(Boolean) &&
+      state.universal.formats.join(",") === "url,title,markdown",
+      `动作弹窗应展示复制、预览、管理及三种格式：${JSON.stringify(state.universal)}`);
     assert(
       state.layers.join(">") === [
         "browser-toolbox-action-brand",
+        "browser-toolbox-universal",
         "browser-toolbox-controls",
-        "browser-toolbox-tools",
+        "browser-toolbox-session-controls",
         "browser-toolbox-enhancement-summary",
+        "browser-toolbox-tools",
         "browser-toolbox-action-footer",
       ].join(">"),
-      `动作弹窗菜单顺序应为快捷工具在浏览增强上方：${JSON.stringify(state.layers)}`,
+      `动作弹窗菜单顺序应为浏览增强在快捷工具上方：${JSON.stringify(state.layers)}`,
     );
+    assert(state.sectionGeometry.every((rect) => rect.width > 0 && rect.height > 0) &&
+      state.sectionGeometry[0].bottom <= state.sectionGeometry[1].top + 1,
+    `浏览增强和快捷工具的实际显示顺序应与菜单顺序一致：${JSON.stringify(state.sectionGeometry)}`);
     assert(
       state.cards === state.expectedCards,
       `动作弹窗应显示所有已配置的可用快捷工具：${JSON.stringify(state)}`,
@@ -800,6 +824,30 @@ async function testActionPopup(browser, id, baseUrl) {
       `命令中心图标应有实际图形且不同于搜索图标：${JSON.stringify([state.fullTextEntry, state.footerLinks[0]])}`,
     );
     await action.bringToFront();
+    await action.waitForFunction(() =>
+      document.querySelector("#browser-toolbox-current-page-title")?.textContent === "工具栏标题回归样本" &&
+      !document.querySelector('[data-link-format="url"]')?.disabled, { timeout: 15000 });
+    await action.click('[data-link-format="url"]');
+    await action.waitForFunction(() => {
+      const reset = document.querySelector("#browser-toolbox-reset-link-preferences");
+      return reset && !reset.hidden && !reset.disabled;
+    }, { timeout: 10000 });
+    assert(await action.evaluate(() => {
+      const row = document.querySelector(".browser-toolbox-current-page-row");
+      const title = document.querySelector("#browser-toolbox-current-page-title");
+      const reset = document.querySelector("#browser-toolbox-reset-link-preferences");
+      const rect = title.getBoundingClientRect(), rowRect = row.getBoundingClientRect();
+      return title.textContent === "工具栏标题回归样本" && !row.contains(reset) &&
+        rect.width > 0 && rect.left >= rowRect.left && rect.right <= rowRect.right + 1 &&
+        document.querySelector('[data-link-format="url"]').getAttribute("aria-pressed") === "true" &&
+        document.querySelector("#browser-toolbox-copy-page").textContent.includes(
+          BrowserToolboxI18n.message("actionLinksFormatUrl"));
+    }), "切换格式并显示恢复入口时不能挤占当前页标题行");
+    await action.focus("#browser-toolbox-reset-link-preferences");
+    await action.keyboard.press("Enter");
+    await action.waitForFunction(() => document.querySelector("#browser-toolbox-reset-link-preferences").hidden &&
+      document.activeElement === document.querySelector('[data-link-format="markdown"]') &&
+      document.activeElement.getAttribute("aria-pressed") === "true", { timeout: 10000 });
     await action.screenshot({ path: "/tmp/browser-toolbox-quick-tools-popup.png", fullPage: true });
 
     await action.setViewport({ width: 350, height: 760, deviceScaleFactor: 1 });
@@ -1360,7 +1408,7 @@ async function testLiveTabList(browser, id, baseUrl) {
   try {
     const longTitle = "团队联调排期与功能范围说明及上周问题跟进和验收记录补充文档预算";
     const lateTitle = "预算的新标签";
-    const matches = () => list.$$eval("#tabs button", (buttons) => buttons.map((button) => button.textContent));
+    const matches = () => list.$$eval('#tabs button[data-action="activate"][data-tab-id]', (buttons) => buttons.map((button) => button.textContent));
     await source.goto(`${baseUrl}/html`);
     await source.evaluate((title) => document.title = title, longTitle);
     await list.goto(`chrome-extension://${id}/pages/tab_list.html`);
@@ -1370,7 +1418,7 @@ async function testLiveTabList(browser, id, baseUrl) {
     assert((await matches()).includes(longTitle), "标签列表应支持搜索完整网址。");
     await setTextarea(list, "#query", "预算");
     assert((await matches()).includes(longTitle), "标签列表应匹配长标题末尾的完整关键词。");
-    const focusedId = await list.$eval("#tabs button", (button) => {
+    const focusedId = await list.$eval('#tabs button[data-action="activate"][data-tab-id]', (button) => {
       button.focus();
       return button.dataset.tabId;
     });
@@ -1391,8 +1439,14 @@ async function testLiveTabList(browser, id, baseUrl) {
     });
     await source.close();
     await waitFor(async () => !(await matches()).includes(longTitle));
+    assert(await list.evaluate((title) =>
+      document.activeElement?.matches('#tabs button[data-action="activate"][data-tab-id]') &&
+      document.activeElement.textContent === title, renamedTitle),
+    "有焦点的标签关闭后，仍有结果时焦点应移到相邻标签。");
+    await late.close();
+    await waitFor(async () => (await matches()).length === 0);
     assert(await list.evaluate(() => document.activeElement.id === "query"),
-      "有焦点的标签关闭后应回到搜索框。");
+      "有焦点的标签关闭且没有剩余结果后应回到搜索框。");
     assert(await list.$eval("#query", (input) => input.value) === "预算", "刷新应保留当前搜索。");
   } finally {
     await Promise.allSettled([source, list, late].filter((page) => page && !page.isClosed())
@@ -1953,6 +2007,279 @@ async function testWorkbenchPages(browser, id) {
   });
 }
 
+async function testCodecFileModeSwitches(page) {
+  const directory = await Deno.makeTempDir({ prefix: "browser-toolbox-codec-file-" });
+  const files = {
+    text: `${directory}/hello.txt`,
+    binary: `${directory}/bytes.bin`,
+    binaryText: `${directory}/invalid-utf8.txt`,
+    disguisedBinary: `${directory}/looks-like-text.bin`,
+    normalText: `${directory}/normal-long.txt`,
+    manyLines: `${directory}/million-lines.txt`,
+    unicodeLines: `${directory}/unicode-lines.txt`,
+    oversized: `${directory}/oversized.bin`,
+    oversizedText: `${directory}/oversized.txt`,
+  };
+  try {
+    const oversizedText = new Uint8Array(5 * 1024 * 1024 + 2);
+    for (let index = 0; index < oversizedText.length; index += 2) {
+      oversizedText[index] = 13;
+      oversizedText[index + 1] = 10;
+    }
+    const normalText = "A".repeat(96 * 1024);
+    const linePairs = 1024 * 1024;
+    const manyLineBytes = new Uint8Array(linePairs * 2);
+    for (let index = 0; index < manyLineBytes.length; index += 2) {
+      manyLineBytes[index] = 13;
+      manyLineBytes[index + 1] = 10;
+    }
+    await Promise.all([
+      Deno.writeTextFile(files.text, "hello\r\n"),
+      Deno.writeFile(files.binary, Uint8Array.of(0, 255, 97)),
+      Deno.writeFile(files.binaryText, Uint8Array.of(65, 255, 66)),
+      Deno.writeFile(files.disguisedBinary, Uint8Array.of(65, 66, 67)),
+      Deno.writeTextFile(files.normalText, normalText),
+      Deno.writeFile(files.manyLines, manyLineBytes),
+      Deno.writeTextFile(files.unicodeLines, "\u2028".repeat(20000)),
+      Deno.writeFile(files.oversized, new Uint8Array(5 * 1024 * 1024 + 1)),
+      Deno.writeFile(files.oversizedText, oversizedText),
+    ]);
+    const upload = async (file) => await (await page.$("#tool-file")).uploadFile(file);
+    const select = async (mode) => await clickVisible(page, `[data-codec-type="${mode}"]`);
+    const waitState = async (expected) => await page.waitForFunction((state) => {
+      const input = document.querySelector("#tool-input");
+      const output = document.querySelector("#codec-output");
+      const name = document.querySelector("#tool-file-name");
+      if (document.querySelector(`[data-codec-type="${state.mode}"]`).getAttribute("aria-pressed") !== "true" ||
+        name.textContent !== state.name || name.hidden ||
+        document.querySelector("#codec-input-count").textContent !==
+          BrowserToolboxI18n.message("toolCodecInputCount").replace("{count}", state.bytes.toLocaleString()) ||
+        document.querySelector("#codec-file-source").hidden === state.card || input.hidden !== state.card) return false;
+      if (state.card && (!document.querySelector("#codec-file-info").textContent.includes(state.name) ||
+        !document.querySelector("#codec-file-info").textContent.includes(
+          `${state.bytes.toLocaleString()} ${BrowserToolboxI18n.message("toolCodecByteUnit")}`))) return false;
+      if (state.text !== undefined && input.value !== state.text) return false;
+      if (state.output !== undefined && (output.hidden || output.textContent !== state.output)) return false;
+      if (state.outputSuffix !== undefined && (output.hidden || !output.textContent.endsWith(state.outputSuffix))) return false;
+      if (state.outputPrefix !== undefined && (output.hidden || !output.textContent.startsWith(state.outputPrefix))) return false;
+      if (state.truncated !== undefined && (output.dataset.previewTruncated !== String(state.truncated) ||
+        (state.truncated && (!output.textContent.endsWith("…") || output.textContent.length > 64 * 1024 + 1 ||
+          !document.querySelector("#codec-encode-note").textContent.includes(BrowserToolboxI18n.message("tabFullTextPartial")) ||
+          !document.querySelector("#codec-encode-note").textContent.includes(BrowserToolboxI18n.message("toolCopyAll")))))) return false;
+      if (state.fullCharacters !== undefined && !document.querySelector(
+        "#codec-encode-result .browser-toolbox-codec-result-meta",
+      ).textContent.includes(BrowserToolboxI18n.message("toolCodecCharacterCount").replace(
+        "{count}", state.fullCharacters.toLocaleString()))) return false;
+      if (state.note !== undefined && (!output.hidden ||
+        document.querySelector("#codec-encode-note").textContent !== BrowserToolboxI18n.message(state.note) ||
+        !document.querySelector("#codec-encode-copy").disabled ||
+        !document.querySelector("#codec-encode-download").disabled)) return false;
+      return true;
+    }, { timeout: 10000 }, expected);
+
+    const previousName = await textIn(page, "#tool-file-name");
+    await select("dataUrl");
+    await waitState({ mode: "dataUrl", name: previousName, bytes: 4, card: true,
+      outputSuffix: ",QQ0KQg==" });
+    await select("base64");
+    await waitState({ mode: "base64", name: previousName, bytes: 4, card: false,
+      text: "A\nB", output: "QQ0KQg==" });
+    await select("dataUrl");
+    await upload(files.text);
+    await waitState({ mode: "dataUrl", name: "hello.txt", bytes: 7, card: true,
+      outputSuffix: ",aGVsbG8NCg==" });
+    await select("base64");
+    await waitState({ mode: "base64", name: "hello.txt", bytes: 7, card: false,
+      text: "hello\n", output: "aGVsbG8NCg==" });
+    await select("url");
+    await waitState({ mode: "url", name: "hello.txt", bytes: 7, card: false,
+      text: "hello\n", output: "hello%0D%0A" });
+    await select("md5");
+    await waitState({ mode: "md5", name: "hello.txt", bytes: 7, card: false,
+      output: "af5597c29467a96523a70787c319f4db" });
+    await select("dataUrl");
+    await waitState({ mode: "dataUrl", name: "hello.txt", bytes: 7, card: true,
+      outputSuffix: ",aGVsbG8NCg==" });
+
+    await select("base64");
+    await waitState({ mode: "base64", name: "hello.txt", bytes: 7, card: false,
+      output: "aGVsbG8NCg==" });
+    await setTextarea(page, "#tool-input", "edited");
+    await page.waitForFunction(() => document.querySelector("#tool-file-name").hidden &&
+      document.querySelector("#codec-output").textContent === "ZWRpdGVk" &&
+      document.querySelector("#codec-input-count").textContent ===
+        BrowserToolboxI18n.message("toolCodecInputCount").replace("{count}", "6"));
+    await clickVisible(page, "#tool-restore");
+    await waitState({ mode: "dataUrl", name: "hello.txt", bytes: 7, card: true,
+      outputSuffix: ",aGVsbG8NCg==" });
+    await clickVisible(page, "#codec-clear");
+    await page.waitForFunction(() => document.querySelector("#tool-file-name").hidden &&
+      !document.querySelector("#tool-input").hidden && document.querySelector("#tool-input").value === "" &&
+      document.querySelector("#codec-output").hidden &&
+      document.querySelector("#codec-input-count").textContent ===
+        BrowserToolboxI18n.message("toolCodecInputCount").replace("{count}", "0"));
+    await clickVisible(page, "#tool-restore");
+    await waitState({ mode: "dataUrl", name: "hello.txt", bytes: 7, card: true,
+      outputSuffix: ",aGVsbG8NCg==" });
+    await clickVisible(page, "#codec-file-source button");
+    await setTextarea(page, "#tool-input", "text");
+    await page.waitForFunction(() => document.querySelector("#tool-file-name").hidden &&
+      document.querySelector("#codec-output").textContent === "data:text/plain;charset=utf-8;base64,dGV4dA==");
+    await clickVisible(page, "#tool-restore");
+    await waitState({ mode: "dataUrl", name: "hello.txt", bytes: 7, card: true,
+      outputSuffix: ",aGVsbG8NCg==" });
+
+    await upload(files.binary);
+    await waitState({ mode: "dataUrl", name: "bytes.bin", bytes: 3, card: true, outputSuffix: ",AP9h" });
+    for (const [mode, output] of [
+      ["base64", "AP9h"],
+      ["binary", "00000000 11111111 01100001"],
+      ["octal", "000 377 141"],
+      ["decimal", "0 255 97"],
+      ["md5", "1687359964b1f18e7f019eee9d5f5465"],
+    ]) {
+      await select(mode);
+      await waitState({ mode, name: "bytes.bin", bytes: 3, card: true, output });
+    }
+    await select("url");
+    await waitState({ mode: "url", name: "bytes.bin", bytes: 3, card: true, note: "toolCodecUseText" });
+    assert(await page.evaluate(() => document.querySelector("#codec-decode-output").hidden &&
+      document.querySelector("#codec-decode-note").textContent === BrowserToolboxI18n.message("toolCodecUseText")),
+    "二进制文件不能交给仅支持文本的转换方向。");
+    await select("dataUrl");
+    await waitState({ mode: "dataUrl", name: "bytes.bin", bytes: 3, card: true, outputSuffix: ",AP9h" });
+
+    await upload(files.binaryText);
+    await waitState({ mode: "dataUrl", name: "invalid-utf8.txt", bytes: 3, card: true,
+      outputSuffix: ",Qf9C" });
+    await select("base64");
+    await waitState({ mode: "base64", name: "invalid-utf8.txt", bytes: 3, card: true, output: "Qf9C" });
+    await select("url");
+    await waitState({ mode: "url", name: "invalid-utf8.txt", bytes: 3, card: true, note: "toolCodecUseText" });
+    await select("dataUrl");
+    await upload(files.disguisedBinary);
+    await waitState({ mode: "dataUrl", name: "looks-like-text.bin", bytes: 3, card: true,
+      outputSuffix: ",QUJD" });
+    await select("base64");
+    await waitState({ mode: "base64", name: "looks-like-text.bin", bytes: 3, card: true, output: "QUJD" });
+    await select("url");
+    await waitState({ mode: "url", name: "looks-like-text.bin", bytes: 3, card: true, note: "toolCodecUseText" });
+
+    await select("base64");
+    await upload(files.normalText);
+    await waitState({ mode: "base64", name: "normal-long.txt", bytes: normalText.length, card: false,
+      text: normalText, output: btoa(normalText), truncated: false });
+    assert(await page.evaluate((expected) => {
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelector("#codec-output"));
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      const complete = selection.toString() === expected;
+      selection.removeAllRanges();
+      return complete;
+    }, btoa(normalText)), "普通文件的结果仍应支持手动选中全文。");
+    await setTextarea(page, "#tool-input", normalText);
+    await page.waitForFunction((text, encoded) => document.querySelector("#tool-file-name").hidden &&
+      document.querySelector("#tool-input").value === text &&
+      document.querySelector("#codec-output").textContent === encoded &&
+      document.querySelector("#codec-output").dataset.previewTruncated === "false", {}, normalText, btoa(normalText));
+    await clickVisible(page, "#tool-restore");
+    await waitState({ mode: "base64", name: "normal-long.txt", bytes: normalText.length, card: false,
+      text: normalText, output: btoa(normalText), truncated: false });
+
+    await page.evaluate(() => {
+      const input = document.querySelector("#tool-input");
+      const descriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value");
+      window.__codecLargestTextareaWrite = 0;
+      Object.defineProperty(input, "value", {
+        configurable: true,
+        get() { return descriptor.get.call(this); },
+        set(value) {
+          window.__codecLargestTextareaWrite = Math.max(window.__codecLargestTextareaWrite, String(value).length);
+          if (String(value).length <= 100000) descriptor.set.call(this, value);
+        },
+      });
+      navigator.clipboard.writeText = async (value) => { window.__codecCopied = value; };
+      const createObjectURL = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = (blob) => { window.__codecDownload = blob; return createObjectURL(blob); };
+      const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () { if (!this.download) click.call(this); };
+    });
+    await upload(files.manyLines);
+    await waitState({ mode: "base64", name: "million-lines.txt", bytes: manyLineBytes.length, card: true,
+      text: "", outputPrefix: "DQoNCg0K", truncated: true,
+      fullCharacters: Math.ceil(manyLineBytes.length / 3) * 4 });
+    await clickVisible(page, "#codec-encode-copy");
+    await page.waitForFunction(() => typeof window.__codecCopied === "string");
+    assert(await page.evaluate((count) => window.__codecCopied === btoa("\r\n".repeat(count)), linePairs),
+      "极高行数文件的复制结果必须包含完整原始字节。");
+    await clickVisible(page, "#codec-encode-download");
+    assert(await page.evaluate(async (count) => await window.__codecDownload.text() === btoa("\r\n".repeat(count)), linePairs),
+      "极高行数文件的下载结果必须完整。");
+    await select("url");
+    await waitState({ mode: "url", name: "million-lines.txt", bytes: manyLineBytes.length, card: true,
+      text: "", outputPrefix: "%0D%0A", truncated: true, fullCharacters: linePairs * 6 });
+    await page.waitForFunction(() => document.querySelector("#codec-decode-output").dataset.previewTruncated === "true" &&
+      document.querySelector("#codec-decode-output").textContent.endsWith("…") &&
+      document.querySelector("#codec-decode-note").textContent.includes(BrowserToolboxI18n.message("tabFullTextPartial")) &&
+      !document.querySelector("#codec-decode-copy").disabled);
+    await page.evaluate(() => { window.__codecCopied = null; });
+    await clickVisible(page, "#codec-decode-copy");
+    await page.waitForFunction(() => typeof window.__codecCopied === "string");
+    assert(await page.evaluate((count) => window.__codecCopied === "\r\n".repeat(count), linePairs),
+      "极高行数文件的文本解码结果必须完整可复制。");
+    await select("base64");
+    await waitState({ mode: "base64", name: "million-lines.txt", bytes: manyLineBytes.length, card: true,
+      text: "", outputPrefix: "DQoNCg0K", truncated: true });
+    await clickVisible(page, "#codec-clear");
+    await page.waitForFunction(() => document.querySelector("#tool-file-name").hidden &&
+      document.querySelector("#codec-output").hidden);
+    await clickVisible(page, "#tool-restore");
+    await waitState({ mode: "base64", name: "million-lines.txt", bytes: manyLineBytes.length, card: true,
+      text: "", outputPrefix: "DQoNCg0K", truncated: true });
+
+    await upload(files.unicodeLines);
+    await waitState({ mode: "base64", name: "unicode-lines.txt", bytes: 60000, card: true,
+      text: "", outputPrefix: "4oCo", truncated: true, fullCharacters: 80000 });
+    await page.evaluate(() => { window.__codecCopied = null; });
+    await clickVisible(page, "#codec-encode-copy");
+    await page.waitForFunction(() => typeof window.__codecCopied === "string");
+    assert(await page.evaluate(() => window.__codecCopied === "4oCo".repeat(20000)),
+      "Unicode 换行符的高行数文件也应保留完整转换结果。");
+
+    await select("dataUrl");
+    await upload(files.oversized);
+    await waitState({ mode: "dataUrl", name: "oversized.bin", bytes: 5 * 1024 * 1024 + 1,
+      card: true, note: "toolCodecInputTooLarge" });
+    await select("base64");
+    await waitState({ mode: "base64", name: "oversized.bin", bytes: 5 * 1024 * 1024 + 1,
+      card: true, note: "toolCodecInputTooLarge" });
+    await select("md5");
+    await waitState({ mode: "md5", name: "oversized.bin", bytes: 5 * 1024 * 1024 + 1,
+      card: true, note: "toolCodecInputTooLarge" });
+    await select("dataUrl");
+    await upload(files.oversizedText);
+    await waitState({ mode: "dataUrl", name: "oversized.txt", bytes: oversizedText.length,
+      card: true, text: "", note: "toolCodecInputTooLarge" });
+    await select("base64");
+    await waitState({ mode: "base64", name: "oversized.txt", bytes: oversizedText.length,
+      card: true, text: "", note: "toolCodecInputTooLarge" });
+    await page.waitForFunction(() => document.querySelector("#codec-decode-note").textContent ===
+      BrowserToolboxI18n.message("toolCodecInputTooLarge"));
+    assert(oversizedText.length / 2 < 5 * 1024 * 1024,
+      "CRLF 规范化后虽小于上限，仍应按原文件字节数拒绝转换。");
+    assert(await page.evaluate(() => window.__codecLargestTextareaWrite <= 100000),
+      "极高行数及超限文件不能被写入文本框，包括隐藏状态。");
+    await clickVisible(page, "#codec-clear");
+    await clickVisible(page, "#tool-restore");
+    await waitState({ mode: "dataUrl", name: "oversized.txt", bytes: oversizedText.length,
+      card: true, text: "", note: "toolCodecInputTooLarge" });
+  } finally {
+    await Deno.remove(directory, { recursive: true });
+  }
+}
+
 async function testToolPages(browser, id) {
   const codec = await openTool(browser, id, "codec.transform");
   try {
@@ -2039,6 +2366,7 @@ async function testToolPages(browser, id) {
     await waitText(codec, "#codec-output", "30d54f2ed256b13d538c943cd14d1d2d");
     await clickVisible(codec, "#tool-restore");
     await waitText(codec, "#codec-output", "2f55aade65656fbcf1942ab77dce28c5");
+    await testCodecFileModeSwitches(codec);
   } finally {
     await codec.close();
   }

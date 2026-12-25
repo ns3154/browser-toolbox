@@ -7037,5 +7037,925 @@
   "tabFullTextNavigationFailed": {
     "message": "无法定位，请返回结果页重新搜索。",
     "description": "跨标签页全文搜索"
+  },
+  "tabManageTitle": {
+    "message": "标签管理",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageWindowScope": {
+    "message": "窗口范围",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSearchPlaceholder": {
+    "message": "搜索标题、网址或域名",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageWebsite": {
+    "message": "网站",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageGrouping": {
+    "message": "分组方式",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageByWindow": {
+    "message": "按窗口",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageBySite": {
+    "message": "按网站",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSort": {
+    "message": "排序",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSortDefault": {
+    "message": "标签栏顺序",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSortCount": {
+    "message": "按网站页数",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSortRecent": {
+    "message": "最近访问",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSortOldest": {
+    "message": "最久未访问",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageView": {
+    "message": "视图",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageAll": {
+    "message": "全部",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageDuplicates": {
+    "message": "重复",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageStatusFilters": {
+    "message": "状态筛选",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManagePlaying": {
+    "message": "播放中",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageMuted": {
+    "message": "已静音",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManagePinned": {
+    "message": "已固定",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSleeping": {
+    "message": "已休眠",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageGrouped": {
+    "message": "已分组",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageClearFilters": {
+    "message": "清除筛选",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectMatching": {
+    "message": "全选当前结果",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageInvert": {
+    "message": "反选",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageClearSelection": {
+    "message": "清空选择",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCollapse": {
+    "message": "收起",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageExpand": {
+    "message": "展开",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyFormat": {
+    "message": "复制格式",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageFormatUrl": {
+    "message": "仅网址",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageFormatTitle": {
+    "message": "标题与网址",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageStripTracking": {
+    "message": "去除常见跟踪参数",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopy": {
+    "message": "复制链接",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManagePreview": {
+    "message": "预览",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageShowSelected": {
+    "message": "查看已选",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeTitle": {
+    "message": "确认操作范围",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageContinue": {
+    "message": "继续",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSearchCheck": {
+    "message": "核对搜索页面",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSearchAvailable": {
+    "message": "仅搜索可用页面",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageChanged": {
+    "message": "来源已变化，请重新选择",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCurrentWindow": {
+    "message": "当前窗口",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageWindowNumber": {
+    "message": "窗口 {number}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageContextUnavailable": {
+    "message": "无法确认当前窗口或隐私环境，暂不显示标签。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageRestricted": {
+    "message": "受限或不可用",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageAllWindows": {
+    "message": "全部窗口 · {count} 页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageAllSites": {
+    "message": "全部网站 · {count} 页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectGroup": {
+    "message": "选择分组 {name}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageGroupCount": {
+    "message": "已选 {selected} / {count} 页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageRecentOrigin": {
+    "message": "刚才浏览",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSplit": {
+    "message": "分屏",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageContainer": {
+    "message": "容器 {number}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageLoading": {
+    "message": "加载中",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageDuplicate": {
+    "message": "完全重复",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageRowActions": {
+    "message": "标签操作",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyUrl": {
+    "message": "复制网址",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyTitle": {
+    "message": "复制标题与网址",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyMarkdown": {
+    "message": "复制 Markdown 链接",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageNoResults": {
+    "message": "没有匹配的标签页。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectionSummary": {
+    "message": "已选 {selected} 页 · 当前匹配 {matching} 页 · 筛选外 {outside} 页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageOutsideFilter": {
+    "message": "筛选外",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageOnlyMatching": {
+    "message": "仅处理当前 {count} 页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageIncludeAll": {
+    "message": "处理全部 {count} 个已选页面",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManagePreferenceSaveFailed": {
+    "message": "无法保存复制偏好。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSearchNotLoaded": {
+    "message": "页面休眠或尚未加载",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSearchNoIdentity": {
+    "message": "无法确认文档身份",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSearchAvailableCount": {
+    "message": "可搜索 {available} 页 · 不可用 {unavailable} 页。是否仅搜索可用页面？",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageOverLimit": {
+    "message": "每批最多 20 页，超出 {count} 页，请调整选择。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageConfirmSingleClose": {
+    "message": "关闭这个受保护的标签页？未保存的内容可能丢失。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyHeading": {
+    "message": "智能链接复制 · 核对预览",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFormatLabel": {
+    "message": "复制格式",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFormatUrl": {
+    "message": "仅网址",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFormatTitle": {
+    "message": "标题与网址",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFormatMarkdown": {
+    "message": "Markdown",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReset": {
+    "message": "恢复默认",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyPreferenceSaveFailed": {
+    "message": "无法在本机保存复制偏好。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyClose": {
+    "message": "关闭",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyAuditLabel": {
+    "message": "逐项核对",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyOutputLabel": {
+    "message": "完整输出",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFilterAll": {
+    "message": "全部 {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFilterCleaned": {
+    "message": "已清理 {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFilterSkipped": {
+    "message": "复制时跳过 {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFilterHint": {
+    "message": "筛选只影响核对清单，不改变实际输出。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySearchPlaceholder": {
+    "message": "筛选标题或主机",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySearchLabel": {
+    "message": "筛选核对清单",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStripTracking": {
+    "message": "去除常见跟踪参数",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyMergeOnce": {
+    "message": "合并相同输出（仅本次）",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySelectAll": {
+    "message": "全选文本",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyOutputHint": {
+    "message": "栏外序号不进入复制内容。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualTextLabel": {
+    "message": "手动复制用只读文本",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualHint": {
+    "message": "全选文本后按 {shortcut} 复制。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualReady": {
+    "message": "来源已核实，全文已选中，可手动复制。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyFocusLost": {
+    "message": "请返回此界面，再全选文本进行手动复制。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyWriteFailed": {
+    "message": "未能写入剪贴板，请全选文本后手动复制。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyRecheck": {
+    "message": "重新核实来源",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStaleNotice": {
+    "message": "来源已变化，旧输出已清空；请重新核实原有选择。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStaleSummary": {
+    "message": "旧输出已失效，请先重新核实。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyChangedReview": {
+    "message": "已重新核实来源，请核对剩余项目后再复制。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyVerifyFailed": {
+    "message": "无法核实原有来源，核实前不能复制。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyChecking": {
+    "message": "正在核实来源…",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyBusy": {
+    "message": "另一项复制正在核实，请稍候。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyTooLarge": {
+    "message": "输出超过 1 MiB，请缩小选择范围后复制。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyNoValid": {
+    "message": "没有可复制的链接。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySummary": {
+    "message": "可复制 {count} 条 · 已清理 {cleaned} 条 · 已排除 {excluded} 条 · 已合并 {merged} 条",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyCopyCount": {
+    "message": "复制 {count} 条链接",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyCopyValid": {
+    "message": "仅复制可用的 {count} 条",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyCopied": {
+    "message": "已复制 {count} 条 {format} 链接，已去除 {removed} 个跟踪参数。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyItemNumber": {
+    "message": "第 {number} 项",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyUnavailableItem": {
+    "message": "不可用的项目",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusKept": {
+    "message": "保持原样",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusCleaned": {
+    "message": "已清理",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusReview": {
+    "message": "需核对",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusExcluded": {
+    "message": "已排除",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusMerged": {
+    "message": "已合并",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonInvalid": {
+    "message": "来源已失效或变化",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonRestricted": {
+    "message": "受限页面",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonMalformed": {
+    "message": "网址无法安全解析",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonCredentials": {
+    "message": "可能涉及凭据信息",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonSession": {
+    "message": "可能涉及会话敏感信息",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonSignature": {
+    "message": "签名地址已跳过",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonCallback": {
+    "message": "授权回调已跳过",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonPath": {
+    "message": "敏感路径已跳过",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonNested": {
+    "message": "敏感嵌套地址已跳过",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonTitle": {
+    "message": "标题已替换，请核对",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonTracking": {
+    "message": "已去除跟踪参数",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonMerged": {
+    "message": "与前面的最终网址相同",
+    "description": "标签页管理与智能链接复制"
+  },
+  "command_BrowserToolbox_copyPageLink": {
+    "message": "复制当前页链接",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkShareTitle": {
+    "message": "复制链接",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkShareDescription": {
+    "message": "复制前核对链接。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkShareReview": {
+    "message": "核对链接",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkShareUnavailable": {
+    "message": "来源不可用或已变化，请从原页面重新发起。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkShareExpired": {
+    "message": "本次链接核对已过期，请从原页面重新发起。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkShareCopied": {
+    "message": "已复制{format}，去除 {removed} 个跟踪参数。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuLink": {
+    "message": "复制链接",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuPage": {
+    "message": "复制当前页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuLinkFormat": {
+    "message": "复制链接为{format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuPageFormat": {
+    "message": "复制当前页为{format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuFormatUrl": {
+    "message": "网址",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuFormatTitle": {
+    "message": "标题与网址",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuLinkPreview": {
+    "message": "更多链接格式与预览…",
+    "description": "标签页管理与智能链接复制"
+  },
+  "smartLinkMenuPagePreview": {
+    "message": "更多页面格式与预览…",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksSection": {
+    "message": "页面与标签操作",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksChecking": {
+    "message": "正在检查当前页…",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksPreview": {
+    "message": "预览",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksFormatLabel": {
+    "message": "复制格式",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksFormatUrl": {
+    "message": "仅网址",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksFormatTitle": {
+    "message": "标题与网址",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksFormatMarkdown": {
+    "message": "Markdown",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksCopyAs": {
+    "message": "复制为 {format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksReset": {
+    "message": "恢复复制默认值",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksManageTabs": {
+    "message": "标签管理",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksTabCount": {
+    "message": "{windows} 个窗口 · {tabs} 页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksUnknown": {
+    "message": "无法确认当前页或访问权限。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksLoading": {
+    "message": "页面仍在加载或网址尚未提交。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksNoUrl": {
+    "message": "浏览器未提供当前页网址。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksRestricted": {
+    "message": "此页面没有可分享的 HTTP(S) 网址。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksChanged": {
+    "message": "原页面已变化，请重新打开弹窗后复制。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksUnsafeTitle": {
+    "message": "请先核对当前页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "actionLinksManageFailed": {
+    "message": "无法打开标签管理。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManagePageCountCompact": {
+    "message": "{count} 页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectedCountCompact": {
+    "message": "已选 {count} 页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyCountFormat": {
+    "message": "复制 {count} 条 · {format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageReviewCountFormat": {
+    "message": "核对 {count} 条 · {format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyMatchingCountFormat": {
+    "message": "复制匹配的 {count} 条 · {format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageReviewMatchingCountFormat": {
+    "message": "核对匹配的 {count} 条 · {format}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageFilterBySite": {
+    "message": "按网站筛选",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageFilterDomainPlaceholder": {
+    "message": "筛选域名…",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSiteFilterKeyboardHelp": {
+    "message": "↑ ↓ 移动 · Enter 应用 · Esc 取消",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageEligibleCount": {
+    "message": "可选 {count} 页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageDuplicateGroupCount": {
+    "message": "{count} 组",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCollapsedSelectionCount": {
+    "message": "含折叠组 {count} 页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageGroupCollapsed": {
+    "message": "组已折叠",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectedList": {
+    "message": "已选清单",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyRemovedKeys": {
+    "message": "已去除 {keys}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyKeptParts": {
+    "message": "保留 {parts}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyCurrentMatch": {
+    "message": "当前对应：{number} {detail}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyTextStats": {
+    "message": "{count} 条纯文本 {format} · {bytes} B UTF-8 · 栏外序号不进入剪贴板",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyChangedBanner": {
+    "message": "原选 {selected} 页 · {valid} 页来源有效 · {changed} 页不可用或已变化 — 旧输出已失效；右侧仅展示重新核实后的结果，不包含跳转后的新页面。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyChangedSummary": {
+    "message": "原选 {selected} 页 · {valid} 页来源有效 · {changed} 页不可用或已变化",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusClosed": {
+    "message": "已关闭",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusNavigated": {
+    "message": "已跳转",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyStatusInvalid": {
+    "message": "已失效",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonClosed": {
+    "message": "原标签页已关闭，无法继续复制",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReasonNavigated": {
+    "message": "原标签页已跳转，未带入新地址",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyChangedReselect": {
+    "message": "如需纳入跳转后的页面，请返回标签管理重新勾选。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualDescription": {
+    "message": "未能自动写入剪贴板。以下 {count} 条 {format} 链接已按勾选顺序准备好（已去除 {removed} 个跟踪参数），可直接复制。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualSelected": {
+    "message": "已全选 {count} 条",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualPress": {
+    "message": "按下",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyManualCopyKey": {
+    "message": "复制",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReturnAdjust": {
+    "message": "返回调整",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyReturnReselect": {
+    "message": "返回重新选择",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopyScrollHint": {
+    "message": "向下滚动查看其余内容",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySummaryAvailable": {
+    "message": "可复制 {count} 条",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySummaryCleaned": {
+    "message": "其中 {count} 条已清理",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySummarySkipped": {
+    "message": "复制时跳过 {count} 条",
+    "description": "标签页管理与智能链接复制"
+  },
+  "linkCopySummaryMerged": {
+    "message": "合并 {count} 条",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectionHint": {
+    "message": "点击左侧方框多选，点击标题切换标签页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageRestrictedBrowserPage": {
+    "message": "受限页 · 浏览器内部页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyAvailability": {
+    "message": "已选 {selected} 页 · {count} 可复制 · {excluded} 已排除",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectedExcluded": {
+    "message": "已排除：{reason}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectionClosed": {
+    "message": "标签页已关闭",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSelectionNavigated": {
+    "message": "标签页已跳转，请重新选择",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSiteMove": {
+    "message": "移动",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSiteApply": {
+    "message": "应用",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSiteNoResults": {
+    "message": "没有匹配的网站",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeCopyTitle": {
+    "message": "确认复制链接的范围",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopePreviewTitle": {
+    "message": "确认预览链接的范围",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeSearchTitle": {
+    "message": "确认搜索网页正文的范围",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeConvertTitle": {
+    "message": "确认转 Markdown 的范围",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeDefault": {
+    "message": "默认",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeMatchingDetail": {
+    "message": "只处理当前筛选匹配的已选页面，不包含筛选外页面。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeAllDetail": {
+    "message": "同时包含筛选外的已选页面。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeItems": {
+    "message": "项目：{items}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeSearchConsequence": {
+    "message": "确认后仍需核实正文身份；不会自动读取其他页面。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeConvertConsequence": {
+    "message": "确认后还需核对读取范围，最多 20 页。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeCopyConsequence": {
+    "message": "确认后仍会重新核实来源和可复制内容。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageContinueCount": {
+    "message": "继续（{count} 页）",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageWindowActiveSummary": {
+    "message": "活动标签：{title}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageWindowRestrictedCount": {
+    "message": "含 {count} 个受限页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageOutsideCount": {
+    "message": "筛选外 {count} 页",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSiteAll": {
+    "message": "全部网站",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeAdditionalItems": {
+    "message": "额外纳入：{items}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeWindowEntries": {
+    "message": "{items} · {window}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeItemSource": {
+    "message": "{number}（{source}）",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeSourceUnavailable": {
+    "message": "来源不可用",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageScopeNoMatching": {
+    "message": "当前没有匹配的已选页，请选择全部或取消。",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageSignatureLink": {
+    "message": "签名链接",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageUnshareableLink": {
+    "message": "不可复制",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageGroupSelectedPart": {
+    "message": "已选 {count}",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageCopyAvailabilityCompact": {
+    "message": "{count} 可复制 · {excluded} 已排除",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManageViewList": {
+    "message": "查看清单",
+    "description": "标签页管理与智能链接复制"
+  },
+  "tabManagePlainTextLinks": {
+    "message": "纯文本链接",
+    "description": "标签页管理与智能链接复制"
   }
 }

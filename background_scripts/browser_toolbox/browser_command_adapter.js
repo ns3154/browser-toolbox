@@ -75,6 +75,53 @@ import * as userSearchEngines from "../user_search_engines.js";
      * @returns {Promise<BrowserToolboxCommandResult>} 执行结果。
      */
     async execute(invocation, sender) {
+      if (invocation.commandName === "BrowserToolbox.showTabList") {
+        // 来源只取已经认证的发送标签；独立入口没有来源时仍可打开管理页。
+        const origin = globalThis.BrowserToolboxTabListOrigin;
+        if (origin) {
+          if (Object.hasOwn(sender || {}, "tabListPanelSender")) {
+            const panel = sender.tabListPanelSender;
+            return panel?.tab
+              ? await origin.openPanelTab(panel.tab, sender.tabListPanelSource)
+              : await origin.openPanelPopup(panel, sender.tabListPanelSource);
+          }
+          if (!sender?.tab && sender?.url?.split(/[?#]/, 1)[0] === chrome.runtime.getURL("pages/action.html")) {
+            return await origin.openPopup(sender);
+          }
+          if (this.isCommandCenterInvocation(invocation, sender)) {
+            return sender?.tab ? await origin.openPanelTab(sender.tab) : await origin.openPanelPopup(sender);
+          }
+          return await origin.open(sender?.tab || null);
+        }
+        await chrome.tabs.create({ url: chrome.runtime.getURL("pages/tab_list.html"),
+          windowId: sender?.tab?.windowId });
+        return invocationApi.createResult(true);
+      }
+      if (invocation.commandName === "BrowserToolbox.copyPageLink") {
+        const hasPanelSource = Object.hasOwn(sender || {}, "linkSharePanelSource");
+        const panelSource = hasPanelSource ? sender.linkSharePanelSource : null;
+        const panelPage = sender?.url?.split(/[?#]/, 1)[0] ===
+          chrome.runtime.getURL("pages/command_panel_page.html");
+        const tab = hasPanelSource ? panelSource?.tab
+          : this.isCommandCenterInvocation(invocation, sender) || panelPage ? null : sender?.tab;
+        try {
+          // 面板只使用后台核验过的引用；其他入口必须由顶层文档直接发起，不能猜测来源。
+          if (!tab || !globalThis.BrowserToolboxLinkShare ||
+            (hasPanelSource ? invocation.source?.type !== "ui" : sender?.frameId !== 0)) {
+            return invocationApi.createResult(false, invocationApi.ERROR_CODES.NO_ACTIVE_TAB);
+          }
+          const documentId = hasPanelSource ? panelSource?.documentId : sender?.documentId;
+          if (typeof documentId !== "string" || !documentId) {
+            return invocationApi.createResult(false, invocationApi.ERROR_CODES.NO_ACTIVE_TAB);
+          }
+          return await globalThis.BrowserToolboxLinkShare.open({
+            tab, documentId, item: { title: tab.title || "", url: tab.url || "" }, isPage: true,
+            sourceGuard: panelSource?.valid,
+          });
+        } finally {
+          panelSource?.release?.();
+        }
+      }
       if (invocation.commandName === "BrowserToolbox.openTabFullTextSearch") {
         const coordinator = globalThis.BrowserToolboxTabFullTextSearchInstance;
         if (!coordinator?.openCommand) {
@@ -136,9 +183,6 @@ import * as userSearchEngines from "../user_search_engines.js";
           return this.toggleModule("mouse", tab.url);
         case "BrowserToolbox.toggleSuperDrag":
           return this.toggleModule("superDrag", tab.url);
-        case "BrowserToolbox.showTabList":
-          await chrome.tabs.create({ url: chrome.runtime.getURL("pages/tab_list.html"), windowId: tab?.windowId });
-          return invocationApi.createResult(true);
         case "BrowserToolbox.openSettings":
           await chrome.tabs.create({ url: chrome.runtime.getURL("pages/mouse_options.html"), windowId: tab?.windowId });
           return invocationApi.createResult(true);

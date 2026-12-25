@@ -13,22 +13,177 @@ context("BrowserToolbox DOM integration", () => {
     assert.equal(
       [
         "browser-toolbox-action-brand",
+        "browser-toolbox-universal",
         "browser-toolbox-controls",
-        "browser-toolbox-tools",
+        "browser-toolbox-session-controls",
         "browser-toolbox-enhancement-summary",
+        "browser-toolbox-tools",
+        "not-enabled-error",
+        "firefox-missing-permissions-error",
         "browser-toolbox-action-footer",
       ],
       [...popup.querySelector("main").children]
-        .filter((element) => [
-          "browser-toolbox-action-brand",
-          "browser-toolbox-controls",
-          "browser-toolbox-tools",
-          "browser-toolbox-enhancement-summary",
-        ].some((name) => element.id === name || element.classList.contains(name)) ||
-          element.classList.contains("browser-toolbox-action-footer"))
-        .map((element) => element.id || [...element.classList].find((name) => name.startsWith("browser-toolbox-action-"))),
+        .map((element) => element.id || element.className),
     );
-    assert.equal(4, popup.querySelectorAll("#browser-toolbox-enhancement-summary input[type=checkbox]").length);
+
+    const universal = popup.querySelector("#browser-toolbox-universal");
+    assert.equal(
+      [
+        "browser-toolbox-current-page-row",
+        "browser-toolbox-format-row",
+        "browser-toolbox-copy-row",
+        "browser-toolbox-link-status",
+        "browser-toolbox-open-tab-management",
+        "browser-toolbox-reset-link-preferences",
+      ],
+      [...universal.children].map((element) => element.id || element.className),
+    );
+    const currentPageRow = universal.querySelector(".browser-toolbox-current-page-row");
+    const resetPreferences = universal.querySelector("#browser-toolbox-reset-link-preferences");
+    assert.equal(
+      ["browser-toolbox-current-page-badge", "browser-toolbox-current-page-title"],
+      [...currentPageRow.children].map((element) => element.id),
+    );
+    assert.isTrue(resetPreferences.hidden);
+    assert.isTrue(resetPreferences.disabled);
+    assert.isFalse(currentPageRow.contains(resetPreferences));
+    const formatRow = universal.querySelector(".browser-toolbox-format-row");
+    assert.equal(1, universal.querySelectorAll(".browser-toolbox-format-row").length);
+    assert.equal(1, universal.querySelectorAll(".browser-toolbox-copy-row").length);
+    assert.equal("group", formatRow.getAttribute("role"));
+    assert.equal(
+      ["url", "title", "markdown"],
+      [...formatRow.children].map((element) => element.dataset.linkFormat),
+    );
+    assert.equal(
+      ["false", "false", "true"],
+      [...formatRow.children].map((element) => element.getAttribute("aria-pressed")),
+    );
+    assert.isTrue(
+      [...formatRow.children].every((element) => element.matches("button[type=button]")),
+    );
+    assert.equal(
+      ["browser-toolbox-copy-page", "browser-toolbox-preview-link"],
+      [...universal.querySelector(".browser-toolbox-copy-row").children].map((element) =>
+        element.id
+      ),
+    );
+
+    const controlScopes = [
+      [".browser-toolbox-action-brand", [
+        "browser-toolbox-open-full-text-search",
+        "browser-toolbox-settings-link",
+      ]],
+      ["#browser-toolbox-universal", [
+        "browser-toolbox-current-page-badge",
+        "browser-toolbox-current-page-title",
+        "browser-toolbox-reset-link-preferences",
+        "browser-toolbox-copy-page",
+        "browser-toolbox-preview-link",
+        "browser-toolbox-link-status",
+        "browser-toolbox-open-tab-management",
+        "browser-toolbox-tab-count",
+      ]],
+      ["#browser-toolbox-controls", [
+        "browser-toolbox-current-site-title",
+        "browser-toolbox-site-badge",
+        "browser-toolbox-site-status",
+        "browser-toolbox-manage-site",
+      ]],
+      ["#browser-toolbox-session-controls", [
+        "browser-toolbox-session-title",
+        "browser-toolbox-disable-session",
+        "browser-toolbox-session-status",
+      ]],
+      ["#browser-toolbox-enhancement-summary", [
+        "browser-toolbox-toggle-mouse",
+        "browser-toolbox-toggle-keyboard",
+        "browser-toolbox-toggle-drag",
+        "browser-toolbox-toggle-wheel",
+      ]],
+      ["#browser-toolbox-tools", [
+        "browser-toolbox-tool-settings-link",
+        "browser-toolbox-tool-buttons",
+      ]],
+      [".browser-toolbox-action-footer", [
+        "browser-toolbox-open-command-center",
+        "browser-toolbox-all-tools",
+        "browser-toolbox-settings-footer-link",
+        "browser-toolbox-open-help",
+        "browser-toolbox-action-status",
+      ]],
+    ];
+    for (const [scopeSelector, ids] of controlScopes) {
+      assert.equal(1, popup.querySelectorAll(scopeSelector).length);
+      const scope = popup.querySelector(scopeSelector);
+      assert.equal(
+        ids,
+        ids.filter((id) =>
+          scope.querySelectorAll(`#${id}`).length === 1 &&
+          popup.querySelectorAll(`#${id}`).length === 1
+        ),
+      );
+    }
+    const buttonIds = [
+      "browser-toolbox-open-full-text-search",
+      "browser-toolbox-reset-link-preferences",
+      "browser-toolbox-copy-page",
+      "browser-toolbox-preview-link",
+      "browser-toolbox-open-tab-management",
+      "browser-toolbox-manage-site",
+      "browser-toolbox-disable-session",
+      "browser-toolbox-open-command-center",
+      "browser-toolbox-all-tools",
+      "browser-toolbox-open-help",
+    ];
+    assert.equal(
+      buttonIds,
+      buttonIds.filter((id) => popup.querySelector(`#${id}`).matches("button[type=button]")),
+    );
+    const linkIds = [
+      "browser-toolbox-settings-link",
+      "browser-toolbox-tool-settings-link",
+      "browser-toolbox-settings-footer-link",
+    ];
+    assert.equal(linkIds, linkIds.filter((id) => popup.querySelector(`#${id}`).matches("a")));
+    const statusIds = [
+      "browser-toolbox-link-status",
+      "browser-toolbox-session-status",
+      "browser-toolbox-action-status",
+    ];
+    assert.equal(
+      statusIds,
+      statusIds.filter((id) =>
+        popup.querySelector(`#${id}`).matches('[role="status"][aria-live="polite"]')
+      ),
+    );
+    assert.equal(
+      [
+        "browser-toolbox-toggle-mouse",
+        "browser-toolbox-toggle-keyboard",
+        "browser-toolbox-toggle-drag",
+        "browser-toolbox-toggle-wheel",
+      ],
+      [...popup.querySelectorAll("#browser-toolbox-enhancement-summary input[type=checkbox]")].map((
+        element,
+      ) => element.id),
+    );
+    assert.equal(
+      [
+        "browser-toolbox-open-command-center",
+        "browser-toolbox-all-tools",
+        "browser-toolbox-settings-footer-link",
+        "browser-toolbox-open-help",
+        "browser-toolbox-action-status",
+      ],
+      [...popup.querySelector(".browser-toolbox-action-footer").children].map((element) =>
+        element.id
+      ),
+    );
+    assert.equal(
+      4,
+      popup.querySelectorAll("#browser-toolbox-enhancement-summary input[type=checkbox]").length,
+    );
     assert.isTrue(popup.querySelector("#browser-toolbox-site-details") === null);
     assert.isTrue(popup.querySelector("#exclusion-rule-template") === null);
     assert.isTrue(Boolean(popup.querySelector("#browser-toolbox-all-tools")));

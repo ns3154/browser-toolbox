@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 每份快照只在创建它的工作台中领取一次，不使用扩展存储中转正文。
+import { buildLinkOutput } from "../../lib/browser_toolbox/smart_links.js";
+
 const PORT = "BrowserToolbox.markdown.v1";
 const ERROR_CODES = new Set([
   "SOURCE_CHANGED",
@@ -25,12 +27,31 @@ const retryable = (item) =>
       ["TIMEOUT", "JOB_EXPIRED"].includes(item.code),
   );
 
+function safeBatchMetadata(title, url) {
+  const { rows } = buildLinkOutput([{ title, url }], { format: "url" });
+  return { title: rows[0]?.title || "", url: rows[0]?.url || "" };
+}
+
+function safeBatchSnapshot(snapshot, sourceUrl) {
+  const safe = { ...snapshot };
+  if (typeof snapshot.title === "string" && snapshot.title) {
+    safe.title = safeBatchMetadata(snapshot.title, sourceUrl).title;
+  }
+  if (typeof snapshot.source === "string") {
+    const source = safeBatchMetadata("", snapshot.source).url;
+    if (source) safe.source = source;
+    else delete safe.source;
+  }
+  return safe;
+}
+
 export class MarkdownJobs {
   constructor({ api = chrome, capture, now = Date.now } = {}) {
     this.api = api;
     this.capture = capture;
     this.now = now;
     this.jobs = new Map();
+    this.initializingJobs = new Set();
     this.waiting = new Map();
     this.previews = new Map();
     this.actionBindings = new Map();
@@ -38,6 +59,9 @@ export class MarkdownJobs {
     this.firstDocuments = new Map();
     this.requests = new Map();
     capture.onInvalidated = (tabId) => this.invalidateSource(tabId);
+    api.tabs?.onUpdated?.addListener((tabId, change) => {
+      if (typeof change?.title === "string") this.invalidateSource(tabId, true);
+    });
     api.tabs?.onRemoved?.addListener((tabId) => {
       const job = this.jobs.get(tabId);
       if (job) this.dispose(job);
@@ -84,21 +108,25 @@ export class MarkdownJobs {
     map.delete(key);
   }
 
-  invalidateSource(tabId) {
-    for (const [key, entry] of this.actionBindings) {
-      if (entry.ref.tabId === tabId) this.forget(this.actionBindings, key);
-    }
-    for (const [key, entry] of this.panelBindings) {
-      if (entry.ref.tabId === tabId) this.forget(this.panelBindings, key);
+  invalidateSource(tabId, titleOnly = false) {
+    if (!titleOnly) {
+      for (const [key, entry] of this.actionBindings) {
+        if (entry.ref.tabId === tabId) this.forget(this.actionBindings, key);
+      }
+      for (const [key, entry] of this.panelBindings) {
+        if (entry.ref.tabId === tabId) this.forget(this.panelBindings, key);
+      }
     }
     for (const preview of this.previews.values()) {
       if (preview.tabIds?.has(tabId) || preview.rows.some((row) => row.ref?.tabId === tabId)) {
         preview.changed = true;
       }
     }
-    for (const job of this.jobs.values()) {
+    for (const job of [...this.jobs.values(), ...this.initializingJobs]) {
+      if (titleOnly && job.mode !== "batch") continue;
       for (const item of job.items) {
         if (item.ref?.tabId !== tabId) continue;
+        if (titleOnly && !["pending", "ready", "claiming"].includes(item.state)) continue;
         this.releaseItem(item);
         if (["pending", "ready", "claiming"].includes(item.state)) {
           const claiming = item.state === "claiming";
@@ -272,7 +300,9 @@ export class MarkdownJobs {
     preview.pending = false;
     return {
       ok: true,
-      items: preview.rows.map(({ tabId, title, url, code }) => ({ tabId, title, url, code })),
+      items: preview.rows.map(({ tabId, title, url, code }) => ({
+        tabId, ...safeBatchMetadata(title, url), code,
+      })),
     };
   }
 
@@ -280,20 +310,30 @@ export class MarkdownJobs {
     if (!this.validTabList(sender)) return { ok: false, code: "PERMISSION_DENIED" };
     const key = this.senderKey(sender);
     const preview = this.previews.get(key);
-    this.forget(this.previews, key);
+    if (preview?.starting) return { ok: false, code: "SOURCE_CHANGED" };
+    const abandon = () => {
+      if (this.previews.get(key) === preview) this.forget(this.previews, key);
+      return { ok: false, code: "SOURCE_CHANGED" };
+    };
     if (
       !preview || preview.pending || preview.changed || preview.deadline < this.now() ||
       preview.rows.some((row) => row.code === "SOURCE_CHANGED")
-    ) return { ok: false, code: "SOURCE_CHANGED" };
+    ) return abandon();
+    // 复核期间保留预览登记，来源变化或新预览都可使旧确认失效。
+    preview.starting = true;
+    const current = () => this.previews.get(key) === preview && !preview.changed &&
+      preview.deadline >= this.now();
     for (const row of preview.rows) {
       if (!row.ref) continue;
       try {
         const tab = await this.capture.verify(row.ref);
-        if ((tab.title || "") !== row.title) throw new Error("SOURCE_CHANGED");
+        if (!current() || (tab.title || "") !== row.title) return abandon();
       } catch (_) {
-        return { ok: false, code: "SOURCE_CHANGED" };
+        return abandon();
       }
     }
+    if (!current()) return abandon();
+    this.forget(this.previews, key);
     const items = preview.rows.map((row, itemId) => ({
       itemId,
       generation: 1,
@@ -301,7 +341,9 @@ export class MarkdownJobs {
       code: row.code,
       state: row.code ? "failed" : "pending",
       scope: "page",
-      title: row.title,
+      title: safeBatchMetadata(row.title, row.url).title,
+      expectedTitle: row.title,
+      sourceUrl: row.url,
     }));
     return this.openJob({
       mode: "batch",
@@ -399,6 +441,7 @@ export class MarkdownJobs {
       createdAt: this.now(),
       initializing: true,
     };
+    if (mode === "batch") this.initializingJobs.add(job);
     let tab;
     try {
       tab = await this.api.tabs.create({
@@ -408,9 +451,11 @@ export class MarkdownJobs {
         index: index == null ? undefined : index + 1,
       });
     } catch (_) {
+      this.initializingJobs.delete(job);
       this.dispose(job);
       return { ok: false, code: "RESTRICTED_PAGE" };
     }
+    this.initializingJobs.delete(job);
     if (!Number.isInteger(tab?.id) || Boolean(tab.incognito) !== incognito) {
       this.dispose(job);
       return { ok: false, code: "SOURCE_CHANGED" };
@@ -583,7 +628,13 @@ export class MarkdownJobs {
       }
       if (previous === "pending") {
         const before = await this.capture.verify(ref);
-        if (job.mode === "batch" && (before.title || "") !== (item.title || "")) {
+        // 等待来源复核时可能已经失效，不能再发起正文读取。
+        if (
+          job.cancelled || state.dead || item.generation !== generation || item.state !== "claiming"
+        ) return;
+        if (
+          job.mode === "batch" && (before.title || "") !== (item.expectedTitle ?? item.title ?? "")
+        ) {
           throw Object.assign(new Error("SOURCE_CHANGED"), { code: "SOURCE_CHANGED" });
         }
         const result = await this.captureWithDeadline(ref, {
@@ -602,7 +653,9 @@ export class MarkdownJobs {
         this.expireItem(job, item);
       }
       const current = await this.capture.verify(item.ref);
-      if (job.mode === "batch" && (current.title || "") !== (item.title || "")) {
+      if (
+        job.mode === "batch" && (current.title || "") !== (item.expectedTitle ?? item.title ?? "")
+      ) {
         throw Object.assign(new Error("SOURCE_CHANGED"), { code: "SOURCE_CHANGED" });
       }
       if (
@@ -622,7 +675,9 @@ export class MarkdownJobs {
         jobId: job.id,
         itemId: item.itemId,
         generation,
-        snapshot: item.data.snapshot,
+        snapshot: job.mode === "batch"
+          ? safeBatchSnapshot(item.data.snapshot, item.sourceUrl || ref.url)
+          : item.data.snapshot,
         targets: item.data.targets,
         template: item.data.template,
         capturedRules: item.data.capturedRules,

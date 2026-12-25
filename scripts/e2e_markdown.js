@@ -394,11 +394,19 @@ async function main() {
       second.url(),
     );
     const list = await browser.newPage();
+    await list.setViewport({ width: 1440, height: 1100 });
     await list.goto(`chrome-extension://${id}/pages/tab_list.html`);
     for (const tabId of [sourceId, secondId]) {
       await list.waitForSelector(`input[data-tab-id="${tabId}"]`, { timeout: 10000 });
       await list.click(`input[data-tab-id="${tabId}"]`);
     }
+    const selectedRows = await list.$$eval("#selected-tabs > li", (rows) => rows.map((row) => ({
+      id: Number(row.querySelector("button[data-remove-tab-id]")?.dataset.removeTabId),
+      text: row.textContent,
+    })));
+    assert(selectedRows.length === 2 && selectedRows[0].id === sourceId && selectedRows[1].id === secondId &&
+      selectedRows[0].text.includes("转换测试页") && selectedRows[1].text.includes("批量第二页"),
+      "展开的已选清单应按勾选顺序展示两页真实标题。");
     await list.click("#convert-selected-tabs");
     await list.waitForFunction(
       () =>
@@ -406,6 +414,10 @@ async function main() {
         document.querySelectorAll("#markdown-batch-preview li").length === 2,
       { timeout: 10000 },
     );
+    const preview = await list.$$eval("#markdown-batch-preview > li", (rows) =>
+      rows.map((row) => row.textContent));
+    assert(preview[0].includes("转换测试页") && preview[1].includes("批量第二页"),
+      "真实转稿范围预览应完整保留勾选顺序。");
     const beforeBatch = new Set(browser.targets());
     await list.click("#markdown-batch-start");
     const batch = await workbench(browser, id, beforeBatch);

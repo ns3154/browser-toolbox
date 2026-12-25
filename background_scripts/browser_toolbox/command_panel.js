@@ -68,6 +68,10 @@ export async function handleCommandPanel(
           sender, source: request.fullTextPopupSource,
         });
       } catch (_) { /* 无法确认来源时仍可使用原有面板命令。 */ }
+      // 复制使用独立绑定，无痕不依赖全文搜索的普通窗口授权。
+      try {
+        await globalThis.BrowserToolboxTabListOrigin?.bindPanelPopup?.(sender, target.tabId);
+      } catch (_) { /* 无法确认来源时仍保留独立命令。 */ }
     }
     const pageCommands = current &&
       (embedded ||
@@ -120,6 +124,30 @@ export async function handleCommandPanel(
   if (rangeDirections.has(commandName) && !Array.isArray(request.confirmedTabIds)) {
     return { ok: false, code: "CONFIRMATION_REQUIRED" };
   }
+  let linkSharePanelSource = null;
+  let tabListPanelSource = null;
+  if (["BrowserToolbox.copyPageLink", "BrowserToolbox.showTabList"].includes(commandName)) {
+    if (embedded && sameDocument && target.tabId === sender.tab.id &&
+      typeof target.documentId === "string" && target.documentId &&
+      typeof target.url === "string" && typeof target.tabUrl === "string") {
+      const top = frameId === 0 ? current : await readTarget(tabId, 0);
+      if (top?.documentId && top.tab.id === sender.tab.id && top.tab.url === tab.url) {
+        linkSharePanelSource = { tab: top.tab, documentId: top.documentId };
+        tabListPanelSource = top.tab;
+      }
+    } else if (owned && !sender.tab && commandName === "BrowserToolbox.copyPageLink") {
+      // 只领取本次面板初始化时核验过的来源，不信任请求或地址里的标签号。
+      const bound = await globalThis.BrowserToolboxTabListOrigin?.takePanelPopup?.(sender);
+      const source = bound?.tab;
+      if (source && sameDocument && source.id === tab?.id && bound.documentId === current.documentId &&
+        source.windowId === tab.windowId && source.incognito === tab.incognito && source.url === tab.url &&
+        target.tabId === source.id && target.documentId === bound.documentId &&
+        target.url === source.url && target.tabUrl === source.url) {
+        linkSharePanelSource = bound;
+      } else bound?.release?.();
+    }
+    if (commandName === "BrowserToolbox.copyPageLink" && !linkSharePanelSource) return stale;
+  }
   const api = globalThis.BrowserToolboxCommandInvocation;
   const context = {
     ...(commandName === "BrowserToolbox.openTabFullTextSearch" && tab?.id == null
@@ -138,33 +166,40 @@ export async function handleCommandPanel(
     ? frameId === 0 ? current : await readTarget(tabId, 0)
     : null;
   // 将真实来源交给原有执行器，页面命令不能投递进面板 iframe。
-  return dispatch(invocation, {
-    ...sender,
-    url: current?.url,
-    tab,
-    frameId,
-    documentId: current?.documentId,
-    commandPanelDocumentId: current?.documentId,
-    commandCenterTabId: centerTabId,
-    commandPanelTabIds: request.confirmedTabIds,
-    commandPanelDesiredState: typeof request.desiredTabState === "boolean" ? request.desiredTabState : undefined,
-    ...(commandName === "BrowserToolbox.openTabFullTextSearch"
-      ? {
-        fullTextPanelTab: fullTextTop?.documentId
-          ? { ...fullTextTop.tab, documentId: fullTextTop.documentId } : null,
-        fullTextPanelSender: sender,
-      }
-      : {}),
-    markdownPlacementTab: sender.tab,
-    markdownSourceRef: commandName === "BrowserToolbox.openTool" && toolId === "page.markdown"
-      ? markdown?.takePanel(sender, request.markdownBinding) : null,
-    markdownEntrySource: "command",
-  }, async () => {
-    if (!current || !sameDocument) return;
-    const fresh = await readTarget(tabId, frameId);
-    if (
-      !fresh || fresh.documentId !== current.documentId || fresh.url !== current.url ||
-      fresh.tab.url !== tab.url || commandName === smartSelectionCommand && fresh.tab.active !== true
-    ) throw Object.assign(new Error("NO_ACTIVE_TAB"), { code: "NO_ACTIVE_TAB" });
-  });
+  try {
+    return await dispatch(invocation, {
+      ...sender,
+      url: current?.url,
+      tab,
+      frameId,
+      documentId: current?.documentId,
+      commandPanelDocumentId: current?.documentId,
+      commandCenterTabId: centerTabId,
+      commandPanelTabIds: request.confirmedTabIds,
+      commandPanelDesiredState: typeof request.desiredTabState === "boolean" ? request.desiredTabState : undefined,
+      ...(commandName === "BrowserToolbox.copyPageLink" ? { linkSharePanelSource } : {}),
+      ...(commandName === "BrowserToolbox.showTabList"
+        ? { tabListPanelSource, tabListPanelSender: sender } : {}),
+      ...(commandName === "BrowserToolbox.openTabFullTextSearch"
+        ? {
+          fullTextPanelTab: fullTextTop?.documentId
+            ? { ...fullTextTop.tab, documentId: fullTextTop.documentId } : null,
+          fullTextPanelSender: sender,
+        }
+        : {}),
+      markdownPlacementTab: sender.tab,
+      markdownSourceRef: commandName === "BrowserToolbox.openTool" && toolId === "page.markdown"
+        ? markdown?.takePanel(sender, request.markdownBinding) : null,
+      markdownEntrySource: "command",
+    }, async () => {
+      if (!current || !sameDocument) return;
+      const fresh = await readTarget(tabId, frameId);
+      if (
+        !fresh || fresh.documentId !== current.documentId || fresh.url !== current.url ||
+        fresh.tab.url !== tab.url || commandName === smartSelectionCommand && fresh.tab.active !== true
+      ) throw Object.assign(new Error("NO_ACTIVE_TAB"), { code: "NO_ACTIVE_TAB" });
+    });
+  } finally {
+    linkSharePanelSource?.release?.();
+  }
 }

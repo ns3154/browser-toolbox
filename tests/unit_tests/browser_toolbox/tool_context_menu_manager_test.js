@@ -50,7 +50,24 @@ context("BrowserToolbox context menu manager", () => {
     assert.isTrue(ids.includes("browser-toolbox.manage-tools"));
     assert.isTrue(ids.includes("browser-toolbox.configured-tool.json.format"));
     assert.isTrue(ids.includes("browser-toolbox.tool.table.convert"));
-    assert.equal(5, created.filter((item) => item.parentId === "browser-toolbox.root").length - 2);
+    const smartLinkEntries = [
+      ["browser-toolbox.smart-link.link", ["link"]],
+      ["browser-toolbox.smart-link.link-preview", ["link"]],
+      ["browser-toolbox.smart-link.page", ["page", "selection"]],
+      ["browser-toolbox.smart-link.page-preview", ["page", "selection"]],
+    ];
+    const smartLinkIds = new Set(smartLinkEntries.map(([id]) => id));
+    assert.equal(4, created.filter((item) => smartLinkIds.has(item.id)).length);
+    for (const [id, contexts] of smartLinkEntries) {
+      const item = created.find((entry) => entry.id === id);
+      assert.equal("browser-toolbox.root", item.parentId);
+      assert.equal(contexts, item.contexts);
+      assert.equal(["http://*/*", "https://*/*"], item.documentUrlPatterns);
+      assert.isTrue(typeof item.title === "string" && item.title.length > 0);
+    }
+    assert.equal(5, created.filter((item) =>
+      item.parentId === "browser-toolbox.root" && !smartLinkIds.has(item.id)
+    ).length - 2);
     assert.equal(["selection"], created.find((item) => item.id === "browser-toolbox.smart-selection").contexts);
     assert.isTrue(
       created

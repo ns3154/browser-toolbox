@@ -22,6 +22,7 @@ import "../background_scripts/browser_toolbox/settings_storage.js";
 import "../background_scripts/browser_toolbox/vimium_settings_adapter.js";
 import "../background_scripts/browser_toolbox/settings_repository.js";
 import { capturePopupSource, connectPopupFocusProof } from "./tab_full_text_search/popup_source.js";
+import { createActionLinks } from "./action_links.js";
 
 import * as bgUtils from "../background_scripts/bg_utils.js";
 
@@ -31,15 +32,24 @@ const toolRegistry = globalThis.BrowserToolboxToolRegistry;
 
 export const ActionPage = {
   async init() {
+    // 先监听来源变化并发起查询，避免等待设置时把新活动页当成打开弹窗的来源。
+    this.actionLinks?.destroy();
+    const running = document.querySelector(".browser-toolbox-running");
+    if (running) running.hidden = true;
+    this.actionLinks = createActionLinks({
+      api: chrome, documentRef: document, windowRef: globalThis.window,
+      onSourceInvalidated: () => { if (running) running.hidden = true; },
+    });
+    const initialTabs = chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []);
     await this.loadLocalePreference();
     await globalThis.BrowserToolboxTheme?.applyStoredTheme?.(document);
     globalThis.BrowserToolboxTheme?.watchTheme?.(document);
     BrowserToolboxI18n.apply(document);
     this.renderIcons();
     this.initScrollBoundaries();
-    // Is it possible for the current tab's URL to change while this action popup is open?
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    const tabs = await initialTabs;
     const activeTab = tabs[0];
+    await this.actionLinks.bind(activeTab);
     this.tabUrl = activeTab?.url || "";
     const fullText = await this.captureFullTextSource(activeTab);
     this.fullTextSource = fullText.source;
@@ -60,6 +70,7 @@ export const ActionPage = {
       document.querySelector("#browser-toolbox-controls").style.display = "none";
       document.querySelector("#browser-toolbox-enhancement-summary").style.display = "none";
       document.querySelector("#browser-toolbox-open-help").disabled = true;
+      if (running) running.hidden = true;
     };
 
     // In Firefox, prompt the user if they haven't enabled the "all hosts" permission. Vimium needs
@@ -204,6 +215,11 @@ export const ActionPage = {
             }[error?.code] || "tabFullTextOpenFailed";
             status.textContent = BrowserToolboxI18n.message(key);
             status.hidden = false;
+            // 窄窗底栏随内容滚动时，仍让用户看到全文搜索的失败原因。
+            const rect = status.getBoundingClientRect();
+            if (rect.top < 0 || rect.bottom > document.defaultView.innerHeight) {
+              status.scrollIntoView?.({ block: "nearest" });
+            }
           }
         } finally {
           button.disabled = false;
@@ -233,8 +249,9 @@ export const ActionPage = {
       const busy = button.dataset.busy === "true";
       panel.classList.toggle("is-session-paused", paused);
       status.textContent = statusError || BrowserToolboxI18n.message(
-        paused ? "sessionDisabled" : "sessionScopeHint",
+        busy ? "sessionUpdating" : paused ? "sessionDisabled" : "sessionScopeHint",
       );
+      status.hidden = !statusError && !overridden && !busy;
       button.disabled = busy;
       button.textContent = BrowserToolboxI18n.message(
         busy ? "sessionUpdating" : overridden ? "restoreSession" : "disableForSession",
@@ -353,6 +370,11 @@ export const ActionPage = {
       container.classList.toggle("is-site-disabled", !pageEnabled);
       const enhancementSummary = document.querySelector("#browser-toolbox-enhancement-summary");
       const sessionPaused = repository.sessionOverrides?.enabled === false;
+      const running = document.querySelector(".browser-toolbox-running");
+      if (running) {
+        running.hidden = effectiveModules.enabled !== true || sessionPaused ||
+          !this.actionLinks?.hasValidSource?.();
+      }
       if (enhancementSummary) {
         // 站点停用或会话暂停时置灰模块开关区，提示作用范围已接管。
         const pausedByScope = sessionPaused || !pageEnabled;

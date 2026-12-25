@@ -22,6 +22,7 @@ const roots = [
   "pages/action.js",
   "pages/action.html",
   "pages/action.css",
+  "pages/action_links.js",
   "pages/command_center.js",
   "pages/command_center.html",
   "pages/command_center.css",
@@ -47,6 +48,12 @@ const roots = [
   "pages/tab_list.js",
   "pages/tab_list.html",
   "pages/tab_list.css",
+  "pages/tab_list",
+  "pages/link_copy.js",
+  "pages/link_copy.css",
+  "pages/link_share.js",
+  "pages/link_share.html",
+  "pages/link_share.css",
   "pages/tools",
   "vendor/yaml.js",
 ];
@@ -68,8 +75,12 @@ const allowed = [
   { file: "pages/mouse_options.html", text: "placeholder=\"g: https://google.com/search?q=%s Google\"></textarea>" },
   { file: "pages/mouse_options.html", text: "<dd data-i18n=\"searchSyntaxFormatDesc\">Format: keyword: URL [display name] (e.g. g: https://google.com/search?q=%s Google). %s is replaced with the URL-encoded query, %S keeps the raw query, or it is appended if omitted.</dd>" },
   { file: "pages/binding_editor.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
+  { file: "pages/tab_list.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
   { file: "pages/gesture_editor.css", text: "background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%238D96AA' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E\");" },
   { file: "background_scripts/browser_toolbox/tool_context_menu_manager.js", text: 'documentUrlPatterns: ["http://*/*", "https://*/*"],' },
+  // 原生菜单的匹配条件和受限页标题的本地校验占位地址均不会发起请求。
+  { file: "background_scripts/browser_toolbox/tool_context_menu_manager.js", text: 'documentUrlPatterns: ["http://*/*", "https://*/*"] }));' },
+  { file: "pages/tab_list.js", text: 'const checked = buildLinkOutput([{ title: tab.title, url: "https://restricted.invalid/" }], { format: "url", stripTracking: false, merge: false }).rows?.[0];' },
   { file: "background_scripts/browser_toolbox/completion_suggestions.js", text: "constructor({ fetcher = fetch, engines = adapters, now = Date.now, delay = null } = {}) {" },
   { file: "background_scripts/browser_toolbox/completion_suggestions.js", text: "const response = await this.fetcher(engine.getUrl(sent), { signal: controller.signal });" },
   { file: "content_scripts/ui_component.js", text: "const response = await fetch(chrome.runtime.getURL(\"content_scripts/vimium.css\"));" },
@@ -105,7 +116,8 @@ const embeddedWorkbenchFile = "pages/tools/index.js";
 // deno-fmt-ignore
 const embeddedWorkbenchFetch = 'const response = await fetch(chrome.runtime.getURL("pages/tools/index.html"), { signal: session.controller.signal });';
 const commandPanelFile = "pages/command_panel_page.js";
-const commandPanelFetch = 'fetch(chrome.runtime.getURL("pages/command_center.html")).then((response) => response.text()),';
+const commandPanelFetch =
+  'fetch(chrome.runtime.getURL("pages/command_center.html")).then((response) => response.text()),';
 
 export function auditNetworkLines(file, contents) {
   const findings = [];
@@ -140,7 +152,13 @@ export function auditNetworkLines(file, contents) {
   if (legacyCssRequests > 1) findings.push(`${file}: 本地样式请求调用点重复`);
   if (embeddedWorkbenchRequests > 1) findings.push(`${file}: 本地工作台模板调用点重复`);
   if (commandPanelRequests > 1) findings.push(`${file}: 命令面板模板调用点重复`);
-  return { findings, archiveRequests, legacyCssRequests, embeddedWorkbenchRequests, commandPanelRequests };
+  return {
+    findings,
+    archiveRequests,
+    legacyCssRequests,
+    embeddedWorkbenchRequests,
+    commandPanelRequests,
+  };
 }
 
 async function collect(root, files) {
@@ -156,9 +174,14 @@ async function collect(root, files) {
   }
 }
 
-if (import.meta.main) {
+export async function collectNetworkFiles() {
   const files = [];
   for (const root of roots) await collect(root, files);
+  return files;
+}
+
+if (import.meta.main) {
+  const files = await collectNetworkFiles();
   const findings = [];
   let archiveRequests = 0;
   let legacyCssRequests = 0;
