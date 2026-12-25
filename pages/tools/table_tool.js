@@ -123,7 +123,37 @@
 
   function toMarkdown(rows) {
     const padded = normalizeRows(rows);
-    const safe = (value) => String(value).replaceAll("|", "\\|").replace(/\r\n?|\n/g, "<br>");
+    function safe(value) {
+      const text = String(value);
+      if (!text.includes("\\")) return text.replaceAll("|", "\\|").replace(/\r\n?|\n/g, "<br>");
+      if (!text.includes("`")) {
+        return text.replaceAll("\\", "\\\\").replaceAll("|", "\\|").replace(/\r\n?|\n/g, "<br>");
+      }
+      // 与预览器的表格分列规则一致：代码中的反斜杠保留字面值。
+      let output = "", ticks = 0;
+      for (let index = 0; index < text.length; index++) {
+        const char = text[index];
+        if (char === "\\") {
+          let end = index + 1;
+          while (text[end] === "\\") end++;
+          const slashes = text.slice(index, end);
+          output += ticks || text[end] === "`" ? slashes : slashes + slashes;
+          if (text[end] === "`" && slashes.length % 2 === 1) output += text[end++];
+          index = end - 1;
+        } else if (char === "`") {
+          let end = index + 1;
+          while (text[end] === "`") end++;
+          const count = end - index;
+          if (!ticks) ticks = count;
+          else if (ticks === count) ticks = 0;
+          output += text.slice(index, end);
+          index = end - 1;
+        } else {
+          output += char === "|" ? "\\|" : char;
+        }
+      }
+      return output.replace(/\r\n?|\n/g, "<br>");
+    }
     const head = `| ${padded[0].map(safe).join(" | ")} |`;
     const divider = `| ${padded[0].map(() => "---").join(" | ")} |`;
     const body = padded.slice(1).map((row) => `| ${row.map(safe).join(" | ")} |`);

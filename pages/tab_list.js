@@ -155,8 +155,9 @@ export function createPage(api, options = {}) {
   const rowNodes = new Map(), groupNodes = new Map(), selectedNodes = new Map();
   const rowSignatures = new WeakMap(), rowParts = new WeakMap(), searchFieldsCache = new WeakMap();
   const windowNumbers = new Map(), containers = new Map(), collapsed = new Set();
+  const navigating = new Map(), titleRevisions = new Map();
   let context = null, ownTabId = null, contextRevision = 0, tabs = [], tabsById = new Map(), windows = new Map(), activeByWindow = new Map();
-  let revision = 0, timer = null, anchor = null, matching = [], visibleOrder = [];
+  let revision = 0, titleRevision = 0, refreshSequence = 0, appliedRefresh = 0, timer = null, anchor = null, matching = [], visibleOrder = [];
   let grouping = "window", view = "all", activeFilters = new Set(), siteFilter = "all", originId = null, originAlive = true;
   let siteCandidate = "all", siteOptionsData = [], siteTypeahead = "", siteTypeaheadTimer = null;
   let preferences = { format: "title", stripTracking: false }, copy = null;
@@ -292,6 +293,16 @@ export function createPage(api, options = {}) {
     }
     for (const key of groupNodes.keys()) if (!keys.has(key)) groupNodes.delete(key);
   }
+  function rememberNavigation(id) {
+    const tab = tabsById.get(id), previous = navigating.get(id);
+    if (!tab && !previous) return;
+    navigating.set(id, previous || { windowId: tab.windowId, site: siteFilter !== "all" && siteFilter === safeFor(tab).host ? siteFilter : "" });
+  }
+  function redactUnavailableSite(host, remaining) {
+    if (!host || siteFilter !== host || remaining.some((tab) => safeFor(tab).host === host)) return;
+    // 已不可见的网站不能留在选择器；空筛选继续限制范围，直到用户主动更改。
+    siteFilter = ""; siteCandidate = "";
+  }
   function purgeTab(id, remove = true, reason = "invalid") {
     const affectsVisibleDialog = selected.has(id) || activeCopy?.ids.has(id) || markdownItems.some((item) => item.tabId === id);
     if (remove && affectsVisibleDialog) clearDialogs({ keepCopy: true });
@@ -308,7 +319,8 @@ export function createPage(api, options = {}) {
     clearDialogs();
     if (scopeGuard) { scopeGuard.changed = true; scopeGuard.cancel(); scopeGuard = null; }
     scopeRefresh = null;
-    tabs = []; tabsById.clear(); windows.clear(); activeByWindow.clear(); selected.clear(); safeCache.clear(); eligibilityCache.clear(); originId = null;
+    tabs = []; tabsById.clear(); windows.clear(); activeByWindow.clear(); selected.clear(); safeCache.clear(); eligibilityCache.clear();
+    navigating.clear(); titleRevisions.clear(); originId = null;
     scopedViewCache = null; windowViewCache = null; siteFilter = "all";
     rowNodes.clear(); groupNodes.clear(); selectedNodes.clear();
     invalidateOutput();
@@ -372,16 +384,42 @@ export function createPage(api, options = {}) {
     }
   }
   async function refreshTabs(expected) {
+    const request = ++refreshSequence, capturedTitles = titleRevision;
     try {
       const [foundTabs, foundWindows] = await Promise.all([api.tabs.query({}), api.windows.getAll({ windowTypes: ["normal"] })]);
-      if (destroyed || expected !== revision) return;
+      if (destroyed || expected !== revision || request < appliedRefresh) return;
       const nextWindows = new Map(foundWindows.map((item) => [item.id, item]));
       const ownWindow = nextWindows.get(context?.windowId);
       if (!context || !ownWindow || ownWindow.type !== "normal" || ownWindow.incognito !== context.incognito) {
         loseContext(); return;
       }
+      appliedRefresh = request;
       windows = nextWindows;
-      const next = foundTabs.filter((tab) => visible(tab, nextWindows));
+      const foundById = new Map(foundTabs.map((tab) => [tab.id, tab]));
+      for (const [id, pending] of navigating) {
+        const tab = foundById.get(id);
+        if (!tab || !visible(tab, nextWindows)) {
+          redactUnavailableSite(pending.site, foundTabs.filter((item) => visible(item, nextWindows) &&
+            (!navigating.has(item.id) || item.status !== "loading" && !item.pendingUrl)));
+          navigating.delete(id);
+        } else if (tab.status !== "loading" && !tab.pendingUrl) navigating.delete(id);
+      }
+      const next = foundTabs.filter((tab) => visible(tab, nextWindows)).map((tab) => {
+        if (navigating.has(tab.id)) {
+          // 导航尚未稳定时保留位置与加载状态，不带旧文档的标题和网址。
+          return { id: tab.id, windowId: tab.windowId, index: tab.index, incognito: tab.incognito,
+            hidden: tab.hidden, active: tab.active, status: "loading" };
+        }
+        const known = tabsById.get(tab.id);
+        if ((titleRevisions.get(tab.id) || 0) <= capturedTitles || !known || known.windowId !== tab.windowId ||
+            known.incognito !== tab.incognito || known.url !== tab.url || known.pendingUrl !== tab.pendingUrl) return tab;
+        return { ...tab, title: known.title, lastAccessed: known.lastAccessed ?? tab.lastAccessed };
+      });
+      if (siteFilter && siteFilter !== "all" && !next.some((tab) => safeFor(tab).host === siteFilter)) {
+        const hidden = tabs.some((tab) => safeFor(tab).host === siteFilter && !navigating.has(tab.id) &&
+          (!foundById.has(tab.id) || !visible(foundById.get(tab.id), nextWindows)));
+        if (hidden) redactUnavailableSite(siteFilter, next);
+      }
       for (const tab of next) windowNumber(tab.windowId);
       next.sort((a, b) => Number(a.windowId !== context.windowId) - Number(b.windowId !== context.windowId) ||
         windowNumber(a.windowId) - windowNumber(b.windowId) || a.index - b.index);
@@ -411,25 +449,28 @@ export function createPage(api, options = {}) {
       for (const id of safeCache.keys()) if (!nextIds.has(id)) safeCache.delete(id);
       for (const id of eligibilityCache.keys()) if (!nextIds.has(id)) eligibilityCache.delete(id);
       for (const id of rowNodes.keys()) if (!nextIds.has(id)) rowNodes.delete(id);
+      for (const [id, value] of titleRevisions) if (value <= capturedTitles || !nextIds.has(id)) titleRevisions.delete(id);
       render();
     } catch (_) {
-      if (expected !== revision) return;
+      if (destroyed || expected !== revision || request < appliedRefresh) return;
+      appliedRefresh = request;
       clearPrivateState(); status(message("tabManageContextUnavailable")); render();
     }
   }
-  function queueRefresh(immediate = false) {
+  function queueRefresh(immediate = false, titleOnly = false) {
     if (destroyed) return;
     // 浏览器事件可能改变统计依据；下一次展示前重新取当前快照计算。
     scopedViewCache = null; windowViewCache = null;
-    const current = ++revision;
-    clearTimeout(timer);
+    if (!titleOnly) revision++;
     const guarding = [scopeGuard, activeCopy?.guard, markdownGuard].some((guard) => guard && !guard.changed);
     if (!immediate && !scopeRefresh && !guarding) {
-      timer = setTimeout(() => refreshTabs(current), 50);
+      // 合并事件时不推迟已安排的查询，持续事件也必须能开始刷新。
+      if (timer == null) timer = setTimeout(() => { timer = null; void refreshTabs(revision); }, 50);
       return;
     }
+    clearTimeout(timer); timer = null;
     // 无完整标签数据时先阻止确认，拿到新快照再比较范围；无关更新不取消弹窗。
-    const pending = refreshTabs(current);
+    const pending = refreshTabs(revision);
     scopeRefresh = pending;
     if (scopeResolve) updateScopeContinue();
     void pending.finally(() => {
@@ -466,7 +507,7 @@ export function createPage(api, options = {}) {
     let scope = windowSelect.value || "all";
     if (scope !== "all") {
       const available = windowViewCache?.tabs === tabs ? windowViewCache.entries.has(Number(scope)) :
-        tabs.some((tab) => String(tab.windowId) === scope);
+        tabs.some((tab) => String(tab.windowId) === scope) || [...navigating.values()].some((item) => String(item.windowId) === scope && windows.has(item.windowId));
       if (!available) scope = windowSelect.value = "all";
     }
     const sort = $("#sort-order").value;
@@ -488,11 +529,10 @@ export function createPage(api, options = {}) {
       scopedViewCache = { tabs, scope, within, duplicates, duplicateIds, siteCounts, siteEntries, statusCounts };
     }
     const { within, duplicates, duplicateIds, siteCounts, siteEntries, statusCounts } = scopedViewCache;
-    if (siteFilter !== "all" && !siteCounts.has(siteFilter)) siteFilter = "all";
     const site = siteFilter;
     let result = within.filter((tab) => {
       const host = safeFor(tab).host;
-      if (site !== "all" && host !== site) return false;
+      if (site !== "all" && (!site || host !== site)) return false;
       if (view === "duplicates" && !duplicateIds.has(tab.id)) return false;
       for (const key of activeFilters) {
         if (key === "muted" ? !tab.mutedInfo?.muted : key === "grouped" ? !(Number.isInteger(tab.groupId) && tab.groupId >= 0) : !tab[key]) return false;
@@ -551,6 +591,9 @@ export function createPage(api, options = {}) {
         entry.count++;
         if (tab.active && !entry.active) entry.active = tab;
       }
+      for (const item of navigating.values()) {
+        if (windows.has(item.windowId) && !entries.has(item.windowId)) entries.set(item.windowId, { count: 0, active: null });
+      }
       windowViewCache = { tabs, entries };
     }
     const availableWindow = oldWindow === "all" || [...windowViewCache.entries.keys()].some((id) => String(id) === oldWindow) ? oldWindow : "all";
@@ -562,18 +605,19 @@ export function createPage(api, options = {}) {
     updateOptions(windowSelect, windowOptions, availableWindow);
     $("#window-summary").textContent = [...windowViewCache.entries].map(([id, entry]) =>
       `${windowLabel(id)} · ${compactMessage("tabManagePageCountCompact", { count: entry.count }, String(entry.count))}`).join("  ·  ");
-    const oldSite = siteFilter;
-    const availableSite = oldSite === "all" || data.siteCounts.has(oldSite) ? oldSite : "all";
-    siteFilter = availableSite;
+    const availableSite = siteFilter;
     const siteOptions = [["all", compactMessage("tabManageSiteAll", {}, "All websites"), data.within.length]];
     for (const [host, count] of data.siteEntries) {
       siteOptions.push([host, host, count]);
+    }
+    if (availableSite !== "all" && !data.siteCounts.has(availableSite)) {
+      siteOptions.push([availableSite, availableSite || compactMessage("tabManageChanged", {}, "Unavailable"), 0]);
     }
     if (!$("#site-picker").open) siteCandidate = availableSite;
     if (!siteOptions.some(([value]) => value === siteCandidate)) siteCandidate = availableSite;
     siteOptionsData = siteOptions;
     $("#site-filter-label").textContent = availableSite === "all" ?
-      compactMessage("tabManageFilterBySite", {}, message("tabManageWebsite")) : availableSite;
+      compactMessage("tabManageFilterBySite", {}, message("tabManageWebsite")) : availableSite || compactMessage("tabManageChanged", {}, "Unavailable");
     $("#site-filter-query").placeholder = compactMessage("tabManageFilterDomainPlaceholder", {}, message("search"));
     $("#site-filter-total").textContent = compactMessage("tabManagePageCountCompact", { count: data.within.length }, String(data.within.length));
     filterSiteOptions();
@@ -607,7 +651,7 @@ export function createPage(api, options = {}) {
         row.setAttribute("role", "option"); row.setAttribute("aria-selected", String(value === siteCandidate));
         row.dataset.applied = String(value === siteFilter);
         const mark = element("span", "tab-site-mark site-option-mark"); mark.setAttribute("aria-hidden", "true");
-        if (value !== "all") { const site = siteMark(value); mark.textContent = site.letter; mark.dataset.tone = String(site.tone); }
+        if (value && value !== "all") { const site = siteMark(value); mark.textContent = site.letter; mark.dataset.tone = String(site.tone); }
         else mark.hidden = true;
         row.append(mark, element("span", "site-option-name", name), element("span", "site-option-count", String(count)));
         fragment.append(row);
@@ -1360,7 +1404,7 @@ export function createPage(api, options = {}) {
       if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
       const control = event.target.closest('button[data-action="activate"], input[data-tab-id]');
       if (!control) return;
-      const controls = [...list.querySelectorAll(control.type === "checkbox" ? "input[data-tab-id]" : 'button[data-action="activate"]')];
+      const controls = [...list.querySelectorAll(control.type === "checkbox" ? "input[data-tab-id]:not(:disabled)" : 'button[data-action="activate"]')];
       const index = controls.indexOf(control), next = controls[index + (event.key === "ArrowDown" ? 1 : -1)];
       if (next) { event.preventDefault(); next.focus(); }
     });
@@ -1399,7 +1443,15 @@ export function createPage(api, options = {}) {
     else window.addEventListener("resize", updateLayout);
     const changeFilter = () => { anchor = null; render(); };
     $("#query").addEventListener("input", changeFilter);
-    for (const id of ["window-scope", "sort-order"]) $(`#${id}`).addEventListener("change", changeFilter);
+    $("#window-scope").addEventListener("change", () => {
+      const scope = $("#window-scope").value || "all";
+      if (siteFilter !== "all" && (!siteFilter || !tabs.some((tab) =>
+        (scope === "all" || String(tab.windowId) === scope) && safeFor(tab).host === siteFilter))) {
+        siteFilter = "all"; siteCandidate = "all";
+      }
+      changeFilter();
+    });
+    $("#sort-order").addEventListener("change", changeFilter);
     const sitePicker = $("#site-picker"), siteQuery = $("#site-filter-query"), siteSelect = $("#site-filter");
     const finishSitePicker = (apply, restoreFocus) => {
       if (apply && siteCandidate) siteFilter = siteCandidate;
@@ -1512,7 +1564,7 @@ export function createPage(api, options = {}) {
     };
   }
   function loseContext() {
-    contextRevision++; revision++; clearTimeout(timer); context = null; originAlive = false;
+    contextRevision++; revision++; clearTimeout(timer); timer = null; context = null; originAlive = false;
     clearPrivateState(); status(message("tabManageContextUnavailable")); render();
   }
   async function restoreContext(windowId) {
@@ -1538,54 +1590,89 @@ export function createPage(api, options = {}) {
     });
     api.tabs.onMoved?.addListener(scheduleRefresh);
     api.tabs.onActivated?.addListener(scheduleRefresh);
-    api.tabs.onRemoved?.addListener((id) => { if (id === ownTabId) loseContext(); else { purgeTab(id, true, "closed"); scheduleRefresh(); } });
-    api.tabs.onDetached?.addListener((id) => { if (id === ownTabId) loseContext(); else { purgeTab(id); scheduleRefresh(); } });
+    api.tabs.onRemoved?.addListener((id) => { if (id === ownTabId) loseContext(); else { navigating.delete(id); purgeTab(id, true, "closed"); scheduleRefresh(); } });
+    api.tabs.onDetached?.addListener((id) => {
+      if (id === ownTabId) loseContext();
+      else {
+        const host = navigating.get(id)?.site || (tabsById.has(id) ? safeFor(tabsById.get(id)).host : "");
+        redactUnavailableSite(host, tabs.filter((tab) => tab.id !== id));
+        navigating.delete(id); purgeTab(id); scheduleRefresh();
+      }
+    });
     api.tabs.onAttached?.addListener((id, info) => {
       if (id === ownTabId) { loseContext(); void restoreContext(info?.newWindowId); }
-      else { purgeTab(id); if (view === "duplicates") queueRefresh(true); else scheduleRefresh(); }
+      else {
+        const host = navigating.get(id)?.site || (tabsById.has(id) ? safeFor(tabsById.get(id)).host : "");
+        redactUnavailableSite(host, tabs.filter((tab) => tab.id !== id));
+        navigating.delete(id); purgeTab(id); if (view === "duplicates") queueRefresh(true); else scheduleRefresh();
+      }
     });
-    api.tabs.onReplaced?.addListener((added, removed) => { purgeTab(removed); invalidateTab(added, true); if (view === "duplicates") queueRefresh(true); else scheduleRefresh(); });
+    api.tabs.onReplaced?.addListener((added, removed) => {
+      const host = navigating.get(removed)?.site || (tabsById.has(removed) ? safeFor(tabsById.get(removed)).host : "");
+      redactUnavailableSite(host, tabs.filter((tab) => tab.id !== removed));
+      navigating.delete(removed); purgeTab(removed); invalidateTab(added, true);
+      if (view === "duplicates") queueRefresh(true); else scheduleRefresh();
+    });
     api.tabs.onUpdated?.addListener((id, change, tab) => {
       if (id === context?.tabId && ("windowId" in change || "incognito" in change || change.hidden === true)) {
         loseContext(); return;
       }
-      const known = tabsById.get(id);
-      if (known && (change.hidden === true || typeof change.incognito === "boolean" && change.incognito !== context?.incognito ||
-          Number.isInteger(change.windowId) && change.windowId !== known.windowId || tab && !visible(tab))) {
+      const known = tabsById.get(id), pending = navigating.get(id);
+      const previousWindow = known?.windowId ?? pending?.windowId;
+      if ((known || pending) && (change.hidden === true || typeof change.incognito === "boolean" && change.incognito !== context?.incognito ||
+          Number.isInteger(change.windowId) && change.windowId !== previousWindow || tab && !visible(tab))) {
+        const host = pending?.site || (known ? safeFor(known).host : "");
+        redactUnavailableSite(host, tabs.filter((item) => item.id !== id));
+        navigating.delete(id);
         purgeTab(id); scheduleRefresh(); return;
       }
       const navigationChanged = "url" in change || "pendingUrl" in change || change.status === "loading";
       if (navigationChanged) {
+        rememberNavigation(id);
         if (known || selected.has(id)) purgeTab(id, false, "url" in change ? "navigated" : "invalid");
       } else if ("title" in change) {
         safeCache.delete(id);
         if (selected.has(id) || activeCopy?.ids.has(id) || markdownItems.some((item) => item.tabId === id)) invalidateOutput();
       }
+      const waiting = navigating.has(id) && (change.status === "loading" || tab?.status === "loading" || tab?.pendingUrl);
+      if (navigating.has(id) && !waiting && tab && visible(tab)) navigating.delete(id);
+      const titleOnly = !navigationChanged && Object.keys(change).length === 1 && "title" in change &&
+        (waiting || known && tab && ["windowId", "incognito", "hidden", "url", "pendingUrl", "status", "cookieStoreId",
+          "pinned", "audible", "discarded", "groupId", "active", "index"].every((field) => known[field] === tab[field]) &&
+          known.mutedInfo?.muted === tab.mutedInfo?.muted);
+      if (titleOnly && !waiting) titleRevisions.set(id, ++titleRevision);
       const fields = ["audible", "mutedInfo", "pinned", "discarded", "groupId", "title", "cookieStoreId", "status"];
-      if (known && fields.some((field) => field in change) && tabsById.has(id)) {
+      if (!waiting && known && fields.some((field) => field in change) && tabsById.has(id)) {
         const current = { ...known, ...tab, ...change, id };
         const affectsFilter = ("title" in change && Boolean($("#query").value.trim())) ||
           [...activeFilters].some((key) => (key === "muted" ? "mutedInfo" : key === "grouped" ? "groupId" : key) in change) ||
           view === "duplicates" && ("cookieStoreId" in change || "status" in change);
         applyScopeTab(current, affectsFilter);
-      } else if (!known && view === "duplicates" && tab && visible(tab)) {
+      } else if (!waiting && !known && view === "duplicates" && tab && visible(tab)) {
         applyScopeTab(tab, true);
       }
       if (view === "duplicates" && (navigationChanged || !known && (!tab || !visible(tab)))) queueRefresh(true);
-      else scheduleRefresh();
+      else queueRefresh(false, titleOnly);
     });
     for (const name of ["onBeforeNavigate", "onCommitted", "onHistoryStateUpdated", "onReferenceFragmentUpdated"]) {
       api.webNavigation?.[name]?.addListener?.((details) => {
         if (details.frameId !== 0 || details.tabId === context?.tabId) return;
         if (tabsById.has(details.tabId) || selected.has(details.tabId) || activeCopy?.items.some((item) => item.tabId === details.tabId)) {
+          rememberNavigation(details.tabId);
           purgeTab(details.tabId, false, name === "onBeforeNavigate" ? "invalid" : "navigated");
         }
         if (view === "duplicates") queueRefresh(true); else scheduleRefresh();
       });
     }
+    api.webNavigation?.onErrorOccurred?.addListener?.((details) => {
+      if (details.frameId === 0 && navigating.has(details.tabId)) scheduleRefresh();
+    });
     api.windows?.onRemoved?.addListener?.((id) => {
+      for (const [tabId, item] of navigating) if (item.windowId === id) navigating.delete(tabId);
+      windows.delete(id); scopedViewCache = null; windowViewCache = null;
       for (const tab of [...tabs]) if (tab.windowId === id) purgeTab(tab.id);
       if (id === context?.windowId) loseContext();
+      else render();
       scheduleRefresh();
     });
     window.addEventListener("blur", () => { originAlive = false; if (originId != null) { originId = null; render(); } });

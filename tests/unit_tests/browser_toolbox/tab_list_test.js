@@ -8,6 +8,11 @@ import { duplicateGroups, groupInDisplayOrder, invalidateSnapshot, matchesSnapsh
 
 const waitForRefresh = () => new Promise((resolve) => setTimeout(resolve, 80));
 const waitForToggle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const waitForCondition = async (condition) => {
+  const deadline = Date.now() + 2500;
+  while (!condition() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.isTrue(condition());
+};
 function openRowMenu(row) {
   const details = row.querySelector("details");
   if (!details.open) details.querySelector("summary").click();
@@ -46,7 +51,7 @@ async function makePage(options = {}) {
   window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
   window.HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
   const events = Object.fromEntries(["onCreated", "onMoved", "onActivated", "onRemoved", "onDetached", "onAttached", "onReplaced", "onUpdated"].map((name) => [name, fakeEvent()]));
-  const navigation = Object.fromEntries(["onBeforeNavigate", "onCommitted", "onHistoryStateUpdated", "onReferenceFragmentUpdated"].map((name) => [name, fakeEvent()]));
+  const navigation = Object.fromEntries(["onBeforeNavigate", "onCommitted", "onHistoryStateUpdated", "onReferenceFragmentUpdated", "onErrorOccurred"].map((name) => [name, fakeEvent()]));
   const own = { id: 99, windowId: 1, incognito: false, url: "chrome-extension://test/pages/tab_list.html" };
   const values = [
     { id: 1, windowId: 1, incognito: false, index: 0, status: "complete", title: "一", url: "https://same.test:8443/a", lastAccessed: 30 },
@@ -2185,6 +2190,320 @@ context("BrowserToolbox tab list", () => {
     assert.equal(1, invalidations);
     release({ status: "stale" });
     await waitForRefresh();
+  });
+
+  should("单窗口唯一页面同址刷新保留窗口、网站与复制确认", async () => {
+    stub(chrome.storage.local, "get", async () => ({}));
+    stub(chrome.storage.local, "set", async () => {});
+    const writes = [], page = await makePage({ messages: {
+      tabManageSelectionSummary: { message: "已选 {selected} 页 · 当前匹配 {matching} 页 · 筛选外 {outside} 页" },
+    } });
+    mockClipboard({ async writeText(value) { writes.push(value); } });
+    document.hasFocus = () => true;
+    document.querySelector('#copy-formats [data-format="title"]').click();
+    document.querySelector('#tabs input[data-tab-id="1"]').click();
+    const scope = document.querySelector("#window-scope");
+    scope.value = "2"; scope.dispatchEvent(new window.Event("change", { bubbles: true }));
+    document.querySelector("#site-picker summary").click(); await waitForToggle();
+    document.querySelector('#site-filter [data-value="same.test"]').click();
+    assert.equal("三", document.querySelector('#tabs [data-action="activate"]').textContent);
+    page.navigation.onBeforeNavigate.emit({ tabId: 3, frameId: 0, url: page.values[2].url });
+    assert.equal("2", scope.value);
+    assert.equal("same.test", document.querySelector("#site-filter-label").textContent);
+    assert.isFalse(document.querySelector("#tabs").textContent.includes("三"));
+    page.values[2].status = "loading";
+    page.events.onUpdated.emit(3, { status: "loading" }, { ...page.values[2] });
+    await waitForRefresh();
+    assert.equal("2", scope.value);
+    assert.equal("same.test", document.querySelector("#site-filter-label").textContent);
+    assert.isFalse(document.querySelector("#tabs").textContent.includes("三"));
+    page.navigation.onCommitted.emit({ tabId: 3, frameId: 0, url: page.values[2].url });
+    Object.assign(page.values[2], { status: "complete", title: "刷新后的页面" });
+    page.events.onUpdated.emit(3, { status: "complete" }, { ...page.values[2] });
+    await waitForRefresh();
+    assert.equal("2", scope.value);
+    assert.equal("same.test", document.querySelector("#site-filter-label").textContent);
+    assert.equal("刷新后的页面", document.querySelector('#tabs [data-action="activate"]').textContent);
+    assert.equal("已选 1 页 · 当前匹配 0 页 · 筛选外 1 页", document.querySelector("#selection-summary").textContent);
+    document.querySelector("#copy-tab-links").click(); await waitForToggle();
+    assert.isTrue(document.querySelector("#scope-dialog").open);
+    assert.isTrue(document.querySelector("#scope-continue").disabled);
+    assert.equal([], writes);
+    document.querySelector('#scope-dialog [value="all"]').click();
+    assert.equal("Continue (1 pages)", document.querySelector("#scope-continue").textContent);
+    document.querySelector("#scope-continue").click(); await waitForRefresh();
+    assert.equal(["一\nhttps://same.test:8443/a"], writes);
+  });
+
+  should("跨站或关闭最后页面不会悄悄扩大发送范围", async () => {
+    const writes = [], page = await makePage();
+    mockClipboard({ async writeText(value) { writes.push(value); } });
+    document.hasFocus = () => true;
+    document.querySelector('#tabs input[data-tab-id="1"]').click();
+    document.querySelector("#site-picker summary").click(); await waitForToggle();
+    document.querySelector('#site-filter [data-value="other.test"]').click();
+    page.navigation.onBeforeNavigate.emit({ tabId: 2, frameId: 0, url: "https://new.test/" });
+    page.values[1].status = "loading";
+    page.events.onUpdated.emit(2, { status: "loading" }, { ...page.values[1] });
+    page.navigation.onCommitted.emit({ tabId: 2, frameId: 0, url: "https://new.test/" });
+    Object.assign(page.values[1], { url: "https://new.test/", title: "跨站新页", status: "complete" });
+    page.events.onUpdated.emit(2, { url: page.values[1].url, status: "complete" }, { ...page.values[1] });
+    await waitForRefresh();
+    assert.equal("other.test", document.querySelector("#site-filter-label").textContent);
+    assert.equal(0, document.querySelectorAll("#tabs .tab-row").length);
+    document.querySelector("#copy-tab-links").click(); await waitForToggle();
+    assert.isTrue(document.querySelector("#scope-dialog").open);
+    assert.isTrue(document.querySelector("#scope-continue").disabled);
+    assert.equal([], writes);
+    document.querySelector("#scope-cancel").click();
+    page.values.splice(page.values.findIndex((tab) => tab.id === 2), 1);
+    page.events.onRemoved.emit(2, { windowId: 1 });
+    await waitForRefresh();
+    assert.equal("other.test", document.querySelector("#site-filter-label").textContent);
+    assert.equal(0, document.querySelectorAll("#tabs .tab-row").length);
+    document.querySelector("#copy-tab-links").click(); await waitForToggle();
+    assert.isTrue(document.querySelector("#scope-dialog").open);
+    assert.equal([], writes);
+    document.querySelector("#scope-cancel").click();
+    const scope = document.querySelector("#window-scope");
+    scope.value = "2"; scope.dispatchEvent(new window.Event("change", { bubbles: true }));
+    assert.equal("tabManageWebsite", document.querySelector("#site-filter-label").textContent);
+    assert.equal(["3"], [...document.querySelectorAll("#tabs .tab-row")].map((row) => row.dataset.tabId));
+  });
+
+  should("持续标题事件且查询更慢时仍刷新并采用较新标题", async () => {
+    const page = await makePage(), original = page.api.tabs.query, pending = [];
+    let tick = 0;
+    page.api.tabs.query = () => {
+      const captured = page.values.map((tab) => ({ ...tab }));
+      return new Promise((resolve) => pending.push({ captured, resolve }));
+    };
+    const update = () => {
+      page.values[0].title = `持续标题 ${++tick}`;
+      page.values[0].lastAccessed = tick;
+      page.events.onUpdated.emit(1, { title: page.values[0].title }, { ...page.values[0] });
+    };
+    const updates = setInterval(update, 15);
+    try {
+      const fresh = { id: 10, windowId: 1, incognito: false, index: 3, status: "complete", title: "新出现的页面", url: "https://fresh.test/" };
+      page.values.push(fresh); page.events.onCreated.emit({ ...fresh });
+      await waitForCondition(() => pending.length > 0);
+      const first = pending.shift();
+      update(); update();
+      const newest = tick;
+      first.resolve(first.captured);
+      await waitForCondition(() => Boolean(document.querySelector('#tabs [data-tab-id="10"]')));
+      const shown = Number(document.querySelector('#tabs [data-action="activate"][data-tab-id="1"]').textContent.replace("持续标题 ", ""));
+      assert.isTrue(shown >= newest);
+    } finally {
+      clearInterval(updates);
+      page.api.tabs.query = original;
+      for (const query of pending) query.resolve(query.captured);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  });
+
+  should("窗口末页关闭后旧查询不能恢复内容或窗口范围", async () => {
+    const page = await makePage(), scope = document.querySelector("#window-scope");
+    scope.value = "2"; scope.dispatchEvent(new window.Event("change", { bubbles: true }));
+    document.querySelector("#site-picker summary").click(); await waitForToggle();
+    document.querySelector('#site-filter [data-value="same.test"]').click();
+    const old = page.values.map((tab) => ({ ...tab }));
+    let release;
+    page.api.tabs.query = () => new Promise((resolve) => { release = () => resolve(old); });
+    page.events.onMoved.emit(1, { windowId: 1 });
+    await new Promise((resolve) => setTimeout(resolve, 70));
+    assert.isTrue(Boolean(release));
+    page.navigation.onBeforeNavigate.emit({ tabId: 3, frameId: 0, url: page.values[2].url });
+    page.values.splice(page.values.findIndex((tab) => tab.id === 3), 1);
+    page.events.onRemoved.emit(3, { windowId: 2 });
+    assert.equal("all", scope.value);
+    assert.equal("same.test", document.querySelector("#site-filter-label").textContent);
+    release(); await waitForToggle();
+    assert.isFalse(document.querySelector("#tabs").textContent.includes("三"));
+    page.api.tabs.query = async () => page.values.map((tab) => ({ ...tab }));
+    await waitForRefresh();
+    assert.equal("all", scope.value);
+    assert.isFalse(document.querySelector("#tabs").textContent.includes("三"));
+  });
+
+  should("方向键跳过多个禁用复选框但标题仍可逐项访问", async () => {
+    await makePage({ extraTabs: [
+      { id: 10, windowId: 1, incognito: false, index: 0.3, status: "complete", title: "受限一", url: "about:blank" },
+      { id: 11, windowId: 1, incognito: false, index: 0.6, status: "complete", title: "受限二", url: "chrome://settings/" },
+    ] });
+    const input = (id) => document.querySelector(`#tabs input[data-tab-id="${id}"]`);
+    const button = (id) => document.querySelector(`#tabs button[data-action="activate"][data-tab-id="${id}"]`);
+    const key = (control, value) => control.dispatchEvent(new window.KeyboardEvent("keydown", { key: value, bubbles: true, cancelable: true }));
+    assert.isTrue(input(10).disabled); assert.isTrue(input(11).disabled);
+    input(1).focus(); key(input(1), "ArrowDown"); assert.isTrue(input(2) === document.activeElement);
+    key(input(2), "ArrowUp"); assert.isTrue(input(1) === document.activeElement);
+    button(1).focus(); key(button(1), "ArrowDown"); assert.isTrue(button(10) === document.activeElement);
+    key(button(10), "ArrowDown"); assert.isTrue(button(11) === document.activeElement);
+    key(button(11), "ArrowUp"); assert.isTrue(button(10) === document.activeElement);
+  });
+
+  for (const mode of ["事件", "刷新快照"]) {
+    should(`${mode}发现网站标签变为不可见时移除网站信息且不扩大复制范围`, async () => {
+      const writes = [], page = await makePage();
+      mockClipboard({ async writeText(value) { writes.push(value); } });
+      document.hasFocus = () => true;
+      document.querySelector('#tabs input[data-tab-id="1"]').click();
+      document.querySelector("#site-picker summary").click(); await waitForToggle();
+      document.querySelector('#site-filter [data-value="other.test"]').click();
+      page.values[1].hidden = true;
+      if (mode === "事件") page.events.onUpdated.emit(2, { hidden: true }, { ...page.values[1] });
+      else page.events.onCreated.emit({ id: 200 });
+      await waitForRefresh();
+      assert.isFalse(document.documentElement.outerHTML.includes("other.test"));
+      assert.isFalse(document.querySelector("#tabs").textContent.includes("二"));
+      document.querySelector("#copy-tab-links").click(); await waitForToggle();
+      assert.isTrue(document.querySelector("#scope-dialog").open);
+      assert.isTrue(document.querySelector("#scope-continue").disabled);
+      assert.equal([], writes);
+      document.querySelector("#scope-cancel").click();
+    });
+  }
+
+  should("导航中标签变为隐藏时不在网站选择器保留其网站", async () => {
+    const page = await makePage();
+    document.querySelector('#tabs input[data-tab-id="1"]').click();
+    document.querySelector("#site-picker summary").click(); await waitForToggle();
+    document.querySelector('#site-filter [data-value="other.test"]').click();
+    page.navigation.onBeforeNavigate.emit({ tabId: 2, frameId: 0, url: page.values[1].url });
+    page.values[1].hidden = true;
+    page.events.onUpdated.emit(2, { hidden: true }, { ...page.values[1] });
+    await waitForRefresh();
+    assert.isFalse(document.documentElement.outerHTML.includes("other.test"));
+    document.querySelector("#copy-tab-links").click(); await waitForToggle();
+    assert.isTrue(document.querySelector("#scope-dialog").open);
+    assert.isTrue(document.querySelector("#scope-continue").disabled);
+    document.querySelector("#scope-cancel").click();
+  });
+
+  for (const mode of ["失败", "重定向", "缺少完成事件", "同文档"]) {
+    should(`${mode}后的浏览器快照可恢复标签，不遗留旧内容`, async () => {
+      const page = await makePage(), scope = document.querySelector("#window-scope");
+      scope.value = "2"; scope.dispatchEvent(new window.Event("change", { bubbles: true }));
+      document.querySelector("#site-picker summary").click(); await waitForToggle();
+      document.querySelector('#site-filter [data-value="same.test"]').click();
+      if (mode === "同文档") {
+        Object.assign(page.values[2], { url: "https://same.test:9443/c#next", title: "同文档新标题" });
+        page.navigation.onHistoryStateUpdated.emit({ tabId: 3, frameId: 0, url: page.values[2].url });
+      } else {
+        page.navigation.onBeforeNavigate.emit({ tabId: 3, frameId: 0, url: page.values[2].url });
+        page.values[2].status = "loading";
+        page.events.onUpdated.emit(3, { status: "loading" }, { ...page.values[2] });
+        await waitForRefresh();
+        assert.equal("2", scope.value);
+        assert.equal("same.test", document.querySelector("#site-filter-label").textContent);
+        assert.isFalse(document.documentElement.outerHTML.includes("same.test:9443/c"));
+        assert.equal("0 / 1", document.querySelector("#tab-list-total").textContent);
+        if (mode === "失败") {
+          Object.assign(page.values[2], { status: "complete", title: "失败后恢复" });
+          page.navigation.onErrorOccurred.emit({ tabId: 3, frameId: 0, error: "synthetic" });
+        } else {
+          Object.assign(page.values[2], { url: mode === "重定向" ? "https://redirect.test/" : "https://same.test:9443/c",
+            title: mode === "重定向" ? "重定向结果" : "缺少完成事件的结果" });
+          if (mode === "重定向") page.values[2].status = "complete";
+          else delete page.values[2].status;
+          page.navigation.onCommitted.emit({ tabId: 3, frameId: 0, url: page.values[2].url });
+        }
+      }
+      await waitForRefresh();
+      assert.equal("2", scope.value);
+      assert.equal("same.test", document.querySelector("#site-filter-label").textContent);
+      if (mode === "重定向") {
+        assert.equal(0, document.querySelectorAll("#tabs .tab-row").length);
+        document.querySelector("#site-picker summary").click(); await waitForToggle();
+        document.querySelector('#site-filter [data-value="all"]').click();
+      }
+      const expected = { "失败": "失败后恢复", "重定向": "重定向结果", "缺少完成事件": "缺少完成事件的结果", "同文档": "同文档新标题" }[mode];
+      assert.equal(expected, document.querySelector('#tabs [data-action="activate"]').textContent);
+    });
+  }
+
+  for (const outcome of ["成功", "失败"]) {
+    should(`较新查询已成功时较旧查询晚${outcome}不能覆盖结果`, async () => {
+      const page = await makePage(), pending = [], original = page.api.tabs.query;
+      page.api.tabs.query = () => {
+        const captured = page.values.map((tab) => ({ ...tab }));
+        return new Promise((resolve, reject) => pending.push({ captured, resolve, reject }));
+      };
+      const changeTitle = (value) => {
+        page.values[0].title = value;
+        page.events.onUpdated.emit(1, { title: value }, { ...page.values[0] });
+      };
+      try {
+        changeTitle("较旧标题"); await waitForCondition(() => pending.length >= 1);
+        changeTitle("较新标题"); await waitForCondition(() => pending.length >= 2);
+        pending[1].resolve(pending[1].captured);
+        await waitForCondition(() => document.querySelector('#tabs [data-tab-id="1"][data-action="activate"]')?.textContent === "较新标题");
+        if (outcome === "成功") pending[0].resolve(pending[0].captured);
+        else pending[0].reject(new Error("synthetic failure"));
+        await waitForToggle();
+        assert.equal("较新标题", document.querySelector('#tabs [data-tab-id="1"][data-action="activate"]').textContent);
+        assert.isFalse(document.querySelector("#tab-list-status").textContent.includes("tabManageContextUnavailable"));
+      } finally {
+        page.api.tabs.query = original;
+        for (const query of pending) query.resolve(query.captured);
+        await waitForRefresh();
+      }
+    });
+  }
+
+  should("较新查询失败清空状态后，较旧同代成功不能恢复旧内容", async () => {
+    const page = await makePage(), pending = [], original = page.api.tabs.query;
+    page.api.tabs.query = () => {
+      const captured = page.values.map((tab) => ({ ...tab }));
+      return new Promise((resolve, reject) => pending.push({ captured, resolve, reject }));
+    };
+    const changeTitle = (value) => {
+      page.values[0].title = value;
+      page.events.onUpdated.emit(1, { title: value }, { ...page.values[0] });
+    };
+    try {
+      changeTitle("旧查询内容"); await waitForCondition(() => pending.length >= 1);
+      changeTitle("新查询内容"); await waitForCondition(() => pending.length >= 2);
+      pending[1].reject(new Error("synthetic failure"));
+      await waitForCondition(() => document.querySelector("#tab-list-status").textContent === "tabManageContextUnavailable");
+      assert.equal(0, document.querySelectorAll("#tabs .tab-row").length);
+      pending[0].resolve(pending[0].captured); await waitForToggle();
+      assert.equal(0, document.querySelectorAll("#tabs .tab-row").length);
+      assert.equal("tabManageContextUnavailable", document.querySelector("#tab-list-status").textContent);
+      page.api.tabs.query = original;
+      page.events.onCreated.emit({ id: 200 });
+      await waitForCondition(() => Boolean(document.querySelector('#tabs [data-tab-id="1"]')));
+    } finally {
+      page.api.tabs.query = original;
+      for (const query of pending) query.resolve(query.captured);
+      await waitForRefresh();
+    }
+  });
+
+  should("管理页跨隐私窗口后旧查询不能恢复内容且后续刷新仍可调度", async () => {
+    const page = await makePage(), original = page.api.tabs.query;
+    let release;
+    page.api.tabs.query = () => {
+      const captured = page.values.map((tab) => ({ ...tab }));
+      return new Promise((resolve) => { release = () => resolve(captured); });
+    };
+    page.events.onMoved.emit(1, { windowId: 1 });
+    await waitForCondition(() => Boolean(release));
+    page.events.onMoved.emit(1, { windowId: 1 });
+    page.events.onDetached.emit(99, { oldWindowId: 1 });
+    assert.isFalse(document.documentElement.outerHTML.includes("same.test:8443/a"));
+    page.own.windowId = 3; page.own.incognito = true;
+    page.values[3].windowId = 3;
+    page.api.tabs.query = original;
+    page.events.onAttached.emit(99, { newWindowId: 3 });
+    await waitForCondition(() => document.querySelector("#tabs").textContent.includes("private-title"));
+    release(); await waitForToggle();
+    assert.isFalse(document.documentElement.outerHTML.includes("same.test:8443/a"));
+    page.values[3].title = "private-new-title";
+    page.events.onUpdated.emit(4, { title: page.values[3].title }, { ...page.values[3] });
+    await waitForCondition(() => document.querySelector("#tabs").textContent.includes("private-new-title"));
+    assert.isFalse(document.documentElement.outerHTML.includes("other.test/b"));
   });
 
 });

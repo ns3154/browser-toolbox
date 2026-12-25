@@ -1,8 +1,21 @@
 // JSON 工具：高级操作只作用于本地输入，不改变共享文档格式化器的原始快照。
 (function () {
   const formatter = globalThis.BrowserToolboxDocumentFormatters;
+  const treeCountFields = [
+    "nodes",
+    "strings",
+    "numbers",
+    "booleans",
+    "nulls",
+    "unsafeNumbers",
+    "stringCharacters",
+    "objects",
+    "arrays",
+    "keys",
+    "duplicateKeys",
+  ];
 
-  function expandEscapedNode(node, depth = 0) {
+  function expandEscapedNode(node, metadata, depth = 0, treeDepth = 0) {
     if (depth > 8) return node;
     if (node.kind === "string") {
       let value;
@@ -12,21 +25,34 @@
         return node;
       }
       if (typeof value !== "string" || !/^[\[{]/.test(value.trim())) return node;
+      let parsed;
       try {
-        return expandEscapedNode(formatter.parseJsonDocument(value).root, depth + 1);
+        parsed = formatter.parseJsonDocument(value);
       } catch (_) {
         return node;
       }
+      // 字符串节点被解析出的树替代；输入字节数及原文重复键偏移仍属于原始输入。
+      metadata.nodes--;
+      metadata.strings--;
+      metadata.stringCharacters -= Array.from(value).length;
+      for (const field of treeCountFields) metadata[field] += parsed.metadata[field];
+      metadata.maxDepth = Math.max(metadata.maxDepth, treeDepth + parsed.metadata.maxDepth);
+      return expandEscapedNode(parsed.root, metadata, depth + 1, treeDepth);
     }
     if (node.kind === "array") {
-      return { ...node, items: node.items.map((item) => expandEscapedNode(item, depth + 1)) };
+      return {
+        ...node,
+        items: node.items.map((item) =>
+          expandEscapedNode(item, metadata, depth + 1, treeDepth + 1)
+        ),
+      };
     }
     if (node.kind === "object") {
       return {
         ...node,
         entries: node.entries.map((entry) => ({
           ...entry,
-          value: expandEscapedNode(entry.value, depth + 1),
+          value: expandEscapedNode(entry.value, metadata, depth + 1, treeDepth + 1),
         })),
       };
     }
@@ -59,7 +85,9 @@
       collapseDepth: options.collapseDepth,
       compact: options.compact === true || options.operation === "compact",
     });
-    const root = options.expandEscaped ? expandEscapedNode(result.root) : result.root;
+    const metadata = { ...result.metadata };
+    const root = options.expandEscaped ? expandEscapedNode(result.root, metadata) : result.root;
+    metadata.rootType = root.kind;
     const formatted = options.expandEscaped
       ? formatter.renderJsonNode(root, 0, {
         indent: options.indent === "\t" ? "\t" : " ".repeat(
@@ -72,7 +100,11 @@
       : result.formatted;
     return {
       output: formatted,
-      metadata: { ...result.metadata, operation: options.operation || "format", expandedEscaped: options.expandEscaped === true },
+      metadata: {
+        ...metadata,
+        operation: options.operation || "format",
+        expandedEscaped: options.expandEscaped === true,
+      },
       root,
     };
   }

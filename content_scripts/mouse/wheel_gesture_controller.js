@@ -33,7 +33,13 @@
         return null;
       }
       if (!Number.isFinite(deltaY)) return null;
-      const value = (this.accumulated.get(button) || 0) + deltaY;
+      // 无纵向位移时保留累计状态，等待下一次真实纵向输入。
+      if (deltaY === 0) return null;
+      const previous = this.accumulated.get(button) || 0;
+      // 换向后从当前方向重新累计，避免冷却期残留的位移触发相反动作。
+      const value = (previous < 0 && deltaY > 0) || (previous > 0 && deltaY < 0)
+        ? deltaY
+        : previous + deltaY;
       this.accumulated.set(button, value);
       const threshold = settings.threshold;
       if (Math.abs(value) < threshold) return null;
