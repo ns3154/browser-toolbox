@@ -126,7 +126,12 @@ html:not([data-bt-theme]) .tab-list-shell, html[data-bt-theme="sage-mist"] .tab-
 .tab-group-selected-order { flex: 0 1 auto; max-width: min(40%, 16rem); overflow: hidden; padding: 0 5px; border-radius: 4px; background: var(--tm-accent-soft); color: var(--tm-accent-strong); font: 650 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; text-overflow: ellipsis; white-space: nowrap; }
 .tab-row { gap: 10px; min-height: 38px; padding: 0 14px 0 18px; background: var(--tm-surface); }
 .tab-row[data-grouping="window"] { min-height: 41px; }
-.tab-row[data-grouping="site"] { min-height: 38px; }
+.tab-row[data-grouping="site"] { min-height: 38px; --tm-row-content-height: 37px; }
+/* 屏外行保留原节点和行高。焦点及展开菜单所在行不做绘制隔离，避免裁掉轮廓和浮层。 */
+.tab-row:not(:focus-within):not(:has(details[open])) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--tm-row-content-height, 40px);
+}
 .tab-row[data-selected="true"] { background: var(--tm-selected); box-shadow: inset 2px 0 var(--tm-accent); }
 .tab-row[data-restricted="true"] { color: var(--tm-muted); }
 .tab-row input { flex: none; }
@@ -157,6 +162,7 @@ html:not([data-bt-theme]) .tab-list-shell, html[data-bt-theme="sage-mist"] .tab-
 .tab-row summary { display: grid; place-items: center; width: 24px; height: 24px; color: var(--tm-subtle); list-style: none; cursor: pointer; }
 .tab-row summary::-webkit-details-marker { display: none; }
 .tab-row-menu { position: absolute; z-index: 3; inset-inline-end: 0; top: 100%; display: grid; width: max-content; max-width: 80vw; padding: 4px; border: 1px solid var(--tm-border); border-radius: 7px; background: var(--tm-surface); box-shadow: 0 6px 20px #0003; }
+.tab-row-menu[data-above] { top: auto; bottom: 100%; }
 .tab-row-menu button { min-width: 0; overflow-wrap: anywhere; text-align: start; border: 0; }
 .tab-list-selected-panel { position: relative; display: flex; flex: 0 0 min(360px, 35vw); flex-direction: column; min-width: 0; height: 100%; max-height: 100vh; border-inline-start: 1px solid var(--tm-border); background: var(--tm-drawer); }
 .tab-list-selected-panel[data-collapsed="true"] { flex: 0 0 auto; align-self: flex-start; height: auto; max-width: 28vw; }

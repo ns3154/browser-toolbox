@@ -362,6 +362,7 @@ try {
   for (
     const [name, script] of [
       ["快捷工具 E2E", "scripts/e2e_quick_tools.js"],
+      ["标签管理与智能链接复制 E2E", "scripts/e2e_tab_management.js"],
       ["智能划词 E2E", "scripts/e2e_smart_selection.js"],
       ["智能划词同 ID 升级 E2E", "scripts/e2e_smart_selection_upgrade.js"],
       ["智能划词来源与开关 E2E", "scripts/e2e_smart_selection_guards.js"],
@@ -397,6 +398,8 @@ try {
         run(["run", "-A", script], {
           BROWSER_TOOLBOX_E2E_EXTENSION_PATH: path.join(temporary, "browser-toolbox"),
           BROWSER_TOOLBOX_E2E_HEADLESS: "true",
+          // 统一验证不写入手工指定的专项截图目录。
+          BROWSER_TOOLBOX_E2E_ARTIFACT_DIR: "",
           // 完整门禁始终创建隔离浏览器，不继承日常或人工验收的 CDP 会话。
           BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
           BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
@@ -847,8 +850,9 @@ try {
   if (storeZipOutput && !report.stages.some(({ status }) => status === "failed")) {
     await stage("保留已验证的 Chrome 应用商店 ZIP", async () => {
       const passed = new Set(report.stages.filter(({ status }) => status === "passed").map(({ name }) => name));
-      if (!passed.has("快捷工具 E2E") || !passed.has("配置同 ID 升级与持久恢复 E2E")) {
-        throw new Error("商店 ZIP 的快捷工具与配置升级检查均须通过");
+      if (!passed.has("快捷工具 E2E") || !passed.has("标签管理与智能链接复制 E2E") ||
+        !passed.has("配置同 ID 升级与持久恢复 E2E")) {
+        throw new Error("商店 ZIP 的快捷工具、标签管理与智能链接复制、配置升级检查均须通过");
       }
       const store = artifacts.artifacts.find(({ kind }) => kind === "chrome-store");
       const filename = path.basename(store.file);

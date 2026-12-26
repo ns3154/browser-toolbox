@@ -75,7 +75,10 @@ async function makePage(options = {}) {
         ? { ok: true, items: request.items } : { ok: false };
     } },
   };
-  await createPage(api, { browserKind: "chromium", ...(options.createLinkCopy ? { createLinkCopy: options.createLinkCopy } : {}) }).initialize();
+  const page = createPage(api, { browserKind: "chromium", ...(options.createLinkCopy ? { createLinkCopy: options.createLinkCopy } : {}) });
+  const ready = page.initialize(options.appearanceReady);
+  if (options.duringInit) await options.duringInit(api, own);
+  await ready;
   return { api, own, values, wins, events, navigation, requests, setViewportWidth, calls: () => ({ gets, frames }) };
 }
 
@@ -1163,6 +1166,37 @@ context("BrowserToolbox tab list", () => {
     assert.isFalse(document.body.textContent.includes("private-title"));
   });
 
+  should("管理页失去来源窗口时清除两处搜索文本和先前的分组折叠", async () => {
+    const page = await makePage();
+    document.querySelector('#tabs [data-action="toggle-group"]').click();
+    const query = document.querySelector("#query"), site = document.querySelector("#site-filter-query");
+    query.value = "same.test";
+    query.dispatchEvent(new window.Event("input"));
+    document.querySelector("#site-picker summary").click(); await waitForToggle();
+    site.value = "other.test"; site.dispatchEvent(new window.Event("input"));
+    page.events.onDetached.emit(99, { oldWindowId: 1 });
+    assert.equal("", query.value);
+    assert.equal("", site.value);
+    assert.isFalse(document.querySelector("#site-picker").open);
+    page.own.windowId = 2;
+    page.events.onAttached.emit(99, { newWindowId: 2 });
+    await waitForRefresh();
+    assert.equal(3, document.querySelectorAll("#tabs .tab-row").length);
+    assert.isFalse(document.body.textContent.includes("private-title"));
+  });
+
+  should("管理页移入其他窗口后仍隐藏时，不重新加载标签资料", async () => {
+    const { api, events, own } = await makePage();
+    events.onDetached.emit(own.id, { oldWindowId: 1 });
+    let queries = 0;
+    api.tabs.query = async () => { queries++; return []; };
+    Object.assign(own, { windowId: 2, hidden: true });
+    events.onAttached.emit(own.id, { newWindowId: 2 });
+    await waitForRefresh();
+    assert.equal(0, queries);
+    assert.equal(0, document.querySelectorAll("#tabs .tab-row").length);
+  });
+
   should("正文身份获取中的同址导航不会带入新文档", async () => {
     const page = await makePage();
     let resolveFrame;
@@ -1751,6 +1785,59 @@ context("BrowserToolbox tab list", () => {
     assert.equal("1 / 1", document.querySelector("#tab-list-total").textContent);
   });
 
+  for (const first of ["window", "tab"]) {
+    should(`整窗关闭先收到 ${first} 事件时，一次清除整窗清单和预览，保留其他窗口`, async () => {
+      const invalidations = [];
+      const extraTabs = Array.from({ length: 20 }, (_, i) => ({
+        id: 100 + i, windowId: 2, incognito: false, index: i + 1, status: "complete",
+        title: `待关闭页面 ${i}`, url: `https://closing.test/${i}`,
+      }));
+      const page = await makePage({ extraTabs, createLinkCopy() {
+        return {
+          invalidate(indices) { invalidations.push(indices); }, destroy() {},
+          async run() { return { status: "preview" }; },
+        };
+      } });
+      document.querySelector("#select-all").click();
+      document.querySelector("#preview-tab-links").click();
+      await waitForToggle();
+      const ids = page.values.filter((tab) => tab.windowId === 2 && !tab.incognito).map((tab) => tab.id);
+      page.values.splice(0, page.values.length, ...page.values.filter((tab) => tab.windowId !== 2));
+      page.wins.splice(1, 1);
+      let queries = 0;
+      const query = page.api.tabs.query;
+      page.api.tabs.query = () => { queries++; return query(); };
+      const removed = (id) => page.events.onRemoved.emit(id, { windowId: 2, isWindowClosing: true });
+      if (first === "tab") removed(ids[0]);
+      else page.api.windows.onRemoved.emit(2);
+      assert.equal(2, document.querySelectorAll("#tabs .tab-row").length);
+      assert.equal(2, document.querySelectorAll("#selected-tabs > li").length);
+      assert.isFalse(document.documentElement.outerHTML.includes("closing.test"));
+      for (const id of ids.slice(first === "tab" ? 1 : 0)) removed(id);
+      if (first === "tab") page.api.windows.onRemoved.emit(2);
+      await waitForRefresh();
+      assert.equal([ids.map((_, index) => index + 2)], invalidations);
+      assert.equal(1, queries);
+      assert.equal({ gets: 0, frames: 0 }, page.calls());
+    });
+  }
+
+  should("整窗关闭后浏览器仍短暂返回旧窗口，不能恢复其资料和清单", async () => {
+    const page = await makePage();
+    document.querySelector("#select-all").click();
+    page.events.onRemoved.emit(3, { windowId: 2, isWindowClosing: true });
+    await waitForRefresh();
+    assert.equal(null, document.querySelector('#tabs input[data-tab-id="3"]'));
+    assert.isFalse(document.documentElement.outerHTML.includes("same.test:9443/c"));
+    assert.equal(2, document.querySelectorAll("#selected-tabs > li").length);
+    page.values.splice(2, 1);
+    page.wins.splice(1, 1);
+    page.api.windows.onRemoved.emit(2);
+    page.events.onMoved.emit(1);
+    await waitForRefresh();
+    assert.equal(2, document.querySelectorAll("#tabs .tab-row").length);
+  });
+
   should("选中的窗口关闭后，同次渲染回到全部窗口并保留仍有效的网站筛选", async () => {
     const page = await makePage(), scope = document.querySelector("#window-scope");
     scope.value = "2"; scope.dispatchEvent(new window.Event("change", { bubbles: true }));
@@ -2038,6 +2125,111 @@ context("BrowserToolbox tab list", () => {
     assert.isTrue(dialog.querySelector('[data-action="copy"]').hidden);
   });
 
+  for (const action of ["copy-tab-links", "search-selected-tabs", "convert-selected-tabs"]) {
+    should(`${action} 通知未到时也核对已选但原本不匹配的页，不能沿用旧确认`, async () => {
+      const page = await makePage(), writes = [];
+      mockClipboard({ async writeText(text) { writes.push(text); } });
+      document.hasFocus = () => true;
+      page.values[0].pinned = true;
+      page.events.onUpdated.emit(1, { pinned: true }, { ...page.values[0] });
+      for (const id of [1, 2]) document.querySelector(`#tabs input[data-tab-id="${id}"]`).click();
+      document.querySelector('#status-filters [data-status="pinned"]').click();
+      document.querySelector(`#${action}`).click();
+      const scope = document.querySelector("#scope-dialog");
+      assert.isTrue(scope.open);
+      assert.equal("1", scope.dataset.matchingCount);
+      page.values[1].pinned = true;
+      document.querySelector("#scope-continue").click();
+      await waitForRefresh();
+      assert.equal([], writes);
+      assert.isFalse(page.requests.some((entry) => entry.items));
+      assert.equal("commandCenterScopeChanged", document.querySelector("#tab-list-status").textContent);
+      assert.equal(0, document.querySelectorAll("#markdown-batch-preview li").length);
+      assert.equal(2, document.querySelectorAll("#tabs .tab-row").length);
+    });
+  }
+
+  should("正文搜索两次复核间同址更换文档且通知未送达时不交接", async () => {
+    const page = await makePage();
+    let reads = 0;
+    page.api.webNavigation.getFrame = async () => ({
+      documentId: `synthetic-${++reads}`, url: page.values[0].url, documentLifecycle: "active",
+    });
+    document.querySelector('#tabs input[data-tab-id="1"]').click();
+    document.querySelector("#search-selected-tabs").click();
+    await waitForRefresh();
+    assert.equal(2, reads);
+    assert.isFalse(page.requests.some((request) => request.handler === "browserToolbox.tabFullTextSearchSelected"));
+    assert.equal("tabManageChanged", document.querySelector("#tab-list-status").textContent);
+    assert.equal("true", document.querySelector("#selected-tabs > li").dataset.excluded);
+    page.api.webNavigation.getFrame = async () => ({
+      documentId: "synthetic-2", url: page.values[0].url, documentLifecycle: "active",
+    });
+    document.querySelector("#search-selected-tabs").click();
+    await waitForRefresh();
+    assert.isFalse(page.requests.some((request) => request.handler === "browserToolbox.tabFullTextSearchSelected"));
+  });
+
+  for (const reloaded of [true, false]) {
+    should(`仅搜可用项时确认期间同址${reloaded ? "更换文档须中止" : "文档未变可继续"}`, async () => {
+      const page = await makePage();
+      page.values[1].discarded = true;
+      for (const id of [1, 2]) document.querySelector(`#tabs input[data-tab-id="${id}"]`).click();
+      document.querySelector("#search-selected-tabs").click();
+      await waitForCondition(() => document.querySelector("#search-unavailable-dialog").open);
+      if (reloaded) page.api.webNavigation.getFrame = async () => ({
+        documentId: "replacement", url: page.values[0].url, documentLifecycle: "active",
+      });
+      document.querySelector("#search-unavailable-continue").click();
+      await waitForRefresh();
+      const sent = page.requests.filter((request) => request.handler === "browserToolbox.tabFullTextSearchSelected");
+      assert.equal(reloaded ? [] : [["doc-1"]], sent.map(({ items }) => items.map((item) => item.documentId)));
+      assert.equal("", document.querySelector("#search-unavailable-list").textContent);
+    });
+  }
+
+  should("正文最后读取文档身份期间标签变为隐藏，不交接且立即移除旧资料", async () => {
+    const page = await makePage();
+    let reads = 0;
+    page.api.webNavigation.getFrame = async () => {
+      if (++reads === 2) page.values[0].hidden = true;
+      return { documentId: "doc-1", url: page.values[0].url, documentLifecycle: "active" };
+    };
+    document.querySelector('#tabs input[data-tab-id="1"]').click();
+    document.querySelector("#search-selected-tabs").click();
+    await waitForRefresh();
+    assert.equal(2, reads);
+    assert.isFalse(page.requests.some((request) => request.handler === "browserToolbox.tabFullTextSearchSelected"));
+    assert.isFalse(document.documentElement.outerHTML.includes("same.test:8443/a"));
+  });
+
+  should("复制预览主动复核发现已隐藏来源，也从清单和列表清除", async () => {
+    const page = await makePage(), writes = [];
+    mockClipboard({ async writeText(text) { writes.push(text); } });
+    document.hasFocus = () => true;
+    document.querySelector('#tabs input[data-tab-id="2"]').click();
+    document.querySelector("#preview-tab-links").click();
+    await waitForCondition(() => Boolean(document.querySelector("dialog.bt-link-copy[open]")));
+    page.values[1].hidden = true;
+    document.querySelector('dialog.bt-link-copy[open] [data-action="copy"]').click();
+    await waitForRefresh();
+    assert.equal([], writes);
+    assert.isFalse(document.documentElement.outerHTML.includes("other.test"));
+    assert.equal(0, document.querySelectorAll("#selected-tabs > li").length);
+  });
+
+  should("标签在核对时已隐藏但尚未收到通知，正文确认不再展示旧标题", async () => {
+    const page = await makePage();
+    for (const id of [1, 2]) document.querySelector(`#tabs input[data-tab-id="${id}"]`).click();
+    page.values[1].hidden = true;
+    document.querySelector("#search-selected-tabs").click();
+    await waitForRefresh();
+    assert.isFalse(document.querySelector("#search-unavailable-list").textContent.includes("二"));
+    assert.isFalse(page.requests.some((request) => request.handler === "browserToolbox.tabFullTextSearchSelected"));
+    assert.equal(null, document.querySelector('#tabs .tab-row[data-tab-id="2"]'));
+    assert.isFalse(document.querySelector("#selected-tabs").textContent.includes("other.test"));
+  });
+
   should("正文首次核实后通知延迟，发送前复核发现匹配变化时停止", async () => {
     const page = await makePage();
     page.values[0].pinned = true;
@@ -2190,6 +2382,43 @@ context("BrowserToolbox tab list", () => {
     assert.equal(1, invalidations);
     release({ status: "stale" });
     await waitForRefresh();
+  });
+
+  should("单独的标题通知带有待导航网址时也立即撤旧资料，不等延迟查询", async () => {
+    const page = await makePage();
+    document.querySelector('#tabs input[data-tab-id="2"]').click();
+    const query = document.querySelector("#query");
+    query.value = "other.test"; query.dispatchEvent(new window.Event("input"));
+    const item = page.values[1];
+    item.pendingUrl = "https://destination.test/new";
+    item.title = "仍属于旧文档";
+    page.events.onUpdated.emit(2, { title: item.title }, { ...item });
+    assert.isFalse(document.documentElement.outerHTML.includes("other.test/b"));
+    assert.isFalse(document.documentElement.outerHTML.includes("仍属于旧文档"));
+    assert.isFalse(document.documentElement.outerHTML.includes("destination.test/new"));
+    await waitForRefresh();
+    assert.equal("true", document.querySelector("#selected-tabs > li").dataset.excluded);
+  });
+
+  should("全量查询先发现导航时，旧标题和网址也立即隐去，完成后不恢复旧授权", async () => {
+    const page = await makePage();
+    const item = page.values[1];
+    document.querySelector('#tabs input[data-tab-id="2"]').click();
+    item.pendingUrl = "https://destination.test/new";
+    item.status = "loading";
+    page.events.onMoved.emit(1);
+    await waitForRefresh();
+    const row = document.querySelector('#tabs .tab-row[data-tab-id="2"]');
+    assert.isFalse(row.textContent.includes("二"));
+    assert.isFalse(document.documentElement.outerHTML.includes("other.test/b"));
+    assert.isFalse(document.documentElement.outerHTML.includes("destination.test/new"));
+    item.url = item.pendingUrl; delete item.pendingUrl;
+    item.status = "complete"; item.title = "新标题";
+    page.events.onUpdated.emit(2, { status: "complete" }, { ...item });
+    await waitForRefresh();
+    assert.isTrue(document.querySelector('#tabs .tab-row[data-tab-id="2"]').textContent.includes("新标题"));
+    assert.isFalse(document.querySelector("#selected-tabs").textContent.includes("新标题"));
+    assert.isFalse(document.querySelector("#selected-tabs").textContent.includes("destination.test"));
   });
 
   should("单窗口唯一页面同址刷新保留窗口、网站与复制确认", async () => {
@@ -2479,6 +2708,39 @@ context("BrowserToolbox tab list", () => {
       for (const query of pending) query.resolve(query.captured);
       await waitForRefresh();
     }
+  });
+
+  should("管理页加载自己的标题和状态不重复查询，完整快照发现隐藏时马上清空", async () => {
+    const { api, events, own } = await makePage();
+    const query = api.tabs.query;
+    let queries = 0;
+    api.tabs.query = () => { queries++; return query(); };
+    events.onUpdated.emit(own.id, { status: "complete" }, own);
+    events.onUpdated.emit(own.id, { title: "标签管理" }, own);
+    await waitForRefresh();
+    assert.equal(0, queries);
+    assert.equal(3, document.querySelectorAll("#tabs .tab-row").length);
+    events.onUpdated.emit(own.id, { title: "标签管理" }, { ...own, hidden: true });
+    assert.equal(0, document.querySelectorAll("#tabs .tab-row").length);
+    assert.isFalse(document.documentElement.outerHTML.includes("same.test:8443/a"));
+  });
+
+  should("等待语言主题时其他标签变化不提前查列表，脱离原窗口后迟到结果不恢复列表", async () => {
+    let release;
+    const appearanceReady = new Promise((resolve) => { release = resolve; });
+    let queries = 0;
+    const page = await makePage({ appearanceReady, async duringInit(api, own) {
+      const query = api.tabs.query;
+      api.tabs.query = () => { queries++; return query(); };
+      await waitForToggle();
+      api.tabs.onCreated.emit({ id: 10, windowId: 1 });
+      await waitForRefresh();
+      api.tabs.onDetached.emit(own.id, { oldWindowId: 1 });
+      release();
+    } });
+    assert.equal(0, queries);
+    assert.equal(0, document.querySelectorAll("#tabs .tab-row").length);
+    assert.equal([], page.requests);
   });
 
   should("管理页跨隐私窗口后旧查询不能恢复内容且后续刷新仍可调度", async () => {

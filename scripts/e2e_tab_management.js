@@ -70,6 +70,20 @@ async function makePage(url) {
   await page.goto(url, { waitUntil: "load" });
   return page;
 }
+// 连续切换语言时，旧页面的 CDP 会话可能还在回收。仅按本次测试创建的扩展页
+// 自报的标签 ID 关闭，后台再核对地址，且等到自动化端也确认该页已关闭。
+async function closeAppearancePage(page) {
+  const url = page.url();
+  assert(managed.includes(page) && url.startsWith(`${base}/pages/`), "拒绝关闭非本次测试的扩展页");
+  const id = await page.evaluate(async () => (await chrome.tabs.getCurrent())?.id);
+  assert(Number.isInteger(id), "无法核实语言测试页的标签身份");
+  await worker.evaluate(async ({ id, url }) => {
+    const tab = await chrome.tabs.get(id);
+    if (tab.url !== url || tab.pendingUrl) throw new Error("语言测试页地址已变化");
+    await chrome.tabs.remove(id);
+  }, { id, url });
+  await waitFor(() => page.isClosed(), "语言测试页未如期关闭", 5000);
+}
 async function listPage(guardCopy = false) {
   const page = await observe(await browser.newPage());
   managed.push(page);
@@ -1765,6 +1779,8 @@ try {
       await options.bringToFront();
       await clickReal(options, options, "button[data-section='general']");
       await options.select("#language", locale);
+      const theme = locale === "zh_CN" || locale === "ja" ? "cobalt" : "sage-mist";
+      await options.select("#general-theme", theme);
       if (await options.$eval("#save-settings", (node) => !node.disabled)) {
         await clickReal(options, options, "#save-settings");
         await options.waitForFunction(() =>
@@ -1881,9 +1897,24 @@ try {
       } finally {
         await cdp.detach();
       }
-      await action.close();
+      await closeAppearancePage(action);
+      const localized = await listPage(true);
+      try {
+        const appearance = await localized.evaluate(() => ({
+          locale: BrowserToolboxI18n.locale(),
+          titleMatches: document.title === BrowserToolboxI18n.message("tabManageTitle") &&
+            document.querySelector("h1")?.textContent === document.title,
+          theme: document.documentElement.dataset.btTheme,
+        }));
+        assert(
+          appearance.locale === locale && appearance.titleMatches && appearance.theme === theme,
+          `${locale}/${theme} 管理页首次加载未应用已保存的语言与主题`,
+        );
+      } finally {
+        await closeAppearancePage(localized);
+      }
     }
-    await options.close();
+    await closeAppearancePage(options);
     console.log("边界：测量的是无头扩展页和无障碍树，不等于原生弹窗视觉验收或屏幕阅读器实测。");
   });
 
@@ -1923,7 +1954,29 @@ try {
       displayed.length === 21 && ids.every((id) => displayed.includes(id)),
       "21 页筛选范围不准确",
     );
+    const checkLastRowMenu = async () => {
+      const row = `#tabs .tab-row[data-tab-id="${displayed.at(-1)}"]`;
+      const summary = `${row} details > summary`;
+      await list.$eval(summary, (node) => {
+        node.scrollIntoView({ block: "end" });
+        node.focus({ preventScroll: true });
+      });
+      await list.keyboard.press("Enter");
+      await list.waitForFunction((selector) => {
+        const buttons = document.querySelectorAll(`${selector} details[open] button`);
+        return buttons.length === 3 && [...buttons].every((button) => {
+          const box = button.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+          return !button.disabled && button.contains(hit);
+        });
+      }, { timeout: 5000 }, row);
+      await list.keyboard.press("Tab");
+      await list.keyboard.press("Escape");
+      assert(await list.$eval(summary, (node) => document.activeElement === node && !node.parentElement.open),
+        "列表底部的菜单关闭后焦点须返回本行入口");
+    };
     await list.setViewport({ width: 1440, height: 700 });
+    await checkLastRowMenu();
     const scrollTarget = `#tabs input[data-tab-id="${displayed[10]}"]`;
     await list.$eval(scrollTarget, (node) => node.scrollIntoView({ block: "center" }));
     await list.hover(scrollTarget);
@@ -1984,6 +2037,7 @@ try {
       document.querySelector("#selected-body")?.hidden &&
       getComputedStyle(document.querySelector("#clear-selected-panel")).display === "none"),
     "窄窗选中后应先收起清单和面板清除按钮");
+    await checkLastRowMenu();
     await clickReal(list, list, "#toggle-selected");
     const narrowExpanded = await list.evaluate((id) => {
       const body = document.querySelector("#selected-body");

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 测试数据均为自包含的虚构网址，不依赖本机资料或浏览器。
 import assert from "node:assert/strict";
-import { buildLinkOutput } from "../../lib/browser_toolbox/smart_links.js";
+import { buildLinkOutput, inspectDisplayLink } from "../../lib/browser_toolbox/smart_links.js";
 
 Deno.test("清理说明只返回跟踪键名和安全保留片段，不返回删除的值", () => {
   const result = buildLinkOutput([{
@@ -283,6 +283,22 @@ const cases = [
 ];
 
 assert.equal(cases.length, 32);
+Deno.test("列表展示与完整单条复核的安全字段一致，不返回内部检查数据", () => {
+  const checks = [
+    ...cases.map(([, url, title]) => ({ url, title })),
+    { title: "标题 token=SAMPLE_98765", url: "https://safe.test/docs" },
+    { title: "标题\u200b", url: "https://safe.test/%E4%B8%AD" },
+    { title: "回显", url: "https://safe.test/p?sid=SAMPLE_98765&next=SAMPLE_98765" },
+    { title: "回调", url: "https://safe.test/#/callback?state=SAMPLE_98765" },
+    { title: "媒体", url: "https://safe.test/p?newsid=1&goodsId=2#post" },
+    { title: "不可用", url: "" },
+  ];
+  for (const item of checks) {
+    const { title, url, status, reason } = buildLinkOutput([item], { format: "url" }).rows[0];
+    assert.deepEqual(inspectDisplayLink(item), { title, url, status, reason });
+  }
+});
+
 for (const [id, url, title, stripTracking, format, expected, reason = "", removed = 0] of cases) {
   Deno.test(`智能链接样例 ${id}`, () => {
     const result = buildLinkOutput([{ title, url }], { format, stripTracking });
@@ -1300,4 +1316,124 @@ Deno.test("超长路径和字段名仍受总量约束，不能把大小超限当
   assert.equal(batch.rows[2].status, "excluded");
   assert.equal(batch.rows[2].reason, "invalid");
   assert.equal(batch.excluded, 1);
+});
+
+Deno.test("排除的回调、签名与组合来源不能通过同批标题、地址或清理说明回流", () => {
+  const marker = "SAMPLE_VALUE_82642";
+  const paths = [
+    "/oauth/callback?code=",
+    "/oauth/callback#state=",
+    "/oauth/callback?code%3D",
+    `/callback?data=%22code%22%3A%22${marker}%22&extra=`,
+    "/callback?data=state%3A",
+    "/p#%2Fcallback%3Fcode%3D",
+    "/files?X-Amz-Signature=",
+    "/files#sig=",
+    "/files?data=signature%3D",
+    "/go?next=%2Foauth%2Fcallback%3Fcode%3D",
+    "/go?next=callback?code=",
+    "/go?next=./login?code=",
+    "/go?next=../authorization?state=",
+    "/go?next=accounts/callback?code=",
+    "/go?next=../session/",
+    "/go?next=accounts/session/",
+    "/go?next=%2Fsession%2F",
+    "/go?next=https%3A%2F%2Ffile.test%2Fdownload%3Fsignature%3D",
+    "/session/OTHER_ID_23456?token=",
+    "/files?signature=OTHER_ID_23456#token=",
+    `/files?token=${marker}#/session/OTHER_ID_`,
+    `/go?next=https%3A%2F%2Fname%3A${marker}%40example.test%2F`,
+    `/p?data=token%3D%22${marker}%22&extra=`,
+    `/p?data=token%3D${marker}%23section&extra=`,
+    `/p?data=token%3D${marker}%2Cfoo%3Dok&extra=`,
+    `/files?token=${marker}%3Bversion%3D`,
+    `/files#token=${marker}%3Bversion%3D`,
+  ];
+  for (const path of paths) {
+    const input = [
+      { title: "已排除来源", url: `https://origin.test${path}${marker}` },
+      { title: "重复", url: "https://other.test/?ref=%53AMPLE_VALUE_82642&utm_source=mail" },
+      { title: `标题 ${marker}`, url: "https://safe.test/p" },
+      { title: "地区与工单", url: "https://safe.test/p?code=CN&state=open&goodsId=42" },
+    ];
+    for (const format of ["url", "title", "markdown"]) {
+      for (const ordered of [input, [...input].reverse()]) {
+        const result = buildLinkOutput(ordered, {
+          format,
+          stripTracking: true,
+          includeReviewDetails: true,
+        });
+        const row = (index) => result.rows[ordered.indexOf(input[index])];
+        assert.equal(row(0).status, "excluded", path);
+        assert.equal(row(1).status, "excluded", path);
+        assert.equal(row(2).title, "safe.test", path);
+        assert.equal(row(3).url, input[3].url, path);
+        assert.doesNotMatch(JSON.stringify(result), /SAMPLE_VALUE_82642|%53AMPLE_VALUE_82642/);
+      }
+    }
+  }
+});
+
+Deno.test("移除带引号、空白或片段查询的会话参数，其他项不能带回实际值", () => {
+  for (const field of [
+    "?token=%22DEMO_VALUE_17362%22",
+    "#session=%27DEMO_VALUE_17362%27",
+    "?token=%20%22DEMO_VALUE_17362%22",
+    "#token=DEMO_VALUE_17362?q=1",
+  ]) {
+    const output = buildLinkOutput([
+      { title: "来源", url: "https://origin.test/p" + field },
+      { title: "其他", url: "https://other.test/?ref=DEMO_VALUE_17362" },
+      { title: "标题 DEMO_VALUE_17362", url: "https://safe.test/" },
+    ], { format: "title", includeReviewDetails: true });
+    assert.equal(output.rows[0].url, "https://origin.test/p");
+    assert.equal(output.rows[1].status, "excluded");
+    assert.equal(output.rows[2].title, "safe.test");
+    assert.doesNotMatch(JSON.stringify(output), /DEMO_VALUE_17362/);
+  }
+});
+
+Deno.test("跳转超过递归检查上限时，不能从批次其他条目继续输出未经核实的值", () => {
+  for (const tail of ["/callback?code=DEMO_END_123", "/session/DEMO_END_123"]) {
+    const output = buildLinkOutput([
+      { title: "来源", url: "https://origin.test" + "/go?next=".repeat(5) + tail },
+      { title: "其他", url: "https://echo.test/?ref=DEMO_END_123" },
+    ]);
+    assert.equal(output.rows[0].reason, "nested");
+    assert.equal(output.text, "");
+    assert.doesNotMatch(JSON.stringify(output), /DEMO_END_123/);
+  }
+});
+
+Deno.test("同一长路径下大量相对跳转共享检查预算，不能遗漏尾部来源后继续输出", () => {
+  const base = "https://origin.test/" + "a".repeat(32 * 1024);
+  const redirects = "next=%3Fp%3D1&".repeat(260);
+  const result = buildLinkOutput([
+    { title: "来源", url: base + "?sig=DEMO_FST_123&" + redirects + "next=%2Fsession%2FDEMO_END_123" },
+    { title: "其他", url: "https://other.test/?ref=DEMO_END_123" },
+    { title: "无法核实", url: "https://safe.test/" },
+  ], { format: "title" });
+  assert.equal(result.text, "");
+  assert.equal(result.excluded, 3);
+  assert.doesNotMatch(JSON.stringify(result), /DEMO_END_123|DEMO_FST_123/);
+  const ordinary = buildLinkOutput([{ title: "正常", url: base + "?next=%3Fp%3D1&next=%3Fp%3D2" }]);
+  assert.equal(ordinary.count, 1);
+});
+
+Deno.test("业务状态和地区码只在回调中按凭据核对，不波及其他普通链接", () => {
+  const input = [
+    { title: "签名来源", url: "https://origin.test/p?sig=DEMO_SIG_987654&code=CN&state=open" },
+    { title: "地区 CN", url: "https://safe.test/p?code=CN&state=open" },
+    { title: "普通片段", url: "https://safe.test/#/list?state=open&code=CN" },
+    { title: "新闻", url: "https://safe.test/p?newsid=123&goodsId=456" },
+  ];
+  const output = buildLinkOutput(input, { format: "title", includeReviewDetails: true });
+  assert.equal(output.rows[0].status, "excluded");
+  for (const [index, row] of output.rows.entries()) {
+    if (!index) continue;
+    assert.equal(row.status, "kept");
+    assert.equal(row.url, input[index].url);
+    assert.equal(row.title, input[index].title);
+  }
+  assert.doesNotMatch(JSON.stringify(output), /DEMO_SIG_987654/);
 });
