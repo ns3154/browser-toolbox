@@ -191,8 +191,8 @@
         this.inputSequence = (this.inputSequence || 0) + 1;
         this.controller.send("updateKeyState", {
           inputSequence: this.inputSequence,
-          hintKeystrokeQueue: this.inputMatcher.hintKeystrokeQueue,
-          linkTextKeystrokeQueue: this.inputMatcher.linkTextKeystrokeQueue,
+          hintKeystrokeQueue: [...this.inputMatcher.hintKeystrokeQueue],
+          linkTextKeystrokeQueue: [...this.inputMatcher.linkTextKeystrokeQueue],
           tabCount: this.tabCount,
         });
       }
@@ -477,27 +477,41 @@
     send(messageType, data = {}) {
       const id = this.runtimeInteractionId;
       if (!id) return;
-      const work = BrowserToolboxFrameRuntimeBridgeInstance.hints("broadcast", {
-        ...data,
-        messageType,
-        interactionId: id,
-      });
-      work.then((reply) => {
+      const deliver = async () => {
+        if (this.runtimeInteractionId !== id) return;
+        if (messageType !== "exit" && (!this.live() || this.linkHintsMode?.selected)) return;
+        let reply;
+        try {
+          reply = await BrowserToolboxFrameRuntimeBridgeInstance.hints("broadcast", {
+            ...data,
+            messageType,
+            interactionId: id,
+          });
+        } catch {
+          // 通道断开与后台拒绝一样，只能取消原会话。
+        }
         if (this.runtimeInteractionId === id && !reply?.ok) this.failedMessage(id, messageType);
-      })
-        .catch(() => {
-          if (this.runtimeInteractionId === id) this.failedMessage(id, messageType);
-        });
+        return reply;
+      };
+      // 后台先异步核验文档再排队。同一会话按键逐条送达，避免后键先选中、前键迟到又取消。
+      // 退出由选中或取消直接触发，不能等待多输的尾键。
+      if (messageType === "exit") return deliver();
+      const work = this.pendingBroadcast?.then(deliver) ?? deliver();
+      if (this.runtimeInteractionId === id) this.pendingBroadcast = work;
       return work;
     }
-    failedMessage(id, messageType) {
+    async failedMessage(id, messageType) {
       this.finish(false);
       if (messageType !== "exit") {
-        BrowserToolboxFrameRuntimeBridgeInstance.hints("broadcast", {
-          messageType: "exit",
-          interactionId: id,
-          isSuccess: false,
-        }).catch(() => {});
+        try {
+          await BrowserToolboxFrameRuntimeBridgeInstance.hints("broadcast", {
+            messageType: "exit",
+            interactionId: id,
+            isSuccess: false,
+          });
+        } catch {
+          // 本地已退出，失效的扩展上下文也可能在发送取消时同步抛错。
+        }
       }
     }
     protectTyping() {
@@ -582,6 +596,7 @@
     finish(success) {
       const callback = this.onExit, action = this.action;
       this.runtimeInteractionId = null;
+      this.pendingBroadcast = null;
       this.onExit = this.action = null;
       this.linkHintsMode?.deactivateMode();
       this.linkHintsMode = null;

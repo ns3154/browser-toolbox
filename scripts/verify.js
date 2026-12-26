@@ -137,10 +137,6 @@ async function runOnce(args, env = {}, timeoutMs = 600000, captureStderr = false
 }
 
 async function run(args, env = {}, timeoutMs = 600000) {
-  if (args.includes("scripts/e2e_runtime_host.js")) {
-    await runRuntime(args, env, timeoutMs);
-    return;
-  }
   const headedScript = args.find((argument) => headedOnlyScripts.has(argument));
   if (headedScript && Deno.env.get("BROWSER_TOOLBOX_ALLOW_HEADED_TESTS") !== "true") {
     throw new HeadedTestSkipped(`按用户要求不启动有头专项：${headedScript}`);
@@ -269,9 +265,24 @@ async function runtimeBaselineGroup(group, timeoutMs) {
   return state;
 }
 
-async function runRuntime(args, env, timeoutMs) {
-  const canary = env.BROWSER_TOOLBOX_RUNTIME_CANARY === "true";
-  const plan = canary ? Number(env.BROWSER_TOOLBOX_RUNTIME_PLAN_VERSION || 2) : 1;
+// 同组构建就绪后连续串行采样，避免在冻结基线和后两个方案之间穿插其他浏览器专项。
+async function runRuntimeGroup(plans) {
+  for (const [plan, label, extensionPath] of plans) {
+    const name = plan === 1 ? label : `${label} 运行时与冻结性能`;
+    if (!extensionPath) {
+      const reason = plan !== 1 ? `${label} 未构建`
+        : skipE2e ? "用户指定 --skip-e2e" : "浏览器或产物准备失败";
+      report.stages.push({ name, status: "skipped", reason });
+      continue;
+    }
+    await stage(name, () => runRuntime(plan, extensionPath));
+  }
+}
+
+async function runRuntime(plan, extensionPath) {
+  const args = ["run", "-A", "scripts/e2e_runtime_host.js"];
+  const timeoutMs = 600000;
+  const canary = plan !== 1;
   if (!Number.isInteger(plan) || plan < 1 || plan > 9) throw new Error("运行时方案编号无效");
   const group = plan <= 3 ? "1-3" : plan <= 6 ? "4-6" : "7-9";
   const state = await runtimeBaselineGroup(group, timeoutMs);
@@ -279,7 +290,7 @@ async function runRuntime(args, env, timeoutMs) {
   if (currentStageMeta) currentStageMeta.runtimeReport = output;
   console.log(`运行时方案 ${plan} 报告：${output}`);
   const runtimeEnv = {
-    ...env,
+    BROWSER_TOOLBOX_E2E_EXTENSION_PATH: extensionPath,
     BROWSER_TOOLBOX_E2E_HEADLESS: "true",
     BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
     BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
@@ -327,7 +338,7 @@ async function runRuntime(args, env, timeoutMs) {
   const comparisons = candidate.performance?.relativeComparisons;
   const used = candidate.performance?.baselineComparison;
   if (candidate.status !== "passed" || candidate.baseline !== false || candidate.canary !== canary ||
-    candidate.extensionPath !== env.BROWSER_TOOLBOX_E2E_EXTENSION_PATH ||
+    candidate.extensionPath !== extensionPath ||
     candidate.performance?.relativeBudgetPassed !== true || used?.group !== group ||
     JSON.stringify(used?.paths) !== JSON.stringify(state.paths)) {
     throw new Error(`运行时方案 ${plan} 未完成分组相对比较`);
@@ -352,7 +363,10 @@ try {
     artifacts = await buildArtifacts({ root, output: temporary });
     report.artifacts = artifacts;
   });
-  if (skipE2e || !artifacts || !report.browser) {
+  const defaultExtension = !skipE2e && artifacts && report.browser
+    ? path.join(temporary, "browser-toolbox")
+    : null;
+  if (!defaultExtension) {
     report.stages.push({
       name: "冻结旧运行时性能基线",
       status: "skipped",
@@ -382,12 +396,11 @@ try {
       ["超级拖拽尺寸调整 E2E", "scripts/e2e_super_drag_resize.js"],
       ["超级拖拽放大图片平移 E2E", "scripts/e2e_super_drag_image_pan.js"],
       ["超级拖拽提示 E2E", "scripts/e2e_super_drag_feedback.js"],
-      ["运行时适配 E2E 与性能", "scripts/e2e_runtime_host.js"],
       ["配置同 ID 升级与持久恢复 E2E", "scripts/e2e_configuration_migration.js"],
       ["命令身份、组件授权与文档恢复 E2E", "scripts/e2e_command_runtime.js"],
     ]
   ) {
-    if (skipE2e || !artifacts || !report.browser) {
+    if (!defaultExtension) {
       report.stages.push({
         name,
         status: "skipped",
@@ -396,23 +409,20 @@ try {
     } else {
       await stage(name, () =>
         run(["run", "-A", script], {
-          BROWSER_TOOLBOX_E2E_EXTENSION_PATH: path.join(temporary, "browser-toolbox"),
+          BROWSER_TOOLBOX_E2E_EXTENSION_PATH: defaultExtension,
           BROWSER_TOOLBOX_E2E_HEADLESS: "true",
           // 统一验证不写入手工指定的专项截图目录。
           BROWSER_TOOLBOX_E2E_ARTIFACT_DIR: "",
           // 完整门禁始终创建隔离浏览器，不继承日常或人工验收的 CDP 会话。
           BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
           BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-          BROWSER_TOOLBOX_RUNTIME_KEEP_OPEN: "false",
-          BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
           BROWSER_TOOLBOX_CONFIGURATION_REPORT: reportPathWithSuffix("-configuration"),
           BROWSER_TOOLBOX_COMMAND_RUNTIME_REPORT: reportPathWithSuffix("-command-runtime"),
-          BROWSER_TOOLBOX_RUNTIME_REPORT: reportPathWithSuffix("-runtime"),
         }));
     }
   }
   let inputCanary;
-  if (!skipE2e && artifacts && report.browser) {
+  if (defaultExtension) {
     await stage("输入 Canary 隔离构建", async () => {
       inputCanary = await buildInputCanary(root, path.join(temporary, "browser-toolbox"));
       report.inputCanary = inputCanary;
@@ -425,7 +435,6 @@ try {
   for (
     const [name, script, suffix] of [
       ["输入 Canary 旧新真实按键对照", "scripts/e2e_input_canary.js", "-input-canary"],
-      ["输入 Canary 运行时与冻结性能", "scripts/e2e_runtime_host.js", "-canary-runtime"],
       ["输入 Canary 命令与文档恢复", "scripts/e2e_command_runtime.js", "-canary-command-runtime"],
     ]
   ) {
@@ -435,13 +444,9 @@ try {
           BROWSER_TOOLBOX_E2E_EXTENSION_PATH: inputCanary.extensionPath,
           BROWSER_TOOLBOX_INPUT_COMPAT_PATH: path.join(temporary, "browser-toolbox"),
           BROWSER_TOOLBOX_E2E_HEADLESS: "true",
-          BROWSER_TOOLBOX_RUNTIME_CANARY: "true",
-          BROWSER_TOOLBOX_RUNTIME_KEEP_OPEN: "false",
-          BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
           BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
           BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
           BROWSER_TOOLBOX_INPUT_REPORT: reportPathWithSuffix(suffix),
-          BROWSER_TOOLBOX_RUNTIME_REPORT: reportPathWithSuffix(suffix),
           BROWSER_TOOLBOX_COMMAND_RUNTIME_REPORT: reportPathWithSuffix(suffix),
         }));}
   }
@@ -458,11 +463,15 @@ try {
       status: "skipped",
       reason: "输入依赖组或产物未就绪",
     });}
+  await runRuntimeGroup([
+    [1, "运行时适配 E2E 与性能", defaultExtension],
+    [2, "输入 Canary", inputCanary?.extensionPath],
+    [3, "查找 Canary", findCanary?.extensionPath],
+  ]);
   for (
     const [name, script, suffix] of [
       ["查找 Canary 旧新 HUD 和输入对照", "scripts/e2e_find_canary.js", "-find-canary"],
       ["查找 Canary 完整输入依赖组对照", "scripts/e2e_input_canary.js", "-find-input"],
-      ["查找 Canary 运行时与冻结性能", "scripts/e2e_runtime_host.js", "-find-runtime"],
       [
         "查找 Canary 命令、无痕历史与文档恢复",
         "scripts/e2e_command_runtime.js",
@@ -477,17 +486,12 @@ try {
           BROWSER_TOOLBOX_FIND_COMPAT_PATH: inputCanary.extensionPath,
           BROWSER_TOOLBOX_INPUT_COMPAT_PATH: path.join(temporary, "browser-toolbox"),
           BROWSER_TOOLBOX_INPUT_PLAN_VERSION: "3",
-          BROWSER_TOOLBOX_RUNTIME_PLAN_VERSION: "3",
           BROWSER_TOOLBOX_FIND_KEEP_OPEN: "false",
           BROWSER_TOOLBOX_E2E_HEADLESS: "true",
-          BROWSER_TOOLBOX_RUNTIME_CANARY: "true",
-          BROWSER_TOOLBOX_RUNTIME_KEEP_OPEN: "false",
-          BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
           BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
           BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
           BROWSER_TOOLBOX_FIND_REPORT: reportPathWithSuffix(suffix),
           BROWSER_TOOLBOX_INPUT_REPORT: reportPathWithSuffix(suffix),
-          BROWSER_TOOLBOX_RUNTIME_REPORT: reportPathWithSuffix(suffix),
           BROWSER_TOOLBOX_COMMAND_RUNTIME_REPORT: reportPathWithSuffix(suffix),
         }));}
   }
@@ -509,7 +513,6 @@ try {
       ["选择 Canary 旧新原生选区与复制对照", "scripts/e2e_visual_canary.js", "-visual-canary"],
       ["选择 Canary 完整 Find 依赖组对照", "scripts/e2e_find_canary.js", "-visual-find"],
       ["选择 Canary 完整输入依赖组对照", "scripts/e2e_input_canary.js", "-visual-input"],
-      ["选择 Canary 运行时与冻结性能", "scripts/e2e_runtime_host.js", "-visual-runtime"],
       [
         "选择 Canary 命令与原生文档恢复",
         "scripts/e2e_command_runtime.js",
@@ -527,17 +530,13 @@ try {
           BROWSER_TOOLBOX_INPUT_COMPAT_PATH: path.join(temporary, "browser-toolbox"),
           BROWSER_TOOLBOX_INPUT_PLAN_VERSION: "4",
           BROWSER_TOOLBOX_FIND_PLAN_VERSION: "4",
-          BROWSER_TOOLBOX_RUNTIME_PLAN_VERSION: "4",
           BROWSER_TOOLBOX_VISUAL_KEEP_OPEN: "false",
           BROWSER_TOOLBOX_FIND_KEEP_OPEN: "false",
           BROWSER_TOOLBOX_E2E_HEADLESS: "true",
-          BROWSER_TOOLBOX_RUNTIME_CANARY: "true",
-          BROWSER_TOOLBOX_RUNTIME_KEEP_OPEN: "false",
-          BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
           BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
           BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
           ...Object.fromEntries(
-            ["VISUAL", "FIND", "INPUT", "RUNTIME", "COMMAND_RUNTIME"].map((kind) => [
+            ["VISUAL", "FIND", "INPUT", "COMMAND_RUNTIME"].map((kind) => [
               `BROWSER_TOOLBOX_${kind}_REPORT`,
               reportPathWithSuffix(suffix),
             ]),
@@ -558,7 +557,6 @@ try {
     ["提示 Canary 完整选择依赖组对照", "scripts/e2e_visual_canary.js", "-hints-visual"],
     ["提示 Canary 完整 Find 依赖组对照", "scripts/e2e_find_canary.js", "-hints-find"],
     ["提示 Canary 完整输入依赖组对照", "scripts/e2e_input_canary.js", "-hints-input"],
-    ["提示 Canary 运行时与冻结性能", "scripts/e2e_runtime_host.js", "-hints-runtime"],
     ["提示 Canary 命令与原生文档恢复", "scripts/e2e_command_runtime.js", "-hints-command-runtime"],
   ]) {
     if (!hintsCanary) report.stages.push({ name, status: "skipped", reason: "提示 Canary 未构建" });
@@ -571,17 +569,13 @@ try {
       BROWSER_TOOLBOX_INPUT_PLAN_VERSION: "5",
       BROWSER_TOOLBOX_FIND_PLAN_VERSION: "5",
       BROWSER_TOOLBOX_VISUAL_PLAN_VERSION: "5",
-      BROWSER_TOOLBOX_RUNTIME_PLAN_VERSION: "5",
       BROWSER_TOOLBOX_HINTS_KEEP_OPEN: "false",
       BROWSER_TOOLBOX_VISUAL_KEEP_OPEN: "false",
       BROWSER_TOOLBOX_FIND_KEEP_OPEN: "false",
       BROWSER_TOOLBOX_E2E_HEADLESS: "true",
-      BROWSER_TOOLBOX_RUNTIME_CANARY: "true",
-      BROWSER_TOOLBOX_RUNTIME_KEEP_OPEN: "false",
-      BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
       BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
       BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-      ...Object.fromEntries(["HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME", "COMMAND_RUNTIME"].map((kind) => [
+      ...Object.fromEntries(["HINTS", "VISUAL", "FIND", "INPUT", "COMMAND_RUNTIME"].map((kind) => [
         `BROWSER_TOOLBOX_${kind}_REPORT`, reportPathWithSuffix(suffix),
       ])),
     }));
@@ -601,13 +595,17 @@ try {
       name: "导航与补全 Canary 隔离构建", status: "skipped", reason: "提示依赖组或产物未就绪",
     });
   }
+  await runRuntimeGroup([
+    [4, "选择 Canary", visualCanary?.extensionPath],
+    [5, "提示 Canary", hintsCanary?.extensionPath],
+    [6, "导航与补全 Canary", vomnibarCanary?.extensionPath],
+  ]);
   for (const [name, script, suffix] of [
     ["导航与补全 Canary 冻结旧新原生对照", "scripts/e2e_vomnibar_canary.js", "-vomnibar-canary"],
     ["导航与补全 Canary 完整提示依赖组对照", "scripts/e2e_hints_canary.js", "-vomnibar-hints"],
     ["导航与补全 Canary 完整选择依赖组对照", "scripts/e2e_visual_canary.js", "-vomnibar-visual"],
     ["导航与补全 Canary 完整 Find 依赖组对照", "scripts/e2e_find_canary.js", "-vomnibar-find"],
     ["导航与补全 Canary 完整输入依赖组对照", "scripts/e2e_input_canary.js", "-vomnibar-input"],
-    ["导航与补全 Canary 运行时与冻结性能", "scripts/e2e_runtime_host.js", "-vomnibar-runtime"],
     ["导航与补全 Canary 命令与原生文档恢复", "scripts/e2e_command_runtime.js", "-vomnibar-command-runtime"],
   ]) {
     if (!vomnibarCanary) report.stages.push({ name, status: "skipped", reason: "导航与补全 Canary 未构建" });
@@ -622,19 +620,15 @@ try {
       BROWSER_TOOLBOX_FIND_PLAN_VERSION: "6",
       BROWSER_TOOLBOX_VISUAL_PLAN_VERSION: "6",
       BROWSER_TOOLBOX_HINTS_PLAN_VERSION: "6",
-      BROWSER_TOOLBOX_RUNTIME_PLAN_VERSION: "6",
       BROWSER_TOOLBOX_VOMNIBAR_KEEP_OPEN: "false",
       BROWSER_TOOLBOX_HINTS_KEEP_OPEN: "false",
       BROWSER_TOOLBOX_VISUAL_KEEP_OPEN: "false",
       BROWSER_TOOLBOX_FIND_KEEP_OPEN: "false",
       BROWSER_TOOLBOX_INPUT_KEEP_OPEN: "false",
       BROWSER_TOOLBOX_E2E_HEADLESS: "true",
-      BROWSER_TOOLBOX_RUNTIME_CANARY: "true",
-      BROWSER_TOOLBOX_RUNTIME_KEEP_OPEN: "false",
-      BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
       BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
       BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-      ...Object.fromEntries(["VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME", "COMMAND_RUNTIME"].map((kind) => [
+      ...Object.fromEntries(["VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "COMMAND_RUNTIME"].map((kind) => [
         `BROWSER_TOOLBOX_${kind}_REPORT`, reportPathWithSuffix(suffix),
       ])),
     }));
@@ -654,7 +648,6 @@ try {
     ["标记 Canary 完整选择依赖组对照", "scripts/e2e_visual_canary.js", "-marks-visual"],
     ["标记 Canary 完整 Find 依赖组对照", "scripts/e2e_find_canary.js", "-marks-find"],
     ["标记 Canary 完整输入依赖组对照", "scripts/e2e_input_canary.js", "-marks-input"],
-    ["标记 Canary 运行时与冻结性能", "scripts/e2e_runtime_host.js", "-marks-runtime"],
     ["标记 Canary 命令与原生文档恢复", "scripts/e2e_command_runtime.js", "-marks-command-runtime"],
   ]) {
     if (!marksCanary) report.stages.push({ name, status: "skipped", reason: "标记 Canary 未构建" });
@@ -666,16 +659,14 @@ try {
       BROWSER_TOOLBOX_VISUAL_COMPAT_PATH: findCanary.extensionPath,
       BROWSER_TOOLBOX_FIND_COMPAT_PATH: inputCanary.extensionPath,
       BROWSER_TOOLBOX_INPUT_COMPAT_PATH: path.join(temporary, "browser-toolbox"),
-      ...Object.fromEntries(["VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME"].map((kind) =>
+      ...Object.fromEntries(["VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT"].map((kind) =>
         [`BROWSER_TOOLBOX_${kind}_PLAN_VERSION`, "7"])),
-      ...Object.fromEntries(["MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME"].map((kind) =>
+      ...Object.fromEntries(["MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT"].map((kind) =>
         [`BROWSER_TOOLBOX_${kind}_KEEP_OPEN`, "false"])),
       BROWSER_TOOLBOX_E2E_HEADLESS: "true",
-      BROWSER_TOOLBOX_RUNTIME_CANARY: "true",
-      BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
       BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
       BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-      ...Object.fromEntries(["MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME", "COMMAND_RUNTIME"].map((kind) =>
+      ...Object.fromEntries(["MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "COMMAND_RUNTIME"].map((kind) =>
         [`BROWSER_TOOLBOX_${kind}_REPORT`, reportPathWithSuffix(suffix)])),
     }));
   }
@@ -697,7 +688,6 @@ try {
     ["共享 UI Canary 完整选择依赖组对照", "scripts/e2e_visual_canary.js", "-ui-visual"],
     ["共享 UI Canary 完整 Find 依赖组对照", "scripts/e2e_find_canary.js", "-ui-find"],
     ["共享 UI Canary 完整输入依赖组对照", "scripts/e2e_input_canary.js", "-ui-input"],
-    ["共享 UI Canary 运行时与冻结性能", "scripts/e2e_runtime_host.js", "-ui-runtime"],
     ["共享 UI Canary 命令与原生文档恢复", "scripts/e2e_command_runtime.js", "-ui-command-runtime"],
   ]) {
     if (!uiCanary) report.stages.push({ name, status: "skipped", reason: "共享 UI Canary 未构建" });
@@ -716,16 +706,14 @@ try {
       BROWSER_TOOLBOX_VISUAL_COMPAT_PATH: findCanary.extensionPath,
       BROWSER_TOOLBOX_FIND_COMPAT_PATH: inputCanary.extensionPath,
       BROWSER_TOOLBOX_INPUT_COMPAT_PATH: path.join(temporary, "browser-toolbox"),
-      ...Object.fromEntries(["MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME"].map((kind) =>
+      ...Object.fromEntries(["MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT"].map((kind) =>
         [`BROWSER_TOOLBOX_${kind}_PLAN_VERSION`, "8"])),
-      ...Object.fromEntries(["UI", "MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME"].map((kind) =>
+      ...Object.fromEntries(["UI", "MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT"].map((kind) =>
         [`BROWSER_TOOLBOX_${kind}_KEEP_OPEN`, "false"])),
       BROWSER_TOOLBOX_E2E_HEADLESS: "true",
-      BROWSER_TOOLBOX_RUNTIME_CANARY: "true",
-      BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
       BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
       BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-      ...Object.fromEntries(["UI", "MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME", "COMMAND_RUNTIME"].map((kind) =>
+      ...Object.fromEntries(["UI", "MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "COMMAND_RUNTIME"].map((kind) =>
         [`BROWSER_TOOLBOX_${kind}_REPORT`, reportPathWithSuffix(suffix)])),
     }));
   }
@@ -776,6 +764,11 @@ try {
     });
   } else report.stages.push({ name: pagesBuildStage, status: "skipped", reason: "方案 8 构建未就绪" });
   const pagesOutput = reportPathWithSuffix;
+  await runRuntimeGroup([
+    [7, "标记 Canary", marksCanary?.extensionPath],
+    [8, "共享 UI Canary", uiCanary?.extensionPath],
+    [9, "方案 9", pagesCanary?.extensionPath],
+  ]);
   for (const [name, script, suffix] of [
     ["方案 9 新标签、自动 Vomnibar、启动与维护回退", "scripts/e2e_new_tab_canary.js", "-pages-new-tab"],
     ["方案 9 帮助冻结对照与回退", "scripts/e2e_help_canary.js", "-pages-help"],
@@ -787,7 +780,6 @@ try {
     ["方案 9 完整选择依赖组", "scripts/e2e_visual_canary.js", "-pages-visual"],
     ["方案 9 完整 Find 依赖组", "scripts/e2e_find_canary.js", "-pages-find"],
     ["方案 9 完整输入依赖组", "scripts/e2e_input_canary.js", "-pages-input"],
-    ["方案 9 运行时与冻结性能", "scripts/e2e_runtime_host.js", "-pages-runtime"],
     ["方案 9 命令与原生文档恢复", "scripts/e2e_command_runtime.js", "-pages-command-runtime"],
   ]) {
     if (!pagesCanary) report.stages.push({ name, status: "skipped", reason: "方案 9 未构建" });
@@ -811,16 +803,14 @@ try {
       BROWSER_TOOLBOX_VISUAL_COMPAT_PATH: findCanary.extensionPath,
       BROWSER_TOOLBOX_FIND_COMPAT_PATH: inputCanary.extensionPath,
       BROWSER_TOOLBOX_INPUT_COMPAT_PATH: path.join(temporary, "browser-toolbox"),
-      ...Object.fromEntries(["HELP", "SETTINGS", "UI", "MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME"]
+      ...Object.fromEntries(["HELP", "SETTINGS", "UI", "MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT"]
         .map((kind) => [`BROWSER_TOOLBOX_${kind}_PLAN_VERSION`, "9"])),
-      ...Object.fromEntries(["UI", "MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME"]
+      ...Object.fromEntries(["UI", "MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT"]
         .map((kind) => [`BROWSER_TOOLBOX_${kind}_KEEP_OPEN`, "false"])),
       BROWSER_TOOLBOX_E2E_HEADLESS: "true",
-      BROWSER_TOOLBOX_RUNTIME_CANARY: "true",
-      BROWSER_TOOLBOX_RUNTIME_BASELINE: "false",
       BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
       BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-      ...Object.fromEntries(["NEW_TAB", "HELP", "SETTINGS", "UI", "MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "RUNTIME", "COMMAND_RUNTIME"]
+      ...Object.fromEntries(["NEW_TAB", "HELP", "SETTINGS", "UI", "MARKS", "VOMNIBAR", "HINTS", "VISUAL", "FIND", "INPUT", "COMMAND_RUNTIME"]
         .map((kind) => [`BROWSER_TOOLBOX_${kind}_REPORT`, pagesOutput(suffix)])),
     }));
   }

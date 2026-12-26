@@ -3,9 +3,12 @@
 import "../test_helper.js";
 import "../../../lib/keyboard_utils.js";
 import "../../../lib/settings.js";
+import "../../../lib/browser_toolbox/runtime_host.js";
+import "../../../content_scripts/mode.js";
 import "../../../content_scripts/link_hints.js";
 import "../../../lib/browser_toolbox/runtime_plan.js";
 import "../../../content_scripts/browser_toolbox/hints_matcher.js";
+import "../../../content_scripts/browser_toolbox/hints_runtime.js";
 import "../../../background_scripts/browser_toolbox/hints_coordinator.js";
 
 const { Matcher, alphabetCodes, numericCode } = BrowserToolboxHintsMatcher;
@@ -84,6 +87,136 @@ context("独立提示匹配冻结对照", () => {
       assert.equal(old.hintKeystrokeQueue, own.hintKeystrokeQueue);
       assert.equal(old.linkTextKeystrokeQueue, own.linkTextKeystrokeQueue);
     }
+  });
+});
+
+context("独立提示快速按键的发送顺序", () => {
+  let controller, session, sent, first;
+  setup(() => {
+    const context = { documentId: "fixture", frameId: 0 };
+    stub(globalThis, "BrowserToolboxRuntimeHostInstance", {
+      runtimeEpoch: 1, state: "active", context,
+    });
+    controller = new BrowserToolboxHintsRuntime.Controller(
+      new BrowserToolboxRuntime.ResourceScope(), context,
+    );
+    stub(globalThis, "BrowserToolboxHintsControllerInstance", controller);
+    controller.runtimeInteractionId = "first";
+    session = controller.linkHintsMode = Object.assign(
+      Object.create(BrowserToolboxHintsRuntime.Session.prototype),
+      { controller, tabCount: 0, inputMatcher: new Matcher(false, "ab", "12") },
+    );
+    sent = [];
+    first = Promise.withResolvers();
+    stub(globalThis, "BrowserToolboxFrameRuntimeBridgeInstance", {
+      hints(_operation, message) {
+        sent.push(structuredClone(message));
+        return sent.length === 1 ? first.promise : Promise.resolve({ ok: true });
+      },
+    });
+  });
+  const type = (key) => {
+    session.inputMatcher.pushKeyChar(key);
+    session.sync();
+  };
+  should("zf 的首键未送达时不能抢发完整提示码，排队的每次输入保留当时的快照", async () => {
+    type("a");
+    type("a");
+    session.inputMatcher.popKeyChar();
+    session.sync();
+    assert.equal(1, sent.length);
+    first.resolve({ ok: true });
+    await controller.pendingBroadcast;
+    assert.equal(["a", "aa", "a"], sent.map((item) => item.hintKeystrokeQueue.join("")));
+    assert.equal([1, 2, 3], sent.map((item) => item.inputSequence));
+  });
+
+  should("快速过滤的文本、轮换和确认按原顺序发送，继续输入不改写待发文本", async () => {
+    session.inputMatcher = new Matcher(true, "ab", "12");
+    type("n");
+    type("e");
+    controller.send("rotateHints");
+    type("s");
+    const last = controller.send("activateActiveHintMarker");
+    assert.equal(1, sent.length);
+    first.resolve({ ok: true });
+    await last;
+    assert.equal(
+      ["n", "ne", "rotateHints", "nes", "activateActiveHintMarker"],
+      sent.map((item) => item.linkTextKeystrokeQueue?.join("") ?? item.messageType),
+    );
+  });
+
+  should("选中后立即退出并只聚焦一次，不再派发多输的尾键", async () => {
+    let actions = 0;
+    type("a");
+    type("b");
+    session.selected = {};
+    controller.action = () => actions++;
+    controller.send("exit", { isSuccess: true });
+    assert.equal(["updateKeyState", "exit"], sent.map((item) => item.messageType));
+    first.resolve({ ok: true });
+    await controller.pendingBroadcast;
+    controller.exit({ isSuccess: true });
+    controller.exit({ isSuccess: true });
+    assert.equal(1, actions);
+    assert.equal(2, sent.length);
+  });
+
+  should("取消立即生效，旧回执和排队按键都不能影响新会话", async () => {
+    type("a");
+    type("a");
+    const old = controller.pendingBroadcast;
+    controller.cancelInteractions();
+    assert.equal(false, sent.at(-1).isSuccess);
+    controller.runtimeInteractionId = "next";
+    controller.send("rotateHints");
+    assert.equal("next", sent.at(-1).interactionId);
+    first.resolve({ ok: false, code: "STALE_INTERACTION" });
+    await old;
+    assert.equal("next", controller.runtimeInteractionId);
+    assert.equal(["updateKeyState", "exit", "rotateHints"], sent.map((item) => item.messageType));
+  });
+
+  should("首键被拒绝时取消会话，后续按键和选中动作都不执行", async () => {
+    let actions = 0;
+    controller.action = () => actions++;
+    type("a");
+    type("a");
+    first.resolve({ ok: false, code: "STALE_DOCUMENT" });
+    await controller.pendingBroadcast;
+    assert.equal(null, controller.runtimeInteractionId);
+    assert.equal(0, actions);
+    assert.equal(["updateKeyState", "exit"], sent.map((item) => item.messageType));
+    assert.equal(false, sent.at(-1).isSuccess);
+  });
+
+  should("通道断开时取消且丢弃待发命令", async () => {
+    type("a");
+    const last = controller.send("rotateHints");
+    first.reject(new Error("通道断开"));
+    await last;
+    assert.equal(null, controller.runtimeInteractionId);
+    assert.equal(["updateKeyState", "exit"], sent.map((item) => item.messageType));
+    assert.equal(false, sent.at(-1).isSuccess);
+  });
+
+  should("扩展上下文失效时同步抛错也能释放原队列", async () => {
+    BrowserToolboxFrameRuntimeBridgeInstance.hints = () => {
+      throw new Error("扩展上下文已失效");
+    };
+    await controller.send("rotateHints");
+    assert.equal(null, controller.runtimeInteractionId);
+    assert.equal(null, controller.pendingBroadcast);
+  });
+
+  should("文档代次变化后不再向后台发送排队的按键", async () => {
+    type("a");
+    type("b");
+    BrowserToolboxRuntimeHostInstance.runtimeEpoch++;
+    first.resolve({ ok: true });
+    await controller.pendingBroadcast;
+    assert.equal(1, sent.length);
   });
 });
 
