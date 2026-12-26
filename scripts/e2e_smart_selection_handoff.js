@@ -13,6 +13,7 @@ import {
   waitFor,
   waitNormalMode,
 } from "./tab_full_text_test_helpers.js";
+import { waitForContentTheme } from "./selection_handoff_theme.js";
 
 const root = path.resolve(path.dirname(path.fromFileUrl(import.meta.url)), "..");
 const fixtureRoot = path.join(root, "tests/fixtures/selection-handoff");
@@ -50,9 +51,7 @@ async function openPage(name) {
   await observePage(page);
   await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
   await page.goto(`${origin}/${name}.html`, { waitUntil: "load" });
-  await page.waitForFunction(() => document.documentElement.hasAttribute("data-bt-theme"), {
-    timeout: 20000,
-  });
+  await waitForContentTheme(page);
   return page;
 }
 async function tabId(page) {
@@ -912,9 +911,7 @@ try {
     await setEnabled(false);
     try {
       await source.reload({ waitUntil: "load" });
-      await source.waitForFunction(() => document.documentElement.hasAttribute("data-bt-theme"), {
-        timeout: 20000,
-      });
+      await waitForContentTheme(source);
       const requests = await worker.evaluate(() => globalThis.__handoffTestRequests);
       const { frame, original } = await openSelection("#short", true);
       assert(
@@ -991,12 +988,14 @@ try {
     await stale.close();
   });
 
+  let currentLanguage = null;
   await stage("S10 五语文案与真实键盘交接", async () => {
     const languages = [["zh_CN", "zh-CN"], ["zh_TW", "zh-TW"], ["en", "en"], ["ja", "ja"], [
       "es",
       "es",
     ]];
     for (const [language, expectedLang] of languages) {
+      currentLanguage = language;
       await worker.evaluate(async (language) => {
         const writer = globalThis.BrowserToolboxConfigurationWriterInstance;
         const current = await writer.read(), toolbox = structuredClone(current.toolboxSource.value);
@@ -1004,9 +1003,7 @@ try {
         await writer.commit({ toolbox, baseline: { toolbox: current.toolboxSource.value } });
       }, language);
       await source.reload({ waitUntil: "load" });
-      await source.waitForFunction(() => document.documentElement.hasAttribute("data-bt-theme"), {
-        timeout: 20000,
-      });
+      await waitForContentTheme(source);
       const { frame, original } = await openSelection("#short", true);
       await localAction(frame, original);
       await frame.waitForFunction((lang) => document.documentElement.lang === lang, {
@@ -1082,6 +1079,9 @@ try {
         await keyStroke(source, "Escape");
       }
     }
+  }).catch((error) => {
+    console.error(`五语阶段失败语言：${currentLanguage ?? "未开始"}`);
+    throw error;
   });
 
   await stage("S10 无痕环境不暴露跨窗搜索", async () => {
