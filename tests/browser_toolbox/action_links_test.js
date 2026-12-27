@@ -210,6 +210,24 @@ async function fixture(
   };
 }
 
+Deno.test("弹窗绑定期间导航，过期的成功回执不能重新启用当前页工具", async () => {
+  const f = await fixture();
+  try {
+    const binding = Promise.withResolvers();
+    f.api.runtime.sendMessage = () => binding.promise;
+    await f.controller.bind({ ...f.state.tab });
+    assert.equal(f.controller.hasValidSource(), true);
+    const pending = f.controller.readyForPageAction();
+    f.navigation.onBeforeNavigate.fire({ tabId: f.state.tab.id, frameId: 0 });
+    assert.equal(f.controller.hasValidSource(), false);
+    binding.resolve({ ok: true });
+    assert.equal(await pending, false);
+    assert.equal(await f.controller.readyForPageAction(), false);
+  } finally {
+    f.cleanup();
+  }
+});
+
 Deno.test("工具栏单条格式、主动重置和预览偏好回调只保存各自负责的字段", async () => {
   const f = await fixture();
   try {

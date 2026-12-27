@@ -290,7 +290,7 @@ export class TabListOrigin {
     }
   }
 
-  async openPanelPopup(sender, source = null) {
+  async openPanelPopup(sender, source = null, view) {
     const context = await this.popupContext(sender, "pages/command_center.html");
     if (!context) return { ok: false, code: "SOURCE_CHANGED" };
     try {
@@ -302,13 +302,13 @@ export class TabListOrigin {
       }
       const valid = source && source.windowId === window.id && source.incognito === window.incognito &&
         await this.sourceValid(source, true);
-      return this.open(valid ? source : null, { windowId: window.id });
+      return this.open(valid ? source : null, { windowId: window.id, view });
     } catch (_) {
       return { ok: false, code: "SOURCE_CHANGED" };
     }
   }
 
-  async openPanelTab(owner, source = null) {
+  async openPanelTab(owner, source = null, view) {
     if (!Number.isInteger(owner?.id) || !Number.isInteger(owner?.windowId) ||
       typeof owner.incognito !== "boolean") return { ok: false, code: "SOURCE_CHANGED" };
     try {
@@ -321,7 +321,7 @@ export class TabListOrigin {
         return { ok: false, code: "SOURCE_CHANGED" };
       }
       const valid = source && source.id === owner.id && await this.sourceValid(source, true);
-      return this.open(valid ? source : null, { windowId: owner.windowId });
+      return this.open(valid ? source : null, { windowId: owner.windowId, view });
     } catch (_) {
       return { ok: false, code: "SOURCE_CHANGED" };
     }
@@ -390,7 +390,12 @@ export class TabListOrigin {
     }
   }
 
-  async open(tab, { windowId = tab?.windowId, focusVerified = false } = {}) {
+  async open(tab, { windowId = tab?.windowId, focusVerified = false, view } = {}) {
+    // 仅导航到固定管理视图，不登记“刚才浏览”来源，也不接受地址作为授权。
+    if (view === "workspace" || view === "duplicates") {
+      await this.api.tabs.create({ url: this.api.runtime.getURL("pages/tab_list.html") + "#" + view, windowId });
+      return { ok: true };
+    }
     let attempt = null;
     if (
       Number.isInteger(tab?.id) && Number.isInteger(tab?.windowId) &&

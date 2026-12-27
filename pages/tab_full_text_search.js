@@ -81,7 +81,7 @@ const nodes = {
   selected: $("#selected-count"),
   selectionStatus: $("#selection-status"),
   preview: $("#preview-excerpts"),
-  edit: $("#edit-draft"),
+  restart: $("#restart-search"),
   clear: $("#clear-results"),
   replace: $("#replace-dialog"),
   replaceWarning: $("#replace-warning"),
@@ -90,15 +90,35 @@ const nodes = {
   failures: $("#extract-failures"),
   content: $("#extract-content"),
   partial: $(".partial-actions"),
+  addClips: $('[data-action="add-clips"]'),
+  clips: $("#selection-clips"),
+  emptyClips: $("#empty-clips"),
+  clipsList: $("#clips-list"),
+  clipsSummary: $("#clips-summary"),
+  clipsStatus: $("#clips-status"),
+  previewClips: $("#preview-clips"),
+  clipExpiry: $("#clips-expiry"),
+  clipCountdown: $("#clips-countdown"),
+  clipAnnouncement: $("#clips-announcement"),
+  keepClips: $("#keep-clips"),
+  saveClips: $("#save-clips"),
+  clipDelete: $("#clip-delete-dialog"),
+  cancelClipDelete: $("#cancel-clip-delete"),
+  confirmClipDelete: $("#confirm-clip-delete"),
 };
 let port, session = null, preview = null, requestNumber = 0, operation = 0, pendingReplace = null;
 let previewRequestedIds = new Set();
 let ready = false, busy = false, disconnected = false, composing = false;
+let initialized = false;
+let pendingClipsView = false;
+const IDLE_TIMEOUT = 10 * 60 * 1000;
+const CLIP_WARNING = 2 * 60 * 1000;
 let activitySeq = 0,
   selectionRevision = 0,
+  idleDeadline = 0,
   idleTimer = null,
   heartbeatTimer = null,
-  heartbeatPending = false;
+  heartbeatPending = null;
 let activityTimer = null, lastHeartbeat = 0;
 let startingId = null;
 let handoff = null, handoffTimer = null, handoffBusy = false, handoffInput = null;
@@ -110,6 +130,7 @@ let formRevision = 0;
 let userFormTouched = false, noticeReturnFocus = null;
 const cancelledStartIds = new Set(), pendingStartCancelIds = new Set();
 const requests = new Map();
+const lateClipRequests = new Map();
 const pageElements = new Map();
 let refreshFrame = 0;
 let initialFocusPending = true, initialFocusReady = false, initialFocusSawVisible = false;
@@ -171,15 +192,25 @@ function watchInitialFocus() {
 }
 
 function rpc(action, payload = {}, timeout = 30000, onId = null) {
-  if (!port || disconnected) return Promise.resolve({ ok: false, code: "SESSION_ENDED" });
+  if (!port || disconnected || expireIfIdle()) {
+    return Promise.resolve({ ok: false, code: "SESSION_ENDED" });
+  }
   const id = `r${++requestNumber}`;
+  const clipPreviewId = action === "addClips" ? payload.previewId : null;
   onId?.(id);
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       requests.delete(id);
+      // 后台可能已完成修改。只记有限的请求和预览编号，不留正文、备注，也不重发。
+      if (action === "editClips" || action === "addClips") {
+        if (lateClipRequests.size >= 32) {
+          lateClipRequests.delete(lateClipRequests.keys().next().value);
+        }
+        lateClipRequests.set(id, clipPreviewId);
+      }
       resolve({ ok: false, code: "RESULT_UNKNOWN" });
     }, timeout);
-    requests.set(id, { resolve, timer });
+    requests.set(id, { resolve, timer, action });
     try {
       port.postMessage({ id, action, ...payload });
     } catch (_) {
@@ -204,6 +235,11 @@ function showHandoffRules(visible) {
     visible ? "search-message handoff-rules" : "search-message",
   );
 }
+function endFromBackground(message) {
+  // 启动超时和闲置到期共用 TIMEOUT，只有已确认的过期文档才可主动重开。
+  disableAfterDisconnect(message.reason === "TIMEOUT" && message.restartAllowed === true
+    ? "Expired" : "Disconnected");
+}
 function disableAfterDisconnect(message = "Disconnected") {
   if (disconnected) return;
   const handoffPending = Boolean(handoff) || nodes.handoffOffer.dataset.state === "unconfirmed";
@@ -223,6 +259,8 @@ function disableAfterDisconnect(message = "Disconnected") {
   rejectedHandoffs.clear();
   handoffSaturationUntil = 0;
   disconnected = true;
+  pendingClipsView = false;
+  clearClips();
   cancelInitialFocus();
   startingId = null;
   cancelledStartIds.clear();
@@ -230,6 +268,7 @@ function disableAfterDisconnect(message = "Disconnected") {
   clearTimeout(idleTimer);
   clearInterval(heartbeatTimer);
   clearTimeout(activityTimer);
+  document.removeEventListener("visibilitychange", checkVisibleDeadline);
   if (refreshFrame) cancelAnimationFrame(refreshFrame);
   refreshFrame = 0;
   pageElements.clear();
@@ -242,6 +281,7 @@ function disableAfterDisconnect(message = "Disconnected") {
     pending.resolve({ ok: false, code: "SESSION_ENDED" });
   }
   requests.clear();
+  lateClipRequests.clear();
   if (session) {
     session.live = false;
     session.pages.clear();
@@ -275,6 +315,7 @@ function disableAfterDisconnect(message = "Disconnected") {
   nodes.empty.hidden = true;
   nodes.message.textContent = t(message);
   nodes.progress.textContent = t(message);
+  nodes.restart.hidden = message !== "Expired";
   setState("disconnected");
   refreshControls();
 }
@@ -304,6 +345,8 @@ function refreshControls() {
   nodes.selected.textContent = `${t("Selected")} ${selected}`;
   nodes.selectVisible.disabled = !shown.length || busy || handoffBusy;
   nodes.results.inert = busy || handoffBusy;
+  nodes.clips.inert = busy || handoffBusy || disconnected;
+  nodes.saveClips.disabled = nodes.clips.inert || clipsBusy;
   nodes.selectVisible.checked = Boolean(
     shown.length && shown.every((block) => session.selected.has(block.blockId)),
   );
@@ -315,12 +358,11 @@ function refreshControls() {
     nodes.selectionStatus.textContent = selectionStatus;
   }
   nodes.preview.disabled = !selected || selected > 100 || busy || handoffBusy || !live;
-  nodes.edit.disabled = !selected || selected > 100 || busy || handoffBusy || !live;
   nodes.clear.disabled = !session || busy || handoffBusy || disconnected;
   nodes.submit.disabled = !ready || !nodes.scope.value || busy || handoffBusy || disconnected;
-  nodes.query.readOnly = handoffBusy;
-  nodes.scope.disabled = handoffBusy;
-  nodes.matchCase.disabled = handoffBusy;
+  nodes.query.readOnly = disconnected || handoffBusy;
+  nodes.scope.disabled = disconnected || handoffBusy;
+  nodes.matchCase.disabled = disconnected || handoffBusy;
   nodes.scopeValue.textContent = nodes.scope.selectedOptions[0]?.textContent || "";
   for (const item of $$("button", nodes.offer)) item.disabled = busy || handoffBusy || disconnected;
   const searching = live && [...session.pages.values()].some((page) => page.status === "pending");
@@ -330,6 +372,8 @@ function refreshControls() {
       if (child !== nodes.handoffOffer) child.inert = handoffBusy;
     }
   }
+  // 预览正文嵌在滚动容器内，自身的交接锁与容器同步。
+  nodes.content.inert = handoffBusy;
   nodes.stop.hidden = !searching && !startingId;
   nodes.stop.disabled = disconnected || handoffBusy || pendingStartCancelIds.has(startingId) ||
     cancelledStartIds.has(startingId) || (busy && !startingId);
@@ -656,7 +700,7 @@ function onPush(message) {
   } else if (message.type === "progress") {
     session.counts = message.counts;
   } else if (message.type === "sessionEnded") {
-    disableAfterDisconnect(message.reason === "TIMEOUT" ? "Expired" : "Disconnected");
+    endFromBackground(message);
     return;
   }
   scheduleRefresh();
@@ -953,15 +997,75 @@ function offerHandoff(message) {
   } else void receiveHandoff(record);
 }
 
+function showClipsView() {
+  // 只定位现有内容。保护未提交备注和正在确认的操作，空态不挂离开提示。
+  if (!ready || disconnected || nodes.extract.open || nodes.replace.open || nodes.clipDelete.open) return;
+  cancelInitialFocus();
+  const empty = nodes.clips.hidden;
+  nodes.emptyClips.hidden = !empty;
+  if (!empty) nodes.clips.open = true;
+  const editing = !empty && nodes.clips.contains(document.activeElement) &&
+    document.activeElement.matches(".clip-note");
+  const target = empty ? nodes.emptyClips : editing ? document.activeElement : nodes.clipsSummary;
+  target.focus();
+  target.scrollIntoView({ block: "nearest" });
+}
+
 function connect() {
   try {
     port = chrome.runtime.connect({ name: "browser-toolbox.tab-full-text-search.v1" });
     port.onMessage.addListener((message) => {
+      if (disconnected) return;
       const pending = requests.get(message?.id);
+      // 冻结期间后台可能已按用户操作追加。只采纳带更新快照的成功追加及其原始期限，
+      // 普通回包、撤权、重复与迟到的旧版本都不能救活过期会话。
+      const added = message?.type === "clipsAdded" || message?.ok &&
+        (pending?.action === "addClips" || lateClipRequests.get(message.id));
+      if (
+        added && Number.isSafeInteger(message.value?.version) && message.value.version > clipsVersion &&
+        Array.isArray(message.value.groups) && message.value.groups.length &&
+        Number.isSafeInteger(message.idleDeadline)
+      ) {
+        heartbeatPending = null;
+        applyDeadline(message.idleDeadline);
+      }
+      if (disconnected || expireIfIdle()) return;
       if (pending) {
         requests.delete(message.id);
         clearTimeout(pending.timer);
         pending.resolve(message);
+      } else if (lateClipRequests.has(message?.id) || (removingClips && removingClips === message?.id)) {
+        const previewId = lateClipRequests.get(message.id);
+        lateClipRequests.delete(message.id);
+        if (removingClips === message.id && !message.ok) {
+          releaseClipNotes();
+          nodes.clipsStatus.textContent = clipError(message.code);
+        }
+        if (!message.ok || !(message.value?.version > clipsVersion)) return;
+        // 只接收更新的快照，不再切焦、关闭用户当前打开的预览或执行导出。
+        renderClips(message.value);
+        if (previewId) {
+          nodes.clipsStatus.textContent = t("ClipsAdded");
+          if (preview?.previewId === previewId && preview.valid && still(session)) {
+            preview.added = true;
+            markExported(session, preview.validBlockIds);
+            if (!previewBusy) nodes.extractStatus.textContent = t("ClipsAdded");
+            updatePreviewControls();
+          }
+        }
+      } else if (message?.type === "showClips") {
+        // init 回执可能仍待页面消费，只留一个定位意图，不缓存任何摘录。
+        if (!initialized) pendingClipsView = true;
+        else showClipsView();
+      } else if (message?.type === "clipsAdded" || message?.type === "clipsRevoked") {
+        renderClips(message.value, added ? "ClipsAdded" : "ClipsRevoked");
+      } else if (message?.type === "clipsFailed") {
+        const text = clipError(message.code);
+        if (nodes.clips.hidden) nodes.message.textContent = text;
+        else {
+          nodes.clips.open = true;
+          nodes.clipsStatus.textContent = text;
+        }
       } else if (message?.type === "selectionOffered") {
         showSelectionOffer(message.count || 0);
       } else if (message?.type === "handoffOffered") {
@@ -973,7 +1077,7 @@ function connect() {
           });
         }
       } else if (message?.type === "sessionEnded" && !session) {
-        disableAfterDisconnect(message.reason === "TIMEOUT" ? "Expired" : "Disconnected");
+        endFromBackground(message);
       } else if (message?.type) onPush(message);
     });
     port.onDisconnect.addListener(() => disableAfterDisconnect());
@@ -989,29 +1093,90 @@ function scheduleActivity() {
     void sendHeartbeat();
   }, delay);
 }
-async function sendHeartbeat() {
-  if (disconnected || heartbeatPending) return;
-  heartbeatPending = true;
+async function sendHeartbeat(urgent = false) {
+  if (disconnected || heartbeatPending && !urgent) return;
+  // 主动保留不能排在旧保活之后。已被替代的回执或超时不再覆盖新期限。
+  const pending = heartbeatPending = { activitySeq };
   lastHeartbeat = Date.now();
-  const sent = activitySeq;
-  const result = await rpc("heartbeat", { activitySeq: sent }, 15000);
-  heartbeatPending = false;
-  if (!result.ok) disableAfterDisconnect(result.code === "TIMEOUT" ? "Expired" : "Disconnected");
-  else if (sent !== activitySeq) scheduleActivity();
+  const result = await rpc("heartbeat", pending, 15000);
+  if (disconnected || heartbeatPending !== pending) return;
+  heartbeatPending = null;
+  if (!result.ok) disableAfterDisconnect();
+  else if (pending.activitySeq !== activitySeq) scheduleActivity();
+  else applyDeadline(result.idleDeadline);
+}
+function expireIfIdle() {
+  if (!idleDeadline || Date.now() < idleDeadline) return false;
+  disableAfterDisconnect(initialized ? "Expired" : "Disconnected");
+  return true;
+}
+function placeClipWarning() {
+  // 模态框外的元素不可操作。共用同一条提醒，不复制正文或重置计时。
+  const dialog = $("dialog[open]");
+  const host = dialog || $(".search-shell");
+  if (nodes.clipExpiry.parentElement === host) return;
+  if (dialog === nodes.extract) $("#extract-body").before(nodes.clipExpiry);
+  else host.prepend(nodes.clipExpiry);
+}
+function updateIdleTimer() {
+  clearTimeout(idleTimer);
+  if (disconnected || !idleDeadline || expireIfIdle()) return;
+  const remaining = idleDeadline - Date.now();
+  const warn = !nodes.clips.hidden && remaining <= CLIP_WARNING;
+  const entering = warn && nodes.clipExpiry.hidden;
+  if (warn) placeClipWarning();
+  nodes.clipExpiry.hidden = !warn;
+  if (!warn) nodes.clipAnnouncement.textContent = nodes.clipCountdown.textContent = "";
+  let delay = remaining;
+  if (warn) {
+    const seconds = Math.ceil(remaining / 1000);
+    const time = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    nodes.clipCountdown.textContent = t("ClipsCountdown").replaceAll("{time}", time);
+    if (entering) {
+      nodes.clipExpiry.scrollTop = 0;
+      nodes.clipAnnouncement.textContent = nodes.clipCountdown.textContent;
+    }
+    // 只校对原期限。后台标签被节流时不靠逐秒递减推算剩余时间。
+    if (!document.hidden) delay = remaining - (seconds - 1) * 1000;
+  } else if (!nodes.clips.hidden) {
+    delay -= CLIP_WARNING;
+  }
+  idleTimer = setTimeout(updateIdleTimer, Math.max(1, delay));
+}
+function checkVisibleDeadline() {
+  if (!document.hidden) updateIdleTimer();
+}
+function applyDeadline(deadline) {
+  if (disconnected || !Number.isSafeInteger(deadline)) return;
+  idleDeadline = Math.min(deadline, Date.now() + IDLE_TIMEOUT);
+  updateIdleTimer();
+}
+function recordActivity() {
+  if (disconnected || expireIfIdle()) return;
+  const warned = !nodes.clipExpiry.hidden;
+  activitySeq++;
+  applyDeadline(Date.now() + IDLE_TIMEOUT);
+  if (warned) void sendHeartbeat(true);
+  else scheduleActivity();
 }
 function trackUserActivity(event) {
-  if (!event.isTrusted || disconnected) return;
+  if (!event.isTrusted || disconnected || expireIfIdle()) return;
+  // 提醒里的按钮要等点击生效再收起，不能在按下时移走用户的操作目标。
+  if (nodes.clipExpiry.contains(event.target)) return;
+  if (!nodes.clipExpiry.hidden) {
+    if (event.type === "keydown" && ["Tab", "Shift"].includes(event.key)) return;
+    // 编辑时 input 已计入活动。失焦才派发的 change 不得在点击完成前收起提醒。
+    if (event.type === "change" && event.target.matches?.("textarea, input[type=search]")) return;
+  }
   if (
     [nodes.query, nodes.scope, nodes.matchCase].includes(event.target) &&
     ["pointerdown", "keydown", "input", "change"].includes(event.type)
   ) userFormTouched = true;
-  activitySeq++;
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => disableAfterDisconnect("Expired"), 10 * 60 * 1000);
-  scheduleActivity();
+  recordActivity();
 }
 function startLifetime() {
-  idleTimer = setTimeout(() => disableAfterDisconnect("Expired"), 10 * 60 * 1000);
+  applyDeadline(Date.now() + IDLE_TIMEOUT);
+  document.addEventListener("visibilitychange", checkVisibleDeadline);
   for (const type of ["pointerdown", "keydown", "wheel", "touchstart", "input", "change"]) {
     document.addEventListener(type, trackUserActivity, { capture: true, passive: true });
   }
@@ -1022,6 +1187,7 @@ async function initialize() {
     globalThis.BrowserToolboxI18n?.applyStoredLocale(document),
     globalThis.BrowserToolboxTheme?.applyStoredTheme(document),
   ]);
+  if (disconnected) return;
   globalThis.BrowserToolboxTheme?.watchTheme(document);
   connect();
   if (!disconnected) startLifetime();
@@ -1031,6 +1197,9 @@ async function initialize() {
     refreshControls();
     return;
   }
+  initialized = true;
+  applyDeadline(result.idleDeadline);
+  if (disconnected) return;
   const {
     scopes = [],
     selectedCount = 0,
@@ -1060,6 +1229,10 @@ async function initialize() {
   refreshControls();
   // 保留原 init 握手；只有受控页面初始化完毕才声明一次性交接能力。
   if (ready) void rpc("helloHandoff", {}, 5000);
+  if (pendingClipsView) {
+    pendingClipsView = false;
+    showClipsView();
+  }
   if (ready && initialFocusPending) {
     // 后台只在新文档通过认证并激活后才确认 init；短暂等待浏览器派发焦点事件。
     initialFocusReady = true;
@@ -1255,18 +1428,275 @@ function changeSelection(input) {
   operation++;
   refreshControls();
 }
+// 本次结果页持有备注，只有用户要求预览时才交给已绑定的后台组装 Markdown。
+let clipsVersion = 0, clipsBusy = false;
+const clipError = (code) => code === "LIMIT" ? t("ClipsLimit") : reason(code);
+let clipDeletion = null, removingClips = null;
+
+function releaseClipNotes() {
+  removingClips = null;
+  for (const input of $$(".clip-note[readonly]", nodes.clipsList)) input.readOnly = false;
+}
+
+function warnBeforeLeaving(event) {
+  if (disconnected || nodes.clips.hidden || expireIfIdle()) return;
+  event.preventDefault();
+  event.returnValue = true;
+}
+function updateClipProtection() {
+  // 复制、发起下载和交给内存手工稿都不能证明文件已保存。
+  const view = document.defaultView;
+  if (nodes.clips.hidden) view.removeEventListener("beforeunload", warnBeforeLeaving);
+  else view.addEventListener("beforeunload", warnBeforeLeaving);
+  if (nodes.clips.hidden) {
+    nodes.clipExpiry.hidden = true;
+    nodes.clipAnnouncement.textContent = nodes.clipCountdown.textContent = "";
+  }
+  updateIdleTimer();
+}
+function cancelClipDeletion() {
+  clipDeletion = null;
+  if (nodes.clipDelete.open) nodes.clipDelete.close();
+}
+// 无法测量行数时直接展示全文，保留外层列表的滚动。
+const clipSizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver((changes) => {
+  for (const { target: quote } of changes) {
+    if (!quote.isConnected || !quote.clientHeight) continue;
+    const toggle = quote.nextElementSibling;
+    const long = quote.scrollHeight > 6 * parseFloat(getComputedStyle(quote).lineHeight) + 1;
+    toggle.hidden = !long;
+    quote.classList.toggle("is-collapsed", long && toggle.getAttribute("aria-expanded") !== "true");
+  }
+});
+
+function clearClips() {
+  clipsVersion = 0;
+  removingClips = null;
+  cancelClipDeletion();
+  clipSizes?.disconnect();
+  nodes.clipsList.replaceChildren();
+  nodes.clipsSummary.textContent = "";
+  nodes.clipsStatus.textContent = "";
+  nodes.clips.hidden = true;
+  nodes.emptyClips.hidden = true;
+  nodes.clips.open = false;
+  updateClipProtection();
+}
+
+function clipPiece(piece, note) {
+  const part = el("section", "clip-piece");
+  part.append(el("h3", "page-title", piece.title));
+  part.append(el("p", "page-url", piece.url || t("SourceOmitted")));
+  const quote = el("blockquote", clipSizes ? "is-collapsed" : "", piece.text);
+  quote.id = "clip-body-" + piece.id;
+  quote.tabIndex = 0;
+  const toggle = button("toggle", t("ClipsExpand"));
+  toggle.className = "clip-toggle";
+  toggle.setAttribute("aria-controls", quote.id);
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.hidden = true;
+  clipSizes?.observe(quote);
+  const input = el("textarea", "clip-note");
+  input.dataset.pieceId = piece.id;
+  input.placeholder = t("ClipsNote");
+  input.setAttribute("aria-label", t("ClipsNote") + " · " + piece.title);
+  input.rows = 1;
+  input.maxLength = 2000;
+  input.spellcheck = false;
+  input.autocomplete = "off";
+  input.value = note || "";
+  part.append(quote, toggle, input);
+  return part;
+}
+
+function renderClips(value, status = "", focus = null) {
+  if (
+    disconnected || !Number.isSafeInteger(value?.version) || value.version <= clipsVersion ||
+    !Array.isArray(value.groups)
+  ) return;
+  cancelClipDeletion();
+  clipSizes?.disconnect();
+  // 后台只允许按当前版本删除。收到更新快照后旧请求无法再删除这批备注。
+  removingClips = null;
+  clipsVersion = value.version;
+  if (preview?.clipVersion && nodes.extract.open) {
+    // 旧预览不能导出新顺序或被撤权的段落。
+    operation++;
+    previewBusy = false;
+    preview.valid = false;
+    preview.markdown = "";
+    nodes.content.value = "";
+    nodes.extractStatus.textContent = t("SourceChanged");
+    updatePreviewControls();
+  }
+  const notes = new Map(
+    $$(".clip-note", nodes.clipsList).map((input) => [input.dataset.pieceId, input.value]),
+  );
+  const groups = value.groups;
+  const active = document.activeElement;
+  const editing = active?.dataset?.pieceId;
+  const items = groups.map((group, index) => {
+    const item = el("li", "clip-group"), controls = el("div", "clip-controls");
+    item.dataset.clipId = group[0].id;
+    for (
+      const [action, label, disabled] of [
+        ["up", globalThis.BrowserToolboxI18n.message("moveUp"), !index],
+        ["down", globalThis.BrowserToolboxI18n.message("moveDown"), index === groups.length - 1],
+        ["merge", t("ClipsMerge"), index === groups.length - 1],
+        ...(group.length > 1 ? [["split", t("ClipsSplit"), false]] : []),
+        ["delete", t("Remove"), false],
+      ]
+    ) {
+      const control = button(action, label);
+      control.disabled = disabled;
+      control.setAttribute("aria-label", label + " · " + (index + 1));
+      controls.append(control);
+    }
+    item.append(controls, ...group.map((piece) => clipPiece(piece, notes.get(piece.id))));
+    return item;
+  });
+  nodes.clipsList.replaceChildren(...items);
+  nodes.clipsSummary.textContent = t("ClipsCount").replaceAll("{count}", String(groups.length));
+  nodes.clipsStatus.textContent = status ? t(status) : "";
+  nodes.clips.hidden = !items.length;
+  nodes.emptyClips.hidden = true;
+  updateClipProtection();
+  if (!items.length) {
+    if (status) nodes.message.textContent = t(status);
+    if (focus) nodes.query.focus();
+    return;
+  }
+  nodes.clips.open = true;
+  if (focus) {
+    const row = items.find((item) => item.dataset.clipId === focus.id) ||
+      items[Math.min(focus.index, items.length - 1)];
+    // 移到底或删除后把焦点放在正文，避免按住回车时误删下一组。
+    const control = focus.command !== "delete" &&
+      $$("button:not(:disabled)", row).find((item) => item.dataset.action === focus.command);
+    (control || $("blockquote", row)).focus();
+  } else if (editing) {
+    const input = $$(".clip-note", nodes.clipsList).find((node) =>
+      node.dataset.pieceId === editing
+    );
+    input?.focus({ preventScroll: true });
+    input?.setSelectionRange(active.selectionStart, active.selectionEnd);
+  } else if (status === "ClipsAdded" && !nodes.extract.open && !nodes.replace.open) {
+    nodes.clipsList.scrollTop = nodes.clipsList.scrollHeight;
+    nodes.clips.scrollIntoView?.({ block: "nearest" });
+  }
+}
+
+async function editClips(control, confirmed = false) {
+  const row = control.closest(".clip-group");
+  if (
+    !row || !nodes.clipsList.contains(row) || clipsBusy || disconnected ||
+    control.disabled || nodes.clips.inert || expireIfIdle()
+  ) return;
+  const clipId = row.dataset.clipId, command = control.dataset.action;
+  if (command === "toggle") {
+    const expanded = control.getAttribute("aria-expanded") !== "true";
+    control.setAttribute("aria-expanded", String(expanded));
+    control.textContent = t(expanded ? "ClipsCollapse" : "ClipsExpand");
+    const quote = control.previousElementSibling;
+    quote.classList.toggle("is-collapsed", !expanded);
+    if (expanded) {
+      quote.focus({ preventScroll: true });
+      quote.scrollIntoView({ block: "start" });
+    } else control.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  if (command === "delete" && removingClips) return;
+  if (command === "delete" && !confirmed) {
+    const notes = $$(".clip-note", row);
+    if (notes.length > 1 || notes.some((input) => input.value)) {
+      clipDeletion = { control, version: clipsVersion };
+      nodes.clipDelete.showModal();
+      nodes.cancelClipDelete.focus();
+      return;
+    }
+  }
+  const focus = { id: clipId, index: [...nodes.clipsList.children].indexOf(row), command };
+  clipsBusy = true;
+  nodes.saveClips.disabled = true;
+  nodes.clips.setAttribute("aria-busy", "true");
+  const payload = { version: clipsVersion, clipId, command };
+  const result = await rpc("editClips", payload, undefined, (id) => {
+    if (command !== "delete") return;
+    // 删除可能已经执行。超时也只保留请求号，目标组在得到明确结果前不能再输入。
+    removingClips = id;
+    for (const input of $$(".clip-note", row)) input.readOnly = true;
+  });
+  clipsBusy = false;
+  nodes.saveClips.disabled = nodes.clips.inert;
+  nodes.clips.removeAttribute("aria-busy");
+  if (disconnected) return;
+  if (!result.ok) {
+    if (command === "delete" && removingClips && !lateClipRequests.has(removingClips)) {
+      releaseClipNotes();
+    }
+    nodes.clipsStatus.textContent = clipError(result.code);
+  } else {
+    const editing = command === "delete" && document.activeElement?.dataset?.pieceId;
+    renderClips(result.value, "", editing ? null : focus);
+  }
+}
+
+function showPreviewDialog() {
+  if (!nodes.extract.open) nodes.extract.showModal();
+  // 浏览器会保留上次滚动位置。每次新预览都从隐私提示开始。
+  $("#extract-body").scrollTop = 0;
+}
+async function previewCollection() {
+  if (clipsBusy || disconnected || previewBusy || nodes.extract.open) return;
+  const version = clipsVersion;
+  const notes = $$(".clip-note", nodes.clipsList).map((input) => input.value);
+  const current = ++operation;
+  previewRequestedIds.clear();
+  preview = null;
+  previewBusy = true;
+  nodes.content.value = "";
+  nodes.failures.replaceChildren();
+  nodes.extractStatus.textContent = t("Loading");
+  showPreviewDialog();
+  if (handoff) refreshHandoff();
+  updatePreviewControls();
+  nodes.addClips.hidden = true;
+  const result = await rpc("previewClips", { version, notes });
+  if (current !== operation || disconnected || !nodes.extract.open) return;
+  previewBusy = false;
+  const valid = result.ok && version === clipsVersion && !!result.value?.previewId;
+  preview = {
+    clipVersion: version,
+    previewId: result.value?.previewId,
+    valid,
+    validBlockIds: [],
+    failures: [],
+    markdown: valid ? result.value.markdown : "",
+    sourceOmitted: !!result.value?.sourceOmitted,
+  };
+  nodes.content.value = preview.markdown;
+  nodes.extractStatus.textContent = valid
+    ? (preview.sourceOmitted ? t("SourceOmitted") : "")
+    : clipError(result.ok ? "SOURCE_CHANGED" : result.code);
+  updatePreviewControls();
+}
+
 let previewBusy = false;
 function updatePreviewControls() {
+  const collection = Boolean(preview?.clipVersion);
   const allowed = Boolean(
-    preview?.valid && preview.validBlockIds.length &&
-      (!preview.failures.length || preview.acceptPartial) && !previewBusy && still(session),
+    preview?.valid && !previewBusy && !disconnected &&
+      (collection ? preview.clipVersion === clipsVersion : preview.validBlockIds.length &&
+        (!preview.failures.length || preview.acceptPartial) && still(session)),
   );
+  nodes.addClips.hidden = collection;
+  nodes.addClips.disabled = !allowed || collection || !!preview?.added;
   for (const name of ["copy-extract", "download-extract", "open-draft"]) {
     $(`[data-action="${name}"]`, nodes.extract).disabled = !allowed ||
       (name === "open-draft" && preview?.draftUnknown);
   }
   $("[data-action=select-text]", nodes.extract).disabled = !nodes.content.value;
-  nodes.partial.hidden = !preview || (!preview.failures.length && preview.valid);
+  nodes.partial.hidden = collection || !preview || (!preview.failures.length && preview.valid);
   for (const control of $$("button", nodes.partial)) control.disabled = previewBusy;
 }
 function showPreview(value) {
@@ -1311,7 +1741,7 @@ async function extract() {
     nodes.message.textContent = t("SelectionLimit");
     return;
   }
-  if (!nodes.extract.open) nodes.extract.showModal();
+  showPreviewDialog();
   if (handoff) refreshHandoff();
   const current = ++operation;
   previewRequestedIds = new Set(ids);
@@ -1340,21 +1770,31 @@ function samePreview(value) {
 }
 async function exportPreview(action) {
   const old = session, currentPreview = preview, current = operation;
+  const collection = Boolean(currentPreview?.clipVersion);
+  const valid = () =>
+    !disconnected && current === operation && nodes.extract.open &&
+    preview === currentPreview &&
+    (collection ? clipsVersion === currentPreview.clipVersion : still(old));
   if (
-    !still(old) || !currentPreview?.valid || previewBusy ||
-    !currentPreview.validBlockIds.length ||
-    (currentPreview.failures.length && !currentPreview.acceptPartial)
+    !currentPreview?.valid || previewBusy || !valid() ||
+    !collection && (!currentPreview.validBlockIds.length ||
+        currentPreview.failures.length && !currentPreview.acceptPartial)
   ) return;
   previewBusy = true;
   nodes.extractStatus.textContent = t("Loading");
   updatePreviewControls();
-  const args = {
-    ...identity(old),
-    previewId: currentPreview.previewId,
-    acceptPartial: currentPreview.acceptPartial,
-  };
-  const verified = await rpc("confirmExtract", args);
-  if (current !== operation || !still(old) || !nodes.extract.open || preview !== currentPreview) {
+  const args = collection
+    ? {
+      version: currentPreview.clipVersion,
+      previewId: currentPreview.previewId,
+    }
+    : {
+      ...identity(old),
+      previewId: currentPreview.previewId,
+      acceptPartial: currentPreview.acceptPartial,
+    };
+  const verified = await rpc(collection ? "confirmClips" : "confirmExtract", args);
+  if (!valid()) {
     return;
   }
   if (!verified.ok || !samePreview(verified.value)) {
@@ -1369,8 +1809,8 @@ async function exportPreview(action) {
     return;
   }
   if (action === "open-draft") {
-    const result = await rpc("openDraft", args, 35000);
-    if (current !== operation || !still(old) || !nodes.extract.open || preview !== currentPreview) {
+    const result = await rpc(collection ? "openClipsDraft" : "openDraft", args, 35000);
+    if (!valid()) {
       return;
     }
     previewBusy = false;
@@ -1383,24 +1823,22 @@ async function exportPreview(action) {
       }
       nodes.extractStatus.textContent = result.code === "RESULT_UNKNOWN"
         ? t("OutcomeUnknown")
+        : result.code === "DRAFT_REJECTED"
+        ? t("DraftConflict")
         : reason(result.code);
       updatePreviewControls();
       return;
     }
-    markExported(old, currentPreview.validBlockIds);
+    if (!collection) markExported(old, currentPreview.validBlockIds);
     nodes.extractStatus.textContent = t("DraftOpened");
   } else if (action === "copy-extract") {
     try {
       await navigator.clipboard.writeText(verified.value.markdown);
-      if (
-        current !== operation || !still(old) || !nodes.extract.open || preview !== currentPreview
-      ) return;
-      markExported(old, currentPreview.validBlockIds);
+      if (!valid()) return;
+      if (!collection) markExported(old, currentPreview.validBlockIds);
       nodes.extractStatus.textContent = t("Copied");
     } catch (_) {
-      if (
-        current !== operation || !still(old) || !nodes.extract.open || preview !== currentPreview
-      ) return;
+      if (!valid()) return;
       nodes.extractStatus.textContent = t("CopyFailed");
       nodes.content.focus();
       nodes.content.select();
@@ -1429,6 +1867,43 @@ async function exportPreview(action) {
   updatePreviewControls();
   refreshControls();
 }
+async function addPreviewToClips() {
+  const old = session, currentPreview = preview;
+  if (
+    !still(old) || !currentPreview?.valid || currentPreview.clipVersion || previewBusy ||
+    currentPreview.added || !currentPreview.validBlockIds.length ||
+    currentPreview.failures.length && !currentPreview.acceptPartial
+  ) return;
+  previewBusy = true;
+  nodes.extractStatus.textContent = t("Loading");
+  updatePreviewControls();
+  const result = await rpc("addClips", {
+    ...identity(old),
+    previewId: currentPreview.previewId,
+    acceptPartial: currentPreview.acceptPartial,
+  });
+  if (disconnected) return;
+  if (result.ok) {
+    if (still(old)) markExported(old, currentPreview.validBlockIds);
+    renderClips(result.value, "ClipsAdded");
+  }
+  if (preview !== currentPreview || !nodes.extract.open) return;
+  previewBusy = false;
+  if (result.ok) {
+    currentPreview.added = true;
+    closePreview();
+    nodes.previewClips.focus();
+    nodes.clipsList.scrollTop = nodes.clipsList.scrollHeight;
+  } else {
+    if (result.code === "SOURCE_CHANGED") {
+      currentPreview.valid = false;
+      currentPreview.markdown = "";
+      nodes.content.value = "";
+    }
+    nodes.extractStatus.textContent = clipError(result.code);
+    updatePreviewControls();
+  }
+}
 function closePreview() {
   operation++;
   previewRequestedIds.clear();
@@ -1440,6 +1915,17 @@ function closePreview() {
   if (handoff) refreshHandoff();
   else if (!nodes.handoffOffer.hidden) placeHandoff();
 }
+nodes.restart.addEventListener("click", async (event) => {
+  if (!event.isTrusted || !disconnected || nodes.restart.hidden || nodes.restart.disabled) return;
+  // 旧端口永久关闭。只请求后台开空白结果页，不传查询、范围或摘录。
+  nodes.restart.disabled = true;
+  try {
+    const result = await chrome.runtime.sendMessage({ handler: "browserToolbox.restartTextSearch" });
+    if (result?.ok && result.reused === false) return;
+  } catch (_) { /* 后台重启或扩展卸载时只提示从工具箱重新打开。 */ }
+  nodes.restart.hidden = true;
+  nodes.message.textContent = nodes.progress.textContent = t("Disconnected");
+});
 nodes.form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (!composing && !busy && !handoffBusy && ready && !disconnected) void start();
@@ -1648,14 +2134,56 @@ nodes.selectVisible.addEventListener("change", () => {
   syncSelectionControls();
   refreshControls();
 });
+nodes.previewClips.addEventListener("click", () => void previewCollection());
+for (const dialog of [nodes.extract, nodes.replace, nodes.clipDelete]) {
+  dialog.addEventListener("close", () => {
+    if (!nodes.clipExpiry.hidden) placeClipWarning();
+  });
+}
+nodes.keepClips.addEventListener("click", (event) => {
+  if (!event.isTrusted || disconnected || nodes.clipExpiry.hidden || expireIfIdle()) return;
+  recordActivity();
+  const dialog = $("dialog[open]");
+  (dialog ? $("button:not(#keep-clips, #save-clips)", dialog) : nodes.clipsSummary)?.focus();
+});
+nodes.saveClips.addEventListener("click", (event) => {
+  if (
+    !event.isTrusted || disconnected || nodes.clipExpiry.hidden || expireIfIdle() ||
+    previewBusy || clipsBusy || nodes.clips.inert
+  ) return;
+  recordActivity();
+  if (nodes.extract.open && preview?.clipVersion === clipsVersion && preview.valid) {
+    $('[data-action="download-extract"]', nodes.extract).focus();
+    return;
+  }
+  cancelClipDeletion();
+  if (nodes.replace.open) {
+    pendingReplace = null;
+    nodes.replace.close();
+  }
+  if (nodes.extract.open) closePreview();
+  void previewCollection();
+});
+nodes.cancelClipDelete.addEventListener("click", cancelClipDeletion);
+nodes.clipDelete.addEventListener("cancel", cancelClipDeletion);
+nodes.confirmClipDelete.addEventListener("click", () => {
+  if (!nodes.clipDelete.open) return;
+  const pending = clipDeletion;
+  cancelClipDeletion();
+  if (pending?.version === clipsVersion) void editClips(pending.control, true);
+});
+nodes.clipsList.addEventListener("click", (event) => {
+  const control = event.target.closest("button[data-action]");
+  if (control) void editClips(control);
+});
 nodes.preview.addEventListener("click", () => void extract());
-nodes.edit.addEventListener("click", () => void extract());
 nodes.extract.addEventListener("cancel", () => {
   closePreview();
 });
 nodes.extract.addEventListener("click", (event) => {
   const action = event.target.closest("button")?.dataset.action;
   if (action === "close-extract") closePreview();
+  else if (action === "add-clips") void addPreviewToClips();
   else if (action === "select-text") {
     nodes.content.focus();
     nodes.content.select();
@@ -1675,32 +2203,14 @@ nodes.extract.addEventListener("click", (event) => {
   }
 });
 window.addEventListener("pagehide", () => {
-  cancelInitialFocus();
-  clearTimeout(handoffTimer);
-  if (handoff?.claimed) handoff.claimed.query = "";
-  if (handoff) {
-    handoff.claimed = null;
-    handoff.guard = null;
-  }
-  handoff = null;
-  handoffInput = null;
-  handoffDraftPending = false;
-  noticeReturnFocus = null;
-  seenHandoffs.clear();
-  rejectedHandoffs.clear();
-  handoffSaturationUntil = 0;
-  clearTimeout(idleTimer);
-  clearInterval(heartbeatTimer);
-  clearTimeout(activityTimer);
-  operation++;
   if (session?.live && port && !disconnected) {
     try {
       port.postMessage({ id: `r${++requestNumber}`, action: "dispose", ...identity() });
     } catch (_) { /* 已断开时无需重放。 */ }
   }
-  try {
-    port?.disconnect();
-  } catch (_) { /* 浏览器可能已先关闭端口。 */ }
+  // 页面即使进入往返缓存，也不能带回选区、备注、Markdown 预览或未完成的回包。
+  disableAfterDisconnect();
+  noticeReturnFocus = null;
 });
 watchInitialFocus();
 void initialize();

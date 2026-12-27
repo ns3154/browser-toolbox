@@ -47,6 +47,7 @@
     <script src="settings_error_formatter.js"></script>
     <script src="site_rules_editor.js"></script>
     <script src="binding_editor.js"></script>
+    <script type="module" src="settings_syntax.js"></script>
     <script src="mouse_options.js" defer></script>
   </head>
   <body class="browser-toolbox-settings-page">
@@ -92,13 +93,14 @@
           <div class="browser-toolbox-save-bar">
             <span class="browser-toolbox-save-hint">
               <span aria-hidden="true">ⓘ</span>
-              <span data-i18n="saveOnlyOnSave">Changes take effect after saving.</span>
+              <span data-i18n="settingsESaveHint">Save to apply changes (Ctrl+S or ⌘S).</span>
             </span>
             <span id="dirty-status" role="status" aria-live="polite"></span>
             <div class="browser-toolbox-actions">
               <button id="discard-changes" type="button" data-i18n="discardChanges"
                 disabled>Discard changes</button>
               <button id="save-settings" class="primary" data-i18n="saveSettings"
+                aria-keyshortcuts="Control+S Meta+S"
                 disabled>Save settings</button>
               <span id="save-status" data-i18n="saved" aria-live="polite">Saved</span>
             </div>
@@ -121,6 +123,9 @@
                 class="browser-toolbox-field"><span data-i18n="generalTheme">Theme</span><select id="general-theme"><option value="sage-mist" data-i18n="themeSageMist">Sage Mist (Default)</option><option value="cobalt" data-i18n="themeCobalt">Cobalt Blue</option><option value="paper-ink" data-i18n="themePaperInk">Warm Paper Ink</option><option value="slate" data-i18n="themeSlate">Minimalist Slate</option></select></label>
             </div>
             <div class="browser-toolbox-card-footer-notes">
+              <p class="browser-toolbox-note" data-i18n="settingsEThemePreview">
+                Preview the theme immediately. Save to keep it and apply the language.
+              </p>
               <p class="browser-toolbox-note"
                 data-i18n="browserSyncNote">This switch only controls toolbox settings. When off, they stay on this device. Vimium settings, including keyboard shortcuts and search engines, still use browser sync.</p>
               <p class="browser-toolbox-note"
@@ -132,13 +137,13 @@
               <div>
                 <h3 data-i18n="browserStartup">Browser startup</h3>
                 <p class="browser-toolbox-note" data-i18n="browserStartupNote">
-                  Opens this website when Chrome starts without an existing page. No extra page opens when an external link is opened or previous pages are restored.
+                  Opens this website when the browser starts without an existing page. No extra page opens when an external link is opened or previous pages are restored.
                 </p>
               </div>
               <div class="browser-toolbox-startup-options">
                 <label class="browser-toolbox-check">
                   <input id="browser-startup-enabled" type="checkbox">
-                  <span data-i18n="browserStartupEnabled">Open a website when Chrome starts</span>
+                  <span data-i18n="browserStartupEnabled">Open a website when the browser starts</span>
                 </label>
                 <label class="browser-toolbox-check">
                   <input id="browser-startup-new-tab-enabled" type="checkbox">
@@ -154,7 +159,7 @@
             </label>
             <p class="browser-toolbox-note browser-toolbox-startup-new-tab-note"
               data-i18n="browserStartupNewTabNote">
-              When enabled, new tabs in normal windows open this website. Incognito windows keep Chrome's native new tab page.
+              When enabled, new tabs in normal windows open this website. Incognito windows keep the browser's native new tab page.
             </p>
           </div>
           <details class="browser-toolbox-settings-subcard browser-toolbox-startup-card browser-toolbox-maintenance-card" id="runtime-maintenance">
@@ -260,9 +265,10 @@
           <div class="browser-toolbox-settings-subcard">
             <label class="browser-toolbox-field" for="search-engines">
               <span data-i18n="searchRulesLabel">Custom search rules</span>
-              <textarea id="search-engines" rows="8" spellcheck="false"
+              <textarea id="search-engines" rows="8" spellcheck="false" aria-describedby="search-syntax-error"
                 placeholder="g: https://google.com/search?q=%s Google"></textarea>
             </label>
+            <p id="search-syntax-error" class="browser-toolbox-error" role="status" hidden></p>
             <dl class="browser-toolbox-search-syntax">
               <dt data-i18n="searchSyntaxFormatLabel">Line syntax</dt>
               <dd data-i18n="searchSyntaxFormatDesc">Format: keyword: URL [display name] (e.g. g: https://google.com/search?q=%s Google). %s is replaced with the URL-encoded query, %S keeps the raw query, or it is appended if omitted.</dd>
@@ -358,8 +364,16 @@
                 <div id="mouse-gesture-cards" class="browser-toolbox-mouse-gesture-cards"></div>
               </section>
 
+              <div class="browser-toolbox-actions">
+                <button type="button" id="open-gesture-binding" aria-controls="mouse-advanced-settings"
+                  data-i18n="addBinding">Add binding</button>
+              </div>
               <details id="mouse-advanced-settings" class="browser-toolbox-mouse-advanced">
-                <summary data-i18n="mouseAdvancedSettings">Advanced recognition and bindings</summary>
+                <summary>
+                  <span data-i18n="mouseAdvancedSettings">Advanced recognition and bindings</span>
+                  · <span data-i18n="mouseMultiStepBindings">Multi-step gestures</span>
+                  <span id="mouse-multi-step-count"></span>
+                </summary>
                 <div class="browser-toolbox-mouse-advanced-body">
                   <div class="browser-toolbox-grid">
                     <label
@@ -380,7 +394,7 @@
                   <label class="browser-toolbox-field browser-toolbox-pattern-input">
                     <span data-i18n="patternInput">Gesture arrows (for example, ↑ · →)</span>
                     <input id="gesture-pattern-input" type="text" autocomplete="off" spellcheck="false"
-                      aria-describedby="gesture-preview">
+                      aria-describedby="gesture-keyboard-help gesture-preview gesture-lab-status">
                   </label>
                   <div class="browser-toolbox-actions">
                     <button id="add-gesture-binding" class="primary" data-i18n="addBinding">Add binding</button>
@@ -409,9 +423,15 @@
                   <button id="clear-gesture" type="button" data-i18n="reset">Reset</button>
                 </div>
                 <div class="browser-toolbox-canvas-frame">
-                  <canvas id="gesture-canvas" width="320" height="200" tabindex="0"
+                  <canvas id="gesture-canvas" width="320" height="200" role="img"
+                    aria-describedby="gesture-keyboard-help gesture-preview"
                     aria-label="Gesture editor" data-i18n-aria-label="gestureEditor"></canvas>
                 </div>
+                <p id="gesture-keyboard-help" class="browser-toolbox-note" data-i18n="settingsEGestureHelp">
+                  Type directions separated by spaces, for example U R for up then right.
+                </p>
+                <button id="gesture-keyboard" type="button" aria-controls="mouse-advanced-settings"
+                  data-i18n="settingsEGestureKeyboard">Enter directions with the keyboard</button>
                 <div class="browser-toolbox-inspector-readout">
                   <div id="gesture-preview" aria-live="polite"></div>
                   <p id="gesture-lab-status" class="browser-toolbox-note" role="status"
@@ -514,6 +534,7 @@
               </thead>
               <tbody id="rocker-bindings"></tbody>
             </table>
+            <div class="browser-toolbox-actions" id="missing-rocker-bindings" hidden></div>
           </div>
         </section>
 
@@ -522,6 +543,11 @@
             <div class="browser-toolbox-page-heading">
               <h2 data-i18n="keyboard">Keyboard</h2>
               <p class="browser-toolbox-note" data-i18n="keyboardGuideDescription">Use shortcuts to browse pages and customize their bindings.</p>
+              <p><a href="options.html#advanced" target="_blank" rel="noopener" data-i18n="settingsEAdvancedKeyboard">Advanced keyboard settings (English)</a></p>
+              <p class="browser-toolbox-note" data-i18n="settingsEKeyboardScope">
+                The advanced page controls tabs opened by Vimium commands, keyboard exclusions and keyboard backups.
+                Here you can redirect normal new tabs, manage site rules and back up toolbox and keyboard settings.
+              </p>
             </div>
           </div>
           <ol class="browser-toolbox-search-steps">
@@ -545,7 +571,8 @@
             <label
               class="browser-toolbox-check"><input id="keyboard-enabled" type="checkbox"> <span data-i18n="enabled">Enabled</span></label>
             <label
-              class="browser-toolbox-field"><span data-i18n="keyMappings">Keyboard mappings</span><textarea id="key-mappings" rows="10" spellcheck="false" aria-describedby="keyboard-mapping-note"></textarea></label>
+              class="browser-toolbox-field"><span data-i18n="keyMappings">Keyboard mappings</span><textarea id="key-mappings" rows="10" spellcheck="false" aria-describedby="keyboard-mapping-note keyboard-syntax-error"></textarea></label>
+            <p id="keyboard-syntax-error" class="browser-toolbox-error" role="status" hidden></p>
             <p id="keyboard-mapping-note" class="browser-toolbox-note"
               data-i18n="keyboardMappingNote">Leave the mappings empty to use defaults; save changes to apply them.</p>
             <dl class="browser-toolbox-search-syntax">
@@ -566,12 +593,14 @@
               <label
                 class="browser-toolbox-check"><input id="cursor-enabled" type="checkbox"> <span data-i18n="enabled">Enabled</span></label>
               <label
-                class="browser-toolbox-field"><span data-i18n="cursorAsset">Local PNG pointer</span><input id="cursor-file" type="file" accept="image/png"></label>
+                class="browser-toolbox-field"><span data-i18n="cursorAsset">Local PNG pointer</span><input id="cursor-file" type="file" accept="image/png" aria-describedby="cursor-file-help cursor-file-error"></label>
               <label
                 class="browser-toolbox-field"><span data-i18n="cursorHotspotX">Hotspot X</span><input id="cursor-hotspot-x" type="number" min="0" max="127"></label>
               <label
                 class="browser-toolbox-field"><span data-i18n="cursorHotspotY">Hotspot Y</span><input id="cursor-hotspot-y" type="number" min="0" max="127"></label>
             </div>
+            <p id="cursor-file-help" data-i18n="cursorFileHelp">Static PNG only, ≤256 KiB and ≤128×128 pixels.</p>
+            <div id="cursor-file-error" class="browser-toolbox-error" role="alert"></div>
             <div
               class="browser-toolbox-cursor-preview"><img id="cursor-preview" alt=""><span id="cursor-file-status" data-i18n="noCursorAsset">No local pointer selected.</span></div>
             <div
@@ -696,7 +725,7 @@
           <span class="browser-toolbox-page-kicker" data-i18n="navToolsAndRendering">Tools &amp; rendering</span>
           <h2 data-i18n="pageAutoFormatter">Auto-formatting</h2>
           <p class="browser-toolbox-note"
-            data-i18n="jsonFormatterDescription">Format JSON documents locally and keep the original page available.</p>
+            data-i18n="settingsEFormatterDescription">Format JSON, XML, CSS, JavaScript and Java locally. You can return to the original document.</p>
           <label class="browser-toolbox-tool-toggle browser-toolbox-tool-toggle-wide">
             <input id="document-formatter-enabled" type="checkbox">
             <span><strong data-i18n="documentFormatterEnabled">Enable document auto-formatting</strong><small data-i18n="documentFormatterEnabledHint">Only matching document content is read; no page data is uploaded.</small></span>
@@ -717,8 +746,18 @@
                 class="browser-toolbox-format-card"><input id="document-auto-java" type="checkbox"><span><strong data-i18n="documentFormatterAutoJava">Java</strong><small data-i18n="documentFormatterJavaHint">Source files</small></span><i aria-hidden="true"></i></label>
             </div>
             <div class="browser-toolbox-grid browser-toolbox-form-grid">
+              <label class="browser-toolbox-field">
+                <span data-i18n="settingsEThresholdPreset">Automatic formatting threshold</span>
+                <select id="document-size-preset" aria-controls="document-max-auto-bytes" aria-describedby="document-size-limits">
+                  <option value="0">0 MiB</option>
+                  <option value="1048576">1 MiB</option>
+                  <option value="2097152">2 MiB</option>
+                  <option value="5242880">5 MiB</option>
+                  <option value="custom" data-i18n="settingsECustomBytes">Custom (bytes)</option>
+                </select>
+              </label>
               <label
-                class="browser-toolbox-field"><span data-i18n="documentFormatterMaxAutoBytes">Automatic formatting threshold (bytes)</span><input id="document-max-auto-bytes" type="number" min="0" max="10485760" step="1" aria-describedby="document-size-limits"></label>
+                class="browser-toolbox-field"><span data-i18n="documentFormatterMaxAutoBytes">Automatic formatting threshold (bytes)</span><input id="document-max-auto-bytes" type="number" min="0" max="10485760" step="1" required aria-describedby="document-size-limits"></label>
               <label
                 class="browser-toolbox-field"><span data-i18n="documentFormatterJsonDefaults">JSON defaults</span><select id="document-json-sort"><option value="original" data-i18n="documentFormatterKeepOrder">Keep key order</option><option value="ascending" data-i18n="documentFormatterSortAscending">Sort keys ascending</option><option value="descending" data-i18n="documentFormatterSortDescending">Sort keys descending</option></select></label>
               <label
@@ -747,6 +786,17 @@
               <span data-i18n="addRule">Add rule</span>
             </button>
           </div>
+          <div id="site-rule-alternatives" hidden>
+            <p id="site-rule-choice-hint" class="browser-toolbox-note"></p>
+            <div class="browser-toolbox-actions">
+              <label class="browser-toolbox-field">
+                <span data-i18n="settingsEMatchingRules">Matching rules</span>
+                <select id="site-rule-matching" aria-describedby="site-rule-choice-hint"></select>
+              </label>
+              <button id="site-rule-edit-match" type="button" data-i18n="settingsEEditMatch">Edit selected rule</button>
+              <button id="site-rule-create-exact" type="button" data-i18n="settingsECreateExact">Add a rule for this site only</button>
+            </div>
+          </div>
           <div class="browser-toolbox-site-rule-test">
             <div class="browser-toolbox-site-rule-test-copy">
               <label for="site-rule-test-url" data-i18n="siteRuleTestUrl">URL to test</label>
@@ -769,6 +819,10 @@
               </h3>
               <ol id="site-rule-test-matches"></ol>
               <p id="site-rule-test-effective" class="browser-toolbox-note"></p>
+              <details>
+                <summary data-i18n="settingsEProfileValues">Profile values before module restrictions</summary>
+                <div id="site-rule-field-sources"></div>
+              </details>
               <h3 data-i18n="siteRuleLiveState">Applied in open tabs</h3>
               <ul id="site-rule-test-frames" aria-live="polite" aria-atomic="true"></ul>
             </section>
@@ -797,6 +851,10 @@
               data-i18n="privacyNetwork">Text search across tabs runs locally. Web searches send your query to the selected search engine. Custom search rules with suggestions may send terms to the suggestion service over HTTPS as you type.</p>
             <p
               data-i18n="privacyMarkdownNetwork">Markdown preview first uses images already loaded on the page. If it cannot read their pixels, it may automatically request eligible public images over HTTPS. ZIP export requests selected attachments only after you confirm.</p>
+            <p
+              data-i18n="privacyPageTools">Extracting tables and loaded images, highlighting keywords and processing QR codes all happen locally. Text marked as the original and excerpt collections are kept only in session memory. The original is kept for up to 10 minutes. Save your excerpts before closing or reloading the search page. The collection also clears after 10 minutes of inactivity.</p>
+            <p
+              data-i18n="privacyWorkspace">When you save a workspace, its name and the full URLs you select stay on this device until you delete them. Workspaces are excluded from settings sync and settings backups. Once you confirm a restore, the browser visits the selected URLs, skipping those detected as open in regular windows.</p>
             <p><a href="privacy.html" target="_blank" data-i18n="privacy">Privacy policy</a> · <a href="../LICENSE" target="_blank" data-i18n="licenseGpl">GPL-3.0-or-later</a></p>
           </div>
         </section>
@@ -854,8 +912,9 @@
     </div>
     <dialog id="import-preview-dialog" class="browser-toolbox-import-dialog" aria-modal="true"
       aria-labelledby="import-preview-title"
-      aria-describedby="import-preview-description">
+      aria-describedby="import-preview-warning import-preview-description">
       <h2 id="import-preview-title" data-i18n="importPreviewTitle">Review settings import</h2>
+      <p id="import-preview-warning" role="alert" hidden></p>
       <p id="import-preview-description" data-i18n="importPreviewDescription">
         Review the changes before anything is written.
       </p>
@@ -876,7 +935,7 @@
       <p id="import-preview-truncated" class="browser-toolbox-note" hidden
         data-i18n="importPreviewTruncated">Some detailed changes are omitted from this preview.</p>
       <div class="browser-toolbox-actions">
-        <button id="import-preview-cancel" type="button"
+        <button id="import-preview-cancel" type="button" autofocus
           data-i18n="importPreviewCancel">Cancel import</button>
         <button id="import-preview-confirm" class="primary" type="button"
           data-i18n="importPreviewConfirm">Import these changes</button>

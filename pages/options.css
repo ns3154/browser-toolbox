@@ -578,3 +578,44 @@ body.vimium-body:has(#wrapper) footer {
   backdrop-filter: blur(10px);
   color: var(--bt-muted);
 }
+
+/* 本样式表也由弹窗使用，以下规则只适用于旧设置页。 */
+body.vimium-body:has(#settings-grid-container) {
+  --validationErrorColor: var(--bt-danger);
+}
+
+body.vimium-body #wrapper :is(a, button, input, textarea):focus-visible,
+body.vimium-body #wrapper .validation-error:focus {
+  outline: 3px solid var(--bt-accent-strong);
+  outline-offset: 2px;
+  scroll-margin-block-end: 108px;
+}
+
+body.vimium-body #settings-grid-container .validation-message {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
+body.vimium-body #settings-grid-container :is(input, textarea).validation-error {
+  border: 2px solid var(--validationErrorColor);
+}
+
+@media (forced-colors: active) {
+  body.vimium-body #wrapper :is(a, button, input, textarea):focus-visible,
+  body.vimium-body #wrapper .validation-error:focus {
+    outline-color: Highlight;
+  }
+
+  body.vimium-body #settings-grid-container :is(input, textarea).validation-error {
+    border: 3px double CanvasText;
+  }
+
+  body.vimium-body:has(#wrapper) #save:disabled {
+    color: GrayText;
+    opacity: 1;
+  }
+
+  body.vimium-body #wrapper a {
+    text-decoration: underline;
+  }
+}

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 只使用临时无头浏览器、合成网页与本机监听，绝不使用系统剪贴板或外网。
 import * as path from "@std/path";
+import { finishSelectionState, installSelectionState } from "./selection_state.js";
+import { confirmSelectionViewport } from "./selection_viewport.js";
 import { buildArtifacts } from "./release_artifacts.js";
 
 if (
@@ -333,10 +335,23 @@ async function clickStable(frame, selector) {
   await source.mouse.down();
   await source.mouse.up();
 }
-async function closeSelection() {
+async function closeSelection(requireRevocation = false) {
   const frame = frameOf("smart_selection_page");
-  if (await visible(frame)) await clickStable(frame, '[data-action="close"]');
-  await waitFor(async () => !await visible(frameOf("smart_selection_page")), "划词浮窗未关闭");
+  const open = await visible(frame);
+  if (requireRevocation) assert(open, "交接中的关闭按钮已消失");
+  if (open) await clickStable(frame, '[data-action="close"]');
+  await waitFor(async () => {
+    if (await visible(frameOf("smart_selection_page"))) return false;
+    if (!requireRevocation) return true;
+    // 浮窗销毁和后台收到断连是两个事件。沿用原关闭时限，只等撤销，绝不等空白页加载。
+    return frame.detached && await worker.evaluate(async () => {
+      const hook = globalThis.__smartLifeHook;
+      if (!hook?.waiting || hook.released || !hook.token) return false;
+      const key = BrowserToolboxToolInputTokenStore.TOKEN_PREFIX + hook.token;
+      hook.revoked = await chrome.storage.session.getBytesInUse(key) === 0;
+      return hook.revoked;
+    });
+  }, requireRevocation ? "划词浮窗未关闭或后台未撤销令牌" : "划词浮窗未关闭");
 }
 async function openTool(frame) {
   await clickStable(frame, '[data-action="more"]');
@@ -371,15 +386,14 @@ async function installGate(holdConsume = false) {
       state.opens = (state.opens || 0) + 1;
       state.token = options.token;
       state.url = BrowserToolboxToolLauncher.createToolUrl(toolId, options);
-      const bound = options.onBound, before = options.beforeNavigate;
+      const bound = options.onBound;
       options.onBound = async (target) => {
         state.target = target;
         await bound?.(target);
-      };
-      options.beforeNavigate = async () => {
+        // 令牌绑定只发生一次。首次空白文档迟到时，后续的来源复核不能再次挂起。
         state.waiting = true;
         await new Promise((resolve) => state.release = resolve);
-        await before?.();
+        state.released = true;
       };
       return await originalOpen.call(this, toolId, options);
     };
@@ -474,19 +488,14 @@ try {
   await control.goto(`${extensionBase}/pages/action.html`);
   source = await browser.newPage();
   await observePage(source);
-  await source.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
-  await source.bringToFront();
-  await source.goto(`${origin}/source`);
-  const geometry = await source.evaluate(() => ({
-    outerWidth,
-    outerHeight,
-    innerWidth,
-    innerHeight,
-  }));
-  assert(
-    geometry.outerWidth >= geometry.innerWidth && geometry.outerHeight >= geometry.innerHeight,
-    "无头窗口实际大小不足以容纳测试视口",
-  );
+  await confirmSelectionViewport(source, "智能划词授权与生命周期", async (step) => {
+    await step(
+      "设置视口",
+      () => source.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 }),
+    );
+    await step("激活来源页", () => source.bringToFront());
+    await step("加载来源页", () => source.goto(`${origin}/source`));
+  });
   await source.waitForFunction(() => document.documentElement.hasAttribute("data-bt-theme"), {
     timeout: 20000,
   });
@@ -654,14 +663,18 @@ try {
     const targetPage = await findNewBlank(previous);
     await releaseGate();
     await waitFor(async () => (await gateState())?.consumed === true, "目标未读取令牌");
+    // 目标在确认前一直留在后台，没有下一帧也要能观察导航和回执。只读取状态，不重发动作。
     await targetPage.waitForFunction(() => location.pathname === "/pages/tools/index.html", {
       timeout: 15000,
+      polling: 50,
     });
     await targetPage.evaluate(() => {
       const original = chrome.runtime.sendMessage.bind(chrome.runtime);
+      const token = new URLSearchParams(location.search).get("inputToken");
       chrome.runtime.sendMessage = (message, ...args) => {
         if (message?.handler === "browserToolbox.ackToolInput") {
-          globalThis.__smartAckSuppressed = true;
+          globalThis.__smartAckSuppressed = Boolean(token && message.token === token);
+          globalThis.__smartAckCount = (globalThis.__smartAckCount ?? 0) + 1;
           return Promise.resolve(false);
         }
         return original(message, ...args);
@@ -670,6 +683,7 @@ try {
     await worker.evaluate(() => globalThis.__smartLifeHook.releaseConsume());
     await targetPage.waitForFunction(() => globalThis.__smartAckSuppressed === true, {
       timeout: 15000,
+      polling: 50,
     });
     await frame.waitForFunction(
       () =>
@@ -695,6 +709,13 @@ try {
       (await gateState()).attempts.filter((item) => item.accepted).length === 1,
       "丢失回执触发重复领取",
     );
+    assert(
+      await targetPage.evaluate(() =>
+        globalThis.__smartAckCount === 1 && document.hidden &&
+        document.querySelector("#time-input")?.value === "1767225600"
+      ),
+      "未确认的工作台应在后台保留原文且只尝试一次回执",
+    );
     await closeSelection();
     await removeGate();
     await closeToolPages();
@@ -704,17 +725,24 @@ try {
     const frame = await openSelection();
     await installGate();
     const beforeIds = new Set((await tabList()).map((item) => item.id));
-    await openTool(frame);
-    const gate = await waitGate();
-    await closeSelection();
-    await releaseGate();
-    await waitFor(
-      async () => !(await tabList()).some((item) => item.id === gate.target.tabId),
-      "撤销后空白目标未回收",
-    );
-    await sleep(600);
-    assert(!(await tabList()).some((item) => !beforeIds.has(item.id)), "撤销后出现新标签");
-    assert(!(await gateState()).attempts.some((item) => item.accepted), "撤销后仍领取了原文");
+    await worker.evaluate(installSelectionState);
+    try {
+      await openTool(frame);
+      const gate = await waitGate();
+      await closeSelection(true);
+      await releaseGate();
+      await waitFor(
+        async () => !(await tabList()).some((item) => item.id === gate.target.tabId),
+        "撤销后空白目标未回收",
+      );
+      await sleep(600);
+      assert(!(await tabList()).some((item) => !beforeIds.has(item.id)), "撤销后出现新标签");
+      assert(!(await gateState()).attempts.some((item) => item.accepted), "撤销后仍领取了原文");
+      assert((await gateState()).opens === 1, "撤销后重复打开了工作台");
+    } finally {
+      const trace = await worker.evaluate(finishSelectionState).catch(() => null);
+      console.log("划词撤销目标状态", JSON.stringify(trace));
+    }
     await removeGate();
   });
   assert(blocked.length === 0, `检测到 ${blocked.length} 次非本机请求`);

@@ -78,7 +78,7 @@
   top: 2px;
   width: 4px;
   height: 8px;
-  border: solid #ffffff;
+  border: solid var(--bt-accent-contrast);
   border-width: 0 2px 2px 0;
   transform: rotate(42deg);
 }
@@ -263,6 +263,7 @@
 
 .browser-toolbox-settings-page .browser-toolbox-tool-toggle > input:checked + span + i::after,
 .browser-toolbox-settings-page .browser-toolbox-format-card > input:checked + span + i::after {
+  background: var(--bt-accent-contrast);
   transform: translateX(16px);
 }
 

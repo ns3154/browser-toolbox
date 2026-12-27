@@ -1,6 +1,7 @@
 #!/usr/bin/env -S deno run -A
 // 真实扩展端到端：独立无头 profile、合成网页和被拦截的 HTTPS 资源。
 import { startBrowser } from "./e2e_quick_tools.js";
+import { bounded } from "./tab_full_text_test_helpers.js";
 import { Buffer } from "node:buffer";
 
 const PNG = Uint8Array.from(
@@ -74,17 +75,111 @@ function interceptor(page, calls, origin, sourcePage = false) {
   return page.setRequestInterception(true);
 }
 async function listFiles(directory) {
-  const names = [];
-  for await (const entry of Deno.readDir(directory)) if (entry.isFile) names.push(entry.name);
-  return names;
+  const entries = [];
+  for await (const entry of Deno.readDir(directory)) entries.push(entry);
+  return entries;
 }
-async function downloaded(directory, before, suffix) {
-  return await waitFor(async () => {
-    const files = await listFiles(directory);
-    return files.find((name) =>
-      !before.includes(name) && name.toLowerCase().endsWith(suffix) && !name.endsWith(".crdownload")
+function watchDownloads(session, directory, id) {
+  const saved = new Set(), seen = new Set();
+  let active, failure, step = "MD";
+  function problem(reason) {
+    failure ??= new Error(`${step} ${reason}`);
+    return failure;
+  }
+  function checkResult(valid, reason) {
+    if (failure) throw failure;
+    if (!valid) throw problem(reason);
+  }
+  // 仅一次可信点击可认领一个新 GUID。意外事件及取消一经出现，后续完成也不能覆盖。
+  function onBegin({ guid, url, suggestedFilename }) {
+    if (
+      !active || active.guid || typeof guid !== "string" || !guid || seen.has(guid) ||
+      suggestedFilename !== active.name || typeof url !== "string" ||
+      !url.startsWith(`blob:chrome-extension://${id}/`)
+    ) {
+      problem("出现意外下载");
+      return;
+    }
+    seen.add(guid);
+    active.guid = guid;
+  }
+  function onProgress(event) {
+    if (!active?.guid || active.guid !== event.guid || active.completed) {
+      problem("下载进度与本次操作不符");
+    } else if (event.state === "completed") {
+      active.completed = event;
+    } else if (event.state !== "inProgress") {
+      problem(event.state === "canceled" ? "下载已取消" : "下载状态异常");
+    }
+  }
+  session.on("Browser.downloadWillBegin", onBegin);
+  session.on("Browser.downloadProgress", onProgress);
+  function close() {
+    session.off("Browser.downloadWillBegin", onBegin);
+    session.off("Browser.downloadProgress", onProgress);
+  }
+  async function check(name) {
+    if (failure) throw failure;
+    const entries = await listFiles(directory).catch(() => null);
+    checkResult(
+      entries && entries.every((entry) =>
+        entry.isFile && !entry.isSymlink && (saved.has(entry.name) || entry.name === name)
+      ) && [...saved].every((file) => entries.some((entry) => entry.name === file)),
+      "下载目录异常或存在非预期文件",
     );
-  }, `没有收到 ${suffix} 文件`);
+    return !name || entries.length === saved.size + 1;
+  }
+  async function download(workspace, selector, name) {
+    step = name.endsWith(".md") ? "MD" : "ZIP";
+    const path = `${directory}/${name}`;
+    let poll, stopped = false;
+    async function save() {
+      await check();
+      if (stopped) return;
+      active = { name };
+      await workspace.click(selector).catch(() => {
+        throw problem("下载点击失败");
+      });
+      // 文件名可能先于写入完成出现。只等同一回执和文件可见，绝不按内容轮询。
+      while (!stopped) {
+        if (failure) throw failure;
+        const ready = active.completed && await check(name);
+        if (stopped) return;
+        if (ready) {
+          const { receivedBytes, filePath } = active.completed;
+          const info = await Deno.lstat(path).catch(() => null);
+          const size = Number.isSafeInteger(info?.size) ? info.size : "未知";
+          const bytes = Number.isSafeInteger(receivedBytes) ? receivedBytes : "未知";
+          checkResult(
+            info?.isFile && !info.isSymlink && info.size > 0 && info.size === receivedBytes &&
+              (!filePath || filePath === path),
+            `下载文件与完成回执不符（文件 ${size} 字节，回执 ${bytes} 字节）`,
+          );
+          return;
+        }
+        await new Promise((resolve) => {
+          poll = setTimeout(resolve, 50);
+        });
+      }
+    }
+    try {
+      await bounded(save(), 12000, "下载超时");
+      if (failure) throw failure;
+      saved.add(name);
+      return path;
+    } catch (error) {
+      if (failure) throw failure;
+      if (error?.message !== "下载超时") throw problem("下载检查失败");
+      if (!active?.guid) throw problem("下载超时，缺少开始回执");
+      if (!active.completed) throw problem("下载超时，缺少完成回执");
+      throw problem("下载超时，已完成但未确认落盘");
+    } finally {
+      stopped = true;
+      clearTimeout(poll);
+      active = null;
+    }
+  }
+  return { download, check, close, problem };
 }
 async function readZip(path) {
   const script =
@@ -92,14 +187,40 @@ async function readZip(path) {
   const result = await new Deno.Command("python3", {
     args: ["-c", script, path],
     stdout: "piped",
-    stderr: "piped",
+    stderr: "null",
   }).output();
-  assert(result.success, `独立 ZIP 读取失败：${new TextDecoder().decode(result.stderr)}`);
+  assert(result.success, "独立 ZIP 读取失败");
   return Object.fromEntries(
     Object.entries(JSON.parse(new TextDecoder().decode(result.stdout))).map((
       [name, data],
     ) => [name, Uint8Array.from(atob(data), (char) => char.charCodeAt(0))]),
   );
+}
+async function waitForCommandKey(worker, sourceId) {
+  // 只在原 600 毫秒内观察来源页的真实焦点和现有映射，不补发按键。
+  const end = Date.now() + 600;
+  const message = "来源页键位未就绪";
+  while (Date.now() < end) {
+    const probe = worker.evaluate(async (tabId) => {
+      const [frame] = await chrome.scripting.executeScript({
+        target: { tabId, frameIds: [0] },
+        world: "ISOLATED",
+        func: () => document.hasFocus() && !document.hidden &&
+          globalThis.BrowserToolboxRuntimeHostInstance?.state === "active" &&
+          typeof normalMode !== "undefined" && normalMode?.modeIsActive === true &&
+          normalMode.keyMapping?.[":"]?.command === "BrowserToolbox.openCommandCenter",
+      });
+      return frame?.result === true;
+    }, sourceId);
+    const ready = await bounded(probe, Math.max(0, end - Date.now()), message).catch(() => {
+      throw new Error(message);
+    });
+    const remaining = end - Date.now();
+    if (remaining <= 0) break;
+    if (ready) return;
+    await sleep(Math.min(50, remaining));
+  }
+  throw new Error(message);
 }
 async function workbench(browser, id, before) {
   const target = await browser.waitForTarget(
@@ -136,7 +257,7 @@ async function main() {
   });
   const origin = `http://127.0.0.1:${server.addr.port}`;
   const downloadDir = await Deno.makeTempDir({ prefix: "markdown-download-test-" });
-  let browser, chromeProcess, userDataDir;
+  let browser, chromeProcess, userDataDir, downloads;
   const calls = [];
   try {
     ({ browser, process: chromeProcess, userDataDir } = await startBrowser(server.addr.port, [
@@ -151,9 +272,15 @@ async function main() {
     const worker = await service.worker();
     const id = new URL(service.url()).hostname;
     const session = await browser.target().createCDPSession();
+    // 只规范化自建目录。浏览器回执中的路径只用于比对，绝不据此访问文件。
+    const downloadPath = await Deno.realPath(downloadDir).catch(() => {
+      throw new Error("隔离下载目录不可用");
+    });
+    downloads = watchDownloads(session, downloadPath, id);
     await session.send("Browser.setDownloadBehavior", {
       behavior: "allow",
-      downloadPath: downloadDir,
+      downloadPath,
+      eventsEnabled: true,
     });
     for (const page of await browser.pages()) {
       if (page.url().includes("/pages/onboarding.html")) await page.close();
@@ -186,16 +313,12 @@ async function main() {
     browser.on("targetcreated", attachWorkbench);
     const beforeTargets = new Set(browser.targets());
     await source.bringToFront();
-    await sleep(600);
-    let panel;
-    for (let attempt = 0; attempt < 3 && !panel; attempt++) {
-      await source.bringToFront();
-      await source.keyboard.press(":");
-      panel = await source.waitForFrame(
-        (frame) => frame.url() === `chrome-extension://${id}/pages/command_panel_page.html`,
-        { timeout: 3000 },
-      ).catch(() => null);
-    }
+    await waitForCommandKey(worker, sourceId);
+    await source.keyboard.press(":");
+    const panel = await source.waitForFrame(
+      (frame) => frame.url() === `chrome-extension://${id}/pages/command_panel_page.html`,
+      { timeout: 3000 },
+    ).catch(() => null);
     assert(panel, "无法打开命令面板");
     await panel.waitForFunction(
       () => document.hasFocus() && document.activeElement?.id === "command-center-search",
@@ -253,10 +376,11 @@ async function main() {
     const copied = await workspace.evaluate(() => globalThis.__testCopiedMarkdown);
     assert(copied === sourceText, "复制按钮内容与工作台源码不同");
     const baselineRequests = calls.filter((call) => !call.sourcePage).length;
-    const beforeMd = await listFiles(downloadDir);
-    await workspace.click("#markdown-download");
-    const md = await downloaded(downloadDir, beforeMd, ".md");
-    const savedMd = await Deno.readTextFile(`${downloadDir}/${md}`);
+    const md = await downloads.download(workspace, "#markdown-download", "转换测试页.md");
+    const savedMd = await Deno.readTextFile(md).catch(() => {
+      throw downloads.problem("下载文件回读失败");
+    });
+    await downloads.check();
     assert(
       savedMd.replace(/\r\n/g, "\n") === sourceText.replace(/\r\n/g, "\n") &&
         savedMd.replace(/\r\n/g, "\n") === copied.replace(/\r\n/g, "\n"),
@@ -316,24 +440,29 @@ async function main() {
       retryCalls.length === 1 && retryCalls[0].url.endsWith("/missing.png"),
       `重试触及了成功项：${JSON.stringify(retryCalls)}`,
     );
-    const beforeZip = await listFiles(downloadDir);
-    await workspace.click("#markdown-zip-save");
-    const zipName = await downloaded(downloadDir, beforeZip, ".zip");
-    const files = await readZip(`${downloadDir}/${zipName}`);
-    const manifest = JSON.parse(new TextDecoder().decode(files["manifest.json"]));
-    console.log("归档结果", JSON.stringify(manifest.assets));
+    const zip = await downloads.download(workspace, "#markdown-zip-save", "转换测试页.zip");
+    const files = await readZip(zip).catch(() => {
+      throw downloads.problem("独立解包失败");
+    });
+    await downloads.check();
+    let manifest;
+    try {
+      manifest = JSON.parse(new TextDecoder().decode(files["manifest.json"]));
+    } catch {
+      throw new Error("ZIP 清单无法解析");
+    }
     const saved = manifest.assets.filter((asset) => asset.state === "saved");
     assert(
       manifest.complete === false && saved.length >= 2 &&
         manifest.assets.some((asset) => asset.state === "missing"),
-      `部分失败清单不正确：${JSON.stringify(manifest)}`,
+      "部分失败清单不正确",
     );
     assert(
       saved.some((asset) =>
         asset.mime === "image/png" &&
         btoa(String.fromCharCode(...files[asset.path])) === btoa(String.fromCharCode(...PNG))
       ),
-      `离线图片字节不匹配：${JSON.stringify({ saved, files: Object.keys(files) })}`,
+      "离线图片字节不匹配",
     );
     assert(
       saved.some((asset) =>
@@ -346,7 +475,7 @@ async function main() {
     assert(
       saved.every((asset) => exportedText.includes(`./${asset.path}`)) &&
         !/!\[[^\]]*\]\(https:\/\/assets\.example\.com\/missing\.png/.test(exportedText),
-      `ZIP 中资源重写或失败占位不正确：${exportedText}`,
+      "ZIP 中资源重写或失败占位不正确",
     );
     console.log("命令入口、零请求 MD、显式下载、部分失败 ZIP 与独立解包通过。");
 
@@ -430,8 +559,10 @@ async function main() {
       batchLabels.includes("转换测试页") && batchLabels.includes("批量第二页"),
       `批量页面缺失：${batchLabels}`,
     );
+    await downloads.check();
     console.log("标签列表确认两页、逐页采集与工作台展示通过。");
   } finally {
+    downloads?.close();
     await browser?.disconnect().catch(() => {});
     if (chromeProcess) {
       try {

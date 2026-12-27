@@ -54,7 +54,7 @@
     "message": "Inicio del navegador"
   },
   "browserStartupEnabled": {
-    "message": "Abrir un sitio web al iniciar Chrome"
+    "message": "Abrir un sitio web al iniciar el navegador"
   },
   "browserStartupNewTabEnabled": {
     "message": "Abrir también este sitio web en pestañas nuevas"
@@ -66,10 +66,10 @@
     "message": "https://example.com"
   },
   "browserStartupNote": {
-    "message": "Abre este sitio si Chrome se inicia sin páginas existentes. No se abre otra página al abrir un enlace externo o restaurar páginas anteriores. La redirección de pestañas nuevas se puede activar por separado."
+    "message": "Abre este sitio si el navegador se inicia sin páginas existentes. No se abre otra página al abrir un enlace externo o restaurar páginas anteriores. La redirección de pestañas nuevas se puede activar por separado."
   },
   "browserStartupNewTabNote": {
-    "message": "Cuando está activado, las pestañas nuevas de las ventanas normales abren este sitio web. Las ventanas de incógnito conservan la página de nueva pestaña de Chrome."
+    "message": "Cuando está activado, las pestañas nuevas de las ventanas normales abren este sitio web. Las ventanas de incógnito conservan la página de nueva pestaña del navegador."
   },
   "browserStartupUrlRequired": {
     "message": "Introduce una URL de sitio web antes de activar cualquiera de las opciones de inicio."
@@ -255,7 +255,7 @@
     "message": "Browser Toolbox"
   },
   "firefoxMissingHostsPermission": {
-    "message": "Vimium no tiene permiso para acceder a todos los sitios."
+    "message": "Browser Toolbox no tiene permiso para acceder a todos los sitios."
   },
   "firefoxPermissionHelp": {
     "message": "Firefox requiere conceder este permiso manualmente. Puedes activarlo con el siguiente botón:"
@@ -267,7 +267,7 @@
     "message": "O accede a:"
   },
   "firefoxPermissionPath": {
-    "message": "about:addons > Vimium > Administrar (menú de tres puntos) > Permisos > activar «Acceder a tus datos para todos los sitios web»."
+    "message": "about:addons > Browser Toolbox > Administrar (menú de tres puntos) > Permisos > activar «Acceder a tus datos para todos los sitios web»."
   },
   "seePermissionsHelp": {
     "message": "Ver ayuda sobre permisos"
@@ -430,6 +430,9 @@
   },
   "validationSchema": {
     "message": "Esquema de ajustes no compatible"
+  },
+  "mouseNativeMenuRetryHint": {
+    "message": "Haz dos clics derechos rápidos en el mismo lugar para abrir el menú del navegador."
   },
   "gestureUnrecognized": {
     "message": "Gesto no reconocido"
@@ -892,6 +895,12 @@
   },
   "system": {
     "message": "Sistema"
+  },
+  "actionPopupToolOpenFailed": {
+    "message": "No se pudo abrir esta herramienta. Inténtalo de nuevo."
+  },
+  "actionPopupDirectoryOpenFailed": {
+    "message": "No se pudo abrir la lista de herramientas. Inténtalo de nuevo."
   },
   "quickTools": {
     "message": "Herramientas rápidas"
@@ -2501,10 +2510,10 @@
     "message": "Alt"
   },
   "modifierControl": {
-    "message": "Control"
+    "message": "Ctrl"
   },
   "modifierMeta": {
-    "message": "Command / Meta"
+    "message": "Meta"
   },
   "modifierShift": {
     "message": "Mayús"
@@ -2763,6 +2772,120 @@
   },
   "saveSettings": {
     "message": "Guardar ajustes"
+  },
+  "settingsESaveHint": {
+    "message": "Guarda los cambios con Ctrl+S o ⌘S."
+  },
+  "settingsEThemePreview": {
+    "message": "El tema se previsualiza al instante. Guarda para conservarlo y aplicar el idioma."
+  },
+  "settingsEAdvancedKeyboard": {
+    "message": "Ajustes avanzados del teclado (en inglés)"
+  },
+  "settingsEKeyboardScope": {
+    "message": "En la página avanzada se configuran las pestañas que abre Vimium, las exclusiones de teclado y las copias de Vimium. Aquí puedes redirigir pestañas nuevas normales, gestionar reglas de sitios y guardar los ajustes de la caja de herramientas y del teclado."
+  },
+  "settingsEMappingSyntax": {
+    "message": "Revisa el comando, las teclas y las opciones de cada línea."
+  },
+  "settingsESearchSyntax": {
+    "message": "Revisa la palabra clave, los dos puntos y la URL de cada línea."
+  },
+  "settingsEGestureHelp": {
+    "message": "Escribe las direcciones separadas por espacios. U R indica arriba y luego derecha."
+  },
+  "settingsEGestureKeyboard": {
+    "message": "Introducir direcciones con el teclado"
+  },
+  "settingsEFormatterDescription": {
+    "message": "Da formato a JSON, XML, CSS, JavaScript y Java en el dispositivo. Puedes volver al documento original."
+  },
+  "settingsEThresholdPreset": {
+    "message": "Límite de formato automático"
+  },
+  "settingsECustomBytes": {
+    "message": "Personalizado (bytes)"
+  },
+  "settingsEWildcardHint": {
+    "message": "Una regla existente cubre este sitio. Editarla puede afectar a otros sitios."
+  },
+  "settingsEMatchingRules": {
+    "message": "Reglas coincidentes"
+  },
+  "settingsEEditMatch": {
+    "message": "Editar la regla seleccionada"
+  },
+  "settingsECreateExact": {
+    "message": "Añadir una regla solo para este sitio"
+  },
+  "settingsEDuplicateHint": {
+    "message": "Varias reglas abarcan todo este sitio. La lista empieza por la de mayor prioridad. Revisa qué regla define cada campo."
+  },
+  "settingsEDraftSaved": {
+    "message": "Al importar también se guardarán los cambios pendientes que figuran en la vista previa."
+  },
+  "settingsEDraftReplaced": {
+    "message": "Al importar se sobrescribirán los cambios pendientes que difieran de los ajustes importados."
+  },
+  "settingsECursorRetained": {
+    "message": "Los cambios en la imagen del puntero se mantendrán en el borrador."
+  },
+  "settingsEImportDirty": {
+    "message": "Hay cambios sin guardar. La importación puede sobrescribirlos o guardarlos junto con los ajustes importados. Cancela para revisarlos primero."
+  },
+  "settingsEProfileValues": {
+    "message": "Valores del perfil antes de aplicar las restricciones de los módulos"
+  },
+  "settingsEProfileInherit": {
+    "message": "Heredar"
+  },
+  "settingsEProfileOn": {
+    "message": "Activado"
+  },
+  "settingsEProfileOff": {
+    "message": "Desactivado"
+  },
+  "settingsEProfileGlobal": {
+    "message": "Ajustes globales"
+  },
+  "settingsEProfilePriority": {
+    "message": "Cada campo usa la regla coincidente más específica que lo defina. En caso de empate, gana la última. Heredar omite esta regla para ese campo. Si ninguna regla lo define, se aplica el ajuste global."
+  },
+  "settingsELegacyScope": {
+    "message": "Los atajos de teclado y los motores de búsqueda se comparten con Browser Toolbox."
+  },
+  "settingsELegacyExclusions": {
+    "message": "Estas exclusiones solo afectan a las teclas de Vimium. Las reglas de sitios de Browser Toolbox se configuran por separado."
+  },
+  "settingsELegacyNewTab": {
+    "message": "Aquí se elige la página que abre el comando de nueva pestaña de Vimium. Configura la redirección de las nuevas pestañas del navegador en Browser Toolbox."
+  },
+  "settingsELegacyBackup": {
+    "message": "Aquí solo se guardan y restauran los ajustes de Vimium. Para crear una copia de los ajustes de Browser Toolbox, abre su página de configuración."
+  },
+  "settingsESyncItemsExceeded": {
+    "message": "Hay demasiados elementos para sincronizar. Reduce la cantidad y vuelve a intentarlo."
+  },
+  "settingsESyncFrequencyExceeded": {
+    "message": "Hay demasiadas escrituras de sincronización. Espera un momento y vuelve a intentarlo."
+  },
+  "settingsEExclusions": {
+    "message": "Reglas de exclusión"
+  },
+  "settingsEBindings": {
+    "message": "Asignaciones"
+  },
+  "settingsEEntries": {
+    "message": "Elementos"
+  },
+  "settingsELines": {
+    "message": "Líneas no vacías"
+  },
+  "settingsEOther": {
+    "message": "Otros ajustes"
+  },
+  "settingsEFields": {
+    "message": "Campos afectados"
   },
   "saveOnlyOnSave": {
     "message": "Los cambios se aplican después de guardar."
@@ -3481,7 +3604,7 @@
     "description": "本项目自研模块标题"
   },
   "thirdPartySelfFeatures": {
-    "message": "Funciones desarrolladas de forma independiente: gestos del ratón (trazo, HUD, zona de cancelación, compatibilidad con doble clic derecho y puente entre iframes), súper arrastre, gestos con rueda, gestos rocker, puntero personalizado, despachador unificado y centro de comandos, lista de pestañas, formateador automático de documentos JSON, 8 utilidades locales sin conexión (JSON, Properties/YAML, diff de texto, códecs/resúmenes, conversión de fechas, generador de IDs, contraseñas y tablas), reglas por sitio, migración y recuperación de configuración, localización y nueva interfaz de ajustes.",
+    "message": "Funciones desarrolladas de forma independiente: gestos del ratón (trazo, HUD, zona de cancelación, compatibilidad con doble clic derecho y puente entre iframes), súper arrastre, gestos con rueda, gestos rocker, puntero personalizado, despachador unificado y centro de comandos, lista de pestañas, formateador automático de documentos JSON, utilidades locales para texto y datos, espacio de trabajo para códigos QR, reglas por sitio, migración y recuperación de configuración, localización y nueva interfaz de ajustes.",
     "description": "浏览器工具箱自研功能清单"
   },
   "command_scrollDown": {
@@ -5629,7 +5752,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextAction": {
-    "message": "Buscar en el texto",
+    "message": "Buscar en pestañas",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextSearchSelected": {
@@ -5849,7 +5972,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextPreview": {
-    "message": "Vista previa de extractos",
+    "message": "Previsualizar y editar extractos",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextEditDraft": {
@@ -6161,7 +6284,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextExpired": {
-    "message": "La sesión de búsqueda terminó por inactividad prolongada. Cierra esta página y vuelve a abrirla desde Browser Toolbox.",
+    "message": "La sesión de búsqueda caducó por inactividad. Al volver a empezar, elige de nuevo el ámbito.",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextMarkdownBatchLimit": {
@@ -6821,7 +6944,7 @@
     "description": "标签页管理与智能链接复制"
   },
   "tabManagePageCountCompact": {
-    "message": "{count} páginas",
+    "message": "Páginas: {count}",
     "description": "标签页管理与智能链接复制"
   },
   "tabManageSelectedCountCompact": {
@@ -7111,5 +7234,1069 @@
   "tabManagePlainTextLinks": {
     "message": "Enlaces de texto sin formato",
     "description": "标签页管理与智能链接复制"
+  },
+  "tabBatchReasonBusy": {
+    "message": "Hay otra tarea de pestañas en curso."
+  },
+  "tabBatchReasonInvalid": {
+    "message": "Revisa la selección."
+  },
+  "tabBatchReasonLimit": {
+    "message": "El máximo es de 100 pestañas por operación. Selecciona menos pestañas o excluye las que tengan URL demasiado largas."
+  },
+  "tabBatchReasonChanged": {
+    "message": "La pestaña o su estado ha cambiado. Vuelve a seleccionarla."
+  },
+  "tabBatchReasonUnavailable": {
+    "message": "Esta acción no está disponible."
+  },
+  "tabBatchReasonDisconnected": {
+    "message": "Se perdió la conexión. Revisa las pestañas antes de continuar."
+  },
+  "tabBatchReasonExpired": {
+    "message": "La vista previa ha caducado. Revisa la selección."
+  },
+  "tabBatchReasonUndo": {
+    "message": "No hay cambios de silencio que deshacer."
+  },
+  "tabBatchReasonPinned": {
+    "message": "Pestaña fijada"
+  },
+  "tabBatchReasonActive": {
+    "message": "Pestaña activa en su ventana"
+  },
+  "tabBatchReasonPlaying": {
+    "message": "Reproduciendo audio"
+  },
+  "tabBatchReasonRecent": {
+    "message": "Pestaña desde la que abriste la lista"
+  },
+  "tabBatchReasonGroup": {
+    "message": "En un grupo de pestañas"
+  },
+  "tabBatchReasonGroupLast": {
+    "message": "Debe quedar al menos una pestaña en este grupo."
+  },
+  "tabBatchReasonSplit": {
+    "message": "En vista dividida"
+  },
+  "tabBatchReasonUnknown": {
+    "message": "El navegador no pudo confirmar el estado de protección."
+  },
+  "tabBatchReasonProtected": {
+    "message": "Pestaña protegida"
+  },
+  "tabBatchReasonLast": {
+    "message": "Debe quedar al menos una pestaña en esta ventana."
+  },
+  "tabBatchReasonTarget": {
+    "message": "La ventana de destino ha cambiado o no está disponible."
+  },
+  "tabBatchReasonKeep": {
+    "message": "Ha cambiado una pestaña que se iba a conservar. Revisa el grupo."
+  },
+  "tabBatchReasonDuplicate": {
+    "message": "No se puede confirmar que sea un duplicado exacto."
+  },
+  "tabBatchReasonRefused": {
+    "message": "El navegador rechazó la solicitud."
+  },
+  "tabBatchReasonPending": {
+    "message": "No se ha podido confirmar si se cerró la pestaña."
+  },
+  "tabBatchReasonUnconfirmed": {
+    "message": "No se pudo confirmar el estado final."
+  },
+  "tabBatchReasonStopped": {
+    "message": "La tarea se detuvo antes de esta pestaña"
+  },
+  "tabBatchReasonInFlight": {
+    "message": "Una solicitud anterior aún puede surtir efecto. Responde al aviso del navegador o selecciona otras pestañas."
+  },
+  "smartSelectionMarkOriginal": {
+    "message": "Marcar como original"
+  },
+  "smartSelectionCompareOriginal": {
+    "message": "Comparar con el original"
+  },
+  "smartSelectionClearOriginal": {
+    "message": "Quitar marca de original"
+  },
+  "smartSelectionMarkedOriginal": {
+    "message": "El original se conservará hasta 10 minutos. Deja abierta esta pestaña y selecciona texto en otra de la misma ventana."
+  },
+  "smartSelectionClearedOriginal": {
+    "message": "Marca de original eliminada"
+  },
+  "tabFullTextAddClips": {
+    "message": "Añadir a la colección"
+  },
+  "tabFullTextClipsCount": {
+    "message": "Colección de extractos · Grupos: {count}"
+  },
+  "tabFullTextClipsHint": {
+    "message": "Solo en esta ventana. Guarda el Markdown antes de cerrar o recargar la página. La colección se borra tras 10 minutos de inactividad."
+  },
+  "tabFullTextClipsPreview": {
+    "message": "Vista previa de Markdown"
+  },
+  "tabFullTextClipsNote": {
+    "message": "Añadir una nota"
+  },
+  "tabFullTextClipsMerge": {
+    "message": "Unir con el siguiente"
+  },
+  "tabFullTextClipsSplit": {
+    "message": "Separar grupo"
+  },
+  "tabFullTextClipsAdded": {
+    "message": "Añadido a la colección. Puedes seguir añadiendo extractos de otras páginas."
+  },
+  "tabFullTextClipsRevoked": {
+    "message": "Se han eliminado los extractos de páginas a las que ya no tienes acceso."
+  },
+  "tabFullTextClipsLimit": {
+    "message": "El límite es de 100 fragmentos y 512 KiB de Markdown en total. Elimina fragmentos o acorta las notas."
+  },
+  "tabOrganizeBulkCloseNote": {
+    "message": "En esta vista se conservan las pestañas seleccionadas en bloque. Marca una a una las que quieras cerrar."
+  },
+  "tabOrganizePreviousUnconfirmed": {
+    "message": "Solo se revisan los fallos confirmados. Las solicitudes anteriores sin confirmar aún podrían surtir efecto."
+  },
+  "tabOrganizeRestoreRecent": {
+    "message": "Restaurar el último elemento cerrado"
+  },
+  "tabOrganizeRestoreScope": {
+    "message": "Se restaura la última pestaña o ventana cerrada en el navegador. Puede ser ajena a este lote. No se puede deshacer todo el lote."
+  },
+  "tabOrganizeRestoreFailed": {
+    "message": "No se pudo restaurar el último elemento cerrado. Consulta los elementos cerrados recientemente en el navegador."
+  },
+  "tabOrganizeRestoreRequested": {
+    "message": "Se solicitó la restauración. Comprueba qué pestaña o ventana se ha vuelto a abrir."
+  },
+  "pageHighlightKeywords": {
+    "message": "Palabras clave"
+  },
+  "pageHighlightHint": {
+    "message": "Separa hasta {limit} palabras o frases con comas, punto y coma o saltos de línea. No se distingue entre mayúsculas y minúsculas."
+  },
+  "pageHighlightApply": {
+    "message": "Resaltar"
+  },
+  "pageHighlightClear": {
+    "message": "Borrar todo"
+  },
+  "pageHighlightPrevious": {
+    "message": "Anterior"
+  },
+  "pageHighlightNext": {
+    "message": "Siguiente"
+  },
+  "pageHighlightJump": {
+    "message": "Ir a la siguiente aparición de «{word}» ({count} en total)"
+  },
+  "pageHighlightTooMany": {
+    "message": "Introduce como máximo {limit} palabras clave distintas."
+  },
+  "pageHighlightTooLong": {
+    "message": "Acorta el texto. Cada palabra clave admite hasta {limit} caracteres."
+  },
+  "pageHighlightScanning": {
+    "message": "Buscando en esta página…"
+  },
+  "pageHighlightNotFound": {
+    "message": "No hay coincidencias en esta página."
+  },
+  "pageHighlightPosition": {
+    "message": "Coincidencia {current} de {total}"
+  },
+  "pageHighlightPartial": {
+    "message": "Se alcanzó el límite de búsqueda. Puede que falten resultados."
+  },
+  "pageHighlightChanged": {
+    "message": "La página ha cambiado. Vuelve a resaltar para actualizar los resultados."
+  },
+  "pageHighlightUnavailable": {
+    "message": "Esta coincidencia está fuera de la vista o cubierta por el panel."
+  },
+  "pageHighlightFailed": {
+    "message": "No se pudo resaltar el texto. Vuelve a intentarlo cuando la página termine de cargar."
+  },
+  "pageHighlightInputTooLong": {
+    "message": "El texto no puede superar los {limit} caracteres en total, incluidos los separadores."
+  },
+  "pageImagesWidth": {
+    "message": "Ancho mín. (px)"
+  },
+  "pageImagesHeight": {
+    "message": "Alto mín. (px)"
+  },
+  "pageImagesFormat": {
+    "message": "Formato estimado"
+  },
+  "pageImagesSite": {
+    "message": "Sitio de la imagen"
+  },
+  "pageImagesAny": {
+    "message": "Todos"
+  },
+  "pageImagesUnknown": {
+    "message": "Desconocido"
+  },
+  "pageImagesLocal": {
+    "message": "URL de datos o blob"
+  },
+  "pageImagesAll": {
+    "message": "Seleccionar coincidencias aptas"
+  },
+  "pageImagesSummary": {
+    "message": "{matches} de {total} · Selección de {count}"
+  },
+  "pageImagesReset": {
+    "message": "Restablecer filtros"
+  },
+  "pageImagesRefresh": {
+    "message": "Volver a buscar"
+  },
+  "pageImagesCopy": {
+    "message": "Copiar enlaces ({count})"
+  },
+  "pageImagesZip": {
+    "message": "Descargar ZIP ({count})"
+  },
+  "pageImagesInfo": {
+    "message": "El ZIP solo contiene copias PNG estáticas de las imágenes cargadas. Solo se copian enlaces del mismo origen que la página. Se omiten los que tienen parámetros de consulta, fragmentos o rutas potencialmente sensibles."
+  },
+  "pageImagesLimited": {
+    "message": "Se han omitido imágenes por los límites de tamaño o de búsqueda."
+  },
+  "pageImagesEmpty": {
+    "message": "No hay imágenes cargadas. Desplázate por la página y vuelve a buscar."
+  },
+  "pageImagesNoMatch": {
+    "message": "Ninguna imagen coincide con los filtros."
+  },
+  "pageImagesInvalid": {
+    "message": "Introduce valores enteros de 0 o más píxeles."
+  },
+  "pageImagesBoth": {
+    "message": "PNG y enlace"
+  },
+  "pageImagesPngOnly": {
+    "message": "Solo PNG"
+  },
+  "pageImagesLinkOnly": {
+    "message": "Solo enlace · tamaño excesivo"
+  },
+  "pageImagesTooLarge": {
+    "message": "Solo vista previa · tamaño excesivo"
+  },
+  "pageImagesRestricted": {
+    "message": "Solo vista previa · acceso restringido"
+  },
+  "pageImagesChanged": {
+    "message": "La imagen ha cambiado. Vuelve a buscar."
+  },
+  "pageImagesUnavailable": {
+    "message": "Vista previa no disponible"
+  },
+  "pageImagesChoice": {
+    "message": "Imagen {number} · {description}"
+  },
+  "pageImagesPrev": {
+    "message": "Anterior"
+  },
+  "pageImagesNext": {
+    "message": "Siguiente"
+  },
+  "pageImagesPage": {
+    "message": "Página {page} de {pages}"
+  },
+  "pageImagesCopyDone": {
+    "message": "Enlaces copiados: {count}. Omitidos: {skipped}."
+  },
+  "pageImagesCopyFailed": {
+    "message": "No se pudo copiar. Comprueba el acceso al portapapeles para esta página."
+  },
+  "pageImagesPreparing": {
+    "message": "Preparando PNG · {current}/{count}"
+  },
+  "pageImagesSaved": {
+    "message": "Se ha solicitado la descarga del ZIP con {count} imágenes PNG."
+  },
+  "pageImagesSkipped": {
+    "message": "Se omitieron {count} imágenes por cambios, restricciones o límites. Vuelve a buscar o selecciona menos imágenes."
+  },
+  "pageImagesZipFailed": {
+    "message": "No se pudo crear el ZIP. Vuelve a buscar o selecciona menos imágenes."
+  },
+  "toolJsonTreeSearch": {
+    "message": "Buscar en el árbol JSON"
+  },
+  "toolJsonTreeScope": {
+    "message": "Buscar en"
+  },
+  "toolJsonTreeBoth": {
+    "message": "Claves y valores"
+  },
+  "toolJsonTreeKeys": {
+    "message": "Solo claves"
+  },
+  "toolJsonTreeValues": {
+    "message": "Solo valores"
+  },
+  "toolJsonTreeMatches": {
+    "message": "Nodo {current} de {count}"
+  },
+  "toolJsonTreeCopyOptions": {
+    "message": "Más opciones para copiar este nodo"
+  },
+  "toolJsonTreeCopyPath": {
+    "message": "Copiar ruta del campo"
+  },
+  "toolJsonTreeCopyJsonPath": {
+    "message": "Copiar JSONPath"
+  },
+  "toolJsonTreeCopyValue": {
+    "message": "Copiar valor original"
+  },
+  "toolJsonTreeInvalidPath": {
+    "message": "La clave contiene un carácter Unicode no válido y no se puede representar en JSONPath."
+  },
+  "thirdPartyQrFeatures": {
+    "message": "El generador de Project Nayuki convierte texto en códigos QR. jsQR, de Cosmo Wolfe y otros colaboradores, los lee en las imágenes seleccionadas. Ambos funcionan en el dispositivo."
+  },
+  "pageActionGroup": {
+    "message": "Herramientas de esta página"
+  },
+  "pageActionTables": {
+    "message": "Extraer tablas"
+  },
+  "pageActionImages": {
+    "message": "Extraer imágenes"
+  },
+  "pageActionHighlight": {
+    "message": "Resaltar palabras"
+  },
+  "pageActionRetry": {
+    "message": "La página ha cambiado o no está disponible. Vuelve a abrir el panel de la extensión en la página deseada."
+  },
+  "pageActionPaused": {
+    "message": "Las herramientas están desactivadas en este sitio o en pausa en esta sesión."
+  },
+  "pageActionReload": {
+    "message": "No se puede activar el campo de palabras clave en esta página. Guarda tu trabajo, vuelve a cargar la página e inténtalo de nuevo."
+  },
+  "privacyWorkspace": {
+    "message": "Al guardar un espacio de trabajo, su nombre y las URL completas que elijas permanecen en este dispositivo hasta que los elimines. No se incluyen en la sincronización ni en las copias de seguridad de los ajustes. Al confirmar la restauración, el navegador visita las URL elegidas, salvo las que detecte abiertas en ventanas normales."
+  },
+  "privacyPageTools": {
+    "message": "La extracción de tablas e imágenes cargadas, el resaltado y el procesamiento de códigos QR se realizan en el dispositivo. El texto marcado como original y la colección de extractos solo se conservan en la memoria de la sesión. El original se conserva hasta 10 minutos. Guarda los extractos antes de cerrar o recargar la página de búsqueda. La colección también se borra tras 10 minutos de inactividad."
+  },
+  "toolQrCode": {
+    "message": "Código QR"
+  },
+  "toolQrCodeDescription": {
+    "message": "Genera un código QR a partir de una URL o texto, o léelo desde una imagen local."
+  },
+  "toolKeywordQr": {
+    "message": "QR generar escanear leer"
+  },
+  "toolQrReadImage": {
+    "message": "Lectura de imagen"
+  },
+  "toolQrChoose": {
+    "message": "Elegir imagen"
+  },
+  "toolQrText": {
+    "message": "URL o texto"
+  },
+  "toolQrInputHint": {
+    "message": "Escribe o pega una URL o texto aquí"
+  },
+  "toolQrFormats": {
+    "message": "Imágenes estáticas PNG, JPEG o WebP · Hasta {size} MiB"
+  },
+  "toolQrResult": {
+    "message": "Texto detectado"
+  },
+  "toolQrPreview": {
+    "message": "Vista previa del código QR"
+  },
+  "toolQrCopyImage": {
+    "message": "Copiar imagen"
+  },
+  "toolQrSafety": {
+    "message": "El resultado se muestra como texto. Los enlaces no se abren automáticamente."
+  },
+  "toolQrBudget": {
+    "message": "UTF-8 · Hasta {limit} bytes"
+  },
+  "toolQrAwaitImage": {
+    "message": "Elige una imagen para leer su código QR."
+  },
+  "toolQrAwaitText": {
+    "message": "El código QR aparecerá aquí al escribir."
+  },
+  "toolQrProcessing": {
+    "message": "Procesando en el dispositivo…"
+  },
+  "toolQrRead": {
+    "message": "Código QR leído."
+  },
+  "toolQrCreated": {
+    "message": "Código QR generado."
+  },
+  "toolQrTextLimit": {
+    "message": "El texto supera los {limit} bytes en UTF-8. Acórtalo para generar el código QR."
+  },
+  "toolQrImageLimit": {
+    "message": "Usa una imagen de hasta {pixels} píxeles en total y {side} píxeles por lado."
+  },
+  "toolQrImageFormat": {
+    "message": "Elige una imagen estática en formato PNG, JPEG o WebP."
+  },
+  "toolQrInvalidImage": {
+    "message": "La imagen está vacía o dañada. Elige otra."
+  },
+  "toolQrNotFound": {
+    "message": "No se detectó un código QR. Prueba con una imagen nítida del código completo."
+  },
+  "toolQrNotText": {
+    "message": "El código QR no contiene texto legible o utiliza una codificación no compatible."
+  },
+  "toolQrTimeout": {
+    "message": "Se agotó el tiempo de procesamiento. Prueba con una imagen más pequeña o un texto más corto."
+  },
+  "toolQrFailed": {
+    "message": "No se pudo procesar el código QR en el dispositivo. Vuelve a cargar la herramienta e inténtalo de nuevo."
+  },
+  "toolQrImageCopyFailed": {
+    "message": "No se pudo copiar la imagen. Puedes descargar el archivo PNG."
+  },
+  "toolQrDownloadFailed": {
+    "message": "No se pudo iniciar la descarga. Inténtalo de nuevo."
+  },
+  "pageTablesSource": {
+    "message": "Tabla de esta página"
+  },
+  "pageTablesNumber": {
+    "message": "Tabla {count}"
+  },
+  "pageTablesPick": {
+    "message": "Elegir en la página"
+  },
+  "pageTablesRefresh": {
+    "message": "Actualizar"
+  },
+  "pageTablesCancel": {
+    "message": "Cancelar selección"
+  },
+  "pageTablesPickHint": {
+    "message": "Haz clic en una tabla de la página para ver su contenido."
+  },
+  "pageTablesScope": {
+    "message": "Solo se incluye el contenido visible ya cargado en esta página. No se desplaza ni se cambia de página automáticamente."
+  },
+  "pageTablesListLimit": {
+    "message": "La lista abarca las primeras {count} tablas. Elige las demás en la página."
+  },
+  "pageTablesEmpty": {
+    "message": "No se encontraron tablas HTML visibles. Actualiza la lista cuando se cargue la página."
+  },
+  "pageTablesUnavailable": {
+    "message": "La tabla ha desaparecido o no tiene texto visible. Actualiza o elige otra tabla."
+  },
+  "pageTablesLimit": {
+    "message": "La tabla o el resultado es demasiado grande. Elige una tabla más pequeña u otro formato."
+  },
+  "pageTablesOverlap": {
+    "message": "Las celdas combinadas se solapan y no se pueden determinar las columnas. Elige otra tabla."
+  },
+  "pageTablesPreview": {
+    "message": "Vista previa de la tabla"
+  },
+  "pageTablesSize": {
+    "message": "Filas {rows} · Columnas {columns}"
+  },
+  "pageTablesHidden": {
+    "message": "Filas ocultas omitidas: {count}."
+  },
+  "pageTablesMerged": {
+    "message": "Celdas combinadas: {count}. Cada valor aparece en la celda superior izquierda."
+  },
+  "pageTablesClipped": {
+    "message": "La vista previa muestra las primeras {rows} filas y {columns} columnas. Los textos largos pueden aparecer recortados. Abre el texto de exportación para ver los valores completos."
+  },
+  "pageTablesFormat": {
+    "message": "Formato"
+  },
+  "pageTablesSpreadsheet": {
+    "message": "Hoja de cálculo (TSV)"
+  },
+  "pageTablesCsv": {
+    "message": "CSV"
+  },
+  "pageTablesMarkdown": {
+    "message": "Markdown"
+  },
+  "pageTablesJson": {
+    "message": "JSON"
+  },
+  "pageTablesSql": {
+    "message": "SQL (MySQL)"
+  },
+  "pageTablesHeader": {
+    "message": "Usar la primera fila como encabezado"
+  },
+  "pageTablesHeaders": {
+    "message": "Combinar las primeras {count} filas de encabezado"
+  },
+  "pageTablesNoRows": {
+    "message": "SQL necesita una fila de datos. Desactiva el encabezado o elige otra tabla."
+  },
+  "pageTablesProtected": {
+    "message": "Se añadieron apóstrofos antes de posibles fórmulas en {count} celdas. Revísalas antes de importar."
+  },
+  "pageTablesSqlHint": {
+    "message": "Revisa los nombres de tabla y columnas. Usa consultas parametrizadas para escribir en la base de datos."
+  },
+  "pageTablesOutput": {
+    "message": "Ver texto de exportación"
+  },
+  "pageTablesCopy": {
+    "message": "Copiar"
+  },
+  "pageTablesCopySheet": {
+    "message": "Copiar para hoja de cálculo"
+  },
+  "pageTablesCopied": {
+    "message": "Se ha copiado al portapapeles."
+  },
+  "pageTablesManual": {
+    "message": "El portapapeles no está disponible. Copia manualmente el texto seleccionado."
+  },
+  "pageTablesDownload": {
+    "message": "Descargar"
+  },
+  "pageTablesDownloading": {
+    "message": "Descarga solicitada."
+  },
+  "pageTablesDownloadFailed": {
+    "message": "No se pudo descargar. Copia el texto de exportación."
+  },
+  "tabOrganizeActions": {
+    "message": "Organizar pestañas seleccionadas"
+  },
+  "tabOrganizeActive": {
+    "message": "Activa"
+  },
+  "tabOrganizeAppend": {
+    "message": "Pestañas actuales: {count} · Añadir al final"
+  },
+  "tabOrganizeClose": {
+    "message": "Cerrar selección"
+  },
+  "tabOrganizeCloseCount": {
+    "message": "Cerrar pestañas ({count})"
+  },
+  "tabOrganizeCloseNote": {
+    "message": "Podrías perder cambios sin guardar. El navegador podría cerrar las pestañas sin volver a preguntar."
+  },
+  "tabOrganizeConfirmCount": {
+    "message": "{action} ({count})"
+  },
+  "tabOrganizeDestination": {
+    "message": "Elegir ventana de destino"
+  },
+  "tabOrganizeDiscard": {
+    "message": "Suspender"
+  },
+  "tabOrganizeDiscardNote": {
+    "message": "Las páginas podrían recargarse al volver a ellas. Podrías perder datos sin guardar o interrumpir llamadas o grabaciones."
+  },
+  "tabOrganizeDuplicateNote": {
+    "message": "Las pestañas con la misma URL pueden tener distintos datos en sus formularios. Si cierras pestañas a la vez por tu cuenta, podrías perder la última copia."
+  },
+  "tabOrganizeExactHint": {
+    "message": "Revisa todas las copias que coinciden sin cambiar tu selección."
+  },
+  "tabOrganizeFailed": {
+    "message": "Error"
+  },
+  "tabOrganizeFirstTab": {
+    "message": "Crear con la primera pestaña que se pueda mover"
+  },
+  "tabOrganizeInvalid": {
+    "message": "Volver a seleccionar"
+  },
+  "tabOrganizeKeep": {
+    "message": "Conservar"
+  },
+  "tabOrganizeKeepRule": {
+    "message": "Conserva al menos una pestaña por grupo. Las protegidas deben quedar abiertas."
+  },
+  "tabOrganizeLastKeep": {
+    "message": "Conserva otra pestaña del grupo antes de cerrar esta."
+  },
+  "tabOrganizeLocate": {
+    "message": "Ir a la pestaña"
+  },
+  "tabOrganizeLocked": {
+    "message": "Debe conservarse"
+  },
+  "tabOrganizeManualOnly": {
+    "message": "Selecciona las pestañas una a una. Compara los parámetros de seguimiento y las anclas de sección de las URL. Se excluyen los duplicados exactos."
+  },
+  "tabOrganizeMove": {
+    "message": "Mover a ventana"
+  },
+  "tabOrganizeMoveNote": {
+    "message": "Mover pestañas activas o con audio puede cambiar el foco o interrumpir una llamada."
+  },
+  "tabOrganizeMoveOrder": {
+    "message": "Mover en orden de selección"
+  },
+  "tabOrganizeMute": {
+    "message": "Silenciar"
+  },
+  "tabOrganizeNewWindow": {
+    "message": "Ventana nueva"
+  },
+  "tabOrganizeNoDifference": {
+    "message": "Sin parámetros de seguimiento ni anclas detectados"
+  },
+  "tabOrganizeNoMove": {
+    "message": "Mantener en su lugar"
+  },
+  "tabOrganizeNoReady": {
+    "message": "No hay pestañas que procesar."
+  },
+  "tabOrganizeOptIn": {
+    "message": "Marcar para incluir en el cierre"
+  },
+  "tabOrganizePaused": {
+    "message": "Cierre en pausa"
+  },
+  "tabOrganizePausedNote": {
+    "message": "Volver a comprobar no repite la solicitud de cierre. Si se confirma el cierre, se continuará con las demás pestañas. Omitir esta pestaña no cancela la solicitud inicial."
+  },
+  "tabOrganizePendingClose": {
+    "message": "Por cerrar"
+  },
+  "tabOrganizePin": {
+    "message": "Fijar"
+  },
+  "tabOrganizePinNote": {
+    "message": "Las pestañas pueden entrar o salir del área fijada. Invertir el cambio podría no recuperar el orden original."
+  },
+  "tabOrganizeProtected": {
+    "message": "Protegidas"
+  },
+  "tabOrganizeReady": {
+    "message": "Aptas"
+  },
+  "tabOrganizeRestoreNote": {
+    "message": "Usa «{command}» para volver a abrir el último elemento cerrado. No se puede deshacer todo el lote."
+  },
+  "tabOrganizeRefusedNote": {
+    "message": "El navegador rechazó el cierre. Comprobar el estado no reenvía la solicitud. Omite esta pestaña o detén el proceso."
+  },
+  "tabOrganizeRecheckRefused": {
+    "message": "Comprobar estado"
+  },
+  "tabOrganizeRecheckContinue": {
+    "message": "Comprobar y seguir cerrando"
+  },
+  "tabOrganizeResumeClose": {
+    "message": "Seguir cerrando"
+  },
+  "tabOrganizeResumeNote": {
+    "message": "Se cerró la pestaña anterior. Al continuar, se revisarán y cerrarán las demás pestañas que cumplan los requisitos."
+  },
+  "tabOrganizeResult": {
+    "message": "Resultado"
+  },
+  "tabOrganizeReviewDuplicates": {
+    "message": "Revisar duplicados"
+  },
+  "tabOrganizeReviewFailed": {
+    "message": "Revisar pestañas con error ({count})"
+  },
+  "tabOrganizeRunning": {
+    "message": "Organizando pestañas"
+  },
+  "tabOrganizeSatisfied": {
+    "message": "Sin cambios necesarios"
+  },
+  "tabOrganizeScopeCheck": {
+    "message": "Se comprobarán las pestañas seleccionadas antes de continuar."
+  },
+  "tabOrganizeSimilar": {
+    "message": "URL similares"
+  },
+  "tabOrganizeSkip": {
+    "message": "Omitir esta pestaña y continuar"
+  },
+  "tabOrganizeSkipped": {
+    "message": "Pestañas que se omitirán: {count}"
+  },
+  "tabOrganizeStop": {
+    "message": "Detener las acciones siguientes"
+  },
+  "tabOrganizeStopNote": {
+    "message": "Detener el proceso no cancela las solicitudes ya enviadas."
+  },
+  "tabOrganizeStopped": {
+    "message": "Detenido"
+  },
+  "tabOrganizeSuccess": {
+    "message": "Completadas"
+  },
+  "tabOrganizeSuggested": {
+    "message": "Se recomienda conservar"
+  },
+  "tabOrganizeUnconfirmed": {
+    "message": "Sin confirmar"
+  },
+  "tabOrganizeUnconfirmedNote": {
+    "message": "Quedan solicitudes sin confirmar. Comprueba las pestañas antes de repetir la operación."
+  },
+  "tabOrganizeUndoMute": {
+    "message": "Deshacer cambio de sonido"
+  },
+  "tabOrganizeUnexecuted": {
+    "message": "Sin ejecutar"
+  },
+  "tabOrganizeUnmute": {
+    "message": "Activar sonido"
+  },
+  "tabOrganizeUnpin": {
+    "message": "Desfijar"
+  },
+  "tabWorkspaceReviewSkipped": {
+    "message": "Pestañas omitidas por posibles datos sensibles en la URL u otras restricciones: {count}."
+  },
+  "tabWorkspaceReviewDuplicates": {
+    "message": "URL duplicadas omitidas: {count}."
+  },
+  "tabWorkspaceNew": {
+    "message": "Guardar pestañas seleccionadas"
+  },
+  "tabWorkspaceLocal": {
+    "message": "Solo se guardan en este dispositivo el nombre del espacio y las URL completas, sin sincronización ni copias de la configuración. No se guardan títulos, contenido, formularios, posición de desplazamiento ni sesiones iniciadas. Puedes guardar hasta {max} pestañas a la vez. Las originales siguen abiertas."
+  },
+  "tabWorkspaceEmpty": {
+    "message": "Aún no hay espacios de trabajo. Selecciona pestañas en la lista y guárdalas aquí."
+  },
+  "tabWorkspaceUsage": {
+    "message": "Espacios de trabajo {count} / {groups}"
+  },
+  "tabWorkspaceName": {
+    "message": "Nombre del espacio de trabajo"
+  },
+  "tabWorkspaceDefault": {
+    "message": "Espacio de trabajo {number}"
+  },
+  "tabWorkspaceCount": {
+    "message": "Pestañas: {count}"
+  },
+  "tabWorkspaceReview": {
+    "message": "Las URL completas pueden contener información privada. Revísalas antes de guardarlas en este dispositivo."
+  },
+  "tabWorkspaceSelect": {
+    "message": "Seleccionar disponibles · {count} de {total} seleccionadas"
+  },
+  "tabWorkspaceSaved": {
+    "message": "Pestañas guardadas: {count}. Las originales siguen abiertas."
+  },
+  "tabWorkspaceRename": {
+    "message": "Cambiar nombre"
+  },
+  "tabWorkspaceRenamed": {
+    "message": "Se cambió el nombre del espacio de trabajo."
+  },
+  "tabWorkspaceDelete": {
+    "message": "Eliminar espacio"
+  },
+  "tabWorkspaceConfirmDelete": {
+    "message": "¿Eliminar para siempre este espacio y todas sus URL guardadas ({count})? Las pestañas abiertas seguirán abiertas."
+  },
+  "tabWorkspaceDeleted": {
+    "message": "Se eliminó el espacio de trabajo."
+  },
+  "tabWorkspaceRestore": {
+    "message": "Restaurar selección"
+  },
+  "tabWorkspaceRestoreHint": {
+    "message": "Las páginas seleccionadas se abrirán en segundo plano en esta ventana. Se omitirán las URL ya abiertas en ventanas normales. Recarga para comprobarlo de nuevo."
+  },
+  "tabWorkspaceExisting": {
+    "message": "Ya abierta, omitida"
+  },
+  "tabWorkspaceOpening": {
+    "message": "Abriendo"
+  },
+  "tabWorkspaceOpened": {
+    "message": "Abierta"
+  },
+  "tabWorkspaceOpenFailed": {
+    "message": "Error al abrir"
+  },
+  "tabWorkspaceNotConfirmed": {
+    "message": "Sin confirmar"
+  },
+  "tabWorkspaceNotRun": {
+    "message": "No intentado"
+  },
+  "tabWorkspaceProgress": {
+    "message": "Restaurando · {count} / {total}"
+  },
+  "tabWorkspaceResult": {
+    "message": "Abiertas {opened} · Abriendo {opening} · Ya abiertas {existing} · Fallidas {failed} · Sin confirmar {unconfirmed} · Sin intentar {stopped}"
+  },
+  "tabWorkspacePrivate": {
+    "message": "Los espacios de trabajo requieren una ventana normal."
+  },
+  "tabWorkspaceNoSelection": {
+    "message": "Primero selecciona pestañas en la lista."
+  },
+  "tabWorkspaceNoSafeTabs": {
+    "message": "No hay páginas aptas. Selecciona páginas HTTP o HTTPS normales cuya URL no contenga datos sensibles."
+  },
+  "tabWorkspaceTabLimit": {
+    "message": "Selecciona hasta {max} pestañas a la vez."
+  },
+  "tabWorkspaceGroupLimit": {
+    "message": "Se alcanzó el límite de {groups} espacios. Elimina uno antes de guardar otro."
+  },
+  "tabWorkspaceSizeLimit": {
+    "message": "El total superaría 512 KiB. Selecciona menos pestañas o elimina un espacio que ya no uses."
+  },
+  "tabWorkspaceInvalidName": {
+    "message": "Escribe un nombre de hasta {length} caracteres sin URL ni información sensible."
+  },
+  "tabWorkspaceNameTaken": {
+    "message": "Ya existe un espacio de trabajo con ese nombre."
+  },
+  "tabWorkspaceBusy": {
+    "message": "Otra ventana está usando los espacios de trabajo. Inténtalo de nuevo en unos instantes."
+  },
+  "tabWorkspaceChanged": {
+    "message": "El espacio de trabajo ha cambiado. Recarga y revísalo de nuevo."
+  },
+  "tabWorkspaceIsolation": {
+    "message": "No se pudieron verificar {count} espacios de trabajo. Puedes ver y restaurar los demás. Resuelve el problema antes de crear, renombrar o eliminar otros espacios."
+  },
+  "tabWorkspaceInvalidGroup": {
+    "message": "No se pudo leer el espacio {index}"
+  },
+  "tabWorkspaceRemoveInvalid": {
+    "message": "Eliminar entrada ilegible"
+  },
+  "tabWorkspaceConfirmRemoveInvalid": {
+    "message": "¿Eliminar para siempre el espacio {index} y todas sus URL? Esta acción no se puede deshacer."
+  },
+  "tabWorkspaceInvalidData": {
+    "message": "No se pudieron validar los datos locales. No se abrió ninguna página ni se sobrescribieron datos."
+  },
+  "tabWorkspaceReadFailed": {
+    "message": "No se pudo verificar la ventana o leer los espacios locales. Recarga e inténtalo de nuevo."
+  },
+  "tabWorkspaceWriteFailed": {
+    "message": "No se pudieron actualizar los espacios locales. Comprueba el espacio disponible e inténtalo de nuevo."
+  },
+  "tabWorkspaceUnverified": {
+    "message": "No se pudo confirmar el cambio. Recarga la lista antes de volver a intentarlo."
+  },
+  "tabBatchReasonSplitUnknown": {
+    "message": "Se omitió porque no se pudo confirmar si la pestaña está en una vista dividida."
+  },
+  "tabBatchReasonGroupUnknown": {
+    "message": "Se omitió porque no se pudo confirmar si la pestaña pertenece a un grupo."
+  },
+  "tabWorkspaceReviewContainers": {
+    "message": "Se omitieron {count} pestañas de contenedores no predeterminados."
+  },
+  "tabFullTextClipsCountdown": {
+    "message": "Los extractos se borrarán en {time}. Consérvalos aquí o guarda una copia."
+  },
+  "tabFullTextClipsKeep": {
+    "message": "Conservar aquí"
+  },
+  "tabFullTextClipsSave": {
+    "message": "Vista previa y guardar"
+  },
+  "tabFullTextClipsConfirmRemove": {
+    "message": "¿Eliminar este grupo de extractos y sus notas? No se puede deshacer."
+  },
+  "tabFullTextClipsExpand": {
+    "message": "Mostrar texto completo"
+  },
+  "tabFullTextClipsCollapse": {
+    "message": "Contraer texto"
+  },
+  "mouseMultiStepBindings": {
+    "message": "Gestos de varios pasos",
+    "description": "手势和摇杆设置"
+  },
+  "mousePreviewGesture": {
+    "message": "Previsualizar gesto",
+    "description": "手势和摇杆设置"
+  },
+  "helpProjectGuide": {
+    "message": "Guía del proyecto",
+    "description": "帮助和浏览器权限"
+  },
+  "tabFullTextRestart": {
+    "message": "Volver a empezar en una pestaña nueva",
+    "description": "跨标签页全文搜索"
+  },
+  "toolWorkbenchInputTextRequired": {
+    "message": "La entrada de la herramienta debe ser texto.",
+    "description": "本地工具输入错误"
+  },
+  "cursorFileHelp": {
+    "message": "Solo PNG estático, ≤256 KiB y ≤128×128 píxeles.",
+    "description": "本机自定义指针"
+  },
+  "cursorFileType": {
+    "message": "Tipo de archivo no admitido. Elige un PNG estático.",
+    "description": "本机自定义指针"
+  },
+  "cursorFileSize": {
+    "message": "El archivo es demasiado grande. Elige un PNG de hasta 256 KiB.",
+    "description": "本机自定义指针"
+  },
+  "cursorFileDimensions": {
+    "message": "Imagen demasiado grande. Ni el ancho ni el alto pueden superar los 128 píxeles.",
+    "description": "本机自定义指针"
+  },
+  "cursorFileAnimated": {
+    "message": "No se admiten archivos PNG animados (APNG). Elige un PNG estático.",
+    "description": "本机自定义指针"
+  },
+  "cursorFileInvalid": {
+    "message": "No se pudo decodificar la imagen. Elige un archivo PNG válido y completo.",
+    "description": "本机自定义指针"
+  },
+  "cursorFileRead": {
+    "message": "No se pudo leer el archivo local. Comprueba que sea accesible y vuelve a seleccionarlo.",
+    "description": "本机自定义指针"
+  },
+  "modifierAltMac": {
+    "message": "Opción (⌥)",
+    "description": "平台修饰键显示"
+  },
+  "modifierMetaMac": {
+    "message": "Comando (⌘)",
+    "description": "平台修饰键显示"
+  },
+  "modifierControlMac": {
+    "message": "Control (⌃)",
+    "description": "平台修饰键显示"
+  },
+  "modifierMetaWindows": {
+    "message": "Tecla Windows",
+    "description": "平台修饰键显示"
+  },
+  "commandManageWorkspace": {
+    "message": "Gestionar espacios de trabajo de pestañas"
+  },
+  "commandManageDuplicates": {
+    "message": "Revisar pestañas duplicadas"
+  },
+  "commandManageClips": {
+    "message": "Abrir colección de extractos"
+  },
+  "commandManageHint": {
+    "message": "Solo abre la vista de gestión"
+  },
+  "commandManageEmptyClips": {
+    "message": "La colección está vacía. Añade extractos desde el menú de selección de texto o los resultados de búsqueda."
+  },
+  "onboardingScenesFirefox": {
+    "message": "Acceso a sitios en Firefox"
+  },
+  "onboardingScenesPermission": {
+    "message": "Si la extensión no responde en una página web normal, comprueba sus permisos de acceso a sitios."
+  },
+  "onboardingScenesMouse": {
+    "message": "En los ajustes del ratón puedes consultar y modificar los gestos de rueda y de botones combinados."
+  },
+  "onboardingScenesCommands": {
+    "message": "En una página web normal, pulsa : para abrir el centro de comandos. Escribe ft para buscar entre pestañas, md para convertir la página a Markdown o qr para usar códigos QR."
+  },
+  "onboardingScenesPage": {
+    "message": "Para extraer tablas o imágenes o resaltar palabras clave, abre la ventana emergente de la barra de herramientas en la página que te interesa."
+  },
+  "commandDiscoveryWorkspace": {
+    "message": "espacio de trabajo workspace 工作区 工作區"
+  },
+  "commandDiscoveryDuplicates": {
+    "message": "pestañas duplicadas duplicate tabs dedupe 去重 重复标签 重複分頁"
+  },
+  "commandDiscoveryClips": {
+    "message": "extractos fragmentos clips excerpts 摘录集 摘錄集"
+  },
+  "commandDiscoveryCloseLeft": {
+    "message": "cerrar pestañas de la izquierda close tabs on the left 关闭左侧标签页 關閉左側分頁"
+  },
+  "commandDiscoveryCloseRight": {
+    "message": "cerrar pestañas de la derecha close tabs on the right 关闭右侧标签页 關閉右側分頁"
+  },
+  "commandDiscoveryFullText": {
+    "message": "buscar en el texto completo full text search 全文搜索 全文搜尋"
+  },
+  "commandDiscoverySelection": {
+    "message": "selección inteligente smart selection 智能划词 智慧劃詞"
+  },
+  "commandDiscoveryCompare": {
+    "message": "comparar textos diferencias compare text diff 文本对比 差异 文字比對 差異"
+  },
+  "commandDiscoveryMarkdown": {
+    "message": "convertir página web a Markdown web page to markdown 网页转 Markdown 網頁轉 Markdown"
+  },
+  "commandDiscoveryQrCode": {
+    "message": "código QR QR code 二维码 二維碼 行動條碼"
+  },
+  "commandDiscoveryJson": {
+    "message": "formatear validar JSON format validate 格式化 校验 驗證"
+  },
+  "selectionStoredInWindow": {
+    "message": "Original guardado temporalmente en esta ventana"
+  },
+  "pageImagesPickerFilters": {
+    "message": "Filtros"
+  },
+  "pageImagesPickerDownloadPng": {
+    "message": "Descargar un PNG"
+  },
+  "pageImagesPickerPngRequested": {
+    "message": "Se solicitó la descarga del PNG."
+  },
+  "pageImagesPickerPngFailed": {
+    "message": "No se pudo descargar el PNG. Vuelve a escanear e inténtalo de nuevo."
+  },
+  "pageHighlightRefreshApply": {
+    "message": "Volver a resaltar"
+  },
+  "toolReadingJsonWrap": {
+    "message": "Ajustar líneas de entrada"
+  },
+  "markdownExportSelected": {
+    "message": "Seleccionados"
+  },
+  "markdownExportAssetsTab": {
+    "message": "Adjuntos"
+  },
+  "markdownExportNoAssets": {
+    "message": "No se detectaron imágenes ni adjuntos."
+  },
+  "onboardingDragMac": {
+    "message": "Pulsa ? para ver la ayuda del teclado. Mantén Opción (⌥) al arrastrar para usar el comportamiento nativo del navegador.",
+    "description": "平台修饰键显示"
   }
 }

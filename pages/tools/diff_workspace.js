@@ -288,5 +288,32 @@ export function mountDiff(ctx) {
     left.set([title, "theme = default", ...rest].join("\n"));
     right.set([title, "theme = sage-mist", ...rest, "start-page = tools"].join("\n"));
   });
-  return { input: left, refresh };
+  // 仅由后台核验后的双侧对象填充两栏。常规选区按原样填左栏，绝不解析输入中的 JSON。
+  return {
+    // 任一侧已编辑、清空或成功导入文件后，即使两栏仍为空，也不能接收迟到的内容。
+    get interactionRevision() {
+      return left.interactionRevision + right.interactionRevision;
+    },
+    input: {
+      get pendingFile() {
+        return left.pendingFile ?? right.pendingFile;
+      },
+      set(value) {
+        // 浏览器表单恢复可能没有派发输入事件，普通选区也不能覆盖任一侧已有的内容。
+        if (left.input.value || right.input.value) throw new Error(t("toolTokenInvalid"));
+        if (typeof value === "string") return left.set(value);
+        if (
+          value?.kind !== "selectionDiff" || ctx.params?.get("source") !== "selection" ||
+          !ctx.params?.get("inputToken") ||
+          ![value.left, value.right].every((text) =>
+            typeof text === "string" && text.trim() && text.length <= 65536 &&
+            new TextEncoder().encode(text).byteLength <= 65536
+          )
+        ) throw new Error(t("toolTokenInvalid"));
+        left.set(value.left);
+        right.set(value.right);
+      },
+    },
+    refresh,
+  };
 }

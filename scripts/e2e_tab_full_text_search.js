@@ -2345,6 +2345,14 @@ try {
         await result.waitForFunction(() =>
           document.querySelector("#extract-dialog")?.open &&
           document.querySelector("#extract-content")?.value.length > 0, { timeout: 15000 });
+        assert(
+          await result.$eval("#extract-body", (body) => {
+            const warning = body.querySelector("#extract-warning").getBoundingClientRect();
+            return body.scrollTop === 0 && warning.top >= body.getBoundingClientRect().top &&
+              warning.bottom <= body.getBoundingClientRect().bottom + 1;
+          }),
+          `${locale}/${scheme} 新预览应从完整的隐私提示开始`,
+        );
         if (inspectA11y) {
           assert(
             await result.$eval(
@@ -2357,6 +2365,7 @@ try {
           const has = (role, name) => tree.some((node) => node.role === role && node.name === name);
           assert(
             has("dialog", catalog.tabFullTextPreviewTitle.message) &&
+              has("textbox", catalog.tabFullTextPreviewTitle.message) &&
               [
                 "tabFullTextClose",
                 "tabFullTextCopyMarkdown",
@@ -2384,7 +2393,10 @@ try {
             const close = dialog.querySelector('[data-action="close-extract"]');
             const closeRange = document.createRange();
             closeRange.selectNodeContents(close);
-            const heading = document.querySelector("#extract-title")?.firstChild;
+            const titleNode = dialog.querySelector("#extract-title");
+            const heading = titleNode?.firstChild;
+            const head = dialog.querySelector(".dialog-head").getBoundingClientRect();
+            const button = close.getBoundingClientRect();
             const text = heading?.textContent || "";
             let splitWord = false;
             for (const match of text.matchAll(/[A-Za-z]{3,}/g)) {
@@ -2394,6 +2406,12 @@ try {
               if (word.getClientRects().length > 1) splitWord = true;
             }
             return document.querySelector("#extract-title")?.textContent === title &&
+              titleNode.getClientRects().length === 1 &&
+              dialog.innerText.split(title).length === 2 &&
+              dialog.querySelector("#extract-content").getAttribute("aria-labelledby") === "extract-title" &&
+              Math.abs(button.right - head.right) <= 1 && Math.abs(button.top - head.top) <= 1 &&
+              button.top >= rect.top && button.bottom <= Math.min(rect.bottom, doc.clientHeight) + 1 &&
+              button.left >= rect.left && button.right <= rect.right + 1 &&
               rect.left >= -1 && rect.right <= doc.clientWidth + 1 &&
               doc.scrollWidth <= doc.clientWidth + 1 && closeRange.getClientRects().length === 1 &&
               !splitWord;

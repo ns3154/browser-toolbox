@@ -32,6 +32,8 @@ const roots = [
   "pages/smart_selection_page.html",
   "pages/smart_selection_page.js",
   "pages/smart_selection_page.css",
+  "pages/highlight_input.html",
+  "pages/highlight_input.js",
   "pages/tab_full_text_search.html",
   "pages/tab_full_text_search.css",
   "pages/tab_full_text_search.js",
@@ -56,6 +58,7 @@ const roots = [
   "pages/link_share.css",
   "pages/tools",
   "vendor/yaml.js",
+  "vendor/qr",
 ];
 const patterns = [
   [/\bfetch\s*\(|\bfetch\s*[,;}]|\.fetcher\s*\(/, "fetch"],
@@ -70,7 +73,7 @@ const patterns = [
 // deno-fmt-ignore
 const allowed = [
   // 既有帮助链接、搜索示例和 SVG 命名空间只是静态内容，不属于网络调用。
-  { file: "pages/action.html", text: "<p><a href=\"https://github.com/philc/vimium/wiki/Permissions\"" },
+  { file: "pages/action.html", text: "<p><a href=\"https://github.com/ns3154/browser-toolbox/blob/main/docs/permissions.md\"" },
   { file: "pages/mouse_options.html", text: "<p data-i18n=\"searchStep1Desc\">One entry per line as \"keyword: search_url [name]\" (e.g. g: https://google.com/search?q=%s Google), then click Save settings.</p>" },
   { file: "pages/mouse_options.html", text: "placeholder=\"g: https://google.com/search?q=%s Google\"></textarea>" },
   { file: "pages/mouse_options.html", text: "<dd data-i18n=\"searchSyntaxFormatDesc\">Format: keyword: URL [display name] (e.g. g: https://google.com/search?q=%s Google). %s is replaced with the URL-encoded query, %S keeps the raw query, or it is appended if omitted.</dd>" },

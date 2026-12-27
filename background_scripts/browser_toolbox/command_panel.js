@@ -100,7 +100,12 @@ export async function handleCommandPanel(
   if (!["preview", "execute"].includes(request.action)) {
     return { ok: false, code: "INVALID_OPTIONS" };
   }
-  const { commandName, toolId } = request;
+  const { commandName, toolId, managementView } = request;
+  // 视图只能细分现有命令，不能携带页面地址、选区或批处理操作。
+  if (managementView !== undefined && !(request.action === "execute" && (
+    commandName === "BrowserToolbox.showTabList" && ["workspace", "duplicates"].includes(managementView) ||
+    commandName === "BrowserToolbox.openTabFullTextSearch" && managementView === "clips"
+  ))) return { ok: false, code: "INVALID_OPTIONS" };
   const descriptor = globalThis.BrowserToolboxCommandRegistry.getCommand(commandName);
   if (
     !descriptor?.supportedInputs?.includes("ui") || descriptor.requiredContext?.length ||
@@ -174,6 +179,7 @@ export async function handleCommandPanel(
       frameId,
       documentId: current?.documentId,
       commandPanelDocumentId: current?.documentId,
+      commandPanelView: managementView,
       commandCenterTabId: centerTabId,
       commandPanelTabIds: request.confirmedTabIds,
       commandPanelDesiredState: typeof request.desiredTabState === "boolean" ? request.desiredTabState : undefined,

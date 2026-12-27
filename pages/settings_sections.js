@@ -114,6 +114,7 @@
       labelKey: "keyboard",
       searchKeys: [
         "keyMappings",
+        "settingsEAdvancedKeyboard",
         "keyboardMappingNote",
         "keyboardGuideDescription",
         "keyboardStep2Title",
@@ -188,6 +189,8 @@
         "documentFormatterAutoJavascript",
         "documentFormatterAutoJava",
         "documentFormatterMaxAutoBytes",
+        "settingsEThresholdPreset",
+        "settingsECustomBytes",
         "documentFormatterJsonDefaults",
       ],
     },

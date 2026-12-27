@@ -9,10 +9,20 @@
   const NATIVE_MENU_RETRY_DISTANCE_PX = 10;
   const NATIVE_MENU_CLICK_MAX_MS = 320;
   const NATIVE_MENU_CLICK_MAX_MOVE_PX = 6;
+  const UNRECOGNIZED_HUD_MS = 1200;
+  const MENU_HINT_MS = 2400;
+  const retryHintDocuments = new WeakSet();
   const SMART_LINK_CONTEXT_MS = 10000;
 
   function trusted(event) {
     return globalThis.isUnitTests || event.isTrusted === true;
+  }
+
+  function editorInput(event) {
+    const isEditor = globalThis.BrowserToolboxDragContextClassifier?.isEditorTarget;
+    if (!isEditor) return false;
+    const path = event.composedPath?.();
+    return path?.length ? path.some(isEditor) : isEditor(event.target);
   }
 
   function localizedMessage(key, fallback) {
@@ -44,6 +54,8 @@
       this.drag = null;
       this.settings = null;
       this.overlay = null;
+      this.hudGeneration = 0;
+      this.unrecognizedTimer = null;
       this.guard = null;
       this.wheel = null;
       this.rocker = null;
@@ -57,6 +69,9 @@
       this.lastDragMatch = null;
       this.pendingDragPointerDown = null;
       this.pendingDragMouseDown = null;
+      this.inputPointerDown = null;
+      this.inputMouseDown = null;
+      this.pageOwnsInput = false;
       this.smartSelectionDragCaptured = false;
       this.captureElement = null;
       this.capturePointerId = null;
@@ -106,6 +121,7 @@
         this.installListeners();
         this.settingsListener = (settings) => {
           this.settings = settings;
+          if (!this.showCommandHud() || !this.effective("mouse")) this.clearUnrecognizedHud();
           if (!this.smartLinkContextEnabled()) this.clearSmartLinkContext();
           this.overlay?.setTheme?.(this.settings?.general?.theme);
           this.drag?.updateSettings(this.settings.superDrag);
@@ -255,6 +271,41 @@
     showCommandHud() {
       return this.settings?.general?.showHud !== false &&
         this.settings?.mouse?.showCommandHud !== false;
+    }
+
+    clearUnrecognizedHud() {
+      // 即使提示还在等待桥接结果，也让旧手势失去显示资格。
+      this.hudGeneration++;
+      if (this.unrecognizedTimer == null) return;
+      clearTimeout(this.unrecognizedTimer);
+      this.unrecognizedTimer = null;
+      this.overlay?.hide();
+    }
+
+    showBriefHud(generation, message, duration = UNRECOGNIZED_HUD_MS) {
+      if (
+        generation !== this.hudGeneration || this.gesture || this.drag ||
+        !this.showCommandHud() || !this.effective("mouse")
+      ) return false;
+      // 抬手已清空轨迹和取消目标，计时器只管理这次文字提示。
+      this.overlay.setHud(message, true);
+      this.unrecognizedTimer = setTimeout(() => {
+        if (generation === this.hudGeneration) this.clearUnrecognizedHud();
+      }, duration);
+      return true;
+    }
+
+    showUnrecognizedHud(generation) {
+      this.showBriefHud(
+        generation,
+        globalThis.BrowserToolboxI18n?.message?.("gestureUnrecognized") || "Gesture not recognized",
+      );
+    }
+
+    showNativeMenuRetryHint() {
+      if (retryHintDocuments.has(this.document)) return;
+      const message = localizedMessage("mouseNativeMenuRetryHint", "Right-click twice quickly for the browser menu.");
+      if (this.showBriefHud(this.hudGeneration, message, MENU_HINT_MS)) retryHintDocuments.add(this.document);
     }
 
     updateGestureFeedback(
@@ -458,7 +509,10 @@
       this.listen("keydown", (event) => this.onKeyDown(event), capture);
       const blurTarget = this.document.defaultView;
       if (blurTarget?.addEventListener) {
-        const onPageHide = () => this.clearSmartLinkContext();
+        const onPageHide = () => {
+          this.clearSmartLinkContext();
+          this.clearUnrecognizedHud();
+        };
         blurTarget.addEventListener("pagehide", onPageHide, true);
         this.listeners.push(() => blurTarget.removeEventListener("pagehide", onPageHide, true));
         const onWindowBlur = () => {
@@ -510,11 +564,40 @@
           "BrowserToolbox.smartSelectionFromDrag";
     }
 
+    yieldToPage(event, checkEditor = false) {
+      // 页面可能在捕获之后取消按下并截断冒泡。下一次输入仍须复查原事件。
+      if (this.pageOwnsInput) return true;
+      if (!event.defaultPrevented && !this.inputPointerDown?.defaultPrevented &&
+          !this.inputMouseDown?.defaultPrevented && !(checkEditor && editorInput(event))) return false;
+      if (this.gesture || this.drag) {
+        this.cancelAll("page-input");
+      } else {
+        this.inputPointerDown = null;
+        this.inputMouseDown = null;
+        this.skipNextRockerRightDown = false;
+        this.guard?.reset();
+        this.rocker?.cancel();
+        this.wheel?.reset();
+      }
+      this.pageOwnsInput = !!event.buttons;
+      return true;
+    }
+
     onPointerDown(event) {
       if (this.teardownIfContextInvalidated()) return;
       if (!trusted(event) || event.pointerType && event.pointerType !== "mouse") return;
+      this.clearUnrecognizedHud();
       this.clearSmartLinkContext();
       this.skipNextRockerRightDown = false;
+      if (this.gesture?.isActive() || this.drag?.active) {
+        if (event.defaultPrevented) return;
+      } else {
+        this.pageOwnsInput = false;
+        this.inputPointerDown = null;
+        this.inputMouseDown = null;
+        if (this.yieldToPage(event, true)) return;
+        this.inputPointerDown = event;
+      }
       if (!this.gesture) {
         // 上一次已完成轨迹可能等待浏览器补发 contextmenu；新的鼠标输入开始时丢弃过期的一次性保护。
         this.guard?.clearPending();
@@ -534,6 +617,7 @@
         // 同时跳过紧随其后的右键 mousedown 摇杆追踪，避免原生菜单吞掉 mouseup 后残留按住态。
         this.rocker?.cancel();
         this.skipNextRockerRightDown = true;
+        this.inputPointerDown = null;
         return;
       }
       if (!isRightGesture) this.guard?.clearNativeMenuRetry();
@@ -626,6 +710,7 @@
     }
 
     onPointerDownBubble(event) {
+      if (this.inputPointerDown === event && this.yieldToPage(event)) return;
       if (!trusted(event) || event.button !== 0 || !this.drag || this.drag.active) return;
       if (this.pendingDragPointerDown !== event) return;
       this.pendingDragPointerDown = null;
@@ -638,6 +723,12 @@
     onMouseDown(event) {
       if (this.teardownIfContextInvalidated()) return;
       if (!trusted(event)) return;
+      if (this.gesture?.isActive() || this.drag?.active) {
+        if (event.defaultPrevented) return;
+      } else {
+        if (this.yieldToPage(event, true)) return;
+        this.inputMouseDown = event;
+      }
       if (this.drag && !this.drag.active && event.button === 0) {
         if (this.pageClaimedPointer(this.pendingDragPointerDown)) {
           this.cancelSuperDrag();
@@ -649,6 +740,7 @@
       if (this.skipNextRockerRightDown && event.button === 2) {
         // 本次右键已在 pointerdown 阶段放行给原生菜单，不能再写入摇杆按住态。
         this.skipNextRockerRightDown = false;
+        this.inputMouseDown = null;
         return;
       }
       const gestureButton = this.gestureButton();
@@ -679,6 +771,7 @@
     }
 
     onMouseDownBubble(event) {
+      if (this.inputMouseDown === event && this.yieldToPage(event)) return;
       if (!trusted(event) || event.button !== 0 || !this.drag || this.drag.active) return;
       if (this.pendingDragMouseDown !== event) return;
       this.pendingDragMouseDown = null;
@@ -689,6 +782,7 @@
       }
       if (this.drag.context?.type === "IMAGE") {
         // 页面未接管该图片的 mousedown；冒泡阶段再阻止默认行为，避免 Chrome 启动原生图片拖拽或选区。
+        this.inputMouseDown = null;
         event.preventDefault();
       }
     }
@@ -696,6 +790,12 @@
     onPointerMove(event) {
       if (this.teardownIfContextInvalidated()) return;
       if (!trusted(event)) return;
+      if (!this.gesture && !this.drag && !this.inputPointerDown && !this.inputMouseDown &&
+          !event.buttons) return;
+      if (this.yieldToPage(event)) return;
+      // 首次移动已确认按下结果，后续轨迹不再持有起点事件和页面节点。
+      this.inputPointerDown = null;
+      this.inputMouseDown = null;
       if (this.gesture) {
         const rawEvents = typeof event.getCoalescedEvents === "function"
           ? event.getCoalescedEvents()
@@ -769,6 +869,11 @@
     async onPointerUp(event) {
       if (this.teardownIfContextInvalidated()) return;
       if (!trusted(event)) return;
+      const yielded = this.yieldToPage(event);
+      this.inputPointerDown = null;
+      this.inputMouseDown = null;
+      this.pageOwnsInput = false;
+      if (yielded) return;
       this.wheel?.release(event.button);
       let completionPromise = null;
       if (this.gesture && event.button === this.gestureButton()) {
@@ -785,9 +890,10 @@
         const bridge = this.bridge;
         const gestureRequestId = this.gestureRequestId;
         const result = this.gesture.end(event.timeStamp || Date.now());
-        // 仅当本次确实在按下阶段拦下了早到的系统菜单，且是短轻点未发生明显位移时，才允许快速双击弹出原生菜单。
+        // 只有拦下早到菜单的普通轻点才可重试。滚轮命令不移动指针，也可能以候选态抬键。
         const shouldArmNativeMenuRetry = result.state === "NATIVE_CONTEXT_MENU" &&
           event.button === 2 &&
+          !this.gesture.rightWheelCommandDispatched &&
           this.settings.mouse.suppressContextMenuAfterActivation !== false &&
           this.guard?.earlyContextMenuSuppressed === true &&
           (result.durationMs ?? 0) <= NATIVE_MENU_CLICK_MAX_MS &&
@@ -807,19 +913,21 @@
         this.lastGestureMatch = null;
         if (result.state !== "COMPLETED") {
           bridge?.cancel();
+          this.overlay.hide();
           if (shouldArmNativeMenuRetry) {
             // 首次右键轻点不伪造菜单，只给下一次近距离右键保留一个短暂的原生菜单入口。
             this.guard.armNativeMenuRetry(
               { x: event.clientX, y: event.clientY },
               NATIVE_MENU_RETRY_MS,
             );
+            this.showNativeMenuRetryHint();
           }
-          this.overlay.hide();
         } else {
           event.preventDefault();
           event.stopPropagation();
           this.overlay.hide();
           const pointerPoint = { x: event.clientX, y: event.clientY };
+          const generation = this.hudGeneration;
           completionPromise = (async () => {
             const settings = await this.waitForSettings();
             if (this.teardownIfContextInvalidated()) {
@@ -856,18 +964,10 @@
                 this.destroy();
                 return;
               }
-            } else if (!this.gesture && this.showCommandHud()) {
-              this.overlay.setHud(
-                globalThis.BrowserToolboxI18n?.message("gestureUnrecognized") ||
-                  "Gesture not recognized",
-                true,
-              );
             }
             bridge?.finish(result.pattern);
-            if (!this.gesture) {
-              this.guard.deactivate();
-              this.overlay.hide();
-            }
+            if (!this.gesture) this.guard.deactivate();
+            if (bridgeReady && !match.exact) this.showUnrecognizedHud(generation);
           })();
         }
       }
@@ -934,7 +1034,8 @@
 
     onMouseUp(event) {
       this.wheel?.release(event.button);
-      if (!trusted(event) || !this.rocker?.pointerUp(event.button, event.buttons)) return;
+      if (!trusted(event) || !this.rocker?.pointerUp(event.button, event.buttons) ||
+          event.defaultPrevented) return;
       event.preventDefault();
       event.stopPropagation();
     }
@@ -943,12 +1044,16 @@
       if (this.teardownIfContextInvalidated()) return;
       // 每次菜单事件都替换旧候选；被手势拦截或键盘呼出的菜单不留下链接文字。
       this.clearSmartLinkContext();
+      // 仅可信输入能触发候选早拦；保留已完成轨迹的一次性延迟菜单保护。
+      if (!trusted(event) && !this.guard?.pending) return;
+      if (this.yieldToPage(event, !this.guard?.pending && !this.gesture?.isActive() && !this.drag?.active)) return;
       if (this.gestureButton() === 2 && event.button === 0) {
         // 键盘呼出原生菜单也会接管后续鼠标焦点，清理未完成的摇杆状态但不拦截菜单本身。
         if (!event.defaultPrevented) this.rocker?.cancel();
         return;
       }
       if (this.guard?.shouldSuppress()) {
+        if (this.guard.provisional && event.button !== 2) return;
         if (
           this.guard.provisional &&
           this.gesture?.state === "PENDING" &&
@@ -966,6 +1071,11 @@
           }
         }
         event.preventDefault();
+        if (!event.defaultPrevented) {
+          // 不可取消的菜单已经交给浏览器，不能为它登记重试或显示提示。
+          this.cancelAll("native-context-menu");
+          return;
+        }
         event.stopPropagation();
         this.guard.consume();
         return;
@@ -1045,6 +1155,7 @@
     onWheel(event) {
       if (this.teardownIfContextInvalidated()) return;
       if (!trusted(event) || !this.effective("wheel")) return;
+      if (this.yieldToPage(event, !!event.buttons)) return;
       const result = this.wheel.handle({
         buttons: event.buttons,
         deltaY: event.deltaY,
@@ -1057,6 +1168,10 @@
         item.direction === result.direction
       );
       if (!binding) return;
+      // 仅标记本次按下，保留原有菜单保护与滚轮累计、连发、释放流程。
+      if (result.button === "RIGHT_BUTTON" && this.gesture?.state === "PENDING") {
+        this.gesture.rightWheelCommandDispatched = true;
+      }
       event.preventDefault();
       event.stopPropagation();
       this.dispatchBinding(
@@ -1069,13 +1184,22 @@
     onKeyDown(event) {
       if (this.teardownIfContextInvalidated()) return;
       if (trusted(event)) this.clearSmartLinkContext();
+      if (event.key === "Escape") this.clearUnrecognizedHud();
       if (event.key === "Escape" && (this.gesture?.isActive() || this.drag?.active)) {
         event.preventDefault();
+        this.cancelAll("escape");
+      } else if (event.key === "Escape" && trusted(event) && this.gesture?.state === "PENDING" &&
+        this.guard?.earlyContextMenuSuppressed) {
+        // 早到菜单虽已被拦截，轨迹尚未激活。只撤销候选，仍把 Escape 交给网页。
         this.cancelAll("escape");
       }
     }
 
     cancelAll(reason, { preserveRocker = false } = {}) {
+      this.inputPointerDown = null;
+      this.inputMouseDown = null;
+      this.pageOwnsInput = false;
+      this.clearUnrecognizedHud();
       if (reason !== "native-context-menu") this.clearSmartLinkContext();
       globalThis.BrowserToolboxSmartSelection?.cancelDrag();
       this.smartSelectionDragCaptured = false;

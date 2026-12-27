@@ -542,14 +542,32 @@ dialog p {
 #extract-dialog {
   width: min(850px, calc(100vw - 24px));
 }
-#extract-dialog > label {
-  display: block;
-  font-weight: 650;
-  margin-top: 14px;
-  margin-bottom: 6px;
+#extract-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+#extract-body {
+  min-height: 0;
+  overflow: auto;
+  /* 为键盘焦点外框保留空间，标题和关闭按钮不随正文滚走。 */
+  padding: 6px;
+  margin: 0 -6px -6px;
+  scroll-padding-block: 6px;
+}
+.dialog-head {
+  align-items: flex-start;
+  flex: none;
+}
+.dialog-head button {
+  flex: none;
+  margin-inline-start: auto;
+}
+#clip-delete-dialog {
+  width: min(420px, calc(100vw - 24px));
 }
 #extract-content {
   display: block;
+  margin-top: 14px;
   width: 100%;
   min-height: 180px;
   height: min(42vh, 420px);
@@ -585,14 +603,6 @@ dialog p {
   .search-row button {
     flex: 1 1 auto;
   }
-  .dialog-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: start;
-  }
-  .dialog-head button {
-    white-space: nowrap;
-  }
   .page-head {
     flex-wrap: wrap;
   }
@@ -619,6 +629,12 @@ dialog p {
     min-height: 34px;
     padding: .35rem .65rem;
     font-size: 13px;
+  }
+}
+@media (max-width: 22rem) {
+  .dialog-head {
+    flex-direction: column-reverse;
+    gap: 6px;
   }
 }
 @media (max-width: 320px) {
@@ -685,5 +701,147 @@ dialog p {
   }
   .scope-control:focus-within {
     outline-color: Highlight;
+  }
+}
+
+/* 提醒独占吸顶位置，避免与结果选择栏重叠或挡住键盘焦点。 */
+#clips-expiry {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-height: 40dvh;
+  overflow: auto;
+  border-inline-start: 4px solid currentColor;
+}
+#clips-countdown {
+  flex: 1 1 16rem;
+  font-variant-numeric: tabular-nums;
+}
+#clips-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+dialog #clips-expiry {
+  flex: none;
+  max-height: 36dvh;
+  margin-block: 6px;
+}
+#clips-expiry button {
+  color: var(--bt-text);
+}
+#clips-expiry:not([hidden]) ~ .result-area .selection-bar {
+  position: static;
+}
+html:has(#clips-expiry:not([hidden])) {
+  scroll-padding-top: min(40dvh, 10rem);
+}
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* 摘录与当前查询分开，收起后仍能看到数量，长段落不撑宽窗口。 */
+#selection-clips {
+  margin-top: 16px;
+  border: 1px solid var(--bt-border);
+  border-radius: 8px;
+  background: var(--bt-surface-card);
+  overflow-wrap: anywhere;
+}
+#clips-summary {
+  padding: 12px 16px;
+  cursor: pointer;
+  color: var(--bt-accent-strong);
+  font-weight: 650;
+}
+.clips-heading,
+.clip-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.clips-heading,
+#clips-status {
+  padding: 0 16px 10px;
+  font-size: 13px;
+}
+.clips-heading .muted {
+  flex: 1 1 320px;
+}
+#clips-status:empty {
+  display: none;
+}
+#clips-list {
+  margin: 0;
+  padding: 0;
+  max-height: min(55vh, 600px);
+  overflow: auto;
+  scroll-padding-block: 8px;
+  list-style-position: inside;
+}
+.clip-group {
+  padding: 12px 16px;
+  border-top: 1px solid var(--bt-border-subtle);
+}
+.clip-group::marker {
+  font-weight: 650;
+  color: var(--bt-muted);
+}
+.clip-controls {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.clip-controls button {
+  min-height: 28px;
+  padding: 3px 9px;
+  font-size: 12.5px;
+}
+.clip-piece {
+  min-width: 0;
+  padding-inline-start: 12px;
+  margin-block-start: 10px;
+  border-inline-start: 3px solid var(--bt-accent);
+}
+.clip-piece blockquote {
+  margin: 6px 0;
+  white-space: pre-wrap;
+}
+.clip-piece blockquote.is-collapsed {
+  max-height: 6lh;
+  overflow: clip;
+}
+.clip-piece blockquote + .clip-toggle {
+  margin-bottom: 8px;
+  padding: 3px 9px;
+  background: var(--bt-surface-subtle);
+}
+.clip-note {
+  display: block;
+  padding: 6px 9px;
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  background: var(--bt-surface-subtle);
+  font-size: 13px;
+}
+@media (max-width: 500px) {
+  .clip-group {
+    padding-inline: 10px;
+  }
+  .clip-controls {
+    display: flex;
+  }
+  .clips-heading button {
+    width: 100%;
   }
 }

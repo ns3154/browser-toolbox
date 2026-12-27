@@ -172,19 +172,28 @@ function installModes(plan = BrowserToolboxRuntime.COMPAT_PLAN, inputSettings = 
 // document is null in our tests.
 let previousUrl = globalThis.document?.location.href;
 
+// 两套普通模式都通过这个入口清除次数和未完成的按键，只沿用当前生效的放行键。
+function resetNormalInput() {
+  if (normalMode?.modeIsActive) normalMode.setPassKeys(normalMode.passKeys);
+}
+
 // When we're informed by the background page that a URL in this tab has changed, we check if we
 // have the correct enabled state (but only if this frame has the focus).
 const checkEnabledAfterURLChange = forTrusted(function (request) {
+  if (!frameAvailable()) return;
   // The background page can't tell if the URL has actually changed after a client-side
   // history.pushState call. To limit log spam, ignore spurious URL change events where the URL
   // didn't actually change.
   const ownUrlChanged = previousUrl !== document.location.href;
+  // 本帧的 hashchange 和后台通知可能先后到达。同一地址只清一次，子帧还要服从顶层变址。
+  if (ownUrlChanged || (request.topUrlChanged && !DomUtils.isTopFrame())) resetNormalInput();
   if (ownUrlChanged) {
     previousUrl = document.location.href;
     Scroller.reset();
   }
-  if (request.topUrlChanged || (ownUrlChanged && windowIsFocused())) {
-    checkIfEnabledForUrl();
+  // DOMContentLoaded 前焦点缓存还未建立。子框架通知只含处理器名，仍按自身地址和焦点判断。
+  if (request.topUrlChanged || (ownUrlChanged && (windowIsFocused() ?? document.hasFocus()))) {
+    checkIfEnabledForUrl({ navigation: true });
   }
 });
 
@@ -197,11 +206,13 @@ const extensionHasBeenUnloaded = () => chrome.runtime?.id == null;
 async function initializeOnDomReady() {
   const host = BrowserToolboxRuntimeHostInstance;
   const epoch = host.runtimeEpoch;
+  const current = () => host.runtimeEpoch === epoch && frameIsActive();
   const ownNewTab = host.plan.moduleImplementations.newTab === "browser-toolbox";
   // Tell the background page we're in the domReady state.
   const ready = await BrowserToolboxFrameRuntimeBridgeInstance.ready();
+  if (!current()) return;
   if (ownNewTab) {
-    if (ready?.ok !== false && host.runtimeEpoch === epoch) {
+    if (ready?.ok !== false) {
       await BrowserToolboxNewTabRuntime.openOnReady(host, epoch);
     }
     return;
@@ -212,8 +223,9 @@ async function initializeOnDomReady() {
 
   // Show the Vomnibar.
   await Settings.onLoaded();
-  if (Settings.get("openVomnibarOnNewTabPage")) {
+  if (current() && Settings.get("openVomnibarOnNewTabPage")) {
     await Utils.populateBrowserInfo();
+    if (!current()) return;
     DomUtils.injectUserCss();
     Vomnibar.activate(0, {});
   }
@@ -462,7 +474,10 @@ const messageHandlers = {
   async "browserToolbox.restoreCompatibleRuntime"() {
     const host = globalThis.BrowserToolboxRuntimeHostInstance;
     if (!host || host.disposed) return { initializationState: "refresh-required" };
+    if (frameInitialization) invalidateFrameInitialization();
+    const generation = frameInitializationGeneration;
     await host.deactivate("maintenance-restore");
+    if (generation !== frameInitializationGeneration) return host.getDiagnostics();
     runtimeMaintenancePaused = false;
     host.maintenancePaused = false;
     await checkIfEnabledForUrl();
@@ -472,9 +487,7 @@ const messageHandlers = {
     runtimeMaintenancePaused = true;
     BrowserToolboxRuntimeHostInstance.maintenancePaused = true;
     globalThis.BrowserToolboxMouseControllerInstance?.cancelAll("runtime-plan-change");
-    frameInitializationGeneration++;
-    frameInitialization = null;
-    BrowserToolboxFrameRuntimeBridgeInstance.invalidateSession();
+    invalidateFrameInitialization();
     await BrowserToolboxRuntimeHostInstance.deactivate("maintenance-pause");
     return BrowserToolboxRuntimeHostInstance.getDiagnostics();
   },
@@ -521,16 +534,36 @@ const messageHandlers = {
   },
 };
 
+function isTrustedBackgroundSender(sender) {
+  const runtime = chrome.runtime;
+  if (!BrowserToolboxMessageProtocol.isTrustedSender(sender, runtime?.id) || sender.tab) return false;
+  // 握手前只按扩展自身的协议核对后台地址，不能从发送者声称的地址推断浏览器。
+  const firefox = Utils._browserInfoLoaded
+    ? Utils.isFirefox()
+    : runtime.getURL("").startsWith("moz-extension:");
+  // Firefox 的生成后台页本身可以带文档 ID，Chromium 的后台工作线程不能带。
+  if (firefox) return sender.url === runtime.getURL("_generated_background_page.html");
+  return sender.documentId == null &&
+    (sender.url === runtime.getURL("background_scripts/main.js") ||
+      (Utils._browserInfoLoaded && !sender.url));
+}
+
+function frameAvailable() {
+  const host = globalThis.BrowserToolboxRuntimeHostInstance;
+  return host && !host.disposed && !host.suspended && !host.maintenancePaused &&
+    !runtimeMaintenancePaused && !extensionHasBeenUnloaded();
+}
+
+function frameIsActive() {
+  return frameAvailable() && Utils._browserInfoLoaded && !frameInitialization?.initializing &&
+    BrowserToolboxRuntimeHostInstance.state === "active";
+}
+
 async function handleMessage(request, sender) {
   if (["browserToolbox.writeSmartLink", "browserToolbox.consumeSmartLinkContext"].includes(request?.handler)) {
     return messageHandlers[request.handler](request, sender);
   }
-  if (
-    !Utils.isFirefox() &&
-    (!BrowserToolboxMessageProtocol.isTrustedSender(sender, chrome.runtime.id) ||
-      sender.documentId != null ||
-      sender.url && sender.url !== chrome.runtime.getURL("background_scripts/main.js"))
-  ) return;
+  if (!isTrustedBackgroundSender(sender)) return;
   // Some requests are so frequent and noisy (like checkEnabledAfterURLChange on
   // docs.google.com) that we silence debug logging for just those requests so the rest remain
   // useful.
@@ -545,10 +578,9 @@ async function handleMessage(request, sender) {
   request.isTrusted = true;
   // Some request are handled elsewhere in the code base; ignore them here.
   const shouldHandleMessage = request.handler !== "userIsInteractingWithThePage" &&
-    (isEnabledForUrl ||
+    (frameIsActive() && (isEnabledForUrl || request.handler === "runInTopFrame") ||
       [
         "checkEnabledAfterURLChange",
-        "runInTopFrame",
         "browserToolbox.runtimeDiagnostics",
         "browserToolbox.restoreCompatibleRuntime",
         "browserToolbox.pauseRuntime",
@@ -582,15 +614,12 @@ async function initializePreDomReady() {
     if (
       (!v2 && !lifecycle &&
         (message?.type !== "browserToolbox.executePageCommand" || !protocol?.validate(message))) ||
-      !protocol.isTrustedSender(sender, chrome.runtime.id) ||
-      !Utils.isFirefox() &&
-        (sender.documentId != null ||
-          sender.url && sender.url !== chrome.runtime.getURL("background_scripts/main.js"))
+      !isTrustedBackgroundSender(sender)
     ) return false;
     if (lifecycle) {
       const host = globalThis.BrowserToolboxRuntimeHostInstance;
       if (
-        host?.state !== "active" || host.suspended ||
+        !frameIsActive() ||
         message.identity?.documentId !== host.context.documentId ||
         message.identity.runtimeEpoch !== host.runtimeEpoch
       ) {
@@ -626,6 +655,7 @@ async function initializePreDomReady() {
       } else sendResponse({ ok: false, code: "INVALID_MESSAGE_ACTION" });
       return false;
     }
+    if (!frameIsActive()) return false;
     const invocation = v2
       ? {
         ...message.payload.invocation,
@@ -658,21 +688,55 @@ async function initializePreDomReady() {
 let frameInitialization = null;
 let frameInitializationGeneration = 0;
 let initialFrameContext = null;
-async function checkIfEnabledForUrl() {
+function invalidateFrameInitialization() {
+  frameInitializationGeneration++;
+  frameInitialization = null;
+  initialFrameContext = null;
+  BrowserToolboxFrameRuntimeBridgeInstance.invalidateSession();
+}
+
+function keyboardEnabledForSite(snapshot) {
+  return vimiumEnabledForUrl && snapshot.effective?.effectiveModules?.keyboard !== false;
+}
+
+// 握手或引擎激活尚未完成时，订阅可能已发布更新的模块开关。旧读取不得覆盖它。
+function latestFrameSettings(snapshot) {
+  const provider = BrowserToolboxSettingsProviderInstance;
+  return provider.revision > snapshot.revision ? provider.getEffective() : snapshot;
+}
+
+async function checkIfEnabledForUrl({ navigation = false } = {}) {
+  if (!frameAvailable()) return;
+  if (frameInitialization) {
+    // 焦点等入口只等现有握手。仅导航能让当前读取失效，不缓存消息或业务命令。
+    if (navigation) {
+      frameInitialization.recheck = true;
+      if (frameInitialization.initializing) isEnabledForUrl = false;
+    }
+    return frameInitialization.ready;
+  }
   const host = globalThis.BrowserToolboxRuntimeHostInstance;
-  if (!host || host.disposed || host.suspended || runtimeMaintenancePaused) return;
-  if (frameInitialization) return frameInitialization;
   const generation = frameInitializationGeneration;
-  const current = () =>
-    generation === frameInitializationGeneration && !host.disposed && !host.suspended;
-  const loading = (async () => {
-    let stage = "read-context";
-    host.markInitializationStage(stage);
-    try {
+  const runtimeId = chrome.runtime.id;
+  const { engine, runtimeEpoch } = host;
+  const owner = normalMode;
+  const sameFrame = () => generation === frameInitializationGeneration && frameAvailable() &&
+    chrome.runtime.id === runtimeId && globalThis.BrowserToolboxRuntimeHostInstance === host &&
+    (!engine || host.runtimeEpoch === runtimeEpoch);
+  const current = () => sameFrame() && (!engine || (host.engine === engine && normalMode === owner));
+  const loading = { initializing: !engine, recheck: false };
+  frameInitialization = loading;
+  loading.ready = (async () => {
+    let stage;
+    const refresh = async () => {
+      stage = "read-context";
+      host.markInitializationStage(stage);
       let loaded;
       // 后台刚终止时首个读取可能被拒绝；只重试幂等握手/设置读取，不重放任何用户命令。
       for (let attempt = 0; attempt < 3; attempt++) {
         if (!current()) return;
+        // 本次读取覆盖此前的地址变化，包括原有握手退避期间收到的通知。
+        loading.recheck = false;
         try {
           const initial = initialFrameContext;
           initialFrameContext = null;
@@ -682,7 +746,8 @@ async function checkIfEnabledForUrl() {
           ]);
           break;
         } catch (error) {
-          if (attempt === 2 || extensionHasBeenUnloaded()) throw error;
+          if (!current()) return;
+          if (attempt === 2) throw error;
           await new Promise((resolve) => {
             let finish;
             const timer = setTimeout(() => finish(), 100 * (attempt + 1));
@@ -693,13 +758,17 @@ async function checkIfEnabledForUrl() {
           });
         }
       }
-      const [response, snapshot] = loaded;
-      if (!current()) return;
+      const [response, settings] = loaded;
+      if (!current() || loading.recheck) return;
       vimiumEnabledForUrl = response.isEnabledForUrl;
       Utils._isFirefox = response.isFirefox;
       Utils._firefoxVersion = response.firefoxVersion;
       Utils._browserInfoLoaded = true;
       globalThis.frameId = response.frameId;
+      const wasEnabled = isEnabledForUrl;
+      let snapshot = latestFrameSettings(settings);
+      // 安装模式时就要尊重站点停用，不能先抢回焦点再应用设置。
+      isEnabledForUrl = keyboardEnabledForSite(snapshot);
       if (!host.engine) {
         stage = "prepare-engine";
         host.markInitializationStage(stage);
@@ -709,31 +778,55 @@ async function checkIfEnabledForUrl() {
           snapshot.revision,
           response,
         );
+        if (!current() || loading.recheck) {
+          await host.discardPrepared(prepared);
+          return;
+        }
+        // 准备期间还没有引擎接收订阅，激活前再核一次已发布的版本。
+        snapshot = latestFrameSettings(snapshot);
+        isEnabledForUrl = keyboardEnabledForSite(snapshot);
         stage = "activate-engine";
         host.markInitializationStage(stage);
         await host.activate(prepared);
+        if (!current() || loading.recheck) return;
+        snapshot = latestFrameSettings(snapshot);
       }
       stage = "apply-settings";
       host.markInitializationStage(stage);
-      normalMode.setPassKeys(response.passKeys);
+      // 导航边界已清旧串。等值复核不能再清掉等待期间新输入的次数和前缀。
+      // 桥接层已写入新会话，须与模式的实际值比较。独立输入用空数组表示无放行键。
+      const keys = normalMode.passKeys;
+      const unchanged = keys === response.passKeys ||
+        (response.passKeys === "" && Array.isArray(keys) && keys.length === 0);
+      if (
+        normalMode.modeIsActive !== false &&
+        (loading.initializing || !wasEnabled || !isEnabledForUrl || !unchanged)
+      ) {
+        normalMode.setPassKeys(response.passKeys);
+      }
       await host.setEffectiveSettings(snapshot, "frame-handshake");
+    };
+    try {
+      // 每次读取只合并本次在途的导航。复核期间又变址时继续取最新值，失败则直接退出。
+      do {
+        await refresh();
+      } while (current() && loading.recheck);
+      if (!current()) return;
       host.lastFailureStage = null;
       host.markInitializationStage("ready");
     } catch (_) {
       if (!current()) return;
       await host.deactivate("initialization-failed");
+      if (!sameFrame()) return;
       host.state = "failed";
       host.lastErrorCode = "FRAME_INITIALIZATION_FAILED";
       host.lastFailureStage = stage;
       isEnabledForUrl = false;
+    } finally {
+      if (frameInitialization === loading) frameInitialization = null;
     }
   })();
-  frameInitialization = loading;
-  try {
-    await loading;
-  } finally {
-    if (frameInitialization === loading) frameInitialization = null;
-  }
+  await loading.ready;
 }
 
 function createCompatRuntimeHost() {
@@ -780,10 +873,7 @@ function createCompatRuntimeHost() {
     onLifecycle: (type, event) => {
       if (type === "pagehide") {
         // 导航冻结尚未返回的握手；恢复必须新读身份，旧 Promise 不能占用新初始化入口。
-        frameInitializationGeneration++;
-        frameInitialization = null;
-        initialFrameContext = null;
-        bridge.invalidateSession();
+        invalidateFrameInitialization();
         provider.invalidate();
         inputSnapshot?.invalidate();
         if (host.context.documentId) {
@@ -801,8 +891,11 @@ function createCompatRuntimeHost() {
         if (type === "pageshow" && !event.persisted) return;
         host.suspended = false;
         globalThis.BrowserToolboxSettingsRuntimeClientInstance?.invalidate();
+        const generation = frameInitializationGeneration;
         checkIfEnabledForUrl().then(() => {
-          if (DomUtils.isReady() && host.state === "active") return bridge.ready();
+          if (generation === frameInitializationGeneration && frameIsActive() && DomUtils.isReady()) {
+            return bridge.ready();
+          }
         }).catch(() => {});
       }
     },
@@ -817,8 +910,10 @@ function createCompatRuntimeHost() {
         enabled: () => isEnabledForUrl,
         cleanup: cleanupCompatRuntime,
         applySettings: (snapshot) => {
-          isEnabledForUrl = vimiumEnabledForUrl &&
-            snapshot.effective?.effectiveModules?.keyboard !== false;
+          // 设置订阅也能独立停用、恢复键盘，不能让旧输入跨过这段停用期。
+          const enabled = keyboardEnabledForSite(snapshot);
+          if (enabled !== isEnabledForUrl) resetNormalInput();
+          isEnabledForUrl = enabled;
           if (!isEnabledForUrl) HUD.hide(true, false);
         },
         pageExecutor: BrowserToolboxPageCommandExecutorInstance,
@@ -958,10 +1053,11 @@ const testEnv = globalThis.window == null;
 if (!testEnv) {
   createCompatRuntimeHost();
   initWindowIsFocused();
+  const generation = frameInitializationGeneration;
   const initialization = initializePreDomReady().catch(onUnload);
   DomUtils.documentReady().then(async () => {
     await initialization;
-    if (BrowserToolboxRuntimeHostInstance.state === "active") await initializeOnDomReady();
+    if (generation === frameInitializationGeneration && frameIsActive()) await initializeOnDomReady();
   }).catch(() => {});
 }
 

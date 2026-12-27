@@ -38,7 +38,11 @@ export const ActionPage = {
     if (running) running.hidden = true;
     this.actionLinks = createActionLinks({
       api: chrome, documentRef: document, windowRef: globalThis.window,
-      onSourceInvalidated: () => { if (running) running.hidden = true; },
+      onSourceInvalidated: () => {
+        if (running) running.hidden = true;
+        const group = document.getElementById("page-actions");
+        if (group) group.hidden = true;
+      },
     });
     const initialTabs = chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []);
     await this.loadLocalePreference();
@@ -63,6 +67,7 @@ export const ActionPage = {
     }).catch(() => null);
     this.setStaticPageLinks();
     this.initUtilityControls(activeTab);
+    this.initPageActions();
     await this.initToolControls(activeTab);
     await this.initSessionControls();
 
@@ -114,16 +119,8 @@ export const ActionPage = {
   },
 
   setStaticPageLinks() {
-    const settingsUrl = chrome.runtime.getURL("pages/mouse_options.html");
-    const toolsUrl = chrome.runtime.getURL("pages/mouse_options.html#toolsOverview");
-    for (
-      const selector of ["#browser-toolbox-settings-link", "#browser-toolbox-settings-footer-link"]
-    ) {
-      const link = document.querySelector(selector);
-      if (link) link.href = settingsUrl;
-    }
-    const toolSettingsLink = document.querySelector("#browser-toolbox-tool-settings-link");
-    if (toolSettingsLink) toolSettingsLink.href = toolsUrl;
+    const link = document.querySelector("#browser-toolbox-settings-link");
+    if (link) link.href = chrome.runtime.getURL("pages/mouse_options.html");
   },
 
   renderIcons() {
@@ -172,11 +169,24 @@ export const ActionPage = {
         location.assign(url);
       },
     );
-    document.querySelector("#browser-toolbox-all-tools")?.addEventListener("click", async () => {
-      await chrome.tabs.create({
-        url: chrome.runtime.getURL("pages/mouse_options.html#toolsOverview"),
-      });
-      globalThis.close();
+    document.querySelector("#browser-toolbox-all-tools")?.addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const status = document.getElementById("browser-toolbox-footer-status");
+      if (button.hasAttribute("aria-busy")) return;
+      button.setAttribute("aria-busy", "true");
+      status.hidden = true;
+      try {
+        await chrome.tabs.create({
+          url: chrome.runtime.getURL("pages/mouse_options.html#toolsOverview"),
+        });
+        globalThis.close();
+      } catch {
+        status.textContent = BrowserToolboxI18n.message("actionPopupDirectoryOpenFailed");
+        status.hidden = false;
+        status.scrollIntoView?.({ block: "nearest" });
+      } finally {
+        button.removeAttribute("aria-busy");
+      }
     });
     document.querySelector("#browser-toolbox-open-full-text-search")?.addEventListener(
       "click",
@@ -215,7 +225,7 @@ export const ActionPage = {
             }[error?.code] || "tabFullTextOpenFailed";
             status.textContent = BrowserToolboxI18n.message(key);
             status.hidden = false;
-            // 窄窗底栏随内容滚动时，仍让用户看到全文搜索的失败原因。
+            // 低高度弹窗不吸顶，提示超出可视区域时才滚动。
             const rect = status.getBoundingClientRect();
             if (rect.top < 0 || rect.bottom > document.defaultView.innerHeight) {
               status.scrollIntoView?.({ block: "nearest" });
@@ -230,6 +240,42 @@ export const ActionPage = {
 
   async captureFullTextSource(tab) {
     return await capturePopupSource(tab);
+  },
+
+  initPageActions() {
+    // 复用弹窗首次绑定的顶层文档，点击时不重新挑选当前标签。
+    const source = this.fullTextSource;
+    const group = document.getElementById("page-actions");
+    const status = document.getElementById("page-action-status");
+    if (!group || !source?.url || !source.documentId || source.incognito !== false ||
+        !this.actionLinks.hasValidSource()) return;
+    group.hidden = false;
+    const buttons = group.querySelectorAll("button");
+    for (const button of buttons) {
+      button.addEventListener("click", async (event) => {
+        if (!event.isTrusted || button.disabled) return;
+        status.hidden = true;
+        for (const item of buttons) item.disabled = true;
+        let result;
+        try {
+          if (await this.actionLinks.readyForPageAction()) {
+            result = await chrome.runtime.sendMessage({
+              handler: "browserToolbox.pageAction",
+              action: button.dataset.pageAction,
+              documentId: source.documentId,
+            });
+          }
+          if (result?.ok) return globalThis.close();
+        } catch (_) { /* 弹窗或页面在请求期间失效，不自动重试。 */ }
+        status.textContent = BrowserToolboxI18n.message(
+          result?.code === "TOOLS_DISABLED" ? "pageActionPaused" :
+            result?.code === "PAGE_RELOAD_REQUIRED" ? "pageActionReload" : "pageActionRetry",
+        );
+        status.hidden = false;
+        status.scrollIntoView?.({ block: "nearest" });
+        for (const item of buttons) item.disabled = !this.actionLinks.hasValidSource();
+      });
+    }
   },
 
   async initSessionControls() {
@@ -280,8 +326,21 @@ export const ActionPage = {
     });
   },
 
-  async updateSession(action, patch) {
-    const result = await chrome.runtime.sendMessage({ handler: "browserToolbox.updateSession", action, patch });
+  async updateSession(action, patch, source) {
+    if (source) {
+      const tab = await chrome.tabs.get(source.id);
+      if (!tab?.url || tab.pendingUrl || tab.url !== source.url || tab.windowId !== source.windowId) {
+        throw new Error("SOURCE_CHANGED");
+      }
+    }
+    const result = await chrome.runtime.sendMessage({
+      handler: "browserToolbox.updateSession", action, patch,
+      ...(source ? {
+        enhancementTabId: source.id,
+        enhancementWindowId: source.windowId,
+        enhancementSourceKey: await BrowserToolboxSettingsPolicy.sessionSourceKey(source.url),
+      } : {}),
+    });
     if (!result?.ok) throw new Error("SESSION_UPDATE_FAILED");
   },
 
@@ -325,9 +384,9 @@ export const ActionPage = {
     await repository.ensureLoaded();
     const settings = repository.getEffectiveSettings(activeTab.url || "");
     BrowserToolboxI18n.setLocale(settings.general.language);
-    globalThis.BrowserToolboxTheme?.applyTheme?.(document, settings?.general?.theme);
+    globalThis.BrowserToolboxTheme?.applyTheme?.(settings?.general?.theme, document);
     BrowserToolboxI18n.apply(document);
-    container.style.display = "block";
+    container.style.display = "";
     document.querySelector("#browser-toolbox-enhancement-summary").style.display = "block";
     this.setStaticPageLinks();
     this.initSiteShortcut(activeTab);
@@ -352,16 +411,24 @@ export const ActionPage = {
       ["#browser-toolbox-toggle-drag", "superDrag"],
       ["#browser-toolbox-toggle-wheel", "wheel"],
     ];
+    const savedSiteModules = (saved) => globalThis.BrowserToolboxSettingsPolicy.resolveEffectiveModules(
+      saved, activeTab.url || "", { exclusionRules: [] },
+    );
     const renderStatus = (effectiveSettings) => {
       const effectiveModules = effectiveSettings?.effectiveModules || {};
+      // 只比较站点规则带来的差异，排除全局默认、键盘排除和临时会话覆盖。
+      const saved = repository.getSettings();
+      const policy = globalThis.BrowserToolboxSettingsPolicy;
+      const baseline = policy.resolveEffectiveModules({ ...saved, siteRules: [] }, "", { exclusionRules: [] });
+      const site = savedSiteModules(saved);
       const disabled = moduleRegistry.entries({ siteRule: true })
-        .filter((module) => effectiveModules[module.id] === false)
+        .filter(({ id }) => site.enabled && baseline[id] && !site[id])
         .map((module) => BrowserToolboxI18n.message(module.labelKey));
-      const pageEnabled = effectiveModules.enabled !== false;
+      const pageEnabled = site.enabled && effectiveModules.enabled === true;
       if (status) {
         status.textContent = disabled.length > 0
           ? `${BrowserToolboxI18n.message("siteRuleDisabledModules")}: ${disabled.join(", ")}`
-          : BrowserToolboxI18n.message("allModulesEnabled");
+          : "";
       }
       if (siteBadge) {
         siteBadge.textContent = BrowserToolboxI18n.message(pageEnabled ? "active" : "inactive");
@@ -384,10 +451,10 @@ export const ActionPage = {
       for (const [selector, moduleName] of controls) {
         const input = document.querySelector(selector);
         if (!input) continue;
-        input.disabled = repository.sessionOverrides?.enabled === false;
-        const enabled = moduleName === "wheel"
+        input.disabled = sessionPaused || !pageEnabled;
+        const enabled = !input.disabled && (moduleName === "wheel"
           ? effectiveModules.wheel !== false && effectiveModules.rocker !== false
-          : effectiveModules[moduleName] !== false;
+          : effectiveModules[moduleName] !== false);
         input.checked = enabled;
         if (enabled) enabledCount++;
         const statusLabel = input.closest(".browser-toolbox-enhancement-card")?.querySelector(
@@ -416,10 +483,17 @@ export const ActionPage = {
     for (const [selector, moduleName] of controls) {
       const input = document.querySelector(selector);
       input.addEventListener("change", async () => {
+        // 事件可能晚于规则切换，不能只依赖上一次渲染时的禁用属性。
+        const latest = repository.getEffectiveSettings(activeTab.url || "");
+        if (input.disabled || repository.sessionOverrides?.enabled === false ||
+          latest.effectiveModules?.enabled !== true || !savedSiteModules(repository.getSettings()).enabled) {
+          renderStatus(latest);
+          return;
+        }
         const patch = { [moduleName]: input.checked };
         if (moduleName === "wheel") patch.rocker = input.checked;
         try {
-          await this.updateSession("patch", patch);
+          await this.updateSession("patch", patch, activeTab);
           renderStatus(repository.getEffectiveSettings(activeTab.url || ""));
         } catch (_) {
           renderStatus(repository.getEffectiveSettings(activeTab.url || ""));
@@ -441,9 +515,13 @@ export const ActionPage = {
     } catch (_) {
       settings = globalThis.BrowserToolboxSettingsSchema.DEFAULT_SETTINGS;
     }
-    if (settings.tools?.enabled === false) return;
-    const configured = settings.tools?.pinnedIds || toolRegistry.DEFAULT_ACTION_TOOL_IDS;
+    const configured = settings.tools?.enabled === false
+      ? [] : settings.tools?.pinnedIds || toolRegistry.DEFAULT_ACTION_TOOL_IDS;
+    const status = document.getElementById("browser-toolbox-tool-status");
+    status.hidden = true;
+    panel.append(status);
     buttons.replaceChildren();
+    let latestButton = null;
     for (const toolId of configured) {
       const descriptor = toolRegistry.get(toolId);
       if (
@@ -466,20 +544,41 @@ export const ActionPage = {
       button.append(icon, copy);
       button.title = BrowserToolboxI18n.message(descriptor.descriptionKey);
       button.addEventListener("click", async () => {
-        const invocation = BrowserToolboxCommandInvocation.createInvocation(
-          "BrowserToolbox.openTool",
-          { toolId, source: "action" },
-          { type: "ui" },
-          Object.assign(
-            { pageUrl: activeTab?.url || "", topFrame: true },
-            Number.isInteger(activeTab?.id) ? { tabId: activeTab.id } : {},
-          ),
-        );
-        const result = await chrome.runtime.sendMessage({
-          handler: "browserToolbox.invoke",
-          invocation,
-        });
-        if (result?.ok !== false) globalThis.close();
+        if (button.hasAttribute("aria-busy")) return;
+        latestButton = button;
+        button.setAttribute("aria-busy", "true");
+        status.hidden = true;
+        if (status.parentElement === buttons) panel.append(status);
+        try {
+          const invocation = BrowserToolboxCommandInvocation.createInvocation(
+            "BrowserToolbox.openTool",
+            { toolId, source: "action" },
+            { type: "ui" },
+            Object.assign(
+              { pageUrl: activeTab?.url || "", topFrame: true },
+              Number.isInteger(activeTab?.id) ? { tabId: activeTab.id } : {},
+            ),
+          );
+          const result = await chrome.runtime.sendMessage({
+            handler: "browserToolbox.invoke",
+            invocation,
+          });
+          if (result?.ok !== true) throw new Error("OPEN_FAILED");
+          globalThis.close();
+        } catch {
+          if (latestButton !== button || !button.isConnected) return;
+          // 在出错工具所在行下方显示提示，避免挤乱固定顺序或回显后台错误内容。
+          const next = button.nextElementSibling;
+          const rowEnd = next?.hasAttribute("data-tool-id") && next.offsetTop === button.offsetTop &&
+              next.offsetLeft !== button.offsetLeft
+            ? next : button;
+          rowEnd.after(status);
+          status.textContent = BrowserToolboxI18n.message("actionPopupToolOpenFailed");
+          status.hidden = false;
+          status.scrollIntoView?.({ block: "nearest" });
+        } finally {
+          button.removeAttribute("aria-busy");
+        }
       });
       buttons.append(button);
     }

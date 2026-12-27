@@ -98,7 +98,7 @@ export async function registerPortWithOwnerPage(event) {
     }
     return;
   }
-  if (globalThis.location?.pathname === "/pages/smart_selection_page.html") return;
+  if (["/pages/smart_selection_page.html", "/pages/highlight_input.html"].includes(globalThis.location?.pathname)) return;
   // DOM 测试与仍使用旧引擎协议的 Firefox 保留原秘密握手；Chrome 产品路径只接受组件授权。
   if (
     !globalThis.isUnitTests && !globalThis.vimiumDomTestsAreRunning &&

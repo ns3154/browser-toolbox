@@ -4,6 +4,7 @@ import "../../../lib/browser_toolbox/settings_schema.js";
 import "../../../lib/browser_toolbox/module_registry.js";
 import "../../../lib/browser_toolbox/settings_validator.js";
 import "../../../background_scripts/browser_toolbox/settings_migrations.js";
+import "../../../pages/settings_change_summary.js";
 
 context("Settings migrations", () => {
   should("migrate three schema generations sequentially", () => {
@@ -252,6 +253,83 @@ context("Settings migrations", () => {
     assert.equal(["settings.futureSection"], migrated.unknown);
     assert.equal(["settings.futureSection"], migrated.preserved);
     assert.isTrue(Object.hasOwn(migrated.settings, "futureSection"));
+  });
+
+  should("新旧配置导入仅忽略设置顶层的本机工作区键，并按路径报告", () => {
+    const migrations = BrowserToolboxSettingsMigrations;
+    const key = "browserToolboxTabWorkspacesV1";
+    const path = `settings.${key}`;
+    for (const format of migrations.EXPORT_FORMATS) {
+      const payload = {
+        format,
+        settings: {
+          schemaVersion: 9,
+          [key]: [{ name: "仅在文件中" }],
+          [`${key}Extra`]: true,
+          futureSection: { enabled: true },
+          general: { [key]: "嵌套字段" },
+        },
+      };
+      const original = structuredClone(payload);
+      const report = migrations.collectExportUnknownFields(payload);
+      assert.equal([path], report.ignored);
+      assert.equal(
+        [`${path}Extra`, "settings.futureSection", `settings.general.${key}`],
+        report.preserved,
+      );
+      assert.isTrue(report.unknown.includes(path));
+      for (const parse of [migrations.parseExportPayload, migrations.migrateExportPayload]) {
+        const result = parse(payload);
+        assert.isTrue(result.ok);
+        assert.equal(report.unknown, result.unknown);
+        assert.equal(report.preserved, result.preserved);
+        assert.equal(report.ignored, result.ignored);
+        assert.isFalse(Object.hasOwn(result.settings, key));
+        assert.isTrue(result.settings[`${key}Extra`]);
+        assert.isTrue(result.settings.futureSection.enabled);
+        assert.equal("嵌套字段", result.settings.general[key]);
+        assert.isFalse(JSON.stringify(result).includes("仅在文件中"));
+      }
+      assert.equal(original, payload);
+      assert.equal(original.settings[key], migrations.migrate(payload.settings)[key]);
+    }
+  });
+
+  should("导入预览不把已有工作区同名字段误报为删除，其他字段照常比较", () => {
+    const migrations = BrowserToolboxSettingsMigrations;
+    const key = "browserToolboxTabWorkspacesV1";
+    const current = structuredClone(BrowserToolboxSettingsSchema.DEFAULT_SETTINGS);
+    current[key] = "已有值";
+    current.obsolete = true;
+    const file = migrations.createExportPayload(current);
+    delete file.settings.obsolete;
+    file.settings[key] = "文件值";
+    file.settings.general.language = "ja";
+    const parsed = migrations.migrateExportPayload(file);
+    const result = BrowserToolboxSettingsValidator.assertValid(parsed.settings);
+    const summary = BrowserToolboxSettingsChangeSummary.summarize(
+      migrations.prepareImportedSettings(current),
+      result,
+    );
+    assert.equal(["obsolete"], summary.removed);
+    assert.equal(["general.language"], summary.changed);
+    assert.equal("已有值", current[key]);
+  });
+
+  should("未知字段报告已满时仍剔除并报告值为空的本机工作区键", () => {
+    const migrations = BrowserToolboxSettingsMigrations;
+    const key = "browserToolboxTabWorkspacesV1";
+    const extra = Object.fromEntries(Array.from({ length: 101 }, (_, i) => [`extra${i}`, i]));
+    const result = migrations.parseExportPayload({
+      ...extra,
+      format: migrations.EXPORT_FORMAT,
+      settings: { ...extra, [key]: null },
+    });
+    assert.isFalse(Object.hasOwn(result.settings, key));
+    assert.isTrue(result.ignored.includes(`settings.${key}`));
+    assert.isTrue(result.unknown.includes(`settings.${key}`));
+    assert.isFalse(result.preserved.includes(`settings.${key}`));
+    assert.equal(100, result.settings.extra100);
   });
 
   should("preserve every eligible context tool across reloads and export imports", () => {

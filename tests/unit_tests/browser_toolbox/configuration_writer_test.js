@@ -974,6 +974,75 @@ context("配置持久提交、配额与冲突", () => {
     assert.equal(writes, h.writes.length);
   });
 
+  should("导入时文件与本机工作区均不进入配置、备份或后续导出", async () => {
+    const key = "browserToolboxTabWorkspacesV1";
+    const local = [{ urls: ["https://workspace-local.invalid/"] }];
+    const imported = [{ urls: ["https://workspace-file.invalid/"] }];
+    for (const direct of [false, true]) {
+      const h = harness({ local: { [key]: local } });
+      const writer = h.create();
+      const before = (await writer.read()).toolboxSource.value;
+      const file = BrowserToolboxSettingsMigrations.createExportPayload(before);
+      file.settings[key] = imported;
+      file.settings.general.language = "ja";
+      file.settings.futureSection = { enabled: true };
+      const toolbox = direct
+        ? file.settings
+        : BrowserToolboxSettingsMigrations.migrateExportPayload(file).settings;
+      const after = await writer.importConfiguration({ toolbox, baseline: { toolbox: before } });
+      assert.equal("ja", after.toolboxSource.value.general.language);
+      assert.isTrue(after.toolboxSource.value.futureSection.enabled);
+      assert.isFalse(Object.hasOwn(after.toolboxSource.value, key));
+      assert.equal(imported, file.settings[key]);
+      assert.equal(local, h.storage.local.values[key]);
+      assert.isFalse(h.writes.some((write) => write.keys.includes(key)));
+      const [entry] = await writer.listImportBackups();
+      const backup = await writer.readImportBackup(entry.key);
+      const { [key]: _, ...otherLocal } = h.storage.local.values;
+      const saved = JSON.stringify([
+        h.storage.sync.values,
+        otherLocal,
+        backup,
+        await writer.exportConfiguration(),
+      ]);
+      assert.isFalse(saved.includes("workspace-local.invalid"));
+      assert.isFalse(saved.includes("workspace-file.invalid"));
+    }
+  });
+
+  should("导入不删除或替换同步区已有的同名工作区字段，以写入时的配置为准", async () => {
+    const key = "browserToolboxTabWorkspacesV1";
+    const existing = { source: "同步区既有值" };
+    const local = [{ name: "独立的本机记录" }];
+    const initial = clone(BrowserToolboxSettingsSchema.DEFAULT_SETTINGS);
+    initial[key] = existing;
+    const h = harness({
+      sync: { browserToolboxSettings: initial },
+      local: { [key]: local },
+    });
+    const writer = h.create();
+    const before = (await writer.read()).toolboxSource.value;
+    assert.equal(existing, before[key]);
+    const toolbox = clone(before);
+    delete toolbox[key];
+    toolbox.general.language = "ja";
+    const first = await writer.importConfiguration({ toolbox, baseline: { toolbox: before } });
+    assert.equal(existing, first.toolboxSource.value[key]);
+    assert.equal("ja", first.toolboxSource.value.general.language);
+    const stale = { ...clone(toolbox), [key]: "过时的页面值" };
+    toolbox[key] = "导入值";
+    toolbox.general.language = "es";
+    const second = await writer.importConfiguration({ toolbox, baseline: { toolbox: stale } });
+    assert.equal(existing, second.toolboxSource.value[key]);
+    assert.equal("es", second.toolboxSource.value.general.language);
+    const writes = h.writes.length;
+    await rejects(writer.importConfiguration({ toolbox: null }), "INVALID_CONFIGURATION");
+    assert.equal(writes, h.writes.length);
+    assert.equal(existing, h.storage.sync.values.browserToolboxSettings[key]);
+    assert.equal(existing, (await h.create().read()).toolboxSource.value[key]);
+    assert.equal(local, h.storage.local.values[key]);
+  });
+
   should("导入前备份最近提交的完整配置和本地指针资源，再通过原队列提交", async () => {
     const h = harness();
     const writer = h.create();

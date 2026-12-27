@@ -41,6 +41,7 @@
     "ignoreKeyboardLayout",
   ]);
   const MAX_UNKNOWN_FIELDS = 100;
+  const WORKSPACE_KEY = "browserToolboxTabWorkspacesV1";
   const CARDINAL_DIRECTIONS = new Set(["U", "D", "L", "R"]);
 
   const ROOT_SETTING_KEYS = new Set([
@@ -597,28 +598,37 @@
     return output;
   }
 
+  // 工作区独立保存在本机。只在导入文件时排除这个顶层键，常规迁移仍能读取存量配置。
+  function prepareImportedSettings(settings, current = {}) {
+    const next = { ...settings };
+    if (Object.hasOwn(current, WORKSPACE_KEY)) next[WORKSPACE_KEY] = current[WORKSPACE_KEY];
+    else delete next[WORKSPACE_KEY];
+    return schema.clone(next);
+  }
+
   /**
    * 收集导出包装层和设置层的未知字段，并区分是否会被保留。
    * @param {Object} payload 导出文件对象。
    * @returns {{unknown: Array<string>, preserved: Array<string>, ignored: Array<string>}} 字段报告。
    */
   function collectExportUnknownFields(payload) {
-    const wrapperUnknown = [];
-    collectObjectUnknownFields(payload, EXPORT_WRAPPER_KEYS, "", wrapperUnknown);
-    const ignored = [...wrapperUnknown];
-    const preserved = collectSettingsUnknownFields(payload.settings).map((path) =>
-      `settings.${path}`
-    );
+    const ignored = [];
+    // 优先报告保留键，避免大量未知字段占满报告名额。
+    if (isRecord(payload.settings) && Object.hasOwn(payload.settings, WORKSPACE_KEY)) {
+      addUnknownField(ignored, `settings.${WORKSPACE_KEY}`);
+    }
+    collectObjectUnknownFields(payload, EXPORT_WRAPPER_KEYS, "", ignored);
+    const preserved = collectSettingsUnknownFields(payload.settings)
+      .filter((path) => path !== WORKSPACE_KEY)
+      .map((path) => `settings.${path}`);
+    const unknown = [...ignored, ...preserved];
     // 本地资源刻意不跨设备导入；有内容时要明确列出，而不是静默忽略。
     if (
-      Object.hasOwn(payload, "localAssets") &&
+      ignored.length < MAX_UNKNOWN_FIELDS && Object.hasOwn(payload, "localAssets") &&
       (!Array.isArray(payload.localAssets) || payload.localAssets.length > 0)
     ) {
-      addUnknownField(ignored, "localAssets");
-    }
-    const unknown = [...wrapperUnknown, ...preserved];
-    for (const field of ignored) {
-      if (!wrapperUnknown.includes(field)) unknown.push(field);
+      ignored.push("localAssets");
+      unknown.push("localAssets");
     }
     return {
       unknown,
@@ -694,7 +704,7 @@
       ok: true,
       format: payload.format,
       formatVersion,
-      settings: schema.clone(payload.settings),
+      settings: prepareImportedSettings(payload.settings),
       ...report,
       keyboardSettings,
     };
@@ -767,6 +777,7 @@
     migrateCommandNamespaces,
     collectSettingsUnknownFields,
     collectExportUnknownFields,
+    prepareImportedSettings,
     migrate,
     createExportPayload,
     parseExportPayload,

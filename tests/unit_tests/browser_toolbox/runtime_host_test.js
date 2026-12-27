@@ -89,6 +89,51 @@ context("RuntimeHost 输入所有权与故障恢复", () => {
     assert.equal(0, h.window.size() + h.document.size() + h.resources());
   });
 
+  should("丢弃未激活的准备结果会释放资源并撤销激活资格", async () => {
+    const h = harness();
+    const prepared = await h.host.prepare(COMPAT_PLAN, 1);
+    assert.equal(1, h.resources());
+    assert.isTrue(await h.host.discardPrepared(prepared));
+    assert.equal(0, h.resources());
+    const error = await h.host.activate(prepared).then(() => null, (error) => error.message);
+    assert.equal("INVALID_PREPARED_RUNTIME", error);
+    h.window.fire("keydown");
+    assert.equal(0, h.executions());
+    await h.host.dispose("test");
+  });
+
+  should("丢弃已激活的准备结果不能撤销当前引擎的输入权", async () => {
+    const h = harness();
+    const prepared = await h.host.prepare(COMPAT_PLAN, 1);
+    await h.host.activate(prepared);
+    assert.isFalse(await h.host.discardPrepared(prepared));
+    h.window.fire("keydown");
+    assert.equal(1, h.executions());
+    assert.equal(1, h.resources());
+    await h.host.dispose("test");
+    assert.equal(0, h.resources());
+  });
+
+  should("首次丢弃还在清理时重复丢弃和销毁宿主只销毁引擎一次", async () => {
+    const h = harness();
+    const prepared = await h.host.prepare(COMPAT_PLAN, 1);
+    let finish, count = 0;
+    const pending = new Promise((resolve) => finish = resolve);
+    prepared.engine.destroy = () => {
+      count++;
+      return pending;
+    };
+    const first = h.host.discardPrepared(prepared);
+    const second = h.host.discardPrepared(prepared);
+    const disposed = h.host.dispose("test");
+    finish();
+    assert.isTrue(await first);
+    assert.isFalse(await second);
+    await disposed;
+    assert.equal(1, count);
+    assert.equal(0, h.resources());
+  });
+
   should("重复 mount 与连续 100 次激活不增加监听器或重复执行", async () => {
     const h = harness();
     const listenerCount = h.window.size() + h.document.size();

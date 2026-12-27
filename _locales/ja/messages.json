@@ -54,7 +54,7 @@
     "message": "ブラウザー起動"
   },
   "browserStartupEnabled": {
-    "message": "Chrome 起動時にウェブサイトを開く"
+    "message": "ブラウザー起動時にウェブサイトを開く"
   },
   "browserStartupNewTabEnabled": {
     "message": "新しいタブでもこのウェブサイトを開く"
@@ -66,10 +66,10 @@
     "message": "https://example.com"
   },
   "browserStartupNote": {
-    "message": "Chrome の起動時に既存のページがない場合、このサイトを開きます。外部リンクを開く場合や前回のページを復元する場合は、追加で開きません。新しいタブの転送は別に設定できます。"
+    "message": "ブラウザーの起動時に既存のページがない場合、このサイトを開きます。外部リンクを開く場合や前回のページを復元する場合は、追加で開きません。新しいタブの転送は別に設定できます。"
   },
   "browserStartupNewTabNote": {
-    "message": "有効にすると、通常のウィンドウで新しいタブを開いたときにこのウェブサイトを開きます。シークレット ウィンドウでは Chrome の標準の新しいタブページが維持されます。"
+    "message": "有効にすると、通常のウィンドウで新しいタブを開いたときにこのウェブサイトを開きます。シークレット ウィンドウではブラウザーの標準の新しいタブページが維持されます。"
   },
   "browserStartupUrlRequired": {
     "message": "起動オプションを有効にする前に、ウェブサイト URL を入力してください。"
@@ -255,7 +255,7 @@
     "message": "Browser Toolbox"
   },
   "firefoxMissingHostsPermission": {
-    "message": "Vimium に「すべてのサイト」へのアクセス権限がありません。"
+    "message": "Browser Toolbox に「すべてのサイト」へのアクセス権限がありません。"
   },
   "firefoxPermissionHelp": {
     "message": "Firefox ではこの権限を手動で付与する必要があります。下のボタンで有効にできます。"
@@ -267,7 +267,7 @@
     "message": "または、次の手順で設定します："
   },
   "firefoxPermissionPath": {
-    "message": "about:addons > Vimium > 管理（3 点メニュー）> 権限 > 「すべてのウェブサイトのユーザーデータへのアクセス」を有効にします。"
+    "message": "about:addons > Browser Toolbox > 管理（3 点メニュー）> 権限 > 「すべてのウェブサイトのユーザーデータへのアクセス」を有効にします。"
   },
   "seePermissionsHelp": {
     "message": "権限のヘルプを表示"
@@ -430,6 +430,9 @@
   },
   "validationSchema": {
     "message": "未対応の設定スキーマ"
+  },
+  "mouseNativeMenuRetryHint": {
+    "message": "同じ場所ですばやく2回右クリックすると、ブラウザのメニューが開きます。"
   },
   "gestureUnrecognized": {
     "message": "ジェスチャーを認識できません"
@@ -892,6 +895,12 @@
   },
   "system": {
     "message": "システム"
+  },
+  "actionPopupToolOpenFailed": {
+    "message": "このツールを開けませんでした。もう一度お試しください。"
+  },
+  "actionPopupDirectoryOpenFailed": {
+    "message": "ツール一覧を開けませんでした。もう一度お試しください。"
   },
   "quickTools": {
     "message": "クイックツール"
@@ -2501,10 +2510,10 @@
     "message": "Alt"
   },
   "modifierControl": {
-    "message": "Control"
+    "message": "Ctrl"
   },
   "modifierMeta": {
-    "message": "Command / Meta"
+    "message": "Meta"
   },
   "modifierShift": {
     "message": "Shift"
@@ -2763,6 +2772,120 @@
   },
   "saveSettings": {
     "message": "設定を保存"
+  },
+  "settingsESaveHint": {
+    "message": "保存すると反映されます（Ctrl+S / ⌘S）。"
+  },
+  "settingsEThemePreview": {
+    "message": "テーマはすぐにプレビューできます。保存するとテーマが確定し、言語が切り替わります。"
+  },
+  "settingsEAdvancedKeyboard": {
+    "message": "キーボードの詳細設定（英語）"
+  },
+  "settingsEKeyboardScope": {
+    "message": "詳細設定では Vimium コマンドで開くタブ、キー操作の除外、Vimium のバックアップを管理します。こちらでは通常の新しいタブの転送、サイトルール、ツールボックスとキーボードの設定のバックアップを管理します。"
+  },
+  "settingsEMappingSyntax": {
+    "message": "各行のコマンド、キー、オプションを確認してください。"
+  },
+  "settingsESearchSyntax": {
+    "message": "各行のキーワード、コロン、URL を確認してください。"
+  },
+  "settingsEGestureHelp": {
+    "message": "方向をスペースで区切って入力します。例の U R は上、右の順です。"
+  },
+  "settingsEGestureKeyboard": {
+    "message": "キーボードで方向を入力"
+  },
+  "settingsEFormatterDescription": {
+    "message": "JSON、XML、CSS、JavaScript、Java を端末内で整形します。いつでも元の文書に戻せます。"
+  },
+  "settingsEThresholdPreset": {
+    "message": "自動整形のしきい値"
+  },
+  "settingsECustomBytes": {
+    "message": "カスタム（バイト）"
+  },
+  "settingsEWildcardHint": {
+    "message": "このサイトには既存のルールが適用されています。編集すると他のサイトにも影響することがあります。"
+  },
+  "settingsEMatchingRules": {
+    "message": "一致するルール"
+  },
+  "settingsEEditMatch": {
+    "message": "選択したルールを編集"
+  },
+  "settingsECreateExact": {
+    "message": "このサイト専用のルールを追加"
+  },
+  "settingsEDuplicateHint": {
+    "message": "このサイト全体に一致するルールが複数あります。優先度の高い順に表示しています。各項目の値を設定するルールを確認してください。"
+  },
+  "settingsEDraftSaved": {
+    "message": "プレビューに含まれる未保存の変更も一緒に保存されます。"
+  },
+  "settingsEDraftReplaced": {
+    "message": "読み込む設定と異なる未保存の変更は上書きされます。"
+  },
+  "settingsECursorRetained": {
+    "message": "ポインター画像の変更は下書きに残ります。"
+  },
+  "settingsEImportDirty": {
+    "message": "未保存の変更があります。インポートすると上書きされるか、設定と一緒に保存される場合があります。先に確認するにはキャンセルしてください。"
+  },
+  "settingsEProfileValues": {
+    "message": "モジュール制限を適用する前のプロファイル値"
+  },
+  "settingsEProfileInherit": {
+    "message": "継承"
+  },
+  "settingsEProfileOn": {
+    "message": "オン"
+  },
+  "settingsEProfileOff": {
+    "message": "オフ"
+  },
+  "settingsEProfileGlobal": {
+    "message": "全体設定"
+  },
+  "settingsEProfilePriority": {
+    "message": "項目ごとに、値を指定した一致ルールのうち最も具体的なものを優先します。同順位なら下のルールが優先されます。「継承」はその項目でこのルールを飛ばします。指定がなければ全体設定を使います。"
+  },
+  "settingsELegacyScope": {
+    "message": "キー割り当てと検索エンジンは Browser Toolbox と共通です。"
+  },
+  "settingsELegacyExclusions": {
+    "message": "ここでの除外は Vimium のキー操作だけに適用されます。Browser Toolbox のサイトルールは別に設定します。"
+  },
+  "settingsELegacyNewTab": {
+    "message": "ここでは Vimium の新規タブコマンドで開くページを指定します。ブラウザーの新しいタブの転送先は Browser Toolbox で設定します。"
+  },
+  "settingsELegacyBackup": {
+    "message": "ここでバックアップと復元ができるのは Vimium の設定だけです。Browser Toolbox の設定はツールボックス側でバックアップしてください。"
+  },
+  "settingsESyncItemsExceeded": {
+    "message": "ブラウザーの同期項目数が上限を超えています。項目を減らしてから再試行してください。"
+  },
+  "settingsESyncFrequencyExceeded": {
+    "message": "同期の書き込み回数が上限を超えています。しばらく待ってから再試行してください。"
+  },
+  "settingsEExclusions": {
+    "message": "除外ルール"
+  },
+  "settingsEBindings": {
+    "message": "割り当て"
+  },
+  "settingsEEntries": {
+    "message": "項目数"
+  },
+  "settingsELines": {
+    "message": "空行を除く行数"
+  },
+  "settingsEOther": {
+    "message": "その他の設定"
+  },
+  "settingsEFields": {
+    "message": "対象フィールド数"
   },
   "saveOnlyOnSave": {
     "message": "変更は保存後に適用されます。"
@@ -3481,7 +3604,7 @@
     "description": "本项目自研模块标题"
   },
   "thirdPartySelfFeatures": {
-    "message": "独自実装機能：マウスジェスチャー（軌跡・HUD・キャンセル領域・右ダブルクリックメニュー連携・iframe 橋渡し）、スーパードラッグ、ホイールジェスチャー、ロッカージェスチャー、カスタムカーソル、統合コマンドディスパッチャとコマンドセンター、タブ一覧ポップアップ、JSON ドキュメント自動整形、8 種類のローカルオフラインツール（JSON、Properties/YAML 変換、テキスト差分、エンコード/ハッシュ、日時/タイムゾーン、ID 生成、パスワード生成、表形式変換）、サイト別ルール、設定マイグレーション/復元、多言語対応および統合設定 UI。",
+    "message": "独自実装機能：マウスジェスチャー（軌跡・HUD・キャンセル領域・右ダブルクリックメニュー連携・iframe 橋渡し）、スーパードラッグ、ホイールジェスチャー、ロッカージェスチャー、カスタムカーソル、統合コマンドディスパッチャとコマンドセンター、タブ一覧ポップアップ、JSON ドキュメント自動整形、ローカルのテキスト・データツール、QR コード作業画面、サイト別ルール、設定マイグレーション/復元、多言語対応および統合設定 UI。",
     "description": "浏览器工具箱自研功能清单"
   },
   "command_scrollDown": {
@@ -5629,7 +5752,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextAction": {
-    "message": "全文検索",
+    "message": "タブ本文を検索",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextSearchSelected": {
@@ -5849,7 +5972,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextPreview": {
-    "message": "抜粋をプレビュー",
+    "message": "抜粋をプレビューして編集",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextEditDraft": {
@@ -6161,7 +6284,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextExpired": {
-    "message": "長時間操作がなかったため、検索セッションが終了しました。このページを閉じて、ブラウザーツールボックスから開き直してください。",
+    "message": "長時間操作がなかったため、検索セッションが終了しました。再開時に検索範囲を選び直してください。",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextMarkdownBatchLimit": {
@@ -7111,5 +7234,1069 @@
   "tabManagePlainTextLinks": {
     "message": "プレーンテキストリンク",
     "description": "标签页管理与智能链接复制"
+  },
+  "tabBatchReasonBusy": {
+    "message": "別のタブ操作が進行中です。"
+  },
+  "tabBatchReasonInvalid": {
+    "message": "選択範囲を確認してください。"
+  },
+  "tabBatchReasonLimit": {
+    "message": "一度に操作できるタブは最大 100 件です。選択を減らすか、URL が長すぎるタブを除外してください。"
+  },
+  "tabBatchReasonChanged": {
+    "message": "タブまたは状態が変わりました。選択し直してください。"
+  },
+  "tabBatchReasonUnavailable": {
+    "message": "この操作は現在利用できません。"
+  },
+  "tabBatchReasonDisconnected": {
+    "message": "接続が切れました。タブの状態を確認してください。"
+  },
+  "tabBatchReasonExpired": {
+    "message": "プレビューは無効になりました。選択内容を確認してください。"
+  },
+  "tabBatchReasonUndo": {
+    "message": "元に戻せるミュート操作はありません。"
+  },
+  "tabBatchReasonPinned": {
+    "message": "固定済み"
+  },
+  "tabBatchReasonActive": {
+    "message": "ウィンドウ内でアクティブ"
+  },
+  "tabBatchReasonPlaying": {
+    "message": "音声を再生中"
+  },
+  "tabBatchReasonRecent": {
+    "message": "直前に表示したタブ"
+  },
+  "tabBatchReasonGroup": {
+    "message": "タブグループ内"
+  },
+  "tabBatchReasonGroupLast": {
+    "message": "グループにタブを 1 つ以上残す必要があります。"
+  },
+  "tabBatchReasonSplit": {
+    "message": "分割表示中"
+  },
+  "tabBatchReasonUnknown": {
+    "message": "ブラウザーで保護状態を確認できません。"
+  },
+  "tabBatchReasonProtected": {
+    "message": "保護されたタブ"
+  },
+  "tabBatchReasonLast": {
+    "message": "ウィンドウにタブを 1 つ以上残す必要があります。"
+  },
+  "tabBatchReasonTarget": {
+    "message": "移動先のウィンドウが変わったか利用できません。"
+  },
+  "tabBatchReasonKeep": {
+    "message": "残すタブが変わりました。このグループを確認してください。"
+  },
+  "tabBatchReasonDuplicate": {
+    "message": "完全な重複か安全に確認できません。"
+  },
+  "tabBatchReasonRefused": {
+    "message": "ブラウザーがリクエストを拒否しました。"
+  },
+  "tabBatchReasonPending": {
+    "message": "このタブが閉じたか確認できません。"
+  },
+  "tabBatchReasonUnconfirmed": {
+    "message": "最終状態を確認できません。"
+  },
+  "tabBatchReasonStopped": {
+    "message": "停止したため未処理"
+  },
+  "tabBatchReasonInFlight": {
+    "message": "前の操作がまだ反映される可能性があります。ブラウザーの確認に応答するか、別のタブを選んでください。"
+  },
+  "smartSelectionMarkOriginal": {
+    "message": "原文に指定"
+  },
+  "smartSelectionCompareOriginal": {
+    "message": "原文と比較"
+  },
+  "smartSelectionClearOriginal": {
+    "message": "原文の指定を解除"
+  },
+  "smartSelectionMarkedOriginal": {
+    "message": "原文は最長10分間保持されます。このタブを開いたまま、同じウィンドウの別のタブでテキストを選択してください。"
+  },
+  "smartSelectionClearedOriginal": {
+    "message": "原文の指定を解除しました"
+  },
+  "tabFullTextAddClips": {
+    "message": "抜粋集に追加"
+  },
+  "tabFullTextClipsCount": {
+    "message": "抜粋集（{count} 組）"
+  },
+  "tabFullTextClipsHint": {
+    "message": "このウィンドウ内のみで保持します。ページを閉じる、再読み込みする、または10分間操作しないと消えるため、先に Markdown を保存してください。"
+  },
+  "tabFullTextClipsPreview": {
+    "message": "Markdown をプレビュー"
+  },
+  "tabFullTextClipsNote": {
+    "message": "メモを追加"
+  },
+  "tabFullTextClipsMerge": {
+    "message": "次の組と結合"
+  },
+  "tabFullTextClipsSplit": {
+    "message": "結合を解除"
+  },
+  "tabFullTextClipsAdded": {
+    "message": "抜粋集に追加しました。他のページからも追加できます。"
+  },
+  "tabFullTextClipsRevoked": {
+    "message": "アクセス権のなくなったページの抜粋を削除しました。"
+  },
+  "tabFullTextClipsLimit": {
+    "message": "上限は100段落、Markdown で合計512 KiB です。段落を削除するかメモを短くしてください。"
+  },
+  "tabOrganizeBulkCloseNote": {
+    "message": "類似ページの表示では、一括選択したタブは既定で残ります。閉じるタブを個別に選んでください。"
+  },
+  "tabOrganizePreviousUnconfirmed": {
+    "message": "失敗が確定した項目だけを再確認します。前回の未確認の処理は後から反映される場合があります。"
+  },
+  "tabOrganizeRestoreRecent": {
+    "message": "最後に閉じた項目を復元"
+  },
+  "tabOrganizeRestoreScope": {
+    "message": "ブラウザで最後に閉じたタブまたはウィンドウを復元します。今回閉じたものとは限りません。一括で元に戻すことはできません。"
+  },
+  "tabOrganizeRestoreFailed": {
+    "message": "最後に閉じた項目を復元できませんでした。ブラウザで最近閉じた項目を確認してください。"
+  },
+  "tabOrganizeRestoreRequested": {
+    "message": "復元をリクエストしました。ブラウザで開き直したタブまたはウィンドウを確認してください。"
+  },
+  "pageHighlightKeywords": {
+    "message": "キーワード"
+  },
+  "pageHighlightHint": {
+    "message": "単語やフレーズをカンマ、読点、セミコロンまたは改行で区切って、{limit} 件まで入力できます。大文字と小文字は区別しません。"
+  },
+  "pageHighlightApply": {
+    "message": "強調表示"
+  },
+  "pageHighlightClear": {
+    "message": "すべてクリア"
+  },
+  "pageHighlightPrevious": {
+    "message": "前へ"
+  },
+  "pageHighlightNext": {
+    "message": "次へ"
+  },
+  "pageHighlightJump": {
+    "message": "次の「{word}」へ移動（全 {count} 件）"
+  },
+  "pageHighlightTooMany": {
+    "message": "キーワードを {limit} 種類以内に減らしてください。"
+  },
+  "pageHighlightTooLong": {
+    "message": "入力を短くしてください。キーワードはそれぞれ {limit} 文字までです。"
+  },
+  "pageHighlightScanning": {
+    "message": "ページ内を検索しています…"
+  },
+  "pageHighlightNotFound": {
+    "message": "このページでは見つかりませんでした。"
+  },
+  "pageHighlightPosition": {
+    "message": "{total} 件中 {current} 件目"
+  },
+  "pageHighlightPartial": {
+    "message": "検索上限に達したため、一部の結果が表示されていない可能性があります。"
+  },
+  "pageHighlightChanged": {
+    "message": "ページが変更されました。もう一度強調表示してください。"
+  },
+  "pageHighlightUnavailable": {
+    "message": "一致箇所が表示範囲外か、パネルに隠れています。"
+  },
+  "pageHighlightFailed": {
+    "message": "強調表示できませんでした。ページの読み込み後にもう一度お試しください。"
+  },
+  "pageHighlightInputTooLong": {
+    "message": "区切り文字を含めて合計 {limit} 文字以内で入力してください。"
+  },
+  "pageImagesWidth": {
+    "message": "最小幅 (px)"
+  },
+  "pageImagesHeight": {
+    "message": "最小の高さ (px)"
+  },
+  "pageImagesFormat": {
+    "message": "元の形式（推定）"
+  },
+  "pageImagesSite": {
+    "message": "画像のサイト"
+  },
+  "pageImagesAny": {
+    "message": "すべて"
+  },
+  "pageImagesUnknown": {
+    "message": "不明"
+  },
+  "pageImagesLocal": {
+    "message": "データ・Blob URL"
+  },
+  "pageImagesAll": {
+    "message": "選択できる該当画像をすべて選択"
+  },
+  "pageImagesSummary": {
+    "message": "{total} 件中 {matches} 件該当 · {count} 件選択"
+  },
+  "pageImagesReset": {
+    "message": "条件をリセット"
+  },
+  "pageImagesRefresh": {
+    "message": "再スキャン"
+  },
+  "pageImagesCopy": {
+    "message": "リンクをコピー ({count})"
+  },
+  "pageImagesZip": {
+    "message": "ZIP をダウンロード ({count})"
+  },
+  "pageImagesInfo": {
+    "message": "ZIP には読み込み済み画像を静止画の PNG に変換して保存します。コピー対象はこのページと同一オリジンの画像リンクのみです。クエリやフラグメント、機密情報を含むおそれのあるパスがあるリンクは除外します。"
+  },
+  "pageImagesLimited": {
+    "message": "サイズまたはスキャンの上限を超えた画像は除外しました。"
+  },
+  "pageImagesEmpty": {
+    "message": "読み込み済みの画像はありません。ページをスクロールして再スキャンしてください。"
+  },
+  "pageImagesNoMatch": {
+    "message": "条件に一致する画像はありません。"
+  },
+  "pageImagesInvalid": {
+    "message": "幅と高さは 0 以上の整数で入力してください。"
+  },
+  "pageImagesBoth": {
+    "message": "PNG とリンク"
+  },
+  "pageImagesPngOnly": {
+    "message": "PNG のみ"
+  },
+  "pageImagesLinkOnly": {
+    "message": "大きすぎるためリンクのみ"
+  },
+  "pageImagesTooLarge": {
+    "message": "大きすぎるためプレビューのみ"
+  },
+  "pageImagesRestricted": {
+    "message": "読み取り制限のためプレビューのみ"
+  },
+  "pageImagesChanged": {
+    "message": "画像が変わりました。再スキャンしてください。"
+  },
+  "pageImagesUnavailable": {
+    "message": "プレビューできません"
+  },
+  "pageImagesChoice": {
+    "message": "画像 {number} · {description}"
+  },
+  "pageImagesPrev": {
+    "message": "前へ"
+  },
+  "pageImagesNext": {
+    "message": "次へ"
+  },
+  "pageImagesPage": {
+    "message": "{page} / {pages} ページ"
+  },
+  "pageImagesCopyDone": {
+    "message": "リンクを {count} 件コピーし、{skipped} 件除外しました。"
+  },
+  "pageImagesCopyFailed": {
+    "message": "コピーできません。このページのクリップボード権限を確認してください。"
+  },
+  "pageImagesPreparing": {
+    "message": "PNG を作成中 · {current}/{count}"
+  },
+  "pageImagesSaved": {
+    "message": "PNG {count} 件の ZIP ダウンロードを要求しました。"
+  },
+  "pageImagesSkipped": {
+    "message": "変更、読み取り制限、上限超過により {count} 件除外しました。再スキャンするか選択を減らしてください。"
+  },
+  "pageImagesZipFailed": {
+    "message": "ZIP を作成できません。再スキャンするか選択を減らしてください。"
+  },
+  "toolJsonTreeSearch": {
+    "message": "JSON ツリーを検索"
+  },
+  "toolJsonTreeScope": {
+    "message": "検索対象"
+  },
+  "toolJsonTreeBoth": {
+    "message": "キーと値"
+  },
+  "toolJsonTreeKeys": {
+    "message": "キーのみ"
+  },
+  "toolJsonTreeValues": {
+    "message": "値のみ"
+  },
+  "toolJsonTreeMatches": {
+    "message": "ノード {current}/{count}"
+  },
+  "toolJsonTreeCopyOptions": {
+    "message": "ノードの他のコピー方法"
+  },
+  "toolJsonTreeCopyPath": {
+    "message": "フィールドパスをコピー"
+  },
+  "toolJsonTreeCopyJsonPath": {
+    "message": "JSONPath をコピー"
+  },
+  "toolJsonTreeCopyValue": {
+    "message": "元の値をコピー"
+  },
+  "toolJsonTreeInvalidPath": {
+    "message": "キーに無効な Unicode 文字が含まれているため、JSONPath で表せません。"
+  },
+  "thirdPartyQrFeatures": {
+    "message": "Project Nayuki のライブラリはテキストから QR コードを生成し、Cosmo Wolfe 氏らによる jsQR は選んだ画像から読み取ります。どちらも端末内で動作します。"
+  },
+  "pageActionGroup": {
+    "message": "このページのツール"
+  },
+  "pageActionTables": {
+    "message": "表を抽出"
+  },
+  "pageActionImages": {
+    "message": "画像を抽出"
+  },
+  "pageActionHighlight": {
+    "message": "キーワードを強調"
+  },
+  "pageActionRetry": {
+    "message": "ページが変わったか、利用できません。対象のページで拡張機能のポップアップを開き直してください。"
+  },
+  "pageActionPaused": {
+    "message": "このサイトではツールが無効か、セッションが一時停止中です。"
+  },
+  "pageActionReload": {
+    "message": "このページではキーワード入力欄を開けません。作業内容を保存し、ページを再読み込みしてからもう一度お試しください。"
+  },
+  "privacyWorkspace": {
+    "message": "ワークスペースを保存すると、名前と選択した完全な URL は削除するまでこの端末に残ります。設定の同期やバックアップには含まれません。復元を確定すると、ブラウザーが選択した URL にアクセスします。通常ウィンドウですでに開いていると確認できた URL は除外します。"
+  },
+  "privacyPageTools": {
+    "message": "表や読み込み済み画像の抽出、キーワードの強調表示、QR コードの処理は端末内で行われます。指定した原文と抜粋集はセッション中のメモリにのみ保持されます。原文の保持は最長 10 分間です。抜粋集は検索ページを閉じるか再読み込みしたとき、または 10 分間操作しなかったときに消去されます。事前に保存してください。"
+  },
+  "toolQrCode": {
+    "message": "QR コード"
+  },
+  "toolQrCodeDescription": {
+    "message": "URL やテキストから QR コードを生成したり、端末内の画像から読み取ったりできます。"
+  },
+  "toolKeywordQr": {
+    "message": "QR コード 生成 スキャン 読み取り"
+  },
+  "toolQrReadImage": {
+    "message": "画像から読み取る"
+  },
+  "toolQrChoose": {
+    "message": "画像を選択"
+  },
+  "toolQrText": {
+    "message": "URL またはテキスト"
+  },
+  "toolQrInputHint": {
+    "message": "URL またはテキストを入力するか貼り付けます"
+  },
+  "toolQrFormats": {
+    "message": "PNG、JPEG、WebP の静止画 · 最大 {size} MiB"
+  },
+  "toolQrResult": {
+    "message": "読み取り結果"
+  },
+  "toolQrPreview": {
+    "message": "QR コードのプレビュー"
+  },
+  "toolQrCopyImage": {
+    "message": "画像をコピー"
+  },
+  "toolQrSafety": {
+    "message": "結果はテキストで表示されます。リンクは自動で開きません。"
+  },
+  "toolQrBudget": {
+    "message": "UTF-8 · 最大 {limit} バイト"
+  },
+  "toolQrAwaitImage": {
+    "message": "画像を選択すると、QR コードの内容がここに表示されます。"
+  },
+  "toolQrAwaitText": {
+    "message": "入力すると、ここに QR コードが表示されます。"
+  },
+  "toolQrProcessing": {
+    "message": "端末で処理中…"
+  },
+  "toolQrRead": {
+    "message": "QR コードを読み取りました。"
+  },
+  "toolQrCreated": {
+    "message": "QR コードを生成しました。"
+  },
+  "toolQrTextLimit": {
+    "message": "UTF-8 で {limit} バイトを超えています。テキストを短くしてください。"
+  },
+  "toolQrImageLimit": {
+    "message": "総画素数が {pixels} 以下で、各辺が {side} ピクセル以下の画像を選択してください。"
+  },
+  "toolQrImageFormat": {
+    "message": "PNG、JPEG、WebP の静止画を選択してください。"
+  },
+  "toolQrInvalidImage": {
+    "message": "画像が空か破損しています。別の画像を選択してください。"
+  },
+  "toolQrNotFound": {
+    "message": "QR コードが見つかりません。コード全体が鮮明に写った画像を選択してください。"
+  },
+  "toolQrNotText": {
+    "message": "QR コードに読み取れるテキストがないか、文字コードが未対応です。"
+  },
+  "toolQrTimeout": {
+    "message": "処理がタイムアウトしました。小さい画像か短いテキストでお試しください。"
+  },
+  "toolQrFailed": {
+    "message": "端末で QR コードを処理できませんでした。ツールを再読み込みしてお試しください。"
+  },
+  "toolQrImageCopyFailed": {
+    "message": "画像をコピーできませんでした。PNG をダウンロードしてください。"
+  },
+  "toolQrDownloadFailed": {
+    "message": "ダウンロードを開始できませんでした。もう一度お試しください。"
+  },
+  "pageTablesSource": {
+    "message": "ページ内の表"
+  },
+  "pageTablesNumber": {
+    "message": "表 {count}"
+  },
+  "pageTablesPick": {
+    "message": "ページ上で選択"
+  },
+  "pageTablesRefresh": {
+    "message": "再読み込み"
+  },
+  "pageTablesCancel": {
+    "message": "選択をキャンセル"
+  },
+  "pageTablesPickHint": {
+    "message": "ページ内の表をクリックするとプレビューできます。"
+  },
+  "pageTablesScope": {
+    "message": "このページで読み込み済みの表示内容のみを対象にします。自動スクロールやページ移動は行いません。"
+  },
+  "pageTablesListLimit": {
+    "message": "一覧の対象は先頭の {count} 件です。ほかの表はページ上で選択してください。"
+  },
+  "pageTablesEmpty": {
+    "message": "表示中の HTML 表が見つかりません。読み込み後に一覧を更新してください。"
+  },
+  "pageTablesUnavailable": {
+    "message": "表が削除されたか、表示できる文字がありません。一覧を更新するか別の表を選択してください。"
+  },
+  "pageTablesLimit": {
+    "message": "表または出力が大きすぎます。小さい表か別の形式を選択してください。"
+  },
+  "pageTablesOverlap": {
+    "message": "結合セルが重なり、列の位置を特定できません。ほかの表を選択してください。"
+  },
+  "pageTablesPreview": {
+    "message": "表のプレビュー"
+  },
+  "pageTablesSize": {
+    "message": "{rows} 行 · {columns} 列"
+  },
+  "pageTablesHidden": {
+    "message": "非表示の {count} 行を除外しました。"
+  },
+  "pageTablesMerged": {
+    "message": "結合セル {count} 件を展開し、値を左上に残しました。"
+  },
+  "pageTablesClipped": {
+    "message": "プレビューは先頭の {rows} 行、{columns} 列までで、長い文字列は省略される場合があります。全文は出力テキストで確認できます。"
+  },
+  "pageTablesFormat": {
+    "message": "形式"
+  },
+  "pageTablesSpreadsheet": {
+    "message": "表計算（TSV）"
+  },
+  "pageTablesCsv": {
+    "message": "CSV"
+  },
+  "pageTablesMarkdown": {
+    "message": "Markdown"
+  },
+  "pageTablesJson": {
+    "message": "JSON"
+  },
+  "pageTablesSql": {
+    "message": "SQL（MySQL）"
+  },
+  "pageTablesHeader": {
+    "message": "先頭行を見出しにする"
+  },
+  "pageTablesHeaders": {
+    "message": "先頭 {count} 行を見出しにまとめる"
+  },
+  "pageTablesNoRows": {
+    "message": "SQL にはデータ行が必要です。見出しをオフにするか別の表を選んでください。"
+  },
+  "pageTablesProtected": {
+    "message": "{count} 個のセルで、数式と解釈される可能性のある箇所の前にシングルクォートを追加しました。取り込み前に確認してください。"
+  },
+  "pageTablesSqlHint": {
+    "message": "テーブル名と列名を確認してください。データベースへの書き込みにはパラメーター化クエリを使用してください。"
+  },
+  "pageTablesOutput": {
+    "message": "出力テキストを表示"
+  },
+  "pageTablesCopy": {
+    "message": "コピー"
+  },
+  "pageTablesCopySheet": {
+    "message": "表計算用にコピー"
+  },
+  "pageTablesCopied": {
+    "message": "クリップボードにコピーしました。"
+  },
+  "pageTablesManual": {
+    "message": "クリップボードを利用できません。選択したテキストを手動でコピーしてください。"
+  },
+  "pageTablesDownload": {
+    "message": "ダウンロード"
+  },
+  "pageTablesDownloading": {
+    "message": "ダウンロードをリクエストしました。"
+  },
+  "pageTablesDownloadFailed": {
+    "message": "ダウンロードできません。出力テキストをコピーしてください。"
+  },
+  "tabOrganizeActions": {
+    "message": "選択したタブを整理"
+  },
+  "tabOrganizeActive": {
+    "message": "アクティブ"
+  },
+  "tabOrganizeAppend": {
+    "message": "現在 {count} 件、末尾に追加"
+  },
+  "tabOrganizeClose": {
+    "message": "選択したタブを閉じる"
+  },
+  "tabOrganizeCloseCount": {
+    "message": "{count} 件を閉じる"
+  },
+  "tabOrganizeCloseNote": {
+    "message": "未保存の内容が失われることがあります。ブラウザーが再確認せずに閉じる場合があります。"
+  },
+  "tabOrganizeConfirmCount": {
+    "message": "{action}（{count} 件）"
+  },
+  "tabOrganizeDestination": {
+    "message": "移動先のウィンドウを選択"
+  },
+  "tabOrganizeDiscard": {
+    "message": "タブを休止"
+  },
+  "tabOrganizeDiscardNote": {
+    "message": "再表示時にページが再読み込みされることがあります。未保存の入力が消えたり、通話や録音・録画が途切れたりする可能性があります。"
+  },
+  "tabOrganizeDuplicateNote": {
+    "message": "同じ URL でもフォームの内容が異なる場合があります。同時に手動で閉じると、最後の 1 件も失われることがあります。"
+  },
+  "tabOrganizeExactHint": {
+    "message": "選択リストとは別に、条件に合うすべての重複タブを確認します。"
+  },
+  "tabOrganizeFailed": {
+    "message": "失敗"
+  },
+  "tabOrganizeFirstTab": {
+    "message": "移動できる最初のタブで作成"
+  },
+  "tabOrganizeInvalid": {
+    "message": "再選択が必要"
+  },
+  "tabOrganizeKeep": {
+    "message": "残す"
+  },
+  "tabOrganizeKeepRule": {
+    "message": "各グループに最低 1 件残してください。保護されたタブは閉じられません。"
+  },
+  "tabOrganizeLastKeep": {
+    "message": "先にこのグループの別のタブを残してください。"
+  },
+  "tabOrganizeLocate": {
+    "message": "元のタブへ"
+  },
+  "tabOrganizeLocked": {
+    "message": "保持必須"
+  },
+  "tabOrganizeManualOnly": {
+    "message": "タブを個別に選択し、URL の追跡パラメーターと見出しアンカーの違いを確認してください。完全な重複は除外されます。"
+  },
+  "tabOrganizeMove": {
+    "message": "ウィンドウに移動"
+  },
+  "tabOrganizeMoveNote": {
+    "message": "アクティブなタブや再生中のタブを移動すると、フォーカスが変わったり通話が途切れたりする場合があります。"
+  },
+  "tabOrganizeMoveOrder": {
+    "message": "選択順に移動"
+  },
+  "tabOrganizeMute": {
+    "message": "ミュート"
+  },
+  "tabOrganizeNewWindow": {
+    "message": "新しいウィンドウ"
+  },
+  "tabOrganizeNoDifference": {
+    "message": "追跡パラメーター・アンカー未検出"
+  },
+  "tabOrganizeNoMove": {
+    "message": "そのまま残す"
+  },
+  "tabOrganizeNoReady": {
+    "message": "処理できるタブがありません。"
+  },
+  "tabOrganizeOptIn": {
+    "message": "チェックで閉じる対象に追加"
+  },
+  "tabOrganizePaused": {
+    "message": "タブを閉じる処理を一時停止中"
+  },
+  "tabOrganizePausedNote": {
+    "message": "再確認しても閉じる要求は再送しません。閉じたことを確認できると残りの処理を再開します。スキップしても送信済みの要求は取り消せません。"
+  },
+  "tabOrganizePendingClose": {
+    "message": "閉じる予定"
+  },
+  "tabOrganizePin": {
+    "message": "固定"
+  },
+  "tabOrganizePinNote": {
+    "message": "タブが固定領域に移動したり、そこから外れたりします。操作を逆にしても元の順序に戻らない場合があります。"
+  },
+  "tabOrganizeProtected": {
+    "message": "保護中"
+  },
+  "tabOrganizeReady": {
+    "message": "実行可能"
+  },
+  "tabOrganizeRestoreNote": {
+    "message": "直前に閉じた項目は「{command}」で復元できます。一括では元に戻せません。"
+  },
+  "tabOrganizeRefusedNote": {
+    "message": "ブラウザーがタブを閉じる要求を拒否しました。再確認しても再送しません。このタブをスキップするか、停止してください。"
+  },
+  "tabOrganizeRecheckRefused": {
+    "message": "状態を再確認"
+  },
+  "tabOrganizeRecheckContinue": {
+    "message": "再確認して閉じる操作を再開"
+  },
+  "tabOrganizeResumeClose": {
+    "message": "閉じる操作を再開"
+  },
+  "tabOrganizeResumeNote": {
+    "message": "直前のタブを閉じました。再開すると、残りのタブを再確認し、条件に合うタブを閉じます。"
+  },
+  "tabOrganizeResult": {
+    "message": "実行結果"
+  },
+  "tabOrganizeReviewDuplicates": {
+    "message": "重複タブを確認"
+  },
+  "tabOrganizeReviewFailed": {
+    "message": "失敗した {count} 件を再確認"
+  },
+  "tabOrganizeRunning": {
+    "message": "タブを整理中"
+  },
+  "tabOrganizeSatisfied": {
+    "message": "設定済み"
+  },
+  "tabOrganizeScopeCheck": {
+    "message": "続行前に選択したタブを再確認します。"
+  },
+  "tabOrganizeSimilar": {
+    "message": "類似 URL"
+  },
+  "tabOrganizeSkip": {
+    "message": "このタブを飛ばして続行"
+  },
+  "tabOrganizeSkipped": {
+    "message": "スキップ予定 {count} 件"
+  },
+  "tabOrganizeStop": {
+    "message": "以降の処理を停止"
+  },
+  "tabOrganizeStopNote": {
+    "message": "停止しても送信済みの要求は取り消せません。"
+  },
+  "tabOrganizeStopped": {
+    "message": "停止しました"
+  },
+  "tabOrganizeSuccess": {
+    "message": "成功"
+  },
+  "tabOrganizeSuggested": {
+    "message": "保持を推奨"
+  },
+  "tabOrganizeUnconfirmed": {
+    "message": "未確認"
+  },
+  "tabOrganizeUnconfirmedNote": {
+    "message": "未確認の要求があります。再操作する前にタブの状態を確認してください。"
+  },
+  "tabOrganizeUndoMute": {
+    "message": "ミュートの変更を元に戻す"
+  },
+  "tabOrganizeUnexecuted": {
+    "message": "未実行"
+  },
+  "tabOrganizeUnmute": {
+    "message": "ミュート解除"
+  },
+  "tabOrganizeUnpin": {
+    "message": "固定を解除"
+  },
+  "tabWorkspaceReviewSkipped": {
+    "message": "利用できないタブや URL に機密情報を含むおそれのあるタブを {count} 件除外しました。"
+  },
+  "tabWorkspaceReviewDuplicates": {
+    "message": "重複する URL を {count} 件除外しました。"
+  },
+  "tabWorkspaceNew": {
+    "message": "選択したタブを保存"
+  },
+  "tabWorkspaceLocal": {
+    "message": "この端末に保存するのはワークスペース名と完全な URL のみです。設定の同期やバックアップには含まれません。ページのタイトル、内容、フォーム、スクロール位置、ログイン状態は保存しません。一度に最大 {max} タブを保存できます。元のタブは開いたままです。"
+  },
+  "tabWorkspaceEmpty": {
+    "message": "保存済みのワークスペースはありません。タブ一覧でページを選んでから、ここで保存してください。"
+  },
+  "tabWorkspaceUsage": {
+    "message": "ワークスペース {count} / {groups}"
+  },
+  "tabWorkspaceName": {
+    "message": "ワークスペース名"
+  },
+  "tabWorkspaceDefault": {
+    "message": "ワークスペース {number}"
+  },
+  "tabWorkspaceCount": {
+    "message": "{count} 件"
+  },
+  "tabWorkspaceReview": {
+    "message": "URL に個人情報が含まれる場合があります。この端末に保存する前に URL 全体を確認してください。"
+  },
+  "tabWorkspaceSelect": {
+    "message": "選択可能なページをすべて選択 · {count} / {total} 件選択中"
+  },
+  "tabWorkspaceSaved": {
+    "message": "{count} 件を保存しました。元のタブは開いたままです。"
+  },
+  "tabWorkspaceRename": {
+    "message": "名前を変更"
+  },
+  "tabWorkspaceRenamed": {
+    "message": "ワークスペース名を変更しました。"
+  },
+  "tabWorkspaceDelete": {
+    "message": "ワークスペースを削除"
+  },
+  "tabWorkspaceConfirmDelete": {
+    "message": "このワークスペースと保存した URL {count} 件を完全に削除しますか？ 開いているタブは閉じません。"
+  },
+  "tabWorkspaceDeleted": {
+    "message": "ワークスペースを削除しました。"
+  },
+  "tabWorkspaceRestore": {
+    "message": "選択したタブを復元"
+  },
+  "tabWorkspaceRestoreHint": {
+    "message": "選択したページをこのウィンドウのバックグラウンドで開きます。通常ウィンドウで開いている同じ URL は除外します。再読み込みで再確認できます。"
+  },
+  "tabWorkspaceExisting": {
+    "message": "開いているため除外"
+  },
+  "tabWorkspaceOpening": {
+    "message": "開いています"
+  },
+  "tabWorkspaceOpened": {
+    "message": "開きました"
+  },
+  "tabWorkspaceOpenFailed": {
+    "message": "開けませんでした"
+  },
+  "tabWorkspaceNotConfirmed": {
+    "message": "未確認"
+  },
+  "tabWorkspaceNotRun": {
+    "message": "未実行"
+  },
+  "tabWorkspaceProgress": {
+    "message": "復元中 · {count} / {total}"
+  },
+  "tabWorkspaceResult": {
+    "message": "開いたタブ {opened} · 処理中 {opening} · 除外 {existing} · 失敗 {failed} · 未確認 {unconfirmed} · 未実行 {stopped}"
+  },
+  "tabWorkspacePrivate": {
+    "message": "ワークスペースは通常ウィンドウでのみ利用できます。"
+  },
+  "tabWorkspaceNoSelection": {
+    "message": "先にタブ一覧でページを選択してください。"
+  },
+  "tabWorkspaceNoSafeTabs": {
+    "message": "保存できるページがありません。URL に機密情報を含まない通常の HTTP または HTTPS ページを選んでください。"
+  },
+  "tabWorkspaceTabLimit": {
+    "message": "一度に選択できるタブは {max} 件までです。"
+  },
+  "tabWorkspaceGroupLimit": {
+    "message": "保存できるワークスペースは {groups} 件までです。不要なものを削除してください。"
+  },
+  "tabWorkspaceSizeLimit": {
+    "message": "合計が 512 KiB を超えます。選択を減らすか、不要なワークスペースを削除してください。"
+  },
+  "tabWorkspaceInvalidName": {
+    "message": "URL や機密情報を含まない {length} 文字以内の名前を入力してください。"
+  },
+  "tabWorkspaceNameTaken": {
+    "message": "この名前はすでに使われています。"
+  },
+  "tabWorkspaceBusy": {
+    "message": "別のウィンドウで操作中です。少し待ってから再試行してください。"
+  },
+  "tabWorkspaceChanged": {
+    "message": "ワークスペースが変更されました。再読み込みして確認してください。"
+  },
+  "tabWorkspaceIsolation": {
+    "message": "検証できないワークスペースが {count} 件あります。ほかのワークスペースは表示、復元できます。問題が解決するまで、新規作成、名前の変更、ほかのワークスペースの削除はできません。"
+  },
+  "tabWorkspaceInvalidGroup": {
+    "message": "{index} 番目のワークスペースを読み取れません"
+  },
+  "tabWorkspaceRemoveInvalid": {
+    "message": "読み取れない項目を削除"
+  },
+  "tabWorkspaceConfirmRemoveInvalid": {
+    "message": "{index} 番目のワークスペースとすべての保存先 URL を完全に削除しますか？ この操作は取り消せません。"
+  },
+  "tabWorkspaceInvalidData": {
+    "message": "端末上のデータを検証できません。ページは開かず、データも上書きしていません。"
+  },
+  "tabWorkspaceReadFailed": {
+    "message": "ウィンドウの確認またはデータの読み取りに失敗しました。再読み込みしてください。"
+  },
+  "tabWorkspaceWriteFailed": {
+    "message": "端末上のデータを更新できません。空き容量を確認して再試行してください。"
+  },
+  "tabWorkspaceUnverified": {
+    "message": "変更を確認できません。再試行する前に一覧を再読み込みしてください。"
+  },
+  "tabBatchReasonSplitUnknown": {
+    "message": "分割表示中か確認できないため、このタブをスキップしました。"
+  },
+  "tabBatchReasonGroupUnknown": {
+    "message": "タブグループに属しているか確認できないため、このタブをスキップしました。"
+  },
+  "tabWorkspaceReviewContainers": {
+    "message": "既定以外のコンテナーのタブを {count} 件スキップしました。"
+  },
+  "tabFullTextClipsCountdown": {
+    "message": "あと {time} で抜粋が消去されます。保持を延長するか保存してください。"
+  },
+  "tabFullTextClipsKeep": {
+    "message": "保持を延長"
+  },
+  "tabFullTextClipsSave": {
+    "message": "プレビューして保存"
+  },
+  "tabFullTextClipsConfirmRemove": {
+    "message": "このグループの抜粋とメモを削除しますか？元に戻すことはできません。"
+  },
+  "tabFullTextClipsExpand": {
+    "message": "全文を表示"
+  },
+  "tabFullTextClipsCollapse": {
+    "message": "本文を折りたたむ"
+  },
+  "mouseMultiStepBindings": {
+    "message": "複数ステップのジェスチャー",
+    "description": "手势和摇杆设置"
+  },
+  "mousePreviewGesture": {
+    "message": "ジェスチャーをプレビュー",
+    "description": "手势和摇杆设置"
+  },
+  "helpProjectGuide": {
+    "message": "プロジェクトガイド",
+    "description": "帮助和浏览器权限"
+  },
+  "tabFullTextRestart": {
+    "message": "新しいタブで最初からやり直す",
+    "description": "跨标签页全文搜索"
+  },
+  "toolWorkbenchInputTextRequired": {
+    "message": "ツールにはテキストを入力してください。",
+    "description": "本地工具输入错误"
+  },
+  "cursorFileHelp": {
+    "message": "静止画の PNG のみ。256 KiB 以下、128×128 ピクセル以内。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileType": {
+    "message": "対応していないファイル形式です。静止画の PNG を選択してください。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileSize": {
+    "message": "ファイルが大きすぎます。256 KiB 以下の PNG を選択してください。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileDimensions": {
+    "message": "画像が大きすぎます。幅と高さをそれぞれ 128 ピクセル以下にしてください。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileAnimated": {
+    "message": "アニメーション PNG（APNG）には対応していません。静止画の PNG を選択してください。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileInvalid": {
+    "message": "画像をデコードできません。破損していない PNG ファイルを選択してください。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileRead": {
+    "message": "ローカルファイルを読み込めません。アクセスできることを確認し、もう一度選択してください。",
+    "description": "本机自定义指针"
+  },
+  "modifierAltMac": {
+    "message": "Option (⌥)",
+    "description": "平台修饰键显示"
+  },
+  "modifierMetaMac": {
+    "message": "Command (⌘)",
+    "description": "平台修饰键显示"
+  },
+  "modifierControlMac": {
+    "message": "Control (⌃)",
+    "description": "平台修饰键显示"
+  },
+  "modifierMetaWindows": {
+    "message": "Windows キー",
+    "description": "平台修饰键显示"
+  },
+  "commandManageWorkspace": {
+    "message": "タブのワークスペースを管理"
+  },
+  "commandManageDuplicates": {
+    "message": "重複タブを確認"
+  },
+  "commandManageClips": {
+    "message": "ページ横断の抜粋集を開く"
+  },
+  "commandManageHint": {
+    "message": "管理画面を開くだけです"
+  },
+  "commandManageEmptyClips": {
+    "message": "抜粋集は空です。ウェブページのテキスト選択メニューや検索結果から追加できます。"
+  },
+  "onboardingScenesFirefox": {
+    "message": "Firefox のサイトアクセス権限"
+  },
+  "onboardingScenesPermission": {
+    "message": "通常のウェブページで反応がない場合は、拡張機能のサイトアクセス権限を確認してください。"
+  },
+  "onboardingScenesMouse": {
+    "message": "ホイールとロッカージェスチャーはマウス設定で確認・変更できます。"
+  },
+  "onboardingScenesCommands": {
+    "message": "通常のウェブページで : を押してコマンドセンターを開きます。ft でタブ横断検索、md で Markdown 変換、qr で QR コードツールを選べます。"
+  },
+  "onboardingScenesPage": {
+    "message": "表や画像の抽出、キーワードの強調表示には、対象ページでツールバーのポップアップを開きます。"
+  },
+  "commandDiscoveryWorkspace": {
+    "message": "ワークスペース workspace 工作区 工作區"
+  },
+  "commandDiscoveryDuplicates": {
+    "message": "重複タブ duplicate tabs dedupe 去重 重复标签 重複分頁"
+  },
+  "commandDiscoveryClips": {
+    "message": "抜粋 クリップ clips excerpts 摘录集 摘錄集"
+  },
+  "commandDiscoveryCloseLeft": {
+    "message": "左のタブを閉じる close tabs on the left 关闭左侧标签页 關閉左側分頁"
+  },
+  "commandDiscoveryCloseRight": {
+    "message": "右のタブを閉じる close tabs on the right 关闭右侧标签页 關閉右側分頁"
+  },
+  "commandDiscoveryFullText": {
+    "message": "全文検索 full text search 全文搜索 全文搜尋"
+  },
+  "commandDiscoverySelection": {
+    "message": "スマート選択 smart selection 智能划词 智慧劃詞"
+  },
+  "commandDiscoveryCompare": {
+    "message": "テキスト比較 差分 compare text diff 文本对比 差异 文字比對 差異"
+  },
+  "commandDiscoveryMarkdown": {
+    "message": "ウェブページを Markdown に変換 web page to markdown 网页转 Markdown 網頁轉 Markdown"
+  },
+  "commandDiscoveryQrCode": {
+    "message": "QR コード QR code 二维码 二維碼 行動條碼"
+  },
+  "commandDiscoveryJson": {
+    "message": "JSON 整形 検証 format validate 格式化 校验 驗證"
+  },
+  "selectionStoredInWindow": {
+    "message": "このウィンドウに原文を一時保存しました"
+  },
+  "pageImagesPickerFilters": {
+    "message": "絞り込み"
+  },
+  "pageImagesPickerDownloadPng": {
+    "message": "PNG を1枚ダウンロード"
+  },
+  "pageImagesPickerPngRequested": {
+    "message": "PNG のダウンロードをリクエストしました。"
+  },
+  "pageImagesPickerPngFailed": {
+    "message": "PNG をダウンロードできませんでした。再スキャンしてお試しください。"
+  },
+  "pageHighlightRefreshApply": {
+    "message": "もう一度強調表示"
+  },
+  "toolReadingJsonWrap": {
+    "message": "入力を折り返す"
+  },
+  "markdownExportSelected": {
+    "message": "選択済み"
+  },
+  "markdownExportAssetsTab": {
+    "message": "添付ファイル"
+  },
+  "markdownExportNoAssets": {
+    "message": "この範囲に画像や添付ファイルはありません。"
+  },
+  "onboardingDragMac": {
+    "message": "? キーでキーボードヘルプを開きます。ドラッグ中に Option (⌥) を押すと、一時的にブラウザー標準のドラッグ操作を使えます。",
+    "description": "平台修饰键显示"
   }
 }

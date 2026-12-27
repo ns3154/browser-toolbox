@@ -8,6 +8,7 @@
     commandPanel: "pages/command_panel_page.html",
     help: "pages/help_dialog_page.html",
     smartSelection: "pages/smart_selection_page.html",
+    highlightInput: "pages/highlight_input.html",
   });
   const OWNED_PAGES = [
     "pages/options.html",

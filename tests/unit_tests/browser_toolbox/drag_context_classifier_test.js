@@ -65,6 +65,66 @@ context("Drag context classifier", () => {
     );
   });
 
+  should("编辑器内的链接子节点、图片和选区均交给页面处理", () => {
+    const { classify, isEditorTarget, isProtectedTarget } = BrowserToolboxDragContextClassifier;
+    for (const marker of [
+      "class='cm-editor'", "class='CodeMirror'", "class='monaco-editor'", "class='ace_editor'",
+      "contenteditable='plaintext-only'", "contenteditable='true'", "contenteditable",
+    ]) {
+      const wrapper = document.createElement("div");
+      wrapper.innerHTML = `<div ${marker}><a href="https://example.com/"><span>链接</span></a>
+        <img src="https://example.com/image.png"><p>选区</p></div>`;
+      assert.isTrue(isEditorTarget(wrapper.firstElementChild));
+      for (const child of wrapper.querySelectorAll("span, img, p")) {
+        assert.isTrue(isProtectedTarget(child));
+        const result = classify(child, "选区");
+        assert.equal("UNSUPPORTED_NATIVE_DRAG", result.type);
+        assert.equal("protected-target", result.reason);
+      }
+    }
+  });
+
+  should("按实际事件路径识别插槽外层的编辑器，移除编辑器后恢复普通链接拖拽", () => {
+    const { classify, isEditorTarget } = BrowserToolboxDragContextClassifier;
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.innerHTML = "<div class='cm-editor'><slot></slot></div>";
+    const link = document.querySelector("#link");
+    host.appendChild(link);
+    document.body.appendChild(host);
+    const paths = [];
+    host.addEventListener("pointerdown", (event) => paths.push(event.composedPath()));
+    const dispatch = () => link.dispatchEvent(
+      new document.defaultView.MouseEvent("pointerdown", { bubbles: true, composed: true }),
+    );
+    dispatch();
+    assert.isTrue(paths[0].includes(shadow.querySelector("slot")));
+    assert.isTrue(paths[0].some(isEditorTarget));
+    assert.equal("protected-target", classify(link, "", null, paths[0]).reason);
+    shadow.firstElementChild.removeAttribute("class");
+    dispatch();
+    assert.isFalse(paths[1].some(isEditorTarget));
+    assert.equal("LINK", classify(link, "", null, paths[1]).type);
+  });
+
+  should("逐节点识别表单编辑器，普通按钮、链接、画布和非元素不算编辑器", () => {
+    const { isEditorTarget, isProtectedTarget } = BrowserToolboxDragContextClassifier;
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = `<input type="button"><button></button><canvas></canvas><webview></webview>
+      <div contenteditable="false"></div>`;
+    for (const node of [
+      ...wrapper.children, document.querySelector("#link"), document, document.defaultView, null,
+    ]) {
+      assert.isFalse(isEditorTarget(node));
+    }
+    for (const node of wrapper.querySelectorAll("input, canvas, webview")) {
+      assert.isTrue(isProtectedTarget(node));
+    }
+    for (const tag of ["input", "textarea", "select"]) {
+      assert.isTrue(isEditorTarget(document.createElement(tag)));
+    }
+  });
+
   should("reject unsafe link and image schemes", () => {
     const doc = new jsdom.JSDOM(
       "<a id='bad-link' href='javascript:alert(1)'>bad</a><img id='bad-image' src='data:image/png;base64,AA=='>",

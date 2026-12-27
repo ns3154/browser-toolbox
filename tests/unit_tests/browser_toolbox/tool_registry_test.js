@@ -17,6 +17,7 @@ context("BrowserToolbox static tool registry", () => {
         "password.generate",
         "table.convert",
         "page.markdown",
+        "qr.code",
       ],
       registry.TOOL_IDS,
     );

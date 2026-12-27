@@ -537,6 +537,8 @@ Deno.test("拒绝或遗失 ACK 恢复旧输入，迟到回执与重复 offer 不
     assert.equal(f.query.value, "待编辑旧词");
     assert.equal(f.scope.value, "all");
     f.releaseAck();
+    assert.equal(f.query.readOnly, false);
+    assert.equal(f.doc.querySelector("#search-results").inert, false);
     await tick();
     assert.equal(f.calls.filter((x) => x.action === "start").length, 0);
     assert.equal(f.calls.filter((x) => x.action === "claimHandoff").length, 1);
@@ -562,6 +564,8 @@ Deno.test("确认失败或断连显示未确认，不能开始扫描", async () 
       );
       assert.equal(f.calls.filter((x) => x.action === "start").length, 0);
       if (mode !== "disconnect") assert.equal(f.query.value, "");
+      assert.equal(f.claimedValue().query, "");
+      assert.equal(f.query.readOnly, mode === "disconnect");
       if (mode === "failed-push") {
         f.releaseAck();
         await tick();
@@ -594,6 +598,9 @@ Deno.test("预览弹窗中的交接断连后，未确认提示回到可见结果
     assert.equal(f.banner.dataset.state, "unconfirmed");
     assert.equal(f.banner.parentElement, f.doc.querySelector("#handoff-slot"));
     assert.equal(f.doc.querySelector("#extract-dialog").open, false);
+    assert.equal(f.doc.querySelector("#extract-content").value, "");
+    assert.equal(f.query.value, "");
+    assert.equal(f.claimedValue().query, "");
     assert.equal(f.calls.filter((item) => item.action === "start").length, 1);
   } finally {
     f.close();
@@ -619,6 +626,18 @@ Deno.test("接收回执在途时锁定预览，旧勾选变化后迟到 ACK 不�
     assert.equal(f.doc.querySelector("#extract-content").inert, true);
     assert.equal(f.doc.querySelector("#search-results").inert, true);
     assert.equal(f.doc.querySelector('[data-action="keep-handoff"]').disabled, false);
+    const dialog = f.doc.querySelector("#extract-dialog");
+    const keep = f.banner.querySelector('[data-action="keep-handoff"]');
+    assert.equal(f.banner.parentElement, dialog);
+    assert.equal(dialog.querySelector(".dialog-head").inert, true);
+    assert.equal(dialog.querySelector("#extract-body").inert, true);
+    assert.equal(dialog.querySelector("#extract-content").readOnly, true);
+    assert.equal(f.query.readOnly, true);
+    assert.equal(f.scope.disabled, true);
+    for (let node = keep; node; node = node.parentElement) {
+      assert.equal(node.hidden, false);
+      assert.notEqual(node.inert, true);
+    }
     check.checked = false;
     check.dispatchEvent(new f.dom.window.Event("change", { bubbles: true }));
     check.checked = true;
@@ -628,6 +647,36 @@ Deno.test("接收回执在途时锁定预览，旧勾选变化后迟到 ACK 不�
     assert.equal(f.query.value, "旧词");
     assert.equal(f.calls.filter((item) => item.action === "start").length, 1);
     assert.equal(f.claimedValue().query, "");
+    assert.equal(dialog.open, true);
+    assert.equal(dialog.querySelector("#extract-body").inert, false);
+    assert.equal(dialog.querySelector("#extract-content").inert, false);
+    assert.equal(dialog.querySelector("#extract-content").value, "> 合成\n");
+    assert.equal(f.doc.querySelector("#search-results").inert, false);
+  } finally {
+    f.close();
+  }
+});
+
+Deno.test("接收回执在途时旧输入变化又恢复，迟到 ACK 不得替换或启动", async () => {
+  const f = await fixture();
+  try {
+    f.query.value = "旧词";
+    f.setHoldAck(true);
+    await f.offer("新词");
+    f.doc.querySelector('[data-action="accept-handoff"]').click();
+    await waitFor(() => f.held.has("ack"));
+    assert.equal(f.query.readOnly, true);
+    // 人工派发已排队的输入，验证即使最终文本相同也不能沿用旧确认。
+    for (const value of ["编辑中", "旧词"]) {
+      f.query.value = value;
+      f.query.dispatchEvent(new f.dom.window.Event("input", { bubbles: true }));
+    }
+    f.releaseAck();
+    await waitFor(() => f.banner.dataset.state === "unconfirmed");
+    assert.equal(f.query.value, "旧词");
+    assert.equal(f.query.readOnly, false);
+    assert.equal(f.claimedValue().query, "");
+    assert.equal(f.calls.filter((item) => item.action === "start").length, 0);
   } finally {
     f.close();
   }

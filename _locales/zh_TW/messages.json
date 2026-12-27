@@ -73,7 +73,7 @@
   },
   "browserStartupEnabled": {
     "description": "瀏覽器啟動開關",
-    "message": "Chrome 啟動時開啟網站"
+    "message": "瀏覽器啟動時開啟網站"
   },
   "browserStartupNewTabEnabled": {
     "description": "新分頁跳轉開關",
@@ -93,7 +93,7 @@
   },
   "browserStartupNewTabNote": {
     "description": "新分頁跳轉說明",
-    "message": "啟用後，一般視窗中新建的分頁會開啟此網站；無痕視窗仍使用 Chrome 原生新分頁。"
+    "message": "啟用後，一般視窗中新建的分頁會開啟此網站；無痕視窗仍使用瀏覽器預設新分頁。"
   },
   "browserStartupUrlRequired": {
     "description": "缺少瀏覽器啟動網址",
@@ -341,7 +341,7 @@
   },
   "firefoxMissingHostsPermission": {
     "description": "Firefox 权限标题",
-    "message": "Vimium 缺少“所有網站”權限。"
+    "message": "瀏覽器工具箱缺少「所有網站」權限。"
   },
   "firefoxPermissionHelp": {
     "description": "Firefox 权限说明",
@@ -357,7 +357,7 @@
   },
   "firefoxPermissionPath": {
     "description": "Firefox 权限路径",
-    "message": "about:addons > Vimium > 管理（三點選單）> 權限 > 啟用“訪問所有網站上的資料”。"
+    "message": "about:addons > 瀏覽器工具箱 > 管理（三點選單）> 權限 > 啟用「存取您在所有網站上的資料」。"
   },
   "seePermissionsHelp": {
     "description": "权限帮助链接",
@@ -574,6 +574,9 @@
   "validationSchema": {
     "description": "设置校验错误",
     "message": "設定版本不受支援"
+  },
+  "mouseNativeMenuRetryHint": {
+    "message": "在原處快速按兩下右鍵，即可開啟瀏覽器選單。"
   },
   "gestureUnrecognized": {
     "description": "手势反馈",
@@ -1162,6 +1165,12 @@
   "system": {
     "description": "设置一级分组",
     "message": "系統"
+  },
+  "actionPopupToolOpenFailed": {
+    "message": "無法開啟此工具，請重試。"
+  },
+  "actionPopupDirectoryOpenFailed": {
+    "message": "無法開啟所有工具，請重試。"
   },
   "quickTools": {
     "description": "动作弹窗标题",
@@ -3263,11 +3272,11 @@
   },
   "modifierControl": {
     "description": "修饰键选项",
-    "message": "Control"
+    "message": "Ctrl"
   },
   "modifierMeta": {
     "description": "修饰键选项",
-    "message": "Command / Meta"
+    "message": "Meta"
   },
   "modifierShift": {
     "description": "修饰键选项",
@@ -3609,6 +3618,120 @@
   },
   "saveSettings": {
     "message": "儲存設定"
+  },
+  "settingsESaveHint": {
+    "message": "儲存後生效（Ctrl+S 或 ⌘S）"
+  },
+  "settingsEThemePreview": {
+    "message": "主題可即時預覽。儲存後保留所選主題並套用語言設定。"
+  },
+  "settingsEAdvancedKeyboard": {
+    "message": "進階鍵盤設定（英文）"
+  },
+  "settingsEKeyboardScope": {
+    "message": "進階頁管理 Vimium 指令開啟的新分頁、鍵盤排除規則和 Vimium 備份。這裡可設定一般新分頁重新導向、管理網站規則，並備份工具箱和鍵盤設定。"
+  },
+  "settingsEMappingSyntax": {
+    "message": "按鍵對應格式有誤，請逐行檢查指令、按鍵和選項。"
+  },
+  "settingsESearchSyntax": {
+    "message": "搜尋引擎格式有誤，請逐行檢查關鍵字、半形冒號和網址。"
+  },
+  "settingsEGestureHelp": {
+    "message": "用空格分隔方向。例如輸入 U R 表示先向上，再向右。"
+  },
+  "settingsEGestureKeyboard": {
+    "message": "用鍵盤輸入方向"
+  },
+  "settingsEFormatterDescription": {
+    "message": "在本機格式化 JSON、XML、CSS、JavaScript 和 Java 文件，隨時可查看原文。"
+  },
+  "settingsEThresholdPreset": {
+    "message": "自動格式化門檻"
+  },
+  "settingsECustomBytes": {
+    "message": "自訂（位元組）"
+  },
+  "settingsEWildcardHint": {
+    "message": "已有規則適用於此網站。修改這條規則可能影響其他網站。"
+  },
+  "settingsEMatchingRules": {
+    "message": "符合的規則"
+  },
+  "settingsEEditMatch": {
+    "message": "編輯所選規則"
+  },
+  "settingsECreateExact": {
+    "message": "只為此網站新增規則"
+  },
+  "settingsEDuplicateHint": {
+    "message": "多條規則符合整個網站，依優先順序由高至低排列。請逐項查看生效值的來源。"
+  },
+  "settingsEDraftSaved": {
+    "message": "匯入時也會儲存預覽中包含的未儲存變更。"
+  },
+  "settingsEDraftReplaced": {
+    "message": "匯入會覆寫與匯入結果不同的未儲存變更。"
+  },
+  "settingsECursorRetained": {
+    "message": "指標圖片的變更會保留在草稿中。"
+  },
+  "settingsEImportDirty": {
+    "message": "你有未儲存的修改。匯入可能覆寫這些修改，或將它們一併儲存。可先取消並檢查草稿。"
+  },
+  "settingsEProfileValues": {
+    "message": "設定檔生效值（套用模組限制前）"
+  },
+  "settingsEProfileInherit": {
+    "message": "繼承"
+  },
+  "settingsEProfileOn": {
+    "message": "開"
+  },
+  "settingsEProfileOff": {
+    "message": "關"
+  },
+  "settingsEProfileGlobal": {
+    "message": "全域設定"
+  },
+  "settingsEProfilePriority": {
+    "message": "每個欄位優先採用有指定值且符合條件最具體的規則。同等具體時，排在後面的規則優先。選「繼承」會略過這條規則的這一項。所有符合的規則都未指定時，沿用全域設定。"
+  },
+  "settingsELegacyScope": {
+    "message": "此頁與瀏覽器工具箱共用按鍵對應和搜尋引擎。"
+  },
+  "settingsELegacyExclusions": {
+    "message": "這裡的排除規則只影響 Vimium 鍵盤操作。工具箱的網站規則需另行設定。"
+  },
+  "settingsELegacyNewTab": {
+    "message": "這裡設定 Vimium 新增分頁指令開啟的網址。瀏覽器新分頁的重新導向網址請在工具箱中設定。"
+  },
+  "settingsELegacyBackup": {
+    "message": "此頁只備份和還原 Vimium 設定。若要備份工具箱設定，請前往瀏覽器工具箱。"
+  },
+  "settingsESyncItemsExceeded": {
+    "message": "瀏覽器同步項目數超過上限，請減少同步項目後重試。"
+  },
+  "settingsESyncFrequencyExceeded": {
+    "message": "同步寫入過於頻繁，請稍後重試。"
+  },
+  "settingsEExclusions": {
+    "message": "排除規則"
+  },
+  "settingsEBindings": {
+    "message": "操作綁定"
+  },
+  "settingsEEntries": {
+    "message": "項目數"
+  },
+  "settingsELines": {
+    "message": "非空行數"
+  },
+  "settingsEOther": {
+    "message": "其他設定"
+  },
+  "settingsEFields": {
+    "message": "涉及欄位數"
   },
   "saveOnlyOnSave": {
     "message": "修改僅在儲存後生效"
@@ -4327,7 +4450,7 @@
     "description": "本项目自研模块标题"
   },
   "thirdPartySelfFeatures": {
-    "message": "獨立實作的功能：滑鼠手勢（軌跡與懸浮膠囊 HUD、取消熱區、右鍵雙擊選單相容、跨 iframe 橋接）、超級拖曳、滾輪手勢、搖桿手勢、自訂游標、統一命令調度與命令中心、分頁清單彈窗、網頁 JSON 文件直出美化、8 項本機離線實用工具（JSON 格式化、Properties/YAML 互轉、文字對比、編解碼與摘要、時間時區、ID 產生、隨機密碼、表格轉換）、依站台開關規則、設定遷移與匯入復原、多語系以及新版設定介面。",
+    "message": "獨立實作的功能：滑鼠手勢（軌跡與懸浮膠囊 HUD、取消熱區、右鍵雙擊選單相容、跨 iframe 橋接）、超級拖曳、滾輪手勢、搖桿手勢、自訂游標、統一命令調度與命令中心、分頁清單彈窗、網頁 JSON 文件直出美化、本機文字與資料工具、QR Code 工作區、依站台開關規則、設定遷移與匯入復原、多語系以及新版設定介面。",
     "description": "浏览器工具箱自研功能清单"
   },
   "command_scrollDown": {
@@ -6475,7 +6598,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextAction": {
-    "message": "全文搜尋",
+    "message": "跨分頁全文搜尋",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextSearchSelected": {
@@ -6695,7 +6818,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextPreview": {
-    "message": "預覽摘錄",
+    "message": "預覽與編輯摘錄",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextEditDraft": {
@@ -7007,7 +7130,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextExpired": {
-    "message": "長時間沒有操作，搜尋工作階段已結束。請關閉本頁，再從瀏覽器工具箱重新開啟。",
+    "message": "長時間沒有操作，搜尋工作階段已結束。重新開始時需重新選擇搜尋範圍。",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextMarkdownBatchLimit": {
@@ -7957,5 +8080,1069 @@
   "tabManagePlainTextLinks": {
     "message": "純文字連結",
     "description": "标签页管理与智能链接复制"
+  },
+  "tabBatchReasonBusy": {
+    "message": "另一個分頁工作正在進行。"
+  },
+  "tabBatchReasonInvalid": {
+    "message": "請重新核對選取範圍。"
+  },
+  "tabBatchReasonLimit": {
+    "message": "每次最多處理 100 個分頁。請縮小範圍或排除網址過長的分頁。"
+  },
+  "tabBatchReasonChanged": {
+    "message": "分頁或狀態已變更，請重新選取。"
+  },
+  "tabBatchReasonUnavailable": {
+    "message": "目前無法執行此操作。"
+  },
+  "tabBatchReasonDisconnected": {
+    "message": "背景連線已中斷，請先核對分頁現況。"
+  },
+  "tabBatchReasonExpired": {
+    "message": "本次預覽已失效，請重新核對。"
+  },
+  "tabBatchReasonUndo": {
+    "message": "沒有可復原的靜音變更。"
+  },
+  "tabBatchReasonPinned": {
+    "message": "已釘選"
+  },
+  "tabBatchReasonActive": {
+    "message": "所在視窗的使用中分頁"
+  },
+  "tabBatchReasonPlaying": {
+    "message": "正在播放音訊"
+  },
+  "tabBatchReasonRecent": {
+    "message": "剛才瀏覽的分頁"
+  },
+  "tabBatchReasonGroup": {
+    "message": "屬於分頁群組"
+  },
+  "tabBatchReasonGroupLast": {
+    "message": "群組內須至少保留一個分頁"
+  },
+  "tabBatchReasonSplit": {
+    "message": "正在分割畫面中顯示"
+  },
+  "tabBatchReasonUnknown": {
+    "message": "瀏覽器無法確認保護狀態。"
+  },
+  "tabBatchReasonProtected": {
+    "message": "此分頁受到保護"
+  },
+  "tabBatchReasonLast": {
+    "message": "視窗內須至少保留一個分頁"
+  },
+  "tabBatchReasonTarget": {
+    "message": "目標視窗無法使用或已變更。"
+  },
+  "tabBatchReasonKeep": {
+    "message": "保留項目已變更，請重新核對此群組。"
+  },
+  "tabBatchReasonDuplicate": {
+    "message": "無法安全確認完全重複。"
+  },
+  "tabBatchReasonRefused": {
+    "message": "瀏覽器拒絕了要求。"
+  },
+  "tabBatchReasonPending": {
+    "message": "目前無法確認此分頁是否已關閉。"
+  },
+  "tabBatchReasonUnconfirmed": {
+    "message": "無法確認最終狀態。"
+  },
+  "tabBatchReasonStopped": {
+    "message": "已停止，未處理此分頁"
+  },
+  "tabBatchReasonInFlight": {
+    "message": "先前的要求仍可能生效。請處理瀏覽器提示或改選其他分頁。"
+  },
+  "smartSelectionMarkOriginal": {
+    "message": "標記為原文"
+  },
+  "smartSelectionCompareOriginal": {
+    "message": "與原文比較"
+  },
+  "smartSelectionClearOriginal": {
+    "message": "清除暫存原文"
+  },
+  "smartSelectionMarkedOriginal": {
+    "message": "原文最多暫存 10 分鐘。請保留此頁，在同一視窗的另一頁選取文字進行比較。"
+  },
+  "smartSelectionClearedOriginal": {
+    "message": "已清除暫存原文"
+  },
+  "tabFullTextAddClips": {
+    "message": "加入摘錄集"
+  },
+  "tabFullTextClipsCount": {
+    "message": "摘錄集（{count} 組）"
+  },
+  "tabFullTextClipsHint": {
+    "message": "僅在此視窗暫存。關閉、重新整理此頁或閒置 10 分鐘會清空，請及時儲存 Markdown。"
+  },
+  "tabFullTextClipsPreview": {
+    "message": "預覽 Markdown"
+  },
+  "tabFullTextClipsNote": {
+    "message": "新增備註"
+  },
+  "tabFullTextClipsMerge": {
+    "message": "與下一組合併"
+  },
+  "tabFullTextClipsSplit": {
+    "message": "拆分本組"
+  },
+  "tabFullTextClipsAdded": {
+    "message": "已加入摘錄集，可繼續從其他網頁新增。"
+  },
+  "tabFullTextClipsRevoked": {
+    "message": "已移除存取權限失效的摘錄。"
+  },
+  "tabFullTextClipsLimit": {
+    "message": "摘錄集最多 100 段，Markdown 共計不得超過 512 KiB。請減少段落或縮短備註。"
+  },
+  "tabOrganizeBulkCloseNote": {
+    "message": "在疑似同頁檢視中，批次選取的分頁預設保留。請逐一勾選要關閉的分頁。"
+  },
+  "tabOrganizePreviousUnconfirmed": {
+    "message": "這次只重新檢查明確失敗的項目。上次未確認的要求仍可能生效。"
+  },
+  "tabOrganizeRestoreRecent": {
+    "message": "還原最近關閉的項目"
+  },
+  "tabOrganizeRestoreScope": {
+    "message": "只會還原瀏覽器最近關閉的分頁或視窗，可能與這批操作無關，無法整批復原。"
+  },
+  "tabOrganizeRestoreFailed": {
+    "message": "無法還原最近關閉的項目。請查看瀏覽器的最近關閉紀錄。"
+  },
+  "tabOrganizeRestoreRequested": {
+    "message": "已要求還原，請確認瀏覽器重新開啟的分頁或視窗。"
+  },
+  "pageHighlightKeywords": {
+    "message": "關鍵字"
+  },
+  "pageHighlightHint": {
+    "message": "用逗號、頓號、分號或換行分隔，最多 {limit} 個詞或片語，不區分大小寫。"
+  },
+  "pageHighlightApply": {
+    "message": "醒目提示"
+  },
+  "pageHighlightClear": {
+    "message": "全部清除"
+  },
+  "pageHighlightPrevious": {
+    "message": "上一處"
+  },
+  "pageHighlightNext": {
+    "message": "下一處"
+  },
+  "pageHighlightJump": {
+    "message": "前往下一個「{word}」，共 {count} 處"
+  },
+  "pageHighlightTooMany": {
+    "message": "請將不同的關鍵字減至 {limit} 個以內。"
+  },
+  "pageHighlightTooLong": {
+    "message": "請縮短輸入內容，每個關鍵字最多 {limit} 個字元。"
+  },
+  "pageHighlightScanning": {
+    "message": "正在搜尋本頁文字…"
+  },
+  "pageHighlightNotFound": {
+    "message": "本頁找不到相符的文字。"
+  },
+  "pageHighlightPosition": {
+    "message": "第 {current} 處，共 {total} 處"
+  },
+  "pageHighlightPartial": {
+    "message": "已達搜尋上限，結果可能不完整。"
+  },
+  "pageHighlightChanged": {
+    "message": "網頁內容已變更，請重新套用醒目提示。"
+  },
+  "pageHighlightUnavailable": {
+    "message": "這段文字在可見區域外或被面板遮住。"
+  },
+  "pageHighlightFailed": {
+    "message": "暫時無法套用醒目提示，請等網頁載入後再試。"
+  },
+  "pageHighlightInputTooLong": {
+    "message": "輸入總長度不得超過 {limit} 個字元，包含分隔符號。"
+  },
+  "pageImagesWidth": {
+    "message": "最小寬度 (px)"
+  },
+  "pageImagesHeight": {
+    "message": "最小高度 (px)"
+  },
+  "pageImagesFormat": {
+    "message": "來源格式（推測）"
+  },
+  "pageImagesSite": {
+    "message": "圖片網站"
+  },
+  "pageImagesAny": {
+    "message": "全部"
+  },
+  "pageImagesUnknown": {
+    "message": "未知"
+  },
+  "pageImagesLocal": {
+    "message": "內嵌或暫時網址"
+  },
+  "pageImagesAll": {
+    "message": "全選可用的相符項目"
+  },
+  "pageImagesSummary": {
+    "message": "相符 {matches}/{total} · 已選 {count}"
+  },
+  "pageImagesReset": {
+    "message": "重設篩選"
+  },
+  "pageImagesRefresh": {
+    "message": "重新掃描"
+  },
+  "pageImagesCopy": {
+    "message": "複製連結 ({count})"
+  },
+  "pageImagesZip": {
+    "message": "下載 ZIP ({count})"
+  },
+  "pageImagesInfo": {
+    "message": "ZIP 僅含已載入圖片轉成的靜態 PNG。只複製與本頁同源的圖片連結，略過含查詢參數、片段或疑似敏感路徑的連結。"
+  },
+  "pageImagesLimited": {
+    "message": "部分圖片超過大小或掃描上限，已略過。"
+  },
+  "pageImagesEmpty": {
+    "message": "尚無已載入的圖片。可捲動網頁後重新掃描。"
+  },
+  "pageImagesNoMatch": {
+    "message": "沒有符合篩選條件的圖片。"
+  },
+  "pageImagesInvalid": {
+    "message": "寬高請填寫大於或等於 0 的整數。"
+  },
+  "pageImagesBoth": {
+    "message": "PNG 和連結"
+  },
+  "pageImagesPngOnly": {
+    "message": "僅 PNG"
+  },
+  "pageImagesLinkOnly": {
+    "message": "尺寸過大，僅連結"
+  },
+  "pageImagesTooLarge": {
+    "message": "尺寸過大，僅預覽"
+  },
+  "pageImagesRestricted": {
+    "message": "讀取受限，僅預覽"
+  },
+  "pageImagesChanged": {
+    "message": "圖片已變更，請重新掃描。"
+  },
+  "pageImagesUnavailable": {
+    "message": "無法預覽"
+  },
+  "pageImagesChoice": {
+    "message": "圖片 {number} · {description}"
+  },
+  "pageImagesPrev": {
+    "message": "上一頁"
+  },
+  "pageImagesNext": {
+    "message": "下一頁"
+  },
+  "pageImagesPage": {
+    "message": "第 {page}/{pages} 頁"
+  },
+  "pageImagesCopyDone": {
+    "message": "已複製 {count} 個連結，略過 {skipped} 項。"
+  },
+  "pageImagesCopyFailed": {
+    "message": "複製失敗，請檢查此頁的剪貼簿權限。"
+  },
+  "pageImagesPreparing": {
+    "message": "正在產生 PNG · {current}/{count}"
+  },
+  "pageImagesSaved": {
+    "message": "已要求下載 ZIP，含 {count} 張 PNG。"
+  },
+  "pageImagesSkipped": {
+    "message": "已略過 {count} 張已變更、受限或超過上限的圖片。可重新掃描或減少選取。"
+  },
+  "pageImagesZipFailed": {
+    "message": "無法產生 ZIP，請重新掃描或減少選取。"
+  },
+  "toolJsonTreeSearch": {
+    "message": "搜尋 JSON 樹"
+  },
+  "toolJsonTreeScope": {
+    "message": "搜尋範圍"
+  },
+  "toolJsonTreeBoth": {
+    "message": "鍵和值"
+  },
+  "toolJsonTreeKeys": {
+    "message": "僅鍵"
+  },
+  "toolJsonTreeValues": {
+    "message": "僅值"
+  },
+  "toolJsonTreeMatches": {
+    "message": "節點 {current}/{count}"
+  },
+  "toolJsonTreeCopyOptions": {
+    "message": "更多節點複製方式"
+  },
+  "toolJsonTreeCopyPath": {
+    "message": "複製欄位路徑"
+  },
+  "toolJsonTreeCopyJsonPath": {
+    "message": "複製 JSONPath"
+  },
+  "toolJsonTreeCopyValue": {
+    "message": "複製原始值"
+  },
+  "toolJsonTreeInvalidPath": {
+    "message": "鍵名包含無效的 Unicode 字元，無法產生有效的 JSONPath。"
+  },
+  "thirdPartyQrFeatures": {
+    "message": "Project Nayuki 的產生器將文字轉成 QR Code。Cosmo Wolfe 等人開發的 jsQR 從所選圖片辨識 QR Code。兩者均在本機執行。"
+  },
+  "pageActionGroup": {
+    "message": "目前網頁工具"
+  },
+  "pageActionTables": {
+    "message": "擷取表格"
+  },
+  "pageActionImages": {
+    "message": "擷取圖片"
+  },
+  "pageActionHighlight": {
+    "message": "關鍵字醒目提示"
+  },
+  "pageActionRetry": {
+    "message": "網頁無法使用或已變更，請回到目標網頁重新開啟擴充功能彈出視窗。"
+  },
+  "pageActionPaused": {
+    "message": "本站工具已停用，或本次工作階段已暫停。"
+  },
+  "pageActionReload": {
+    "message": "目前頁面無法啟用關鍵字輸入框。請先儲存網頁上的內容，再重新載入網頁並重試。"
+  },
+  "privacyWorkspace": {
+    "message": "確認暫存後，工作區名稱與勾選的完整網址會保留在本機，直到你刪除。工作區不隨設定同步，也不會列入設定備份。確認還原後，瀏覽器會造訪所選網址，略過在一般視窗中偵測到的已開啟網址。"
+  },
+  "privacyPageTools": {
+    "message": "擷取表格與已載入的圖片、關鍵字醒目提示和 QR Code 處理都在本機完成。標記為原文的文字和摘錄集只保留在本次工作階段的記憶體中。原文最多保留 10 分鐘。關閉或重新整理搜尋頁面，或閒置 10 分鐘，會清空摘錄集，請及時儲存。"
+  },
+  "toolQrCode": {
+    "message": "QR Code"
+  },
+  "toolQrCodeDescription": {
+    "message": "將網址或文字轉成 QR Code，或讀取本機圖片中的 QR Code。"
+  },
+  "toolKeywordQr": {
+    "message": "QR Code 二維碼 產生 掃描 辨識"
+  },
+  "toolQrReadImage": {
+    "message": "辨識圖片"
+  },
+  "toolQrChoose": {
+    "message": "選擇圖片"
+  },
+  "toolQrText": {
+    "message": "網址或文字"
+  },
+  "toolQrInputHint": {
+    "message": "在這裡輸入或貼上網址或文字"
+  },
+  "toolQrFormats": {
+    "message": "靜態 PNG、JPEG 或 WebP · 上限 {size} MiB"
+  },
+  "toolQrResult": {
+    "message": "辨識結果"
+  },
+  "toolQrPreview": {
+    "message": "QR Code 預覽"
+  },
+  "toolQrCopyImage": {
+    "message": "複製圖片"
+  },
+  "toolQrSafety": {
+    "message": "辨識結果只會顯示為純文字，不會自動開啟連結。"
+  },
+  "toolQrBudget": {
+    "message": "UTF-8 · 最多 {limit} 位元組"
+  },
+  "toolQrAwaitImage": {
+    "message": "選擇圖片後，這裡會顯示 QR Code 中的文字。"
+  },
+  "toolQrAwaitText": {
+    "message": "輸入內容後，這裡會自動產生 QR Code。"
+  },
+  "toolQrProcessing": {
+    "message": "正在本機處理…"
+  },
+  "toolQrRead": {
+    "message": "已辨識 QR Code。"
+  },
+  "toolQrCreated": {
+    "message": "已產生 QR Code。"
+  },
+  "toolQrTextLimit": {
+    "message": "內容超過 {limit} 個 UTF-8 位元組，請縮短後再產生。"
+  },
+  "toolQrImageLimit": {
+    "message": "圖片總像素不得超過 {pixels}，任一邊不得超過 {side} 像素。"
+  },
+  "toolQrImageFormat": {
+    "message": "請選擇 PNG、JPEG 或 WebP 靜態圖片。"
+  },
+  "toolQrInvalidImage": {
+    "message": "圖片檔案為空或已損毀，請改選其他圖片。"
+  },
+  "toolQrNotFound": {
+    "message": "找不到 QR Code。請選擇一張能清楚看見完整 QR Code 的圖片。"
+  },
+  "toolQrNotText": {
+    "message": "QR Code 不含可讀取的文字，或使用了不支援的編碼。"
+  },
+  "toolQrTimeout": {
+    "message": "處理逾時，請改用較小的圖片或縮短文字。"
+  },
+  "toolQrFailed": {
+    "message": "無法在本機處理 QR Code，請重新載入工具後再試。"
+  },
+  "toolQrImageCopyFailed": {
+    "message": "無法複製圖片，可改為下載 PNG 檔。"
+  },
+  "toolQrDownloadFailed": {
+    "message": "無法開始下載，請再試一次。"
+  },
+  "pageTablesSource": {
+    "message": "網頁中的表格"
+  },
+  "pageTablesNumber": {
+    "message": "表格 {count}"
+  },
+  "pageTablesPick": {
+    "message": "在網頁點選"
+  },
+  "pageTablesRefresh": {
+    "message": "重新整理"
+  },
+  "pageTablesCancel": {
+    "message": "取消點選"
+  },
+  "pageTablesPickHint": {
+    "message": "點選網頁中的表格即可預覽。"
+  },
+  "pageTablesScope": {
+    "message": "僅讀取目前頁面已載入的可見內容，不會自動捲動或翻頁。"
+  },
+  "pageTablesListLimit": {
+    "message": "清單只檢查前 {count} 個表格，其餘表格請在網頁點選。"
+  },
+  "pageTablesEmpty": {
+    "message": "找不到可見的 HTML 表格。請在網頁載入後重新整理清單。"
+  },
+  "pageTablesUnavailable": {
+    "message": "此表格已移除或沒有可見文字，請重新整理或選擇其他表格。"
+  },
+  "pageTablesLimit": {
+    "message": "表格或匯出內容過大，請選擇較小的表格或改用其他格式。"
+  },
+  "pageTablesOverlap": {
+    "message": "合併儲存格互相重疊，無法判斷欄位位置，請選擇其他表格。"
+  },
+  "pageTablesPreview": {
+    "message": "表格預覽"
+  },
+  "pageTablesSize": {
+    "message": "{rows} 列 · {columns} 欄"
+  },
+  "pageTablesHidden": {
+    "message": "已略過 {count} 個隱藏列。"
+  },
+  "pageTablesMerged": {
+    "message": "已展開 {count} 個合併儲存格，值保留在左上角。"
+  },
+  "pageTablesClipped": {
+    "message": "預覽顯示前 {rows} 列、{columns} 欄，長文字可能截短。展開匯出文字可查看完整內容。"
+  },
+  "pageTablesFormat": {
+    "message": "格式"
+  },
+  "pageTablesSpreadsheet": {
+    "message": "試算表（TSV）"
+  },
+  "pageTablesCsv": {
+    "message": "CSV"
+  },
+  "pageTablesMarkdown": {
+    "message": "Markdown"
+  },
+  "pageTablesJson": {
+    "message": "JSON"
+  },
+  "pageTablesSql": {
+    "message": "SQL（MySQL）"
+  },
+  "pageTablesHeader": {
+    "message": "首列作為標題"
+  },
+  "pageTablesHeaders": {
+    "message": "合併前 {count} 列標題"
+  },
+  "pageTablesNoRows": {
+    "message": "SQL 至少需要一列資料，請取消勾選標題或選擇其他表格。"
+  },
+  "pageTablesProtected": {
+    "message": "已在 {count} 個儲存格中為疑似公式的內容加上前置單引號，匯入前請確認。"
+  },
+  "pageTablesSqlHint": {
+    "message": "請核對資料表和欄位名稱。寫入資料庫時請使用參數化查詢。"
+  },
+  "pageTablesOutput": {
+    "message": "查看匯出文字"
+  },
+  "pageTablesCopy": {
+    "message": "複製"
+  },
+  "pageTablesCopySheet": {
+    "message": "複製為 TSV"
+  },
+  "pageTablesCopied": {
+    "message": "已複製到剪貼簿。"
+  },
+  "pageTablesManual": {
+    "message": "無法存取剪貼簿，請手動複製已選取的文字。"
+  },
+  "pageTablesDownload": {
+    "message": "下載"
+  },
+  "pageTablesDownloading": {
+    "message": "已要求下載。"
+  },
+  "pageTablesDownloadFailed": {
+    "message": "下載失敗，請複製匯出文字。"
+  },
+  "tabOrganizeActions": {
+    "message": "整理所選分頁"
+  },
+  "tabOrganizeActive": {
+    "message": "使用中"
+  },
+  "tabOrganizeAppend": {
+    "message": "現有 {count} 頁，加至末端"
+  },
+  "tabOrganizeClose": {
+    "message": "關閉所選"
+  },
+  "tabOrganizeCloseCount": {
+    "message": "關閉這 {count} 頁"
+  },
+  "tabOrganizeCloseNote": {
+    "message": "未儲存的內容可能遺失，瀏覽器可能不會再次詢問。"
+  },
+  "tabOrganizeConfirmCount": {
+    "message": "{action} · {count} 頁"
+  },
+  "tabOrganizeDestination": {
+    "message": "選擇目標視窗"
+  },
+  "tabOrganizeDiscard": {
+    "message": "休眠"
+  },
+  "tabOrganizeDiscardNote": {
+    "message": "再次啟用時網頁可能重新載入，未儲存的輸入可能遺失，通話或錄製可能中斷。"
+  },
+  "tabOrganizeDuplicateNote": {
+    "message": "相同網址的表單進度可能不同。同時手動關頁可能導致最後一份副本也被關閉。"
+  },
+  "tabOrganizeExactHint": {
+    "message": "獨立核對目前符合條件的所有副本，保留原本的選取清單。"
+  },
+  "tabOrganizeFailed": {
+    "message": "失敗"
+  },
+  "tabOrganizeFirstTab": {
+    "message": "以第一個可移動的分頁建立"
+  },
+  "tabOrganizeInvalid": {
+    "message": "需重新選取"
+  },
+  "tabOrganizeKeep": {
+    "message": "保留"
+  },
+  "tabOrganizeKeepRule": {
+    "message": "每組至少保留一頁，受保護的分頁必須保留。"
+  },
+  "tabOrganizeLastKeep": {
+    "message": "請先保留同組的另一頁，再關閉此頁。"
+  },
+  "tabOrganizeLocate": {
+    "message": "前往原分頁"
+  },
+  "tabOrganizeLocked": {
+    "message": "強制保留"
+  },
+  "tabOrganizeManualOnly": {
+    "message": "僅能逐一勾選。請核對追蹤參數和章節錨點差異，已排除完全重複頁。"
+  },
+  "tabOrganizeMove": {
+    "message": "移至視窗"
+  },
+  "tabOrganizeMoveNote": {
+    "message": "移動使用中或正在播放的分頁可能切換焦點或中斷通話。"
+  },
+  "tabOrganizeMoveOrder": {
+    "message": "依勾選順序移動"
+  },
+  "tabOrganizeMute": {
+    "message": "靜音"
+  },
+  "tabOrganizeNewWindow": {
+    "message": "新視窗"
+  },
+  "tabOrganizeNoDifference": {
+    "message": "未偵測到追蹤參數或章節錨點"
+  },
+  "tabOrganizeNoMove": {
+    "message": "略過並保留原位"
+  },
+  "tabOrganizeNoReady": {
+    "message": "目前沒有可處理的分頁。"
+  },
+  "tabOrganizeOptIn": {
+    "message": "勾選後列入待關閉清單"
+  },
+  "tabOrganizePaused": {
+    "message": "批次關閉已暫停"
+  },
+  "tabOrganizePausedNote": {
+    "message": "重新檢查不會再次要求關閉，確認已關閉後會繼續處理其餘分頁。略過不會撤回已送出的要求。"
+  },
+  "tabOrganizePendingClose": {
+    "message": "待關閉"
+  },
+  "tabOrganizePin": {
+    "message": "釘選"
+  },
+  "tabOrganizePinNote": {
+    "message": "分頁可能移入或移出釘選區，反向操作不保證還原原本的順序。"
+  },
+  "tabOrganizeProtected": {
+    "message": "受保護"
+  },
+  "tabOrganizeReady": {
+    "message": "可執行"
+  },
+  "tabOrganizeRestoreNote": {
+    "message": "可用「{command}」還原最近關閉的項目，無法整批復原。"
+  },
+  "tabOrganizeRefusedNote": {
+    "message": "瀏覽器拒絕關閉此分頁。複查不會重送要求。可略過此分頁或停止。"
+  },
+  "tabOrganizeRecheckRefused": {
+    "message": "複查狀態"
+  },
+  "tabOrganizeRecheckContinue": {
+    "message": "複查後繼續關閉"
+  },
+  "tabOrganizeResumeClose": {
+    "message": "繼續關閉"
+  },
+  "tabOrganizeResumeNote": {
+    "message": "上一個分頁已關閉。繼續後會再次檢查，並關閉其餘符合條件的分頁。"
+  },
+  "tabOrganizeResult": {
+    "message": "執行結果"
+  },
+  "tabOrganizeReviewDuplicates": {
+    "message": "核對重複分頁"
+  },
+  "tabOrganizeReviewFailed": {
+    "message": "重新核對失敗的 {count} 頁"
+  },
+  "tabOrganizeRunning": {
+    "message": "正在整理分頁"
+  },
+  "tabOrganizeSatisfied": {
+    "message": "已符合"
+  },
+  "tabOrganizeScopeCheck": {
+    "message": "繼續前會再次核對所選分頁。"
+  },
+  "tabOrganizeSimilar": {
+    "message": "疑似同頁"
+  },
+  "tabOrganizeSkip": {
+    "message": "略過此頁並繼續"
+  },
+  "tabOrganizeSkipped": {
+    "message": "略過 {count} 頁"
+  },
+  "tabOrganizeStop": {
+    "message": "停止後續操作"
+  },
+  "tabOrganizeStopNote": {
+    "message": "停止後續操作不會撤回已送出的要求。"
+  },
+  "tabOrganizeStopped": {
+    "message": "已停止"
+  },
+  "tabOrganizeSuccess": {
+    "message": "成功"
+  },
+  "tabOrganizeSuggested": {
+    "message": "建議保留"
+  },
+  "tabOrganizeUnconfirmed": {
+    "message": "未確認"
+  },
+  "tabOrganizeUnconfirmedNote": {
+    "message": "仍有要求未確認，請檢查實際分頁狀態，避免重複操作。"
+  },
+  "tabOrganizeUndoMute": {
+    "message": "復原靜音變更"
+  },
+  "tabOrganizeUnexecuted": {
+    "message": "未執行"
+  },
+  "tabOrganizeUnmute": {
+    "message": "取消靜音"
+  },
+  "tabOrganizeUnpin": {
+    "message": "取消釘選"
+  },
+  "tabWorkspaceReviewSkipped": {
+    "message": "已略過 {count} 頁（網址可能含敏感資訊或頁面無法使用）。"
+  },
+  "tabWorkspaceReviewDuplicates": {
+    "message": "已略過 {count} 個重複網址。"
+  },
+  "tabWorkspaceNew": {
+    "message": "暫存所選分頁"
+  },
+  "tabWorkspaceLocal": {
+    "message": "僅在本機儲存工作區名稱和完整網址，不會隨設定同步或備份。不會儲存網頁標題、頁面內容、表單、捲動位置或登入狀態。每次最多暫存 {max} 個分頁，原分頁會保持開啟。"
+  },
+  "tabWorkspaceEmpty": {
+    "message": "還沒有工作區。在分頁清單中勾選頁面，再到這裡暫存。"
+  },
+  "tabWorkspaceUsage": {
+    "message": "工作區 {count} / {groups}"
+  },
+  "tabWorkspaceName": {
+    "message": "工作區名稱"
+  },
+  "tabWorkspaceDefault": {
+    "message": "工作區 {number}"
+  },
+  "tabWorkspaceCount": {
+    "message": "{count} 頁"
+  },
+  "tabWorkspaceReview": {
+    "message": "完整網址可能含有私人資訊，請核對後再儲存到本機。"
+  },
+  "tabWorkspaceSelect": {
+    "message": "全選可用頁面 · 已選 {count} / {total}"
+  },
+  "tabWorkspaceSaved": {
+    "message": "已暫存 {count} 頁，原分頁保持開啟。"
+  },
+  "tabWorkspaceRename": {
+    "message": "重新命名"
+  },
+  "tabWorkspaceRenamed": {
+    "message": "工作區已重新命名。"
+  },
+  "tabWorkspaceDelete": {
+    "message": "刪除工作區"
+  },
+  "tabWorkspaceConfirmDelete": {
+    "message": "確定永久刪除此工作區和其中的 {count} 個網址嗎？不會關閉已開啟的分頁。"
+  },
+  "tabWorkspaceDeleted": {
+    "message": "工作區已刪除。"
+  },
+  "tabWorkspaceRestore": {
+    "message": "還原所選頁面"
+  },
+  "tabWorkspaceRestoreHint": {
+    "message": "所選頁面會在目前視窗的背景開啟。一般視窗中已開啟的相同網址會略過，可重新整理後再檢查。"
+  },
+  "tabWorkspaceExisting": {
+    "message": "已開啟，略過"
+  },
+  "tabWorkspaceOpening": {
+    "message": "正在開啟"
+  },
+  "tabWorkspaceOpened": {
+    "message": "已開啟"
+  },
+  "tabWorkspaceOpenFailed": {
+    "message": "開啟失敗"
+  },
+  "tabWorkspaceNotConfirmed": {
+    "message": "未確認"
+  },
+  "tabWorkspaceNotRun": {
+    "message": "未執行"
+  },
+  "tabWorkspaceProgress": {
+    "message": "正在還原 · {count} / {total}"
+  },
+  "tabWorkspaceResult": {
+    "message": "已開啟 {opened} · 正在開啟 {opening} · 已略過 {existing} · 失敗 {failed} · 未確認 {unconfirmed} · 未執行 {stopped}"
+  },
+  "tabWorkspacePrivate": {
+    "message": "工作區僅限一般視窗使用。"
+  },
+  "tabWorkspaceNoSelection": {
+    "message": "請先在分頁清單中勾選頁面。"
+  },
+  "tabWorkspaceNoSafeTabs": {
+    "message": "沒有可暫存的頁面。請選擇網址不含敏感資訊的一般 HTTP 或 HTTPS 頁面。"
+  },
+  "tabWorkspaceTabLimit": {
+    "message": "每次最多暫存 {max} 頁，請減少選取數量。"
+  },
+  "tabWorkspaceGroupLimit": {
+    "message": "最多儲存 {groups} 個工作區，請先刪除不再需要的工作區。"
+  },
+  "tabWorkspaceSizeLimit": {
+    "message": "工作區總大小將超過 512 KiB，請少選幾頁或刪除不再需要的工作區。"
+  },
+  "tabWorkspaceInvalidName": {
+    "message": "請輸入不超過 {length} 個字元的名稱，不要包含網址或敏感資訊。"
+  },
+  "tabWorkspaceNameTaken": {
+    "message": "已有同名工作區，請換一個名稱。"
+  },
+  "tabWorkspaceBusy": {
+    "message": "其他視窗正在操作工作區，請稍後再試。"
+  },
+  "tabWorkspaceChanged": {
+    "message": "工作區已變更，請重新整理後再核對。"
+  },
+  "tabWorkspaceIsolation": {
+    "message": "有 {count} 個工作區無法驗證。其他工作區仍可檢視和還原。處理完異常項目後，才能新增、重新命名或刪除正常的工作區。"
+  },
+  "tabWorkspaceInvalidGroup": {
+    "message": "無法讀取第 {index} 個工作區"
+  },
+  "tabWorkspaceRemoveInvalid": {
+    "message": "刪除此異常項目"
+  },
+  "tabWorkspaceConfirmRemoveInvalid": {
+    "message": "要永久刪除第 {index} 個工作區及其中所有網址嗎？此操作無法復原。"
+  },
+  "tabWorkspaceInvalidData": {
+    "message": "無法驗證本機工作區資料，未開啟頁面或覆寫記錄。"
+  },
+  "tabWorkspaceReadFailed": {
+    "message": "無法核對視窗或讀取本機工作區，請重新整理後再試。"
+  },
+  "tabWorkspaceWriteFailed": {
+    "message": "無法更新本機工作區，請檢查可用空間後再試。"
+  },
+  "tabWorkspaceUnverified": {
+    "message": "無法確認修改是否生效，請先重新整理清單再決定是否重試。"
+  },
+  "tabBatchReasonSplitUnknown": {
+    "message": "無法確認是否處於分割畫面，已略過此分頁。"
+  },
+  "tabBatchReasonGroupUnknown": {
+    "message": "無法確認是否屬於分頁群組，已略過此分頁。"
+  },
+  "tabWorkspaceReviewContainers": {
+    "message": "已略過 {count} 個不在預設容器中的分頁。"
+  },
+  "tabFullTextClipsCountdown": {
+    "message": "摘錄將在 {time} 後清空。請繼續保留或先儲存。"
+  },
+  "tabFullTextClipsKeep": {
+    "message": "繼續保留"
+  },
+  "tabFullTextClipsSave": {
+    "message": "預覽並儲存"
+  },
+  "tabFullTextClipsConfirmRemove": {
+    "message": "確定刪除這組摘錄及其備註嗎？刪除後無法復原。"
+  },
+  "tabFullTextClipsExpand": {
+    "message": "展開全文"
+  },
+  "tabFullTextClipsCollapse": {
+    "message": "收合內文"
+  },
+  "mouseMultiStepBindings": {
+    "message": "多段手勢",
+    "description": "手势和摇杆设置"
+  },
+  "mousePreviewGesture": {
+    "message": "預覽手勢",
+    "description": "手势和摇杆设置"
+  },
+  "helpProjectGuide": {
+    "message": "專案說明",
+    "description": "帮助和浏览器权限"
+  },
+  "tabFullTextRestart": {
+    "message": "在新分頁重新開始",
+    "description": "跨标签页全文搜索"
+  },
+  "toolWorkbenchInputTextRequired": {
+    "message": "工具輸入必須是文字。",
+    "description": "本地工具输入错误"
+  },
+  "cursorFileHelp": {
+    "message": "僅限靜態 PNG，檔案 ≤256 KiB，尺寸 ≤128×128 像素。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileType": {
+    "message": "檔案類型不符，請選擇靜態 PNG 圖片。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileSize": {
+    "message": "檔案過大，請選擇不超過 256 KiB 的 PNG 圖片。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileDimensions": {
+    "message": "圖片尺寸過大，寬和高都不能超過 128 像素。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileAnimated": {
+    "message": "不支援動畫 PNG（APNG），請選擇靜態 PNG 圖片。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileInvalid": {
+    "message": "無法解碼圖片，請選擇完整有效的 PNG 檔案。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileRead": {
+    "message": "無法讀取本機檔案，請確認檔案可存取後重新選擇。",
+    "description": "本机自定义指针"
+  },
+  "modifierAltMac": {
+    "message": "Option (⌥)",
+    "description": "平台修饰键显示"
+  },
+  "modifierMetaMac": {
+    "message": "Command (⌘)",
+    "description": "平台修饰键显示"
+  },
+  "modifierControlMac": {
+    "message": "Control (⌃)",
+    "description": "平台修饰键显示"
+  },
+  "modifierMetaWindows": {
+    "message": "Windows 鍵",
+    "description": "平台修饰键显示"
+  },
+  "commandManageWorkspace": {
+    "message": "管理分頁工作區"
+  },
+  "commandManageDuplicates": {
+    "message": "檢視重複分頁"
+  },
+  "commandManageClips": {
+    "message": "開啟跨頁摘錄集"
+  },
+  "commandManageHint": {
+    "message": "僅開啟管理檢視"
+  },
+  "commandManageEmptyClips": {
+    "message": "摘錄集還是空的。可從網頁選字選單或搜尋結果新增摘錄。"
+  },
+  "onboardingScenesFirefox": {
+    "message": "Firefox 的網頁權限"
+  },
+  "onboardingScenesPermission": {
+    "message": "如果在一般網頁上沒有反應，請先檢查擴充套件的網站存取權限。"
+  },
+  "onboardingScenesMouse": {
+    "message": "可在滑鼠設定中查看和調整滾輪及搖桿手勢。"
+  },
+  "onboardingScenesCommands": {
+    "message": "在一般網頁按 : 開啟命令中心。輸入 ft 跨分頁搜尋，輸入 md 將網頁轉為 Markdown，輸入 qr 開啟行動條碼工具。"
+  },
+  "onboardingScenesPage": {
+    "message": "若要擷取表格、圖片或醒目提示關鍵字，請在目標網頁開啟工具列彈出視窗。"
+  },
+  "commandDiscoveryWorkspace": {
+    "message": "工作區 工作区 workspace"
+  },
+  "commandDiscoveryDuplicates": {
+    "message": "重複分頁 去重 重复标签 duplicate tabs dedupe"
+  },
+  "commandDiscoveryClips": {
+    "message": "摘錄集 摘录集 clips excerpts"
+  },
+  "commandDiscoveryCloseLeft": {
+    "message": "關閉左側分頁 关闭左侧标签页 close tabs on the left"
+  },
+  "commandDiscoveryCloseRight": {
+    "message": "關閉右側分頁 关闭右侧标签页 close tabs on the right"
+  },
+  "commandDiscoveryFullText": {
+    "message": "全文搜尋 全文搜索 full text search"
+  },
+  "commandDiscoverySelection": {
+    "message": "智慧劃詞 智能划词 smart selection"
+  },
+  "commandDiscoveryCompare": {
+    "message": "文字比對 差異 文本对比 差异 compare text diff"
+  },
+  "commandDiscoveryMarkdown": {
+    "message": "網頁轉 Markdown 网页转 Markdown web page to markdown"
+  },
+  "commandDiscoveryQrCode": {
+    "message": "行動條碼 二維碼 二维码 QR code"
+  },
+  "commandDiscoveryJson": {
+    "message": "JSON 格式化 驗證 校验 format validate"
+  },
+  "selectionStoredInWindow": {
+    "message": "本視窗已暫存原文"
+  },
+  "pageImagesPickerFilters": {
+    "message": "篩選條件"
+  },
+  "pageImagesPickerDownloadPng": {
+    "message": "下載單張 PNG"
+  },
+  "pageImagesPickerPngRequested": {
+    "message": "已要求下載單張 PNG。"
+  },
+  "pageImagesPickerPngFailed": {
+    "message": "無法下載 PNG，請重新掃描後再試。"
+  },
+  "pageHighlightRefreshApply": {
+    "message": "重新套用醒目提示"
+  },
+  "toolReadingJsonWrap": {
+    "message": "輸入自動換行"
+  },
+  "markdownExportSelected": {
+    "message": "已選"
+  },
+  "markdownExportAssetsTab": {
+    "message": "附件清單"
+  },
+  "markdownExportNoAssets": {
+    "message": "目前範圍未偵測到圖片或外部附件。"
+  },
+  "onboardingDragMac": {
+    "message": "按 ? 查看鍵盤說明。拖曳時按住 Option (⌥)，可暫時保留瀏覽器的原生拖曳。",
+    "description": "平台修饰键显示"
   }
 }

@@ -15,9 +15,9 @@ context("BrowserToolbox DOM integration", () => {
         "browser-toolbox-action-brand",
         "browser-toolbox-universal",
         "browser-toolbox-controls",
+        "browser-toolbox-tools",
         "browser-toolbox-session-controls",
         "browser-toolbox-enhancement-summary",
-        "browser-toolbox-tools",
         "not-enabled-error",
         "firefox-missing-permissions-error",
         "browser-toolbox-action-footer",
@@ -33,6 +33,8 @@ context("BrowserToolbox DOM integration", () => {
         "browser-toolbox-format-row",
         "browser-toolbox-copy-row",
         "browser-toolbox-link-status",
+        "page-actions",
+        "page-action-status",
         "browser-toolbox-open-tab-management",
         "browser-toolbox-reset-link-preferences",
       ],
@@ -73,6 +75,7 @@ context("BrowserToolbox DOM integration", () => {
       [".browser-toolbox-action-brand", [
         "browser-toolbox-open-full-text-search",
         "browser-toolbox-settings-link",
+        "browser-toolbox-action-status",
       ]],
       ["#browser-toolbox-universal", [
         "browser-toolbox-current-page-badge",
@@ -81,6 +84,8 @@ context("BrowserToolbox DOM integration", () => {
         "browser-toolbox-copy-page",
         "browser-toolbox-preview-link",
         "browser-toolbox-link-status",
+        "page-actions",
+        "page-action-status",
         "browser-toolbox-open-tab-management",
         "browser-toolbox-tab-count",
       ]],
@@ -89,6 +94,10 @@ context("BrowserToolbox DOM integration", () => {
         "browser-toolbox-site-badge",
         "browser-toolbox-site-status",
         "browser-toolbox-manage-site",
+      ]],
+      ["#browser-toolbox-tools", [
+        "browser-toolbox-tool-buttons",
+        "browser-toolbox-tool-status",
       ]],
       ["#browser-toolbox-session-controls", [
         "browser-toolbox-session-title",
@@ -101,16 +110,11 @@ context("BrowserToolbox DOM integration", () => {
         "browser-toolbox-toggle-drag",
         "browser-toolbox-toggle-wheel",
       ]],
-      ["#browser-toolbox-tools", [
-        "browser-toolbox-tool-settings-link",
-        "browser-toolbox-tool-buttons",
-      ]],
       [".browser-toolbox-action-footer", [
         "browser-toolbox-open-command-center",
         "browser-toolbox-all-tools",
-        "browser-toolbox-settings-footer-link",
         "browser-toolbox-open-help",
-        "browser-toolbox-action-status",
+        "browser-toolbox-footer-status",
       ]],
     ];
     for (const [scopeSelector, ids] of controlScopes) {
@@ -140,16 +144,27 @@ context("BrowserToolbox DOM integration", () => {
       buttonIds,
       buttonIds.filter((id) => popup.querySelector(`#${id}`).matches("button[type=button]")),
     );
-    const linkIds = [
-      "browser-toolbox-settings-link",
-      "browser-toolbox-tool-settings-link",
-      "browser-toolbox-settings-footer-link",
-    ];
-    assert.equal(linkIds, linkIds.filter((id) => popup.querySelector(`#${id}`).matches("a")));
+    assert.isTrue(popup.querySelector("#browser-toolbox-settings-link").matches("a"));
+    assert.isTrue(popup.querySelector("#browser-toolbox-tool-settings-link") === null);
+    assert.isTrue(popup.querySelector("#browser-toolbox-settings-footer-link") === null);
+    assert.isTrue(
+      popup.querySelector(".browser-toolbox-action-brand").lastElementChild.matches(
+        "p#browser-toolbox-action-status",
+      ),
+    );
+    const toolStatus = popup.querySelector("#browser-toolbox-tool-status");
+    assert.isTrue(toolStatus.matches("p[hidden]"));
+    assert.isTrue(
+      toolStatus.matches("#browser-toolbox-tools > #browser-toolbox-tool-buttons + p"),
+    );
+    assert.isTrue(popup.querySelector("#browser-toolbox-footer-status").matches("p[hidden]"));
     const statusIds = [
       "browser-toolbox-link-status",
+      "page-action-status",
       "browser-toolbox-session-status",
       "browser-toolbox-action-status",
+      "browser-toolbox-tool-status",
+      "browser-toolbox-footer-status",
     ];
     assert.equal(
       statusIds,
@@ -172,9 +187,8 @@ context("BrowserToolbox DOM integration", () => {
       [
         "browser-toolbox-open-command-center",
         "browser-toolbox-all-tools",
-        "browser-toolbox-settings-footer-link",
         "browser-toolbox-open-help",
-        "browser-toolbox-action-status",
+        "browser-toolbox-footer-status",
       ],
       [...popup.querySelector(".browser-toolbox-action-footer").children].map((element) =>
         element.id
@@ -188,6 +202,27 @@ context("BrowserToolbox DOM integration", () => {
     assert.isTrue(popup.querySelector("#exclusion-rule-template") === null);
     assert.isTrue(Boolean(popup.querySelector("#browser-toolbox-all-tools")));
     assert.isTrue(Boolean(popup.querySelector("#browser-toolbox-open-command-center")));
+  });
+
+  should("在确认来源页前隐藏网页工具组和状态提示，并为三个操作提供独立名称", async () => {
+    const popup = await loadMarkup("../../pages/action.html");
+    const group = popup.querySelector("#page-actions");
+    assert.isTrue(group.hidden);
+    assert.isTrue(popup.querySelector("#page-action-status").hidden);
+    assert.equal("group", group.getAttribute("role"));
+    assert.equal("pageActionGroup", group.getAttribute("data-i18n-aria-label"));
+    assert.equal(
+      [
+        ["tables", "pageActionTables"],
+        ["images", "pageActionImages"],
+        ["highlight", "pageActionHighlight"],
+      ],
+      [...group.children].map((button) => {
+        assert.isTrue(button.matches("button[type=button]"));
+        assert.isTrue(button.firstElementChild.matches('[aria-hidden="true"]'));
+        return [button.dataset.pageAction, button.querySelector("[data-i18n]").dataset.i18n];
+      }),
+    );
   });
 
   should("expose exactly four settings groups and twelve navigable panels", async () => {

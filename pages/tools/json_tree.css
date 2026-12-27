@@ -1,0 +1,169 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* 软换行后的视觉行与原始行号不再对应，直接显示原生编辑框以免高亮层与光标错位。 */
+.tool-workbench .json-wrap .workbench-editor {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tool-workbench .json-wrap .workbench-editor :is(.editor-gutter, .editor-highlight) {
+  display: none;
+}
+.tool-workbench .json-wrap .workbench-editor textarea.editor-text[wrap="soft"] {
+  color: var(--bt-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.json-tree-controls {
+  --control-height: 28px;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px var(--pane-padding);
+  border-bottom: 1px solid var(--workbench-line);
+  color: var(--bt-muted);
+  font-size: 12px;
+}
+
+.json-search-field {
+  position: relative;
+  display: flex;
+  flex: 1 0 155px;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.json-search-field svg {
+  position: absolute;
+  inset-inline-start: 8px;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+#json-tree-search {
+  width: 100%;
+  min-width: 0;
+  height: var(--control-height);
+  padding: 0 8px 0 28px;
+  border: 1px solid var(--workbench-line);
+  border-radius: 6px;
+  background: var(--bt-surface-card);
+  color: var(--bt-text);
+}
+#json-tree-search::placeholder {
+  color: var(--workbench-caption);
+}
+#json-tree-scope {
+  font-size: 12px;
+}
+.json-search-navigation {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  min-width: 0;
+}
+#json-tree-count {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.tool-workbench .json-search-navigation button {
+  flex: none;
+  width: var(--control-height);
+  padding: 0;
+}
+
+.json-tree .json-branch {
+  min-width: 11rem;
+}
+.json-tree .json-row {
+  grid-template-columns: var(--json-slot) minmax(0, 1fr) auto;
+}
+.json-tree .json-row-text {
+  white-space: pre-wrap;
+  padding-inline-end: 0;
+}
+.json-tree mark {
+  background: var(--bt-warning-border);
+  color: var(--bt-text);
+  border-radius: 2px;
+}
+.json-tree .json-row[aria-current="true"] {
+  background: var(--workbench-hover);
+  outline: 1px solid var(--bt-accent);
+  outline-offset: -1px;
+}
+.json-row[aria-current="true"] mark {
+  color: var(--bt-accent-contrast);
+  background: var(--bt-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.json-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  opacity: 0;
+}
+.json-row:is(:hover, :focus-within, [aria-current="true"]) .json-row-actions {
+  opacity: 1;
+}
+.json-row-actions button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 25px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--bt-muted);
+  box-shadow: none;
+  cursor: pointer;
+}
+.json-row-actions svg {
+  width: 15px;
+  height: 15px;
+}
+.json-row-actions button:is(:hover, [aria-expanded="true"]) {
+  color: var(--bt-accent-strong);
+  background: var(--bt-accent-soft);
+}
+.json-copy-actions {
+  --control-height: 28px;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 3px 5px;
+  font-family: system-ui, sans-serif;
+}
+.tool-workbench .json-copy-actions button.workbench-button {
+  padding: 4px 7px;
+  height: auto;
+  min-height: var(--control-height);
+  font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (hover: none) {
+  .json-row-actions {
+    opacity: 1;
+  }
+  .json-row-actions button {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-width: 470px) {
+  .json-search-field {
+    flex-basis: 100%;
+  }
+  .json-tree {
+    --json-indent: 12px;
+  }
+}

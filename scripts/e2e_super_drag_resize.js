@@ -3,6 +3,7 @@
 // deno-lint-ignore no-import-prefix no-unversioned-import
 import puppeteer from "npm:puppeteer";
 import { assertSafeTestBrowser } from "./test_browser_safety.js";
+import { waitForFirstInstall } from "./tab_full_text_test_helpers.js";
 
 assertSafeTestBrowser({ headless: Deno.env.get("BROWSER_TOOLBOX_E2E_HEADLESS") !== "false" });
 import * as path from "@std/path";
@@ -67,6 +68,8 @@ try {
     if (!workerReady) await delay(100);
   }
   assert(workerReady, "扩展 Service Worker 未就绪");
+  // 首次安装引导页也会成为活动标签。等它关闭后再创建合成页，保证真实拖拽发生在前台标签。
+  await waitForFirstInstall(browser, "chrome-extension://" + new URL(workerTarget.url()).hostname);
   const page = await browser.newPage();
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -134,6 +137,10 @@ try {
     if (!ready) await delay(100);
   }
   assert(ready, "扩展输入控制器没有准备好");
+  assert(
+    await page.evaluate(() => document.hasFocus() && document.visibilityState === "visible"),
+    "合成拖拽页没有前台焦点",
+  );
 
   const select = async (selector) => {
     await page.evaluate((selector) => {

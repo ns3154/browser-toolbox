@@ -1154,7 +1154,8 @@
         toolbar.setAttribute("role", "toolbar");
         toolbar.style.cssText = "position:fixed;right:12px;bottom:12px;display:flex;gap:4px;" +
           "max-width:calc(100vw - 38px);flex-wrap:wrap;padding:7px;" +
-          "background:#fff;color:#111;border:1px solid #666;border-radius:8px;" +
+          "color-scheme:light dark;background:Canvas;color:CanvasText;" +
+          "border:1px solid ButtonBorder;border-radius:8px;" +
           "box-shadow:0 2px 12px #0005;pointer-events:auto;z-index:1;";
         const fallback = { previous: "←", next: "→", return: "↩", close: "×" };
         for (const action of ["previous", "next", "return", "close"]) {
@@ -1176,7 +1177,7 @@
         status.setAttribute("role", "status");
         status.setAttribute("aria-live", "polite");
         status.hidden = true;
-        status.style.cssText = "flex-basis:100%;font:13px system-ui;color:#8b2020;";
+        status.style.cssText = "flex-basis:100%;font:600 13px system-ui;color:CanvasText;";
         toolbar.append(status);
         toolbar.addEventListener("keydown", (event) => {
           if (event.isTrusted && event.key === "Escape") {

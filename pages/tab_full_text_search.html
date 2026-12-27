@@ -15,6 +15,14 @@
   </head>
   <body data-session-state="idle">
     <main class="search-shell">
+      <div id="clips-expiry" class="notice" hidden>
+        <span id="clips-announcement" role="alert"></span>
+        <strong id="clips-countdown" role="timer" aria-live="off"></strong>
+        <button type="button" id="keep-clips"
+          data-i18n="tabFullTextClipsKeep">Keep excerpts</button>
+        <button type="button" id="save-clips"
+          data-i18n="tabFullTextClipsSave">Preview and save</button>
+      </div>
       <header class="page-heading">
         <div class="page-breadcrumb">
           <a href="mouse_options.html#general" target="_blank" rel="noopener"
@@ -78,8 +86,22 @@
             </div>
           </div>
           <p id="search-message" class="status-message" role="status" aria-live="polite"></p>
+          <button type="button" id="restart-search" class="primary" hidden
+            data-i18n="tabFullTextRestart">Start over in a new tab</button>
         </form>
       </section>
+      <p id="empty-clips" class="notice" tabindex="-1" hidden
+        data-i18n="commandManageEmptyClips">No excerpts yet. Add selected text from a page or from search results.</p>
+      <details id="selection-clips" hidden>
+        <summary id="clips-summary"></summary>
+        <div class="clips-heading">
+          <p class="muted" data-i18n="tabFullTextClipsHint">Keep this page open and save your excerpts before leaving.</p>
+          <button type="button" id="preview-clips" class="primary"
+            data-i18n="tabFullTextClipsPreview">Preview Markdown</button>
+        </div>
+        <p id="clips-status" role="status" aria-live="polite"></p>
+        <ol id="clips-list"></ol>
+      </details>
       <section class="result-area" aria-label="Results" data-i18n-aria-label="tabFullTextResults">
         <div class="results-heading">
           <div>
@@ -101,9 +123,7 @@
             aria-live="polite"></span>
           <div class="bar-actions">
             <button id="preview-excerpts" type="button" disabled
-              data-i18n="tabFullTextPreview">Preview excerpts</button>
-            <button id="edit-draft" type="button" disabled
-              data-i18n="tabFullTextEditDraft">Edit Markdown</button>
+              data-i18n="tabFullTextPreview">Preview and edit excerpts</button>
           </div>
         </aside>
         <div id="search-results" data-state="idle">
@@ -133,33 +153,47 @@
           data-i18n="tabFullTextDiscardConfirm">Continue</button>
       </div>
     </dialog>
-    <dialog id="extract-dialog" aria-labelledby="extract-title" aria-describedby="extract-warning">
-      <div
-        class="dialog-head"><h2 id="extract-title" data-i18n="tabFullTextPreviewTitle">Markdown with sources</h2>
-        <button type="button" data-action="close-extract" data-i18n="tabFullTextClose">Close</button></div>
-      <p id="extract-warning" class="notice"
-        data-i18n="tabFullTextPreviewWarning">Check the text for personal information.</p>
-      <p id="extract-status" role="status" aria-live="polite"></p>
-      <ul id="extract-failures"></ul>
-      <div class="dialog-actions partial-actions" hidden>
-        <button type="button" data-action="retry-extract"
-          data-i18n="tabFullTextRetryFailed">Retry unavailable passages</button>
-        <button type="button" data-action="remove-invalid"
-          data-i18n="tabFullTextRemoveInvalid">Remove unavailable passages</button>
-        <button type="button" data-action="use-valid-only"
-          data-i18n="tabFullTextUseValidOnly">Use valid passages only</button>
-      </div>
-      <label for="extract-content" data-i18n="tabFullTextPreviewTitle">Markdown with sources</label>
-      <textarea id="extract-content" readonly spellcheck="false" autocomplete="off"></textarea>
+    <dialog id="clip-delete-dialog" aria-labelledby="clip-delete-title"
+      aria-describedby="clip-delete-warning">
+      <h2 id="clip-delete-title" data-i18n="tabFullTextRemove">Remove</h2>
+      <p id="clip-delete-warning" data-i18n="tabFullTextClipsConfirmRemove">Remove this excerpt and its notes?</p>
       <div class="dialog-actions">
-        <button type="button" data-action="select-text"
-          data-i18n="tabFullTextSelectText">Select text</button>
-        <button type="button" data-action="copy-extract"
-          data-i18n="tabFullTextCopyMarkdown">Copy Markdown</button>
-        <button type="button" data-action="download-extract"
-          data-i18n="tabFullTextDownloadMarkdown">Save Markdown</button>
-        <button type="button" data-action="open-draft" class="primary"
-          data-i18n="tabFullTextOpenDraft">Open new draft</button>
+        <button type="button" id="cancel-clip-delete" autofocus data-i18n="cancel">Cancel</button>
+        <button type="button" id="confirm-clip-delete" data-i18n="tabFullTextRemove">Remove</button>
+      </div>
+    </dialog>
+    <dialog id="extract-dialog" aria-labelledby="extract-title" aria-describedby="extract-warning">
+      <div class="dialog-head">
+        <h2 id="extract-title" data-i18n="tabFullTextPreviewTitle">Markdown with sources</h2>
+        <button type="button" data-action="close-extract" data-i18n="tabFullTextClose">Close</button>
+      </div>
+      <div id="extract-body">
+        <p id="extract-warning" class="notice"
+          data-i18n="tabFullTextPreviewWarning">Check the text for personal information.</p>
+        <p id="extract-status" role="status" aria-live="polite"></p>
+        <ul id="extract-failures"></ul>
+        <div class="dialog-actions partial-actions" hidden>
+          <button type="button" data-action="retry-extract"
+            data-i18n="tabFullTextRetryFailed">Retry unavailable passages</button>
+          <button type="button" data-action="remove-invalid"
+            data-i18n="tabFullTextRemoveInvalid">Remove unavailable passages</button>
+          <button type="button" data-action="use-valid-only"
+            data-i18n="tabFullTextUseValidOnly">Use valid passages only</button>
+        </div>
+        <textarea id="extract-content" aria-labelledby="extract-title" readonly
+          spellcheck="false" autocomplete="off"></textarea>
+        <div class="dialog-actions">
+          <button type="button" data-action="add-clips" disabled
+            data-i18n="tabFullTextAddClips">Add to excerpts</button>
+          <button type="button" data-action="select-text"
+            data-i18n="tabFullTextSelectText">Select text</button>
+          <button type="button" data-action="copy-extract"
+            data-i18n="tabFullTextCopyMarkdown">Copy Markdown</button>
+          <button type="button" data-action="download-extract"
+            data-i18n="tabFullTextDownloadMarkdown">Save Markdown</button>
+          <button type="button" data-action="open-draft" class="primary"
+            data-i18n="tabFullTextOpenDraft">Open new draft</button>
+        </div>
       </div>
     </dialog>
   </body>

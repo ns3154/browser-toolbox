@@ -369,6 +369,332 @@ async function openingFixture() {
   return h;
 }
 
+// 从真实续期入口初始化旧页，墙钟与单调钟同步推进，不手写内部时钟状态。
+function startClipsClock(h) {
+  let elapsed = 0;
+  h.coordinator.now = () => 1700000000000 + elapsed;
+  h.coordinator.monotonicNow = () => 5000 + elapsed;
+  assert.equal(h.coordinator.touch(h.page), true);
+  return (ms) => {
+    elapsed += ms;
+  };
+}
+
+Deno.test("命令定位摘录须等待新页认证、激活和 init 回执，打开中不重入", async () => {
+  const h = await openingFixture();
+  try {
+    const tab = h.tabs.get(1);
+    const request = {
+      tab, sender: { id: "test", tab, frameId: 0, documentId: "doc-1", url: tab.url },
+      showClips: true,
+    };
+    const opening = h.coordinator.openCommand(request);
+    await waitFor(() => h.calls.some((call) => call.changes.url));
+    h.commit();
+    h.connectUi();
+    assert.deepEqual(await h.coordinator.openCommand(request), { ok: false, code: "BUSY" });
+    assert.equal(h.ui.messages.some((item) => item.type === "showClips"), false);
+    assert.equal(h.tabs.get(200).active, false);
+    h.complete();
+    assert.deepEqual(await opening, { ok: true, reused: false });
+    const init = h.ui.messages.findIndex((item) => item.id === "r1" && item.ok);
+    const view = h.ui.messages.findIndex((item) => item.type === "showClips");
+    assert.ok(init >= 0 && view > init && h.tabs.get(200).active);
+    assert.deepEqual(h.ui.messages.filter((item) => item.type === "showClips"), [{ type: "showClips" }]);
+    assert.equal(h.coordinator.pages.get(200).session, null);
+    assert.equal(h.scanners.length, 0);
+  } finally {
+    h.finish();
+  }
+});
+
+Deno.test("摘录管理只通知同窗有效旧页，拒绝未绑定、无痕或伪造来源", async () => {
+  const h = await openingFixture();
+  try {
+    h.coordinator.pages.set(99, h.page);
+    const tab = h.tabs.get(1);
+    const sender = { id: "test", tab, frameId: 0, documentId: "doc-1", url: tab.url };
+    const open = (source = tab, owner = sender) =>
+      h.coordinator.openCommand({ tab: source, sender: owner, showClips: true });
+    assert.equal((await open({ ...tab, incognito: true })).code, "INCOGNITO_UNAVAILABLE");
+    assert.equal((await open(tab, { ...sender, documentId: "stale" })).code, "SOURCE_CHANGED");
+    h.page.port = null;
+    assert.equal((await open()).code, "BUSY");
+    assert.equal(h.calls.length, 0);
+    assert.equal(h.uiPort.messages.length, 0);
+    h.page.port = h.uiPort;
+    const advance = startClipsClock(h);
+    const deadline = h.page.idleDeadline;
+    advance(1000);
+    assert.deepEqual(await open(), { ok: true, reused: true });
+    assert.deepEqual(h.calls.map((call) => call.id), [99]);
+    assert.deepEqual(h.uiPort.messages, [{ type: "showClips" }]);
+    assert.equal(h.page.idleDeadline, deadline);
+    assert.equal(h.page.session, null);
+    assert.equal(h.scanners.length, 0);
+  } finally {
+    h.coordinator.closePage(h.page, "CANCELLED");
+    h.finish();
+  }
+});
+
+Deno.test("摘录管理在旧页最后一次标签读取返回时到期，不通知、不续期、不重放", async () => {
+  const h = await openingFixture();
+  try {
+    h.coordinator.pages.set(99, h.page);
+    const advance = startClipsClock(h);
+    const deadline = h.page.idleDeadline;
+    advance(h.coordinator.idleTimeout - 1);
+    const verify = h.coordinator.verifyUi.bind(h.coordinator);
+    const get = h.api.tabs.get;
+    let verified = false, crossed = false;
+    h.coordinator.verifyUi = async (page) => {
+      const current = await verify(page);
+      if (page === h.page && current.active) verified = true;
+      return current;
+    };
+    h.api.tabs.get = async (id) => {
+      const tab = await get(id);
+      if (verified && id === h.page.tabId && !crossed) {
+        assert.equal(h.coordinator.now(), deadline - 1);
+        advance(1);
+        crossed = true;
+      }
+      return tab;
+    };
+    const tab = h.tabs.get(1);
+    const result = await h.coordinator.openCommand({
+      tab, sender: { id: "test", tab, frameId: 0, documentId: "doc-1", url: tab.url },
+      showClips: true,
+    });
+    assert.ok(crossed && h.coordinator.now() === deadline);
+    assert.deepEqual(result, { ok: false, code: "SESSION_ENDED" });
+    assert.deepEqual(h.uiPort.messages.map((message) => message.type), ["sessionEnded"]);
+    assert.equal(h.uiPort.messages[0].reason, "TIMEOUT");
+    assert.equal(h.uiPort.messages[0].restartAllowed, true);
+    assert.equal(h.uiPort.disconnected, true);
+    assert.equal(h.page.idleDeadline, deadline);
+    assert.equal(h.page.session, null);
+    assert.equal(h.scanners.length, 0);
+    assert.deepEqual(h.calls.map((call) => call.id), [99]);
+    assert.equal(h.tabs.has(200), false);
+    assert.equal(h.coordinator.pages.size, 0);
+    assert.equal(h.coordinator.opening.size, 0);
+  } finally {
+    h.coordinator.closePage(h.page, "CANCELLED");
+    h.finish();
+  }
+});
+
+Deno.test("摘录管理不能复活闲置过期的旧文档，只能定位新空页", async () => {
+  const h = await openingFixture();
+  try {
+    h.coordinator.pages.set(99, h.page);
+    const advance = startClipsClock(h);
+    advance(h.coordinator.idleTimeout);
+    const opening = h.coordinator.openPage(h.source, null, 1, undefined, null, null, true);
+    await waitFor(() => h.calls.some((call) => call.changes.url));
+    assert.equal(h.uiPort.disconnected, true);
+    assert.equal(h.uiPort.messages.some((item) => item.type === "showClips"), false);
+    assert.equal(h.calls.some((call) => call.id === 99), false);
+    h.commit();
+    h.connectUi();
+    h.complete();
+    assert.deepEqual(await opening, { ok: true, reused: false });
+    assert.deepEqual(h.ui.messages.at(-1), { type: "showClips" });
+    assert.equal(h.coordinator.pages.get(200).session, null);
+    assert.equal(h.scanners.length, 0);
+  } finally {
+    h.finish();
+  }
+});
+
+Deno.test("过期页只能一次性打开新文档，旧端口和旧搜索范围不能复活", async () => {
+  const h = await openingFixture();
+  const sender = h.uiPort.sender;
+  try {
+    h.tabs.get(1).active = false;
+    h.tabs.get(99).active = true;
+    h.coordinator.pages.set(99, h.page);
+    assert.equal((await h.coordinator.restartExpired(sender)).ok, false);
+    h.page.idleDeadline = h.coordinator.now() - 1;
+    assert.equal(h.coordinator.expireIfIdle(h.page), true);
+    assert.equal(h.uiPort.disconnected, true);
+    const ended = h.uiPort.messages.find((item) => item.type === "sessionEnded");
+    assert.equal(ended.reason, "TIMEOUT");
+    assert.equal(ended.restartAllowed, true);
+    const stale = port(h.uiPort.name, sender);
+    h.coordinator.connect(stale);
+    assert.equal(stale.disconnected, true);
+    for (const change of [{ documentId: "other" }, { frameId: 1 }, { id: "other" }]) {
+      assert.equal((await h.coordinator.restartExpired({ ...sender, ...change })).ok, false);
+    }
+    // 即使同窗另有无来源的结果页，也不能将其作为本次新搜索的目标。
+    h.coordinator.pages.set(300, { alive: true, windowId: 1, tabId: 300, sourceWindowId: null });
+    const opening = h.coordinator.restartExpired(sender);
+    assert.equal((await h.coordinator.restartExpired(sender)).ok, false);
+    await waitFor(() => h.calls.some((call) => call.changes.url));
+    h.commit();
+    h.connectUi();
+    h.complete();
+    assert.deepEqual(await opening, { ok: true, reused: false });
+    assert.ok(h.coordinator.pages.has(300));
+    assert.equal(h.coordinator.pages.has(99), false);
+    assert.equal(h.coordinator.pages.get(200).session, null);
+    const init = h.ui.messages.find((item) => item.id === "r1" && item.ok);
+    assert.deepEqual(init.value.scopes, ["all"]);
+    assert.equal(init.value.hasSelected, false);
+    assert.equal(init.value.hasSourceWindow, false);
+  } finally {
+    h.finish();
+  }
+});
+
+function expireForTabMove(h) {
+  h.tabs.get(1).active = false;
+  h.tabs.get(99).active = true;
+  h.coordinator.pages.set(99, h.page);
+  h.page.idleDeadline = h.coordinator.now() - 1;
+  assert.equal(h.coordinator.expireIfIdle(h.page), true);
+  assert.equal(h.uiPort.disconnected, true);
+  const ended = h.uiPort.messages.find((item) => item.type === "sessionEnded");
+  assert.equal(ended.reason, "TIMEOUT");
+  assert.equal(ended.restartAllowed, true);
+  assert.equal(h.coordinator.expiredDocuments.has(99), true);
+  return h.uiPort.sender;
+}
+
+Deno.test("闲置过期后同窗重排仅可打开一次全新空白搜索", async () => {
+  const h = await openingFixture();
+  try {
+    const sender = expireForTabMove(h);
+    h.tabs.get(1).index = 1;
+    h.tabs.get(99).index = 0;
+    h.events.moved.fire(99, { windowId: 1, fromIndex: 1, toIndex: 0 });
+    assert.equal(h.coordinator.pages.has(99), false);
+    assert.equal(h.coordinator.expiredDocuments.has(99), true);
+    const opening = h.coordinator.restartExpired(sender);
+    await waitFor(() => h.calls.some((call) => call.changes.url));
+    h.commit();
+    h.connectUi();
+    h.complete();
+    assert.deepEqual(await opening, { ok: true, reused: false });
+    const fresh = h.coordinator.pages.get(200);
+    assert.equal(fresh.windowId, 1);
+    assert.notEqual(fresh.documentId, sender.documentId);
+    assert.equal(fresh.session, null);
+    const init = h.ui.messages.find((item) => item.id === "r1" && item.ok);
+    assert.deepEqual(init.value.scopes, ["all"]);
+    assert.equal(init.value.hasSelected, false);
+    assert.equal(init.value.hasSourceWindow, false);
+    assert.equal(h.scanners.length, 0);
+    // 恢复旧页焦点，避免因旧页不活跃而误判一次性入口已消费。
+    await h.api.tabs.update(99, { active: true });
+    assert.equal(h.coordinator.expiredDocuments.has(99), false);
+    assert.equal((await h.coordinator.restartExpired(sender)).code, "PERMISSION_DENIED");
+    assert.equal(h.coordinator.pages.has(99), false);
+  } finally {
+    h.finish();
+  }
+});
+
+Deno.test("过期后窗口不明、跨窗、分离、替换、移除或同窗重排后撤权均拒绝重开", async () => {
+  const move = { fromIndex: 1, toIndex: 0 };
+  for (const [reason, invalidate] of [
+    ["缺少窗口", (e) => e.moved.fire(99, { ...move })],
+    ["跨窗", (e) => e.moved.fire(99, { ...move, windowId: 2 })],
+    ["分离", (e) => e.detached.fire(99, { oldWindowId: 1, oldPosition: 1 })],
+    ["替换", (e) => e.replaced.fire(101, 99)],
+    ["移除", (e) => e.removed.fire(99, { windowId: 1, isWindowClosing: false })],
+    ["重排后撤权", (e) => {
+      e.moved.fire(99, { ...move, windowId: 1 });
+      e.revoked.fire({ permissions: ["scripting"] });
+    }],
+  ]) {
+    const h = await openingFixture();
+    try {
+      const sender = expireForTabMove(h);
+      // 保留原标签快照，确保仅凭失效事件就能阻止旧文档重放。
+      invalidate(h.events);
+      assert.equal(h.coordinator.expiredDocuments.has(99), false, reason);
+      assert.equal((await h.coordinator.restartExpired(sender)).code, "PERMISSION_DENIED", reason);
+      assert.equal(h.tabs.has(200), false, reason);
+      assert.equal(h.calls.length, 0, reason);
+      assert.equal(h.scanners.length, 0, reason);
+    } finally {
+      h.finish();
+    }
+  }
+});
+
+Deno.test("旧页同址或异址导航均撤销一次性重开资格，禁止迟到初始化", async () => {
+  for (const stage of ["sender", "event", "first", "second", "blank", "ready", "activated"]) {
+    for (const same of [true, false]) {
+      const h = await openingFixture();
+      try {
+        h.tabs.get(1).active = false;
+        h.tabs.get(99).active = true;
+        h.coordinator.pages.set(99, h.page);
+        h.page.idleDeadline = h.coordinator.now() - 1;
+        assert.equal(h.coordinator.expireIfIdle(h.page), true);
+        const sender = h.uiPort.sender;
+        const pendingUrl = same ? sender.url : "https://example.test/next";
+        const get = h.api.tabs.get;
+        let reads = 0;
+        h.api.tabs.get = async (id) => {
+          const tab = await get(id);
+          if (stage === "blank" && id === 200 && tab.url === "about:blank") {
+            h.tabs.get(99).pendingUrl = pendingUrl;
+          }
+          if (id === 99) {
+            reads++;
+            if (
+              stage === "first" && reads === 1 || stage === "second" && reads === 2 ||
+              stage === "activated" && h.tabs.get(200)?.active
+            ) tab.pendingUrl = pendingUrl;
+          }
+          return tab;
+        };
+        if (stage === "event") h.events.updated.fire(99, { pendingUrl });
+        const opening = h.coordinator.restartExpired(
+          stage === "sender" ? { ...sender, tab: { ...sender.tab, pendingUrl } } : sender,
+        );
+        if (stage === "ready" || stage === "activated") {
+          await waitFor(() => h.calls.some((call) => call.changes.url));
+          h.commit();
+          h.connectUi();
+          if (stage === "ready") h.tabs.get(99).pendingUrl = pendingUrl;
+          h.complete();
+        }
+        const denied = stage === "sender" || stage === "event";
+        assert.equal((await opening).code, denied ? "PERMISSION_DENIED" : "SOURCE_CHANGED", stage);
+        if (stage === "first" || stage === "second" || denied) assert.equal(h.tabs.has(200), false);
+        if (stage === "blank") assert.equal(h.calls.some((call) => call.changes.url), false);
+        if (stage !== "activated") assert.equal(h.calls.some((call) => call.changes.active), false);
+        if (h.ui) assert.equal(h.ui.messages.some((item) => item.id === "r1" && item.ok), false);
+        delete h.tabs.get(99).pendingUrl;
+        assert.equal((await h.coordinator.restartExpired(sender)).code, "PERMISSION_DENIED");
+      } finally {
+        h.finish();
+      }
+    }
+  }
+});
+
+Deno.test("断连、撤权或同址刷新不能沿用过期入口", async () => {
+  for (const mode of ["disconnect", "revoke", "reload"]) {
+    const h = harness(1);
+    if (mode === "disconnect") h.coordinator.closePage(h.page, "SESSION_ENDED");
+    else {
+      h.page.idleDeadline = h.coordinator.now() - 1;
+      h.coordinator.expireIfIdle(h.page);
+      if (mode === "revoke") h.events.revoked.fire({ permissions: ["scripting"] });
+      else h.events.updated.fire(99, { status: "loading" });
+    }
+    assert.equal((await h.coordinator.restartExpired(h.uiPort.sender)).code, "PERMISSION_DENIED");
+  }
+});
+
 async function popupProofFixture(path = "action.html") {
   const h = await openingFixture();
   const popupUrl = `chrome-extension://test/pages/${path}`;
@@ -1240,6 +1566,10 @@ Deno.test("打开超时及同步取消后不触发迟到创建或激活", async 
         new Promise((_, reject) => setTimeout(() => reject(Error("打开等待未按时结束")), 300)),
       ]);
       assert.equal(result.code, "TIMEOUT");
+      const ended = h.ui.messages.find((item) => item.type === "sessionEnded");
+      assert.equal(ended.reason, "TIMEOUT");
+      assert.equal(ended.restartAllowed, false);
+      assert.equal((await h.coordinator.restartExpired(h.ui.sender)).code, "PERMISSION_DENIED");
       h.complete();
       assert.equal(h.calls.some((call) => call.changes.active), false);
       assert.equal(h.ui.messages.some((item) => item.id === "r1" && item.ok), false);
@@ -2128,6 +2458,222 @@ Deno.test("弹窗来源仅绑定真实 popup 文档与同窗口活动标签", as
   h.coordinator.closePage(h.page, "CANCELLED");
 });
 
+// 只在首次等待前接管计时器，保存已取消的句柄以模拟迟到交付，不影响其他用例。
+function withIdleTimers(check, idleTimeout) {
+  const { coordinator, page, uiPort, events } = harness(1);
+  const nativeSet = globalThis.setTimeout, nativeClear = globalThis.clearTimeout;
+  let now = 0, ticks = 0;
+  if (idleTimeout != null) coordinator.idleTimeout = idleTimeout;
+  coordinator.now = () => now;
+  coordinator.monotonicNow = () => ticks;
+  function at(wall, monotonic = wall) {
+    now = wall;
+    ticks = monotonic;
+  }
+  page.port = null;
+  page.firstDocumentId = page.documentId;
+  coordinator.connect(uiPort);
+  assert.equal(page.port, uiPort);
+  page.session = { stopped: true, pages: [], query: "示例", preview: {}, locateSeq: 0 };
+  try {
+    globalThis.setTimeout = (fire, delay) => ({ fire, delay });
+    globalThis.clearTimeout = (timer) => {
+      if (timer) timer.cancelled = true;
+    };
+    assert.ok(coordinator.touch(page));
+    assert.equal(page.timer.delay, coordinator.idleTimeout);
+    return check({ coordinator, page, uiPort, events, at });
+  } finally {
+    globalThis.setTimeout = nativeSet;
+    globalThis.clearTimeout = nativeClear;
+  }
+}
+
+Deno.test("闲置回调提前时只等原期限的余量，恰到期清空且撤权后不重建资格", () => {
+  withIdleTimers(({ coordinator, page, uiPort, events, at }) => {
+    const due = page.idleDeadline, first = page.timer;
+    at(due - 1);
+    first.fire();
+    assert.equal(page.alive, true);
+    assert.equal(page.idleDeadline, due);
+    assert.equal(page.timer.delay, 1);
+    assert.equal(page.session.query, "示例");
+    assert.equal(uiPort.messages.length, 0);
+    assert.equal(coordinator.expiredDocuments.size, 0);
+    at(due);
+    const last = page.timer;
+    last.fire();
+    assert.equal(page.alive, false);
+    assert.equal(page.session.query, "");
+    assert.equal(page.session.preview, null);
+    assert.equal(coordinator.pages.size, 0);
+    assert.equal(uiPort.disconnected, true);
+    assert.equal(uiPort.messages[0].reason, "TIMEOUT");
+    assert.equal(uiPort.messages[0].restartAllowed, true);
+    assert.deepEqual(coordinator.expiredDocuments.get(99), { documentId: "ui-doc", windowId: 1 });
+    events.revoked.fire({ permissions: ["scripting"] });
+    last.fire();
+    assert.equal(coordinator.expiredDocuments.size, 0);
+    assert.equal(uiPort.messages.length, 1);
+  });
+});
+
+Deno.test("闲置回调在续期后不得误关，断连后不得恢复", () => {
+  withIdleTimers(({ coordinator, page, uiPort, at }) => {
+    const first = page.timer, due = page.idleDeadline;
+    at(due - 1);
+    assert.ok(coordinator.touch(page));
+    const current = page.timer, renewed = page.idleDeadline;
+    assert.equal(first.cancelled, true);
+    assert.ok(renewed > due);
+    at(due);
+    first.fire();
+    assert.equal(page.alive, true);
+    assert.equal(page.timer, current);
+    assert.equal(page.idleDeadline, renewed);
+    assert.equal(uiPort.messages.length, 0);
+    uiPort.disconnect();
+    assert.equal(uiPort.messages[0].reason, "SESSION_ENDED");
+    assert.equal(uiPort.messages[0].restartAllowed, false);
+    at(renewed);
+    current.fire();
+    assert.equal(page.alive, false);
+    assert.equal(coordinator.pages.size, 0);
+    assert.equal(coordinator.expiredDocuments.size, 0);
+    assert.equal(uiPort.messages.length, 1);
+  });
+});
+
+Deno.test("单调时钟先到不提前关，重复早到仅等原墙钟期限的余量", () => {
+  withIdleTimers(({ coordinator, page, uiPort, at }) => {
+    const due = page.idleDeadline;
+    assert.equal(due, 600000);
+    for (const remaining of [22, 1]) {
+      at(due - remaining, due + 22 - remaining);
+      page.timer.fire();
+      assert.equal(page.alive, true);
+      assert.equal(page.idleDeadline, due);
+      assert.equal(page.timer.delay, remaining);
+      assert.equal(page.session.query, "示例");
+      assert.equal(uiPort.messages.length, 0);
+    }
+    at(due, due + 22);
+    page.timer.fire();
+    assert.equal(page.session.query, "");
+    assert.equal(page.session.preview, null);
+    assert.equal(uiPort.messages[0].reason, "TIMEOUT");
+    assert.equal(uiPort.messages[0].restartAllowed, true);
+    assert.deepEqual(coordinator.expiredDocuments.get(99), { documentId: "ui-doc", windowId: 1 });
+  }, 600000);
+});
+
+function assertClockClosed(coordinator, page, uiPort, first) {
+  assert.equal(page.alive, false);
+  assert.equal(page.timer, first);
+  assert.equal(page.session.query, "");
+  assert.equal(page.session.preview, null);
+  assert.equal(coordinator.pages.size, 0);
+  assert.equal(coordinator.expiredDocuments.size, 0);
+  assert.equal(uiPort.disconnected, true);
+  assert.equal(uiPort.messages[0].reason, "SESSION_ENDED");
+  assert.equal(uiPort.messages[0].restartAllowed, false);
+  first.fire();
+  assert.equal(uiPort.messages.length, 1);
+}
+
+for (const rollback of [60000, 3600000]) {
+  Deno.test(`墙钟回拨 ${rollback} 毫秒，当前计时器不重挂也不保留身份`, () => {
+    withIdleTimers(({ coordinator, page, uiPort, at }) => {
+      const first = page.timer;
+      at(600000 - rollback, 600000);
+      first.fire();
+      assertClockClosed(coordinator, page, uiPort, first);
+    }, 600000);
+  });
+
+  Deno.test(`墙钟回拨 ${rollback} 毫秒，先到的递增活动消息不得续期`, async () => {
+    await withIdleTimers(async ({ coordinator, page, uiPort, at }) => {
+      const first = page.timer;
+      at(600000 - rollback, 600000);
+      const reply = coordinator.uiMessage(page, { id: "r1", action: "heartbeat", activitySeq: 1 });
+      assert.equal(page.activitySeq, undefined);
+      assertClockClosed(coordinator, page, uiPort, first);
+      await reply;
+    }, 600000);
+  });
+}
+
+Deno.test("墙钟明确倒走或累计停滞满一秒，不能靠反复重挂留住内容", () => {
+  for (const [wall, ticks] of [[599977, 600001], [599978, 600978]]) {
+    withIdleTimers(({ coordinator, page, uiPort, at }) => {
+      at(599978, 600000);
+      page.timer.fire();
+      const next = page.timer;
+      assert.equal(next.delay, 22);
+      at(wall, ticks);
+      next.fire();
+      assertClockClosed(coordinator, page, uiPort, next);
+    }, 600000);
+  }
+});
+
+Deno.test("回拨一分钟后回调又迟到一分钟，墙钟显示到期仍不给重开资格", () => {
+  withIdleTimers(({ coordinator, page, uiPort, at }) => {
+    const first = page.timer;
+    at(600000, 660000);
+    first.fire();
+    assertClockClosed(coordinator, page, uiPort, first);
+  }, 600000);
+});
+
+Deno.test("唤醒后纯心跳不重置最大时差，累计落后整秒即拒绝续期", async () => {
+  const { coordinator, page, uiPort } = harness(1);
+  let wall = 0, ticks = 0;
+  coordinator.now = () => wall;
+  coordinator.monotonicNow = () => ticks;
+  coordinator.idleTimeout = 600000;
+  try {
+    assert.ok(coordinator.touch(page));
+    const first = page.timer;
+    // 先模拟睡眠后墙钟走得更远，再让单调时钟多走 999 毫秒。
+    for (const [id, now, elapsed] of [["r1", 120000, 100], ["r2", 180000, 61099]]) {
+      wall = now;
+      ticks = elapsed;
+      await coordinator.uiMessage(page, { id, action: "heartbeat", activitySeq: 0 });
+      assert.equal(uiPort.messages.at(-1).ok, true);
+      assert.equal(uiPort.messages.at(-1).idleDeadline, 600000);
+      assert.equal(page.timer, first);
+    }
+    wall = 180001;
+    ticks = 61101;
+    assert.equal(coordinator.touch(page), false);
+    assert.equal(page.alive, false);
+    assert.equal(uiPort.messages.at(-1).reason, "SESSION_ENDED");
+    assert.equal(uiPort.messages.at(-1).restartAllowed, false);
+    assert.equal(coordinator.expiredDocuments.size, 0);
+  } finally {
+    coordinator.closePage(page, "CANCELLED");
+  }
+});
+
+Deno.test("睡眠期间单调时钟停走，唤醒后先到的活动消息不能续活到期页", async () => {
+  await withIdleTimers(async ({ coordinator, page, uiPort, at }) => {
+    const first = page.timer;
+    at(600000, 100);
+    const reply = coordinator.uiMessage(page, { id: "r1", action: "heartbeat", activitySeq: 1 });
+    assert.equal(page.activitySeq, undefined);
+    assert.equal(page.alive, false);
+    assert.equal(page.session.query, "");
+    assert.equal(page.session.preview, null);
+    assert.equal(uiPort.messages[0].reason, "TIMEOUT");
+    assert.equal(uiPort.messages[0].restartAllowed, true);
+    assert.deepEqual(coordinator.expiredDocuments.get(99), { documentId: "ui-doc", windowId: 1 });
+    first.fire();
+    assert.equal(uiPort.messages.length, 1);
+    await reply;
+  }, 600000);
+});
+
 Deno.test("纯心跳不延长空闲期，活动序号可续期且重复请求不重放", async () => {
   const h = harness(1);
   h.coordinator.idleTimeout = 45;
@@ -2169,6 +2715,9 @@ Deno.test("第九分钟勾选延长来源和结果页寿命，之后重复心跳
   const nativeSet = globalThis.setTimeout, nativeClear = globalThis.clearTimeout;
   const timers = new Map();
   let now = 0;
+  // 让协调器核对期限时使用与下方 advance 相同的测试时间。
+  h.coordinator.now = () => now;
+  h.coordinator.monotonicNow = () => now;
   globalThis.setTimeout = (fn, ms, ...args) => {
     if (ms !== 10 * minute) return nativeSet(fn, ms, ...args);
     const handle = {};

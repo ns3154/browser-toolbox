@@ -552,6 +552,11 @@ try {
   const script = [];
   const compile = [];
   const initializationTimings = [];
+  // 先登记数组。中途失败时 finally 也能保存已取得的样本，统计值仍要等整组采集完成。
+  report.performance.initializationObservedMs = { rawSamples: initialization };
+  report.performance.initializationTimings = initializationTimings;
+  report.performance.scriptExecutionSamplesMs = script;
+  report.performance.compileSamplesMs = compile;
   await check("30 个新文档与 30 次热缓存重载的初始化采样", async () => {
     for (let index = 0; index < 60; index++) {
       if (index < 30 && index > 0) {
@@ -592,22 +597,21 @@ try {
         timings: initialized?.host?.initializationTimings || null,
       });
       const measured = (await client.send("Performance.getMetrics")).metrics;
-      script.push((measured.find((entry) => entry.name === "ScriptDuration")?.value || 0) * 1000);
+      const executed = measured.find((entry) => entry.name === "ScriptDuration");
+      assert(Number.isFinite(executed?.value) && executed.value >= 0, "每个文档都必须返回脚本执行耗时");
+      script.push(executed.value * 1000);
       const compiled = measured.find((entry) => entry.name === "V8CompileDuration");
       assert(Number.isFinite(compiled?.value) && compiled.value >= 0, "每个文档都必须返回 V8 编译耗时");
       compile.push(compiled.value * 1000);
       await client.detach();
     }
-    report.performance.initializationObservedMs = {
+    Object.assign(report.performance.initializationObservedMs, {
       coldDocuments: stats(initialization.slice(0, 30)),
       warmCacheReloads: stats(initialization.slice(30)),
-      rawSamples: initialization,
       includes: "本地导航、fixture解析、脚本初始化和一次原生观测往返；隔离世界有界等待原ready/active条件，不等同于纯注入耗时",
-    };
+    });
     report.performance.scriptExecutionMs = stats(script);
     report.performance.v8CompileMs = stats(compile);
-    report.performance.initializationTimings = initializationTimings;
-    report.performance.compileSamplesMs = compile;
     console.log("初始化采样诊断：", JSON.stringify({
       plan: baseline ? "baseline" : canary ? canaryPlanVersion : 1,
       cold: initialization.slice(0, 30),
@@ -636,8 +640,10 @@ try {
   await check("1000 次真实键盘输入的同步处理采样", async () => {
     for (let index = 0; index < 500; index++) await page.keyboard.press("Control");
     const probe = await inspect("probe-results");
+    const inputSyncSamplesMs = probe.keys.slice(0, 1000);
+    report.performance.inputSyncSamplesMs = inputSyncSamplesMs;
     assert(probe.keys.length >= 1000, "同步输入样本不足 1000");
-    report.performance.inputSyncMs = stats(probe.keys.slice(0, 1000));
+    report.performance.inputSyncMs = stats(inputSyncSamplesMs);
   });
   await check("1000 个候选元素的 Hints 完整激活 30 次", async () => {
     // 性能页从加载起只有一个内容文档，避免前项反复销毁测试子框架的浏览器清理混入激活。
@@ -662,15 +668,16 @@ try {
       await waitFor(async () => !await inspect("hints-ready"));
     }
     const probe = await inspect("probe-results");
+    const hintsActivationSamplesMs = probe.hints.slice(0, 30);
+    report.performance.hintsActivationSamplesMs = hintsActivationSamplesMs;
+    report.performance.hintDetails = probe.hintDetails;
     if (trace) await page.tracing.stop();
     assert(probe.hints.length >= 30, "Hints 样本不足 30");
-    report.performance.hintDetails = probe.hintDetails;
     assert(
       probe.hintDetails.every((sample) => sample.candidates === 1000),
       "候选规模应固定为 1000",
     );
-    report.performance.hintsActivationMs = stats(probe.hints.slice(0, 30));
-    report.performance.hintDetails = probe.hintDetails;
+    report.performance.hintsActivationMs = stats(hintsActivationSamplesMs);
     if (trace) report.performance.longTasks = probe.longTasks;
     if (backgroundTraceAvailable) {
       report.performance.backgroundTimings = await worker.evaluate(() =>
@@ -680,7 +687,10 @@ try {
   });
   await check("30 次页面滚动命令开始反馈采样", async () => {
     await inspect("feedback");
-    report.performance.commandFeedbackMs = stats((await inspect("probe-results")).commandFeedback);
+    const commandFeedbackSamplesMs = (await inspect("probe-results")).commandFeedback;
+    report.performance.commandFeedbackSamplesMs = commandFeedbackSamplesMs;
+    assert(commandFeedbackSamplesMs.length === 30, "命令反馈必须采样 30 次");
+    report.performance.commandFeedbackMs = stats(commandFeedbackSamplesMs);
   });
   // 行为场景仍覆盖原有编辑器和子框架，不能以单文档性能页替代多框架验收。
   inspectedFixtureUrl = fixtureUrl;

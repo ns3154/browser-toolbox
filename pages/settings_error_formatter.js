@@ -12,7 +12,11 @@
           : "",
       ].filter(Boolean).join("\n");
     }
-    if (error?.code === "CONFIGURATION_BACKUP_QUOTA") {
+    if (error?.code === "CONFIGURATION_SYNC_ITEMS") {
+      text = message("settingsESyncItemsExceeded");
+    } else if (error?.code === "CONFIGURATION_SYNC_FREQUENCY") {
+      text = message("settingsESyncFrequencyExceeded");
+    } else if (error?.code === "CONFIGURATION_BACKUP_QUOTA") {
       text = message("configurationBackupQuota");
     } else if (error?.code === "CONFIGURATION_LOCAL_QUOTA") {
       text = message("configurationLocalQuota");

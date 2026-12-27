@@ -188,8 +188,12 @@ async function saveMarkdown(page, directory) {
 async function zipFromPanel(page, directory) {
   await page.click("#markdown-archive");
   await page.waitForSelector(".markdown-archive");
+  const showsProgress = (key) => page.$eval(".markdown-archive-summary", (node, key) =>
+    node.textContent.startsWith(globalThis.BrowserToolboxI18n.message(key) + " "), key);
+  assert(await showsProgress("markdownExportSelected"), "开始前应显示已选附件数");
   await page.click("#markdown-zip-start");
   await page.waitForSelector("#markdown-zip-save:not([hidden])", { timeout: 20000 });
+  assert(await showsProgress("markdownZipSaved"), "开始后应显示已保存附件数");
   const before = await files(directory);
   await page.click("#markdown-zip-save");
   const result = await unpack(`${directory}/${await download(directory, before, ".zip")}`);

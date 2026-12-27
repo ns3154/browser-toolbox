@@ -9,6 +9,7 @@ const contentExactKeys = new Set([
   "close",
   "gestureCancelled",
   "gestureUnrecognized",
+  "mouseNativeMenuRetryHint",
   "markUnavailable",
   "smartSelectionInvalidSelection",
   "smartSelectionCopied",
@@ -59,14 +60,22 @@ async function applyCatalogBlock(file, block, check) {
   if (!check && result !== source) await Deno.writeTextFile(file, result);
 }
 
-async function assertContentKeysCovered(directoryUrl) {
+async function assertContentKeysCovered(directoryUrl, fullCatalog) {
   for await (const entry of Deno.readDir(directoryUrl)) {
     const childUrl = new URL(entry.name + (entry.isDirectory ? "/" : ""), directoryUrl);
     if (entry.isDirectory) {
-      await assertContentKeysCovered(childUrl);
+      await assertContentKeysCovered(childUrl, fullCatalog);
     } else if (entry.name.endsWith(".js")) {
       const source = await Deno.readTextFile(childUrl);
       for (const match of source.matchAll(/(?:localizedMessage|hasMessage|message)\("([a-zA-Z0-9_]+)"/g)) {
+        // 这三个脚本只在点击后注入，由后台随本次操作传入对应语言的小目录。
+        const pagePrefix = {
+          "page_tables.js": "pageTables",
+          "page_images.js": "pageImages",
+          "page_highlight.js": "pageHighlight",
+        }[entry.name];
+        if (pagePrefix && childUrl.pathname.endsWith("/content_scripts/browser_toolbox/" + entry.name) &&
+          match[1].startsWith(pagePrefix) && Object.hasOwn(fullCatalog, match[1])) continue;
         if (!isContentKey(match[1])) {
           throw new Error(`内容脚本引用了未收录进 content_i18n.js 的文案键：${match[1]} (${childUrl.pathname})`);
         }
@@ -107,7 +116,7 @@ export async function synchronizeCatalogs({ check = false } = {}) {
       }
     }
   }
-  await assertContentKeysCovered(new URL("content_scripts/", projectRoot));
+  await assertContentKeysCovered(new URL("content_scripts/", projectRoot), catalogs.en);
   await applyCatalogBlock(runtimeFile, renderCatalogBlock(catalogs), check);
   await applyCatalogBlock(contentRuntimeFile, renderCatalogBlock(catalogs, isContentKey), check);
   return { locales, messageCount: keys.length };

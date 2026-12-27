@@ -23,6 +23,7 @@
             <a href="mouse_options.html#general" target="_blank" rel="noopener" data-i18n="browserToolbox">Browser Toolbox</a>
             <span aria-hidden="true">/</span><h1 data-i18n="tabManageTitle">Tab management</h1>
           </div>
+          <div id="workspace-actions"></div>
           <div class="tab-list-window-controls"><span id="window-summary"></span><label><span class="sr-only" data-i18n="tabManageWindowScope">Window scope</span><select id="window-scope"></select></label></div>
         </header>
         <div class="tab-list-toolbar">
@@ -45,12 +46,20 @@
           </select></label>
         </div>
         <div class="tab-list-filters">
-          <div class="tab-list-segment" role="group" data-i18n-aria-label="tabManageView"><button type="button" id="view-all" data-i18n="tabManageAll">All</button><button type="button" id="view-duplicates" data-i18n="tabManageDuplicates">Duplicates</button></div>
+          <div class="tab-list-segment" role="group" data-i18n-aria-label="tabManageView">
+            <button type="button" id="view-all" data-i18n="tabManageAll">All</button>
+            <button type="button" id="view-duplicates" data-i18n="tabManageDuplicates">Duplicates</button>
+            <button type="button" id="view-similar" data-i18n="tabOrganizeSimilar">Similar URLs</button>
+          </div>
           <div id="status-filters" role="group" data-i18n-aria-label="tabManageStatusFilters">
             <button type="button" data-status="audible" data-i18n="tabManagePlaying">Playing</button><button type="button" data-status="muted" data-i18n="tabManageMuted">Muted</button><button type="button" data-status="pinned" data-i18n="tabManagePinned">Pinned</button><button type="button" data-status="discarded" data-i18n="tabManageSleeping">Sleeping</button><button type="button" data-status="grouped" data-i18n="tabManageGrouped">Grouped</button>
           </div>
           <button type="button" id="clear-filters" data-i18n="tabManageClearFilters">Clear filters</button>
           <span id="eligible-count" aria-live="polite"></span>
+        </div>
+        <div id="duplicate-tools" hidden>
+          <span id="duplicate-hint"></span>
+          <button type="button" id="review-duplicates" aria-haspopup="dialog" data-i18n="tabOrganizeReviewDuplicates">Review duplicates</button>
         </div>
         <div class="tab-list-selection-bar">
           <label><input id="select-all" type="checkbox"> <span data-i18n="tabManageSelectMatching">Select matching</span> <span id="matching-count"></span></label>
@@ -59,13 +68,21 @@
           <span id="selection-summary" aria-live="polite"></span>
           <span id="selection-hint" data-i18n="tabManageSelectionHint">Select checkboxes to choose multiple tabs; select a title to switch tabs.</span>
           <button type="button" id="show-selected" hidden aria-controls="selected-panel" data-i18n="tabManageShowSelected">Show selected</button>
+          <button type="button" id="undo-tab-mute" hidden data-i18n="tabOrganizeUndoMute">Undo mute change</button>
         </div>
         <p id="tab-list-status" role="status" aria-live="polite"></p>
         <ul id="tabs" aria-label="Tabs" data-i18n-aria-label="tabs"></ul>
         <p id="empty-tabs" hidden data-i18n="tabManageNoResults">No matching tabs.</p>
       </section>
       <aside id="selected-panel" class="tab-list-selected-panel" hidden aria-labelledby="selected-tabs-title">
-        <div class="tab-list-selected-head"><h2 id="selected-tabs-title" data-i18n="tabManageSelectedList">Selected list</h2><span id="selected-tabs-count" aria-live="polite"></span><button type="button" id="clear-selected-panel" data-i18n="tabManageClearSelection">Clear</button><button type="button" id="toggle-selected" aria-controls="selected-body" aria-expanded="true" data-i18n="tabManageCollapse">Collapse</button></div>
+        <div class="tab-list-selected-head">
+          <h2 id="selected-tabs-title" data-i18n="tabManageSelectedList">Selected list</h2>
+          <span id="selected-tabs-count" aria-live="polite"></span>
+          <div class="tab-list-selected-controls">
+            <button type="button" id="clear-selected-panel" data-i18n="tabManageClearSelection">Clear</button>
+            <button type="button" id="toggle-selected" aria-controls="selected-body" aria-expanded="true" data-i18n="tabManageCollapse">Collapse</button>
+          </div>
+        </div>
         <p id="selected-outside-summary" hidden aria-live="polite"></p>
         <div id="selected-body">
           <ol id="selected-tabs"></ol>
@@ -78,8 +95,32 @@
             <div class="tab-list-copy-actions"><button type="button" id="copy-tab-links" data-i18n="tabManageCopy">Copy links</button><button type="button" id="preview-tab-links" data-i18n="tabManagePreview">Preview</button></div>
             <div class="tab-list-workflow-actions"><button type="button" id="search-selected-tabs" data-i18n="tabFullTextSearchSelected">Search selected pages</button>
             <button type="button" id="convert-selected-tabs" data-i18n="markdownConvertSelectedTabs">Convert selected tabs</button></div>
+            <div class="tab-list-organize-actions">
+              <button type="button" id="move-selected-tabs" data-organize="move" aria-haspopup="dialog" data-i18n="tabOrganizeMove">Move to window</button>
+              <button type="button" id="mute-selected-tabs" data-organize="mute" data-i18n="tabOrganizeMute">Mute</button>
+              <button type="button" id="organize-tabs" data-organize="more" aria-haspopup="dialog" data-i18n="toolCodecMore">More</button>
+              <button type="button" id="close-selected-tabs" data-organize="close" aria-haspopup="dialog" data-i18n="tabOrganizeClose">Close selected</button>
+            </div>
           </div>
       </aside>
+      <dialog id="organize-dialog" aria-labelledby="organize-title" aria-describedby="organize-warning">
+        <header class="organize-head">
+          <h2 id="organize-title"></h2><span id="organize-count"></span>
+          <button type="button" id="organize-dismiss" data-i18n-aria-label="close" aria-label="Close">×</button>
+        </header>
+        <div id="organize-body" tabindex="-1">
+          <p id="organize-warning" hidden></p>
+          <div id="organize-destination" hidden></div>
+          <div id="organize-summary" role="status" aria-live="polite" aria-atomic="true"></div>
+          <div id="organize-rows"></div>
+        </div>
+        <footer class="organize-footer">
+          <span id="organize-note" role="status" aria-live="polite"></span>
+          <button type="button" id="organize-cancel" autofocus data-i18n="cancel">Cancel</button>
+          <button type="button" id="organize-skip" hidden data-i18n="tabOrganizeSkip">Skip and continue</button>
+          <button type="button" id="organize-confirm" hidden></button>
+        </footer>
+      </dialog>
       <dialog id="scope-dialog" aria-labelledby="scope-dialog-title">
         <div class="scope-header"><h2 id="scope-dialog-title" data-i18n="tabManageScopeTitle">Confirm the action range</h2><button type="button" id="scope-close" data-i18n-aria-label="close" aria-label="Close"><span aria-hidden="true">×</span></button></div>
         <p id="scope-summary"></p>

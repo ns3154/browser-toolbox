@@ -15,7 +15,8 @@ import "../background_scripts/browser_toolbox/settings_repository.js";
 import { buildLinkOutput, inspectDisplayLink } from "../lib/browser_toolbox/smart_links.js";
 import { loadLinkPreferences, saveLinkPreferences } from "../lib/browser_toolbox/link_preferences.js";
 import { createLinkCopy } from "./link_copy.js";
-import { duplicateGroups, groupInDisplayOrder, invalidateSnapshot, matchesSnapshot, selectableTab, selectedScope, snapshot, updateSelection, visibleTab } from "./tab_list/model.js";
+import { canKeepLoadingRow, duplicateGroups, groupInDisplayOrder, invalidateSnapshot, loadingPlaceholder, matchesSnapshot, selectableTab, selectedScope, similarGroups, snapshot, updateSelection, visibleTab } from "./tab_list/model.js";
+import { mountWorkspace } from "./tab_list/workspace.js";
 
 // 旧搜索入口继续使用相同的模糊算法；界面只对已隔离和安全处理的字段调用它。
 function fuzzyScoreNormalized(source, needle) {
@@ -152,12 +153,15 @@ export function createPage(api, options = {}) {
     /(?:Chrome|Chromium|Edg)\//i.test(navigator.userAgent) ? "chromium" : "unknown");
   const makeCopy = options.createLinkCopy || createLinkCopy;
   const selected = new Map(), generations = new Map(), safeCache = new Map(), eligibilityCache = new Map();
+  // 手选只跟随这一次勾选的快照。重选、导航或换窗后，同一编号不能继承旧的手选记录。
+  const individuallySelected = new WeakSet();
   const rowNodes = new Map(), groupNodes = new Map(), selectedNodes = new Map();
-  const rowSignatures = new WeakMap(), rowParts = new WeakMap(), searchFieldsCache = new WeakMap();
+  const rowParts = new WeakMap(), searchFieldsCache = new WeakMap();
   const windowNumbers = new Map(), containers = new Map(), collapsed = new Set();
   const navigating = new Map(), titleRevisions = new Map(), closingWindows = new Set();
   let context = null, ownTabId = null, contextRevision = 0, tabs = [], tabsById = new Map(), windows = new Map(), activeByWindow = new Map();
   let revision = 0, titleRevision = 0, refreshSequence = 0, appliedRefresh = 0, timer = null, anchor = null, matching = [], visibleOrder = [];
+  let snapshotRevision = -1;
   let grouping = "window", view = "all", activeFilters = new Set(), siteFilter = "all", originId = null, originAlive = true;
   let siteCandidate = "all", siteOptionsData = [], siteTypeahead = "", siteTypeaheadTimer = null;
   let preferences = { format: "title", stripTracking: false }, copy = null;
@@ -167,29 +171,31 @@ export function createPage(api, options = {}) {
   const narrowLayout = typeof window.matchMedia === "function" ? window.matchMedia("(max-width: 800px)") : null;
   let panelCollapsed = false, panelFollowsViewport = true, hadSelection = false;
   let selectionPointerScroll = null;
+  let organizer = null, workspace = null, loadingOrganizer = false;
+  let pendingWorkspaceContext = null;
   const isNarrowLayout = () => narrowLayout ? narrowLayout.matches : window.innerWidth <= 800;
   function updateSelectedPanel() {
     const panel = $("#selected-panel"), toggle = $("#toggle-selected");
     const compact = panelCollapsed && isNarrowLayout();
-    panel.dataset.collapsed = String(panelCollapsed);
-    $("#selected-body").hidden = panelCollapsed;
-    toggle.setAttribute("aria-expanded", String(!panelCollapsed));
-    toggle.textContent = compact ? compactMessage("tabManageViewList", {}, "View list") : message(panelCollapsed ? "tabManageExpand" : "tabManageCollapse");
-    $("#selected-tabs-count").textContent = compact ?
+    setControlProperty(panel.dataset, "collapsed", String(panelCollapsed));
+    setControlProperty($("#selected-body"), "hidden", panelCollapsed);
+    setControlAttribute(toggle, "aria-expanded", String(!panelCollapsed));
+    setControlText(toggle, compact ? compactMessage("tabManageViewList", {}, "View list") : message(panelCollapsed ? "tabManageExpand" : "tabManageCollapse"));
+    setControlText($("#selected-tabs-count"), compact ?
       compactMessage("tabManageSelectedCountCompact", { count: selected.size }, `Selected ${selected.size}`) :
-      compactMessage("tabManagePageCountCompact", { count: selected.size }, String(selected.size));
+      compactMessage("tabManagePageCountCompact", { count: selected.size }, String(selected.size)));
     updateCopySummary();
   }
   function updateCopySummary() {
     if (!copySummaryCache) return;
     const availability = $("#selected-copy-summary"), result = copySummaryCache.result;
-    availability.hidden = result.excluded === 0;
-    if (availability.hidden) { availability.textContent = ""; return; }
-    availability.textContent = panelCollapsed && isNarrowLayout() ? compactMessage("tabManageCopyAvailabilityCompact", {
+    setControlProperty(availability, "hidden", result.excluded === 0);
+    if (availability.hidden) { setControlText(availability, ""); return; }
+    setControlText(availability, panelCollapsed && isNarrowLayout() ? compactMessage("tabManageCopyAvailabilityCompact", {
       count: result.count, excluded: result.excluded,
     }, `${result.count} copyable · ${result.excluded} excluded`) : compactMessage("tabManageCopyAvailability", {
       selected: copySummaryCache.selectedCount, count: result.count, excluded: result.excluded,
-    }, `${copySummaryCache.selectedCount} selected · ${result.count} copyable · ${result.excluded} excluded`);
+    }, `${copySummaryCache.selectedCount} selected · ${result.count} copyable · ${result.excluded} excluded`));
   }
   const generation = (id) => generations.get(id) || 0;
   const status = (text) => { $("#tab-list-status").textContent = text || ""; };
@@ -258,6 +264,8 @@ export function createPage(api, options = {}) {
     invalidateTabs(new Set([id]), remove, reason);
   }
   function invalidateTabs(ids, remove, reason = "invalid") {
+    // 旧标签已失效。即使同一编号在别的窗口重新出现，也不能继承原来的连选起点。
+    if (ids.has(anchor)) anchor = null;
     let affectsOutput = activeCopy?.items.some((item) => ids.has(item.tabId) &&
       (!item.invalid || reason !== "invalid" && item.invalidReason !== reason)) || markdownItems.some((item) => ids.has(item.tabId));
     for (const id of ids) {
@@ -302,6 +310,17 @@ export function createPage(api, options = {}) {
     if (!tab && !previous) return;
     navigating.set(id, previous || { windowId: tab.windowId, site: siteFilter !== "all" && siteFilter === safeFor(tab).host ? siteFilter : "" });
   }
+  function invalidateNavigation(id, reason, event) {
+    const known = tabsById.get(id);
+    rememberNavigation(id);
+    if (selected.has(id) || !visible(known) || !canKeepLoadingRow(known, event)) {
+      purgeTab(id, false, reason);
+      return;
+    }
+    // 两路通知可能交错到达。立即撤销授权，只留下空占位行和菜单入口，等全量查询原位更新。
+    invalidateTab(id, false, reason);
+    titleRevisions.delete(id);
+  }
   function redactUnavailableSite(host, remaining) {
     if (!host || siteFilter !== host || remaining.some((tab) => safeFor(tab).host === host)) return;
     // 已不可见的网站不能留在选择器；空筛选继续限制范围，直到用户主动更改。
@@ -340,6 +359,11 @@ export function createPage(api, options = {}) {
     scheduleRefresh();
   }
   function clearPrivateState() {
+    pendingWorkspaceContext = null;
+    organizer?.reset();
+    // 查询失败时也要立即撤下已打开的工作区。保留管理页身份供下一次成功查询重新挂载。
+    workspace?.destroy();
+    workspace = null;
     clearDialogs();
     if (scopeGuard) { scopeGuard.changed = true; scopeGuard.cancel(); scopeGuard = null; }
     scopeRefresh = null;
@@ -351,8 +375,8 @@ export function createPage(api, options = {}) {
       $("#query").value = ""; $("#site-filter-query").value = ""; $("#site-picker").open = false;
       siteCandidate = "all"; siteTypeahead = ""; clearTimeout(siteTypeaheadTimer);
       collapsed.clear(); containers.clear(); windowNumbers.clear(); closingWindows.clear();
-      anchor = null; selectionPointerScroll = null;
     }
+    anchor = null; selectionPointerScroll = null;
     rowNodes.clear(); groupNodes.clear(); selectedNodes.clear();
     invalidateOutput();
   }
@@ -365,7 +389,7 @@ export function createPage(api, options = {}) {
     const items = currentSelection(), ids = new Set(matching.map((tab) => tab.id));
     for (const guard of guards) {
       if (!guard || guard.changed) continue;
-      const selectionChanged = scopeGuard === guard && (!guard.executing || guard.confirmed) && (items.length !== guard.items.length ||
+      const selectionChanged = scopeGuard === guard && (!guard.executing || guard.confirmed || guard.fixed) && (items.length !== guard.items.length ||
         items.some((item, index) => item !== guard.items[index]));
       const matchingChanged = !guard.all && guard.items.some((item) => selected.get(item.tabId) === item && !item.invalid &&
         ids.has(item.tabId) !== guard.matchingIds.has(item.tabId));
@@ -400,7 +424,8 @@ export function createPage(api, options = {}) {
   }
   function contextLabel(item) {
     if (item.invalid || !Number.isInteger(item.windowId)) return "";
-    const groupKey = grouping === "site" ? `site:${safeLabel(item).host}` : `window:${item.windowId}`;
+    const groupKey = view === "similar" ? `similar:${scopedViewCache?.similar?.get(item.tabId)?.group.id}` :
+      grouping === "site" ? `site:${safeLabel(item).host}` : `window:${item.windowId}`;
     return [windowLabel(item.windowId), collapsed.has(groupKey) ? message("tabManageGroupCollapsed") : ""].filter(Boolean).join(" · ");
   }
   function safeLabel(item) {
@@ -437,11 +462,10 @@ export function createPage(api, options = {}) {
         } else if (tab.status !== "loading" && !tab.pendingUrl) navigating.delete(id);
       }
       const next = foundTabs.filter((tab) => visible(tab, nextWindows)).map((tab) => {
-        if (tab.status === "loading" || tab.pendingUrl) {
-          // 全量查询也可能先于导航事件到达。只保留位置与加载状态，不回显旧文档或待跳转地址。
+        const placeholder = loadingPlaceholder(tab);
+        if (placeholder) {
           rememberNavigation(tab.id);
-          return { id: tab.id, windowId: tab.windowId, index: tab.index, incognito: tab.incognito,
-            hidden: tab.hidden, active: tab.active, status: "loading" };
+          return placeholder;
         }
         const known = tabsById.get(tab.id);
         if ((titleRevisions.get(tab.id) || 0) <= capturedTitles || !known || known.windowId !== tab.windowId ||
@@ -457,6 +481,7 @@ export function createPage(api, options = {}) {
       next.sort((a, b) => Number(a.windowId !== context.windowId) - Number(b.windowId !== context.windowId) ||
         windowNumber(a.windowId) - windowNumber(b.windowId) || a.index - b.index);
       const nextById = new Map(next.map((tab) => [tab.id, tab]));
+      if (anchor != null) verifyAnchor(nextById.get(anchor));
       const nextIds = new Set(nextById.keys());
       if (tabs.some((tab) => !nextIds.has(tab.id))) pruneGroups(next);
       const missing = new Set([...selected.keys(), ...(activeCopy?.ids || [])].filter((id) => !nextIds.has(id)));
@@ -483,7 +508,19 @@ export function createPage(api, options = {}) {
       for (const id of eligibilityCache.keys()) if (!nextIds.has(id)) eligibilityCache.delete(id);
       for (const id of rowNodes.keys()) if (!nextIds.has(id)) rowNodes.delete(id);
       for (const [id, value] of titleRevisions) if (value <= capturedTitles || !nextIds.has(id)) titleRevisions.delete(id);
+      if ($("#tab-list-status").textContent === message("tabManageContextUnavailable")) status("");
       render();
+      snapshotRevision = expected;
+      mountWorkspaces();
+      // 过时的查询不消费入口。仅初始上下文的首份有效快照可以打开一次。
+      if (pendingWorkspaceContext && pendingWorkspaceContext === context) {
+        pendingWorkspaceContext = null;
+        const own = foundById.get(context.tabId);
+        if (context.incognito) status(message("tabWorkspacePrivate"));
+        else if (own?.windowId === context.windowId && own.incognito === false && own.hidden !== true) {
+          await workspace?.open();
+        }
+      }
     } catch (_) {
       if (destroyed || expected !== revision || request < appliedRefresh) return;
       appliedRefresh = request;
@@ -514,7 +551,14 @@ export function createPage(api, options = {}) {
     });
   }
   function scheduleRefresh() { queueRefresh(); }
+  // 取消普通勾选也能作为连选起点，不能只靠已选清单复核。快照可能先于移窗通知到达。
+  function verifyAnchor(tab) {
+    const previous = tabsById.get(anchor);
+    const currentGeneration = generation(anchor);
+    if (!previous || !matchesSnapshot(snapshot(previous, currentGeneration), tab, currentGeneration)) anchor = null;
+  }
   function applyScopeTab(tab, renderNow) {
+    if (tab.id === anchor) verifyAnchor(tab);
     const known = tabsById.get(tab.id);
     if (known) { Object.assign(known, tab); tab = known; }
     else {
@@ -529,6 +573,7 @@ export function createPage(api, options = {}) {
       if (!renderNow) checkScopeGuard();
     }
     if (renderNow) render();
+    else organizer?.sync();
   }
   function groupName(key, groupTabs) {
     if (grouping === "site") return key || message("tabManageRestricted");
@@ -563,11 +608,15 @@ export function createPage(api, options = {}) {
       scopedViewCache = { tabs, scope, within, duplicates, duplicateIds, siteCounts, siteEntries, statusCounts };
     }
     const { within, duplicates, duplicateIds, siteCounts, siteEntries, statusCounts } = scopedViewCache;
+    if (view === "similar" && !scopedViewCache.similar) {
+      scopedViewCache.similar = similarGroups(within, duplicateIds, browserKind, safeFor, canSelect);
+    }
+    const similar = view === "similar" ? scopedViewCache.similar : null;
     const site = siteFilter;
     let result = within.filter((tab) => {
-      const host = safeFor(tab).host;
-      if (site !== "all" && (!site || host !== site)) return false;
+      if (site !== "all" && (!site || safeFor(tab).host !== site)) return false;
       if (view === "duplicates" && !duplicateIds.has(tab.id)) return false;
+      if (similar && !similar.has(tab.id)) return false;
       for (const key of activeFilters) {
         if (key === "muted" ? !tab.mutedInfo?.muted : key === "grouped" ? !(Number.isInteger(tab.groupId) && tab.groupId >= 0) : !tab[key]) return false;
       }
@@ -582,7 +631,8 @@ export function createPage(api, options = {}) {
         let fields = searchFieldsCache.get(safe);
         if (!fields) { fields = searchFields(safe, safe.parsedUrl); searchFieldsCache.set(safe, fields); }
         const value = scoreFields(fields, needle, includeAddress);
-        scoreById.set(tab.id, value); return Number.isFinite(value);
+        if (!Number.isFinite(value)) return false;
+        scoreById.set(tab.id, value); return true;
       });
     }
     const matchedSiteCounts = new Map();
@@ -602,7 +652,7 @@ export function createPage(api, options = {}) {
       }
       return query ? scoreById.get(b.id) - scoreById.get(a.id) || tie(a, b) : tie(a, b);
     });
-    return { within, result, duplicates, duplicateIds, siteCounts, siteEntries, statusCounts };
+    return { within, result, duplicates, duplicateIds, siteCounts, siteEntries, statusCounts, similar };
   }
   function option(value, text, chosen) {
     const node = element("option", "", text); node.value = String(value); node.selected = String(value) === chosen; return node;
@@ -614,6 +664,21 @@ export function createPage(api, options = {}) {
       select.replaceChildren(...options.map(([value, text]) => option(value, text, chosen)));
     }
     if (select.value !== chosen) select.value = chosen;
+  }
+  // 每次直接核对控件当前值，避免输入时重复替换文本节点或写入相同状态。
+  function setControlText(node, text) {
+    if (node.textContent !== text) node.textContent = text;
+  }
+  function setControlProperty(node, key, value) {
+    if (node[key] !== value) node[key] = value;
+  }
+  function setControlAttribute(node, name, value) {
+    if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+  }
+  function renderQueryCounts(data) {
+    setControlProperty($("#clear-filters"), "hidden", !$("#query").value && ($("#window-scope").value || "all") === "all" && siteFilter === "all" &&
+      $("#sort-order").value === "default" && view === "all" && activeFilters.size === 0);
+    setControlText($("#tab-list-total"), `${data.result.length} / ${data.within.length}`);
   }
   function renderControls(data) {
     const windowSelect = $("#window-scope"), oldWindow = windowSelect.value || "all";
@@ -637,8 +702,8 @@ export function createPage(api, options = {}) {
       windowOptions.push([id, `${windowLabel(id)} · ${pages}`]);
     }
     updateOptions(windowSelect, windowOptions, availableWindow);
-    $("#window-summary").textContent = [...windowViewCache.entries].map(([id, entry]) =>
-      `${windowLabel(id)} · ${compactMessage("tabManagePageCountCompact", { count: entry.count }, String(entry.count))}`).join("  ·  ");
+    setControlText($("#window-summary"), [...windowViewCache.entries].map(([id, entry]) =>
+      `${windowLabel(id)} · ${compactMessage("tabManagePageCountCompact", { count: entry.count }, String(entry.count))}`).join("  ·  "));
     const availableSite = siteFilter;
     const siteOptions = [["all", compactMessage("tabManageSiteAll", {}, "All websites"), data.within.length]];
     for (const [host, count] of data.siteEntries) {
@@ -650,27 +715,45 @@ export function createPage(api, options = {}) {
     if (!$("#site-picker").open) siteCandidate = availableSite;
     if (!siteOptions.some(([value]) => value === siteCandidate)) siteCandidate = availableSite;
     siteOptionsData = siteOptions;
-    $("#site-filter-label").textContent = availableSite === "all" ?
-      compactMessage("tabManageFilterBySite", {}, message("tabManageWebsite")) : availableSite || compactMessage("tabManageChanged", {}, "Unavailable");
-    $("#site-filter-query").placeholder = compactMessage("tabManageFilterDomainPlaceholder", {}, message("search"));
-    $("#site-filter-total").textContent = compactMessage("tabManagePageCountCompact", { count: data.within.length }, String(data.within.length));
+    setControlText($("#site-filter-label"), availableSite === "all" ?
+      compactMessage("tabManageFilterBySite", {}, message("tabManageWebsite")) : availableSite || compactMessage("tabManageChanged", {}, "Unavailable"));
+    setControlProperty($("#site-filter-query"), "placeholder", compactMessage("tabManageFilterDomainPlaceholder", {}, message("search")));
+    setControlText($("#site-filter-total"), compactMessage("tabManagePageCountCompact", { count: data.within.length }, String(data.within.length)));
     filterSiteOptions();
-    for (const key of ["window", "site"]) $(`#group-${key}`).setAttribute("aria-pressed", String(grouping === key));
-    $("#view-all").setAttribute("aria-pressed", String(view === "all"));
-    $("#view-duplicates").setAttribute("aria-pressed", String(view === "duplicates"));
-    $("#view-all").textContent = `${message("tabManageAll")} ${data.within.length}`;
-    $("#view-duplicates").textContent = `${message("tabManageDuplicates")} ${compactMessage("tabManageDuplicateGroupCount", { count: data.duplicates.length }, String(data.duplicates.length))}`;
+    for (const key of ["window", "site"]) {
+      const group = $(`#group-${key}`);
+      setControlProperty(group, "disabled", Boolean(data.similar));
+      setControlAttribute(group, "aria-pressed", String(!data.similar && grouping === key));
+    }
+    setControlAttribute($("#view-all"), "aria-pressed", String(view === "all"));
+    setControlAttribute($("#view-duplicates"), "aria-pressed", String(view === "duplicates"));
+    setControlAttribute($("#view-similar"), "aria-pressed", String(view === "similar"));
+    setControlProperty($("#duplicate-tools"), "hidden", view === "all");
+    setControlProperty($("#review-duplicates"), "hidden", view !== "duplicates");
+    if (view !== "all") {
+      const matched = new Set(data.result.map((tab) => tab.id));
+      const visibleGroups = data.similar ? [...new Set(data.result.map((tab) => data.similar.get(tab.id).group))] :
+        data.duplicates.filter((group) => group.some((tab) => matched.has(tab.id)));
+      const outside = visibleGroups.reduce((count, group) => count + (group.members || group).length, 0) - matched.size;
+      setControlText($("#duplicate-hint"), [
+        message(data.similar ? "tabOrganizeManualOnly" : "tabOrganizeExactHint"),
+        message("tabManageDuplicateGroupCount", { count: visibleGroups.length }),
+        message("tabManagePageCountCompact", { count: matched.size }),
+        outside && message("tabManageOutsideCount", { count: outside }),
+      ].filter(Boolean).join(" · "));
+      setControlProperty($("#review-duplicates"), "disabled", !matched.size);
+    }
+    setControlText($("#view-all"), `${message("tabManageAll")} ${data.within.length}`);
+    setControlText($("#view-duplicates"), `${message("tabManageDuplicates")} ${compactMessage("tabManageDuplicateGroupCount", { count: data.duplicates.length }, String(data.duplicates.length))}`);
     const statusKeys = { audible: "tabManagePlaying", muted: "tabManageMuted", pinned: "tabManagePinned", discarded: "tabManageSleeping", grouped: "tabManageGrouped" };
     for (const button of $("#status-filters").querySelectorAll("button")) {
-      button.setAttribute("aria-pressed", String(activeFilters.has(button.dataset.status)));
-      button.textContent = `${message(statusKeys[button.dataset.status])} ${data.statusCounts[button.dataset.status]}`;
+      setControlAttribute(button, "aria-pressed", String(activeFilters.has(button.dataset.status)));
+      setControlText(button, `${message(statusKeys[button.dataset.status])} ${data.statusCounts[button.dataset.status]}`);
     }
-    $("#clear-filters").hidden = !$("#query").value && availableWindow === "all" && availableSite === "all" &&
-      $("#sort-order").value === "default" && view === "all" && activeFilters.size === 0;
     const hasTime = data.within.some((tab) => Number.isFinite(tab.lastAccessed));
-    for (const key of ["recent", "oldest"]) $("#sort-order").querySelector(`[value="${key}"]`).hidden = !hasTime;
+    for (const key of ["recent", "oldest"]) setControlProperty($("#sort-order").querySelector(`[value="${key}"]`), "hidden", !hasTime);
     if (!hasTime && ["recent", "oldest"].includes($("#sort-order").value)) $("#sort-order").value = "default";
-    $("#tab-list-total").textContent = `${data.result.length} / ${data.within.length}`;
+    renderQueryCounts(data);
   }
   function filterSiteOptions() {
     const select = $("#site-filter"), query = $("#site-filter-query").value.trim().toLocaleLowerCase();
@@ -693,9 +776,10 @@ export function createPage(api, options = {}) {
       select.replaceChildren(fragment); select.dataset.signature = signature;
     }
     const active = select.querySelector('[aria-selected="true"]');
-    if (active) select.setAttribute("aria-activedescendant", active.id); else select.removeAttribute("aria-activedescendant");
-    const empty = $("#site-filter-empty"); empty.hidden = options.length !== 0;
-    empty.textContent = empty.hidden ? "" : compactMessage("tabManageSiteNoResults", {}, "No matching websites");
+    if (active) setControlAttribute(select, "aria-activedescendant", active.id); else select.removeAttribute("aria-activedescendant");
+    const empty = $("#site-filter-empty");
+    setControlProperty(empty, "hidden", options.length !== 0);
+    setControlText(empty, empty.hidden ? "" : compactMessage("tabManageSiteNoResults", {}, "No matching websites"));
   }
   function moveSiteCandidate(key) {
     const rows = [...$("#site-filter").querySelectorAll('[role="option"]')];
@@ -750,6 +834,38 @@ export function createPage(api, options = {}) {
     if (parts.details.isConnected && parts.menu.contains(parts.details.ownerDocument.activeElement)) parts.summary.focus({ preventScroll: true });
     parts.menu.remove(); parts.menu = null;
   }
+  function renderRowTitle(parts, title, labels) {
+    parts.check.setAttribute("aria-label", `${labels.select}: ${title}`);
+    setControlText(parts.activate, title);
+    parts.summary.setAttribute("aria-label", `${labels.actions}: ${title}`);
+  }
+  function updateRowTitle(tab, previous) {
+    // 只提前展示已核快照中的普通行。结构变动、范围保护和跨行摘要仍由完整刷新提交。
+    if (destroyed || !copy || !context || context.tabId !== ownTabId || snapshotRevision !== revision ||
+        !visible(tab) || tab.windowId !== context.windowId || !Number.isInteger(tab.index) || tab.status !== "complete" || tab.pendingUrl ||
+        tab.active === true || activeByWindow.get(tab.windowId)?.id === tab.id || selected.has(tab.id) ||
+        scopeRefresh || scopeGuard || activeCopy || copyInFlight || markdownGuard || markdownItems.length || loadingOrganizer || organizer?.busy() ||
+        view !== "all" || grouping !== "window" || activeFilters.size || siteFilter !== "all" ||
+        $("#window-scope").value !== "all" || $("#sort-order").value !== "default" || $("#query").value.trim() ||
+        !canSelect(tab) || previous.status !== "kept") return;
+    const row = rowNodes.get(tab.id), parts = rowParts.get(row), id = String(tab.id);
+    if (!parts?.signature || !row.isConnected || row.parentElement !== $("#tabs") ||
+        row.dataset.tabId !== id || parts.check.dataset.tabId !== id || parts.activate.dataset.tabId !== id ||
+        parts.check.checked || parts.check.disabled || parts.activate.disabled || parts.activate.dataset.action !== "activate" ||
+        [parts.check, parts.activate, parts.summary].some((node) => !row.contains(node) || node.closest("[hidden]"))) return;
+    const [title, url, host, status, reason, group, selectable, isSelected] = parts.signature;
+    if (group !== "window" || !selectable || isSelected || title !== previous.title || url !== previous.url ||
+        host !== previous.host || status !== previous.status || reason !== previous.reason) return;
+    // 同址改名也可能改变安全状态和重复组。只能使用共享处理器确认过的展示值。
+    const safe = safeFor(tab);
+    if (safe.status !== status || safe.reason !== reason || safe.url !== url || safe.host !== host || safe.title === title) return;
+    const labels = { select: message("markdownSelectTab"), actions: message("tabManageRowActions") };
+    if (parts.activate.textContent !== title || parts.check.getAttribute("aria-label") !== `${labels.select}: ${title}` ||
+        parts.summary.getAttribute("aria-label") !== `${labels.actions}: ${title}`) return;
+    renderRowTitle(parts, safe.title, labels);
+    // 与下方行签名首项同步，下一份权威快照即使恢复旧标题也不能误跳过。
+    parts.signature[0] = safe.title;
+  }
   function renderRow(tab, index, duplicateIds, labels) {
     const safe = safeFor(tab);
     let row = rowNodes.get(tab.id);
@@ -759,36 +875,38 @@ export function createPage(api, options = {}) {
       const mark = main.firstElementChild, activate = mark.nextElementSibling, address = main.lastElementChild, summary = details.firstElementChild;
       const id = String(tab.id);
       row.dataset.tabId = id; check.dataset.tabId = id; activate.dataset.tabId = id;
-      rowParts.set(row, { check, mark, activate, address, meta, details, summary, menu: null });
+      rowParts.set(row, { check, mark, activate, address, meta, details, summary, menu: null, signature: null });
       rowNodes.set(tab.id, row);
     }
     const parts = rowParts.get(row);
     if (parts.details.open) ensureRowMenu(row, tab);
     else releaseRowMenu(parts);
     const selectable = canSelect(tab), isSelected = selected.has(tab.id);
-    const windowText = grouping === "site" ? windowLabel(tab.windowId) : "";
-    const rowSignature = JSON.stringify([safe.title, safe.url, safe.host, grouping, selectable, isSelected, windowText, index,
+    const comparison = labels.similar?.get(tab.id);
+    const displayGrouping = comparison ? "similar" : grouping;
+    const windowText = displayGrouping !== "window" ? windowLabel(tab.windowId) : "";
+    const restrictedPage = restrictedFor(tab), differences = comparison?.differences.join(" · ");
+    // 对比实际呈现的字段。标签对象可能被就地更新，不能只比引用，也无需每次序列化标题和网址。
+    const rowSignature = [safe.title, safe.url, safe.host, safe.status, safe.reason, displayGrouping, selectable, isSelected, windowText, index,
       tab.id === originId, tab.audible, tab.mutedInfo?.muted, tab.pinned, tab.discarded, tab.groupId,
-      tab.splitViewId, tab.cookieStoreId, tab.status, duplicateIds.has(tab.id)]);
-    if (rowSignatures.get(row) === rowSignature) return row;
-    rowSignatures.set(row, rowSignature);
+      tab.splitViewId, tab.cookieStoreId, tab.status, duplicateIds.has(tab.id), restrictedPage, differences];
+    if (parts.signature && rowSignature.every((value, i) => value === parts.signature[i])) return row;
+    parts.signature = rowSignature;
     if (row.dataset.selected !== String(isSelected)) row.dataset.selected = String(isSelected);
-    if (row.dataset.grouping !== grouping) row.dataset.grouping = grouping;
+    if (row.dataset.grouping !== displayGrouping) row.dataset.grouping = displayGrouping;
     if (row.dataset.restricted !== String(!selectable)) row.dataset.restricted = String(!selectable);
-    const { check, mark, activate, address, meta, summary, menu } = rowParts.get(row);
+    const { check, mark, address, meta, menu } = parts;
     check.checked = isSelected; check.disabled = !selectable && !isSelected;
-    check.setAttribute("aria-label", `${labels.select}: ${safe.title}`);
+    renderRowTitle(parts, safe.title, labels);
     if (check.disabled) check.title = labels.restricted;
     else if (check.title) check.removeAttribute("title");
-    if (activate.textContent !== safe.title) activate.textContent = safe.title;
     let site = labels.sites.get(safe.host);
     if (!site) { site = siteMark(safe.host); labels.sites.set(safe.host, site); }
-    const restrictedPage = restrictedFor(tab);
     if (mark.dataset.restricted !== String(restrictedPage)) mark.dataset.restricted = String(restrictedPage);
     if (restrictedPage) mark.replaceChildren(localIcon("lock"));
     else { mark.textContent = site.letter; mark.dataset.tone = String(site.tone); }
     const parsed = safe.parsedUrl;
-    const addressText = grouping === "site" && parsed
+    const addressText = displayGrouping === "site" && parsed
       ? `${parsed.port ? `:${parsed.port}` : ""}${parsed.pathname}${parsed.search}${parsed.hash}` : safe.url || safe.host;
     if (address.textContent !== addressText) address.textContent = addressText;
     const badges = [];
@@ -810,6 +928,7 @@ export function createPage(api, options = {}) {
       badges.push([signature ? "signature" : "excluded", signature ? compactMessage("tabManageSignatureLink", {}, "Signed link") : compactMessage("tabManageUnshareableLink", {}, "Cannot copy")]);
     }
     if (duplicateIds.has(tab.id)) badges.push(["duplicate", labels.duplicate]);
+    if (comparison) badges.push(["similar", differences || message("tabOrganizeNoDifference")]);
     const numberText = index != null ? `#${String(index + 1).padStart(2, "0")}` : "";
     const signature = JSON.stringify([badges, windowText, numberText]);
     if (meta.dataset.signature !== signature) {
@@ -818,7 +937,6 @@ export function createPage(api, options = {}) {
       if (numberText) meta.append(element("span", "tab-number", numberText));
       meta.dataset.signature = signature;
     }
-    summary.setAttribute("aria-label", `${labels.actions}: ${safe.title}`);
     if (menu) for (const button of menu.children) button.disabled = !selectable;
     return row;
   }
@@ -857,7 +975,7 @@ export function createPage(api, options = {}) {
       } else { parent.insertBefore(node, cursor); i++; }
     }
   }
-  function render() {
+  function render(queryOnly = false) {
     if (!document.querySelector("#tabs")) return;
     const list = $("#tabs"), selectionList = $("#selected-tabs"), active = document.activeElement;
     const inList = list.contains(active), inSelected = selectionList.contains(active);
@@ -866,17 +984,23 @@ export function createPage(api, options = {}) {
     const oldIndex = Math.max(0, oldRows.indexOf(oldRow));
     const oldRemove = inSelected ? [...selectionList.querySelectorAll("button[data-remove-tab-id]")] : [];
     const removeIndex = inSelected ? Math.max(0, oldRemove.indexOf(active)) : -1;
+    const previousScope = scopedViewCache;
     const data = buildView();
-    renderControls(data);
+    // 只有搜索词变化时，窗口、网站和状态总数仍属于同一快照。重复和疑似视图另有组内匹配统计。
+    if (queryOnly === true && previousScope === scopedViewCache && view === "all") renderQueryCounts(data);
+    else renderControls(data);
     const selection = currentSelection();
     const order = new Map(selection.map((item, index) => [item.tabId, index]));
-    const groups = groupInDisplayOrder(data.result, (tab) => grouping === "site" ? safeFor(tab).host : String(tab.windowId));
+    const displayGrouping = data.similar ? "similar" : grouping;
+    const groups = groupInDisplayOrder(data.result, (tab) => data.similar ? data.similar.get(tab.id).group.id :
+      grouping === "site" ? safeFor(tab).host : String(tab.windowId));
     matching = [...groups.values()].flat();
     checkScopeGuard();
+    organizer?.sync();
     const matchingIds = new Set(matching.map((tab) => tab.id));
     const nodes = []; visibleOrder = [];
     const labels = {
-      sites: new Map(), select: message("markdownSelectTab"), restricted: message("tabManageRestricted"),
+      similar: data.similar, sites: new Map(), select: message("markdownSelectTab"), restricted: message("tabManageRestricted"),
       actions: message("tabManageRowActions"), recent: message("tabManageRecentOrigin"),
       playing: message("tabManagePlaying"), muted: message("tabManageMuted"), pinned: message("tabManagePinned"),
       sleeping: message("tabManageSleeping"), grouped: message("tabManageGrouped"), split: message("tabManageSplit"),
@@ -885,7 +1009,7 @@ export function createPage(api, options = {}) {
     let eligibleCount = 0, chosen = 0;
     const collapsedSelected = new Set();
     for (const [key, groupTabs] of groups) {
-      const groupKey = `${grouping}:${key}`, isCollapsed = collapsed.has(groupKey);
+      const groupKey = `${displayGrouping}:${key}`, isCollapsed = collapsed.has(groupKey);
       let heading = groupNodes.get(groupKey);
       if (!heading) {
         heading = element("li", "tab-group-header");
@@ -898,11 +1022,14 @@ export function createPage(api, options = {}) {
         groupNodes.set(groupKey, heading);
       }
       const toggle = heading.querySelector('button[data-action="toggle-group"]'), check = heading.querySelector("input");
-      toggle.textContent = isCollapsed ? "▸" : "▾";
-      const name = groupName(key, groupTabs); toggle.setAttribute("aria-expanded", String(!isCollapsed)); toggle.setAttribute("aria-label", name);
+      setControlText(toggle, isCollapsed ? "▸" : "▾");
+      const comparisonGroup = data.similar?.get(groupTabs[0].id)?.group;
+      const name = comparisonGroup?.address || groupName(key, groupTabs);
+      setControlAttribute(toggle, "aria-expanded", String(!isCollapsed)); setControlAttribute(toggle, "aria-label", name);
       const mark = heading.querySelector(".tab-site-mark"), site = siteMark(key);
-      mark.hidden = grouping !== "site"; mark.textContent = site.letter; mark.dataset.tone = String(site.tone);
-      heading.dataset.grouping = grouping;
+      setControlProperty(mark, "hidden", displayGrouping !== "site"); setControlText(mark, site.letter);
+      setControlProperty(mark.dataset, "tone", String(site.tone));
+      setControlProperty(heading.dataset, "grouping", displayGrouping);
       let groupEligible = 0, groupChosen = 0, count = 0, restrictedCount = 0;
       const selectedNumbers = [];
       for (const tab of groupTabs) {
@@ -915,13 +1042,17 @@ export function createPage(api, options = {}) {
         }
       }
       eligibleCount += groupEligible; chosen += groupChosen;
-      check.checked = groupEligible > 0 && groupChosen === groupEligible;
-      check.indeterminate = groupChosen > 0 && groupChosen < groupEligible;
-      check.disabled = !groupEligible; check.setAttribute("aria-label", message("tabManageSelectGroup", { name }));
+      setControlProperty(check, "checked", groupEligible > 0 && groupChosen === groupEligible);
+      setControlProperty(check, "indeterminate", groupChosen > 0 && groupChosen < groupEligible);
+      setControlProperty(check, "disabled", !groupEligible || Boolean(data.similar)); setControlProperty(check, "hidden", Boolean(data.similar));
+      setControlAttribute(check, "aria-label", message("tabManageSelectGroup", { name }));
       const title = heading.querySelector(".tab-group-title"), counter = heading.querySelector(".tab-group-count");
-      const titleName = grouping === "site" ? name : windowLabel(Number(key));
-      const active = grouping === "window" ? activeByWindow.get(Number(key)) : null;
+      const titleName = displayGrouping !== "window" ? name : windowLabel(Number(key));
+      const active = displayGrouping === "window" ? activeByWindow.get(Number(key)) : null;
       const subtitleParts = [];
+      if (comparisonGroup && comparisonGroup.members.length > groupTabs.length) {
+        subtitleParts.push(message("tabManageOutsideCount", { count: comparisonGroup.members.length - groupTabs.length }));
+      }
       if (active) subtitleParts.push(compactMessage("tabManageWindowActiveSummary", { title: safeFor(active).title }, `Active tab: ${safeFor(active).title}`));
       if (restrictedCount) subtitleParts.push(compactMessage("tabManageWindowRestrictedCount", { count: restrictedCount }, `${restrictedCount} restricted pages`));
       const subtitle = subtitleParts.length ? ` · ${subtitleParts.join(" · ")}` : "";
@@ -937,22 +1068,23 @@ export function createPage(api, options = {}) {
       const selectedOrder = heading.querySelector(".tab-group-selected-order");
       const numbers = selectedNumbers.sort((a, b) => a - b).map((number) => `#${String(number).padStart(2, "0")}`).join(" ");
       if (selectedOrder.textContent !== numbers) selectedOrder.textContent = numbers;
-      selectedOrder.hidden = !numbers; selectedOrder.title = numbers;
+      setControlProperty(selectedOrder, "hidden", !numbers); setControlProperty(selectedOrder, "title", numbers);
       nodes.push(heading);
       if (!isCollapsed) for (const tab of groupTabs) {
         visibleOrder.push(tab); nodes.push(renderRow(tab, order.get(tab.id), data.duplicateIds, labels));
       }
     }
     reconcile(list, nodes);
-    $("#empty-tabs").hidden = matching.length > 0 || !context;
+    setControlProperty($("#empty-tabs"), "hidden", matching.length > 0 || !context);
     $("#select-all").checked = eligibleCount > 0 && chosen === eligibleCount;
     $("#select-all").indeterminate = chosen > 0 && chosen < eligibleCount;
-    $("#select-all").disabled = !eligibleCount;
-    $("#matching-count").textContent = String(eligibleCount);
+    setControlProperty($("#select-all"), "disabled", !eligibleCount || Boolean(data.similar));
+    setControlProperty($("#invert-selection"), "disabled", Boolean(data.similar));
+    setControlText($("#matching-count"), String(eligibleCount));
     const eligibleLabel = $("#eligible-count");
-    eligibleLabel.hidden = !context || !windows.has(context.windowId);
-    eligibleLabel.textContent = eligibleLabel.hidden ? "" :
-      compactMessage("tabManageEligibleCount", { count: eligibleCount }, String(eligibleCount));
+    setControlProperty(eligibleLabel, "hidden", !context || !windows.has(context.windowId));
+    setControlText(eligibleLabel, eligibleLabel.hidden ? "" :
+      compactMessage("tabManageEligibleCount", { count: eligibleCount }, String(eligibleCount)));
     const outside = selection.filter((item) => !matchingIds.has(item.tabId)).length;
     const selectionSummary = !selected.size ? "" : outside ?
       message("tabManageSelectionSummary", { selected: selected.size, matching: selected.size - outside, outside }) :
@@ -968,16 +1100,16 @@ export function createPage(api, options = {}) {
       if (foldedText) summaryNode.replaceChildren(document.createTextNode(`${selectionSummary} · `), element("span", "selection-folded", foldedText));
       else summaryNode.textContent = selectionSummary;
     }
-    $("#selection-hint").hidden = selected.size > 0;
+    setControlProperty($("#selection-hint"), "hidden", selected.size > 0);
     const outsideSummary = $("#selected-outside-summary");
-    outsideSummary.hidden = outside === 0;
-    outsideSummary.textContent = outside ? message("tabManageSelectionSummary", { selected: selection.length, matching: selection.length - outside, outside }) : "";
+    setControlProperty(outsideSummary, "hidden", outside === 0);
+    setControlText(outsideSummary, outside ? message("tabManageSelectionSummary", { selected: selection.length, matching: selection.length - outside, outside }) : "");
     const panel = $("#selected-panel"), hasSelection = selected.size > 0;
     // 新的一轮选择跟随窗口宽度；用户手动展开或收起后保留其选择。
     if (hasSelection && !hadSelection) { panelFollowsViewport = true; panelCollapsed = isNarrowLayout(); }
     hadSelection = hasSelection;
-    panel.hidden = !hasSelection; $("#show-selected").hidden = !hasSelection;
-    updateSelectedPanel();
+    setControlProperty(panel, "hidden", !hasSelection);
+    setControlProperty($("#show-selected"), "hidden", !hasSelection);
     const scopedSelection = outside ? selection.filter((item) => matchingIds.has(item.tabId)) : selection;
     const summaryKey = JSON.stringify([preferences.format, preferences.stripTracking, selection.map((item) => item.tabId), scopedSelection.map((item) => item.tabId)]);
     if (!copySummaryCache || copySummaryCache.key !== summaryKey) {
@@ -986,7 +1118,8 @@ export function createPage(api, options = {}) {
       const result = outside ? buildLinkOutput(scopedSelection.map(sourceData), options) : allResult;
       copySummaryCache = { key: summaryKey, allResult, result, selectedCount: scopedSelection.length, count: result.count, review: result.review || result.excluded > 0 || result.tooLarge };
     }
-    updateCopySummary();
+    // 本轮范围确定后再更新面板，避免先显示上一轮的复制摘要。
+    updateSelectedPanel();
     const selectedChildren = [], selectedIds = new Set();
     for (const [i, item] of selection.entries()) {
       selectedIds.add(item.tabId);
@@ -1024,21 +1157,23 @@ export function createPage(api, options = {}) {
     }
     reconcile(selectionList, selectedChildren);
     for (const id of selectedNodes.keys()) if (!selectedIds.has(id)) selectedNodes.delete(id);
-    for (const button of $("#copy-formats").querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.format === preferences.format));
+    for (const button of $("#copy-formats").querySelectorAll("button")) setControlAttribute(button, "aria-pressed", String(button.dataset.format === preferences.format));
     $("#strip-tracking").checked = preferences.stripTracking;
     const formatLabel = preferences.format === "markdown" ? "Markdown" : message(preferences.format === "url" ? "tabManageFormatUrl" : "tabManageFormatTitle");
     const review = copySummaryCache.review;
     const copyKey = outside ? (review ? "tabManageReviewMatchingCountFormat" : "tabManageCopyMatchingCountFormat") :
       (review ? "tabManageReviewCountFormat" : "tabManageCopyCountFormat");
-    $("#copy-tab-links").textContent = compactMessage(copyKey, { count: copySummaryCache.count, format: formatLabel },
-      `${message("tabManageCopy")} · ${copySummaryCache.count} · ${formatLabel}`);
-    $("#copy-tab-links").disabled = selected.size === 0;
-    $("#preview-tab-links").disabled = selected.size === 0;
-    $("#convert-selected-tabs").disabled = selected.size === 0;
-    $("#search-selected-tabs").disabled = selected.size === 0 || context?.incognito !== false;
-    $("#search-selected-tabs").title = context?.incognito === true ? message("tabFullTextIncognitoUnavailable") : "";
-    if ((inList || inSelected) && document.activeElement !== active) {
-      if (active.isConnected) active.focus({ preventScroll: true });
+    setControlText($("#copy-tab-links"), compactMessage(copyKey, { count: copySummaryCache.count, format: formatLabel },
+      `${message("tabManageCopy")} · ${copySummaryCache.count} · ${formatLabel}`));
+    setControlProperty($("#copy-tab-links"), "disabled", selected.size === 0);
+    setControlProperty($("#preview-tab-links"), "disabled", selected.size === 0);
+    setControlProperty($("#convert-selected-tabs"), "disabled", selected.size === 0);
+    setControlProperty($("#search-selected-tabs"), "disabled", selected.size === 0 || context?.incognito !== false);
+    setControlAttribute($("#search-selected-tabs"), "title", context?.incognito === true ? message("tabFullTextIncognitoUnavailable") : "");
+    if ((inList || inSelected) && (document.activeElement !== active || active.disabled)) {
+      // 取消已失效的选择会禁用原复选框，浏览器可能尚未发出失焦事件。保留本行的键盘位置。
+      if (active.isConnected && !active.disabled) active.focus({ preventScroll: true });
+      else if (oldRow?.isConnected) oldRow.focus({ preventScroll: true });
       else if (inSelected && selectedChildren.length) selectedChildren[Math.min(removeIndex, selectedChildren.length - 1)].querySelector("button").focus({ preventScroll: true });
       else if (inList) {
         const rows = [...list.querySelectorAll('button[data-action="activate"]')];
@@ -1068,6 +1203,7 @@ export function createPage(api, options = {}) {
     if (!outside) return { items, all: false };
     const dialog = $("#scope-dialog");
     const titles = { copy: ["tabManageScopeCopyTitle", "Confirm which links to copy"], preview: ["tabManageScopePreviewTitle", "Confirm which links to preview"],
+      organize: ["tabManageScopeTitle", "Confirm the action range"], workspace: ["tabManageScopeTitle", "Confirm the action range"],
       search: ["tabManageScopeSearchTitle", "Confirm which pages to search"], convert: ["tabManageScopeConvertTitle", "Confirm which pages to convert to Markdown"] };
     const [titleKey, titleFallback] = titles[kind] || titles.copy;
     $("#scope-dialog-title").textContent = compactMessage(titleKey, {}, titleFallback);
@@ -1099,6 +1235,7 @@ export function createPage(api, options = {}) {
     $("#scope-no-matching").textContent = inside.length ? "" : compactMessage("tabManageScopeNoMatching", {}, "No selected pages match. Choose all or cancel.");
     const consequence = kind === "search" ? ["tabManageScopeSearchConsequence", "Page identity is checked before reading; no other pages are included."] :
       kind === "convert" ? ["tabManageScopeConvertConsequence", "Review the reading scope next; up to 20 pages."] :
+      kind === "workspace" || kind === "organize" ? ["tabOrganizeScopeCheck", "The selected tabs will be checked again."] :
       ["tabManageScopeCopyConsequence", "Sources and copyable content will be checked again."];
     $("#scope-consequence").textContent = compactMessage(consequence[0], {}, consequence[1]);
     dialog.dataset.matchingCount = String(inside.length); dialog.dataset.allCount = String(items.length);
@@ -1123,7 +1260,8 @@ export function createPage(api, options = {}) {
   }
   async function withScope(action, kind) {
     if (scopeGuard || destroyed || !context) return;
-    const guard = { items: currentSelection(), matchingIds: new Set(matching.map((tab) => tab.id)), changed: false };
+    const guard = { items: currentSelection(), matchingIds: new Set(matching.map((tab) => tab.id)), changed: false,
+      fixed: kind === "organize" || kind === "workspace" };
     guard.confirmed = guard.items.some((item) => !guard.matchingIds.has(item.tabId));
     guard.stopped = new Promise((resolve) => { guard.cancel = resolve; });
     scopeGuard = guard;
@@ -1139,7 +1277,7 @@ export function createPage(api, options = {}) {
       if (items.some((item) => selected.get(item.tabId) !== item)) { status(message("commandCenterScopeChanged")); return; }
       guard.all = choice.all;
       guard.executing = true;
-      await action(items);
+      return await action(items, guard);
     } finally {
       if (scopeGuard === guard) scopeGuard = null;
     }
@@ -1161,12 +1299,12 @@ export function createPage(api, options = {}) {
       Boolean(known.mutedInfo?.muted) !== Boolean(tab.mutedInfo?.muted) :
       key === "grouped" ? grouped(known.groupId) !== grouped(tab.groupId) : Boolean(known[key]) !== Boolean(tab[key]));
     const searchChanged = Boolean($("#query").value.trim()) && known.title !== tab.title;
-    const duplicateChanged = view === "duplicates" && (known.status !== tab.status || known.cookieStoreId !== tab.cookieStoreId);
+    const duplicateChanged = view !== "all" && (known.status !== tab.status || known.cookieStoreId !== tab.cookieStoreId);
     if (filterChanged || searchChanged || duplicateChanged) applyScopeTab(tab, true);
   }
   async function refreshActionScope(guard) {
     if (!guard || guard.changed) return !guard?.changed;
-    if (guard.all || !guard.confirmed && view !== "duplicates") return true;
+    if (guard.all || !guard.confirmed && view === "all") return true;
     // 只处理匹配项时，原先在范围外的已选页也可能变为匹配。重复关系还取决于未选页。
     queueRefresh(true);
     return await scopeReady(guard);
@@ -1207,6 +1345,105 @@ export function createPage(api, options = {}) {
       }
       return { title: tab.title || "", url: tab.url, contextLabel: contextLabel(item) };
     });
+  }
+  async function getWorkspaceSelection() {
+    if (!context || destroyed) return null;
+    if (!selected.size) return [];
+    return await withScope(async (items, guard) => {
+      if (!await refreshActionScope(guard)) return null;
+      let windowMap;
+      try {
+        windowMap = new Map((await api.windows.getAll({ windowTypes: ["normal"] })).map((win) => [win.id, win]));
+      } catch (_) {
+        if (context && !destroyed && !guard.changed) {
+          clearPrivateState(); status(message("tabManageContextUnavailable")); render();
+        }
+        return null;
+      }
+      const own = windowMap.get(context?.windowId);
+      if (!context || destroyed || guard.changed) return null;
+      if (!own || own.type !== "normal" || own.incognito !== context.incognito) { loseContext(); return null; }
+      const live = await scopeWait(mapLimited(items, 8, (item) =>
+        readSourceTab(item, windowMap, true, guard)), guard);
+      if (!live || !await scopeReady(guard) || live.some((tab) => !tab) || !sameSelection(items)) {
+        if (context && !destroyed) status(message("tabManageChanged"));
+        return null;
+      }
+      return live;
+    }, "workspace") ?? null;
+  }
+  function mountWorkspaces() {
+    if (workspace || !context || destroyed || !windows.has(context.windowId)) return;
+    workspace = mountWorkspace({
+      root: $("#workspace-actions"), getSelection: getWorkspaceSelection,
+      isPrivate: () => destroyed || context?.incognito !== false || !windows.has(context.windowId), message,
+    });
+  }
+  function organizeState() {
+    return { context, tabs, tabsById, windows, selected, individuallySelected, matching, view, originId, browserKind,
+      duplicates: scopedViewCache?.duplicates || [] };
+  }
+  async function refreshOrganizeState() {
+    const owner = context;
+    if (!owner || destroyed) return false;
+    queueRefresh(true);
+    while (scopeRefresh && context === owner && !destroyed) await scopeRefresh;
+    return context === owner && !destroyed && windows.has(owner.windowId);
+  }
+  async function locateSource(item) {
+    const current = await readSourceTab(item, windows, false);
+    if (!current) return;
+    const result = await api.tabs.update(current.id, { active: true });
+    if (result?.windowId === current.windowId) await api.windows.update(current.windowId, { focused: true });
+  }
+  function finishOrganizing(items, rows) {
+    const byId = new Map(items.map((item) => [item.tabId, item]));
+    for (const row of rows) {
+      if (row.status !== "success" && row.status !== "satisfied") continue;
+      const item = byId.get(row.tabId), chosen = selected.get(row.tabId);
+      // 移动、关闭可能已触发原生事件。只移除本次确实达标的原选择，不能误删重选的新代次。
+      if (item && chosen && item.generation === chosen.generation) selected.delete(row.tabId);
+    }
+    anchor = null; invalidateOutput(); render(); scheduleRefresh();
+  }
+  async function organize(action) {
+    if (destroyed || !context || loadingOrganizer || organizer?.busy()) return;
+    const owner = context, sourceView = view;
+    // 首次展示和普通筛选不加载批量写入客户端。异步加载期间仍绑定点击时的选择与筛选。
+    const begin = async (items, guard) => {
+      const initial = organizeState();
+      if (!organizer) {
+        loadingOrganizer = true;
+        try {
+          const { createOrganizer } = await import("./tab_list/organize.js");
+          if (owner !== context || destroyed || guard?.changed) return;
+          organizer = createOrganizer({
+            api, generation, message, windowLabel, safeFor, element, localIcon, organize, locateSource,
+            state: organizeState, refresh: refreshOrganizeState, finish: finishOrganizing,
+            createClient: options.createTabBatchClient,
+          });
+        } finally { loadingOrganizer = false; }
+      }
+      if (guard && !await scopeReady(guard)) return;
+      if (action === "close" && view !== sourceView) {
+        status(message("commandCenterScopeChanged")); return;
+      }
+      if (action === "closeDuplicates" && (initial.view !== "duplicates" || view !== "duplicates" ||
+          matching.length !== initial.matching.length || matching.some((tab, i) => tab !== initial.matching[i]))) {
+        status(message("commandCenterScopeChanged")); return;
+      }
+      // 范围已交给整理预览的独立快照。直接静音可能在 open 返回前完成，
+      // 如仍保留旧范围监听，清理成功项会被错误地当作用户更改了选择。
+      if (guard && scopeGuard === guard) scopeGuard = null;
+      if ($("#tab-list-status").textContent === message("commandCenterScopeChanged")) status("");
+      await organizer.open(action, items, guard?.all);
+    };
+    try {
+      if (["closeDuplicates", "more", "undo"].includes(action)) await begin([]);
+      else await withScope(begin, "organize");
+    } catch (_) {
+      if (context === owner && !destroyed) { organizer?.reset(); status(message("tabBatchReasonUnavailable")); }
+    }
   }
   async function copyItems(items, forcedPreview, isSingle = false, format = preferences.format) {
     if (!copy || !items.length || copyInFlight) return;
@@ -1402,13 +1639,21 @@ export function createPage(api, options = {}) {
       if (!control || !list.contains(control)) return;
       const id = Number(control.dataset.tabId), tab = tabsById.get(id);
       if (control.type === "checkbox" && tab) {
-        if (event.shiftKey && anchor != null) {
+        let range;
+        if (view !== "similar" && event.shiftKey && anchor != null) {
           const start = visibleOrder.findIndex((item) => item.id === anchor), end = visibleOrder.findIndex((item) => item.id === id);
-          if (start >= 0 && end >= 0) updateSelection(selected, visibleOrder.slice(Math.min(start, end), Math.max(start, end) + 1), control.checked, generation);
-          else updateSelection(selected, [tab], control.checked, generation);
-        } else if (control.checked) updateSelection(selected, [tab], true, generation);
-        else selected.delete(id);
-        anchor = id; invalidateOutput(); renderSelection(control); return;
+          if (start >= 0 && end >= 0) range = visibleOrder.slice(Math.min(start, end), Math.max(start, end) + 1);
+        }
+        if (range) {
+          updateSelection(selected, range, control.checked, generation);
+          // 范围批选跳过受限页。直接取消勾选失效的端点时，也要从已选清单移除它。
+          if (!control.checked) selected.delete(id);
+        } else if (control.checked) {
+          updateSelection(selected, [tab], true, generation);
+          const item = selected.get(id);
+          if (item && !item.invalid) individuallySelected.add(item);
+        } else selected.delete(id);
+        anchor = canSelect(tab) ? id : null; invalidateOutput(); renderSelection(control); return;
       }
       if (control.dataset.action === "toggle-group") {
         const key = control.dataset.groupKey; collapsed.has(key) ? collapsed.delete(key) : collapsed.add(key);
@@ -1431,7 +1676,7 @@ export function createPage(api, options = {}) {
     });
     list.addEventListener("change", (event) => {
       const input = event.target;
-      if (input.dataset.action !== "select-group") return;
+      if (input.dataset.action !== "select-group" || view === "similar") return;
       const [type, ...parts] = input.dataset.groupKey.split(":"); const key = parts.join(":");
       const groupTabs = matching.filter((tab) => (type === "window" ? String(tab.windowId) : safeFor(tab).host) === key);
       updateSelection(selected, groupTabs, input.checked, generation); anchor = null; invalidateOutput(); renderSelection(input);
@@ -1473,6 +1718,7 @@ export function createPage(api, options = {}) {
         }
       }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+        if (view === "similar") { event.preventDefault(); return; }
         event.preventDefault(); updateSelection(selected, matching, true, generation); anchor = null; invalidateOutput(); renderSelection(null); return;
       }
       if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
@@ -1482,8 +1728,12 @@ export function createPage(api, options = {}) {
       const index = controls.indexOf(control), next = controls[index + (event.key === "ArrowDown" ? 1 : -1)];
       if (next) { event.preventDefault(); next.focus(); }
     });
-    $("#select-all").addEventListener("change", (event) => { updateSelection(selected, matching, event.target.checked, generation); anchor = null; invalidateOutput(); renderSelection(event.target); });
+    $("#select-all").addEventListener("change", (event) => {
+      if (view === "similar") return;
+      updateSelection(selected, matching, event.target.checked, generation); anchor = null; invalidateOutput(); renderSelection(event.target);
+    });
     $("#invert-selection").addEventListener("click", (event) => {
+      if (view === "similar") return;
       const add = [], remove = [];
       for (const tab of matching) (selected.has(tab.id) ? remove : add).push(tab);
       updateSelection(selected, remove, false, generation); updateSelection(selected, add, true, generation);
@@ -1493,7 +1743,9 @@ export function createPage(api, options = {}) {
     $("#clear-selection").addEventListener("click", clear); $("#clear-selected-panel").addEventListener("click", clear);
     $("#selected-tabs").addEventListener("click", (event) => {
       const id = event.target.dataset.removeTabId;
-      if (id == null) return; selected.delete(Number(id)); invalidateOutput(); renderSelection(event.target);
+      if (id == null) return;
+      if (anchor === Number(id)) anchor = null;
+      selected.delete(Number(id)); invalidateOutput(); renderSelection(event.target);
     });
     $("#toggle-selected").addEventListener("click", (event) => {
       panelFollowsViewport = false; panelCollapsed = !panelCollapsed; preserveListScroll(event.currentTarget, updateSelectedPanel);
@@ -1516,7 +1768,7 @@ export function createPage(api, options = {}) {
     else if (narrowLayout?.addListener) narrowLayout.addListener(updateLayout);
     else window.addEventListener("resize", updateLayout);
     const changeFilter = () => { anchor = null; render(); };
-    $("#query").addEventListener("input", changeFilter);
+    $("#query").addEventListener("input", () => { anchor = null; render(true); });
     $("#window-scope").addEventListener("change", () => {
       const scope = $("#window-scope").value || "all";
       if (siteFilter !== "all" && (!siteFilter || !tabs.some((tab) =>
@@ -1580,7 +1832,12 @@ export function createPage(api, options = {}) {
       siteCandidate = option.dataset.value; finishSitePicker(true, true);
     });
     for (const key of ["window", "site"]) $(`#group-${key}`).addEventListener("click", () => { grouping = key; changeFilter(); });
-    for (const key of ["all", "duplicates"]) $(`#view-${key}`).addEventListener("click", () => { view = key; changeFilter(); });
+    for (const key of ["all", "duplicates", "similar"]) $(`#view-${key}`).addEventListener("click", () => { view = key; changeFilter(); });
+    for (const button of document.querySelectorAll(".tab-list-organize-actions [data-organize]")) {
+      button.addEventListener("click", () => organize(button.dataset.organize));
+    }
+    $("#review-duplicates").addEventListener("click", () => organize("closeDuplicates"));
+    $("#undo-tab-mute").addEventListener("click", () => organize("undo"));
     $("#status-filters").addEventListener("click", (event) => {
       const key = event.target.dataset.status; if (!key) return;
       activeFilters.has(key) ? activeFilters.delete(key) : activeFilters.add(key); changeFilter();
@@ -1658,7 +1915,7 @@ export function createPage(api, options = {}) {
   }
   function installBrowserEvents() {
     api.tabs.onCreated?.addListener((tab) => {
-      if (view === "duplicates") {
+      if (view !== "all") {
         if (!tab || !visible(tab) || tab.pendingUrl || tab.status === "loading") { queueRefresh(true); return; }
         applyScopeTab(tab, true);
       }
@@ -1684,14 +1941,14 @@ export function createPage(api, options = {}) {
       else {
         const host = navigating.get(id)?.site || (tabsById.has(id) ? safeFor(tabsById.get(id)).host : "");
         redactUnavailableSite(host, tabs.filter((tab) => tab.id !== id));
-        navigating.delete(id); purgeTab(id); if (view === "duplicates") queueRefresh(true); else scheduleRefresh();
+        navigating.delete(id); purgeTab(id); if (view !== "all") queueRefresh(true); else scheduleRefresh();
       }
     });
     api.tabs.onReplaced?.addListener((added, removed) => {
       const host = navigating.get(removed)?.site || (tabsById.has(removed) ? safeFor(tabsById.get(removed)).host : "");
       redactUnavailableSite(host, tabs.filter((tab) => tab.id !== removed));
       navigating.delete(removed); purgeTab(removed); invalidateTab(added, true);
-      if (view === "duplicates") queueRefresh(true); else scheduleRefresh();
+      if (view !== "all") queueRefresh(true); else scheduleRefresh();
     });
     api.tabs.onUpdated?.addListener((id, change, tab) => {
       if (id === ownTabId) {
@@ -1714,40 +1971,60 @@ export function createPage(api, options = {}) {
       const loading = change.status === "loading" || tab?.status === "loading" || Boolean(tab?.pendingUrl);
       const navigationChanged = "url" in change || "pendingUrl" in change || change.status === "loading" ||
         (known && !pending && (loading || tab?.url != null && tab.url !== known.url));
+      let previousDisplay;
       if (navigationChanged) {
-        rememberNavigation(id);
-        if (known || selected.has(id)) purgeTab(id, false, "url" in change ? "navigated" : "invalid");
+        if (known || selected.has(id)) invalidateNavigation(id, "url" in change ? "navigated" : "invalid", { tab });
       } else if ("title" in change) {
+        const previous = safeCache.get(id);
+        if (known && previous && previous.title === known.title && previous.url === known.url &&
+            known.splitViewId === tab?.splitViewId && known.lastAccessed === tab?.lastAccessed) previousDisplay = previous.safe;
         safeCache.delete(id);
         if (selected.has(id) || activeCopy?.ids.has(id) || markdownItems.some((item) => item.tabId === id)) invalidateOutput();
       }
-      if (navigating.has(id) && !loading && tab && visible(tab)) navigating.delete(id);
-      const titleOnly = !navigationChanged && Object.keys(change).length === 1 && "title" in change &&
+      // 合入对象前核对原通知，避免展开快照后由回调编号和增量标题掩盖冲突。
+      const justTitle = !navigationChanged && Object.keys(change).length === 1 && "title" in change;
+      const titleOnly = justTitle &&
         (loading || known && tab && ["windowId", "incognito", "hidden", "url", "pendingUrl", "status", "cookieStoreId",
           "pinned", "audible", "discarded", "groupId", "active", "index"].every((field) => known[field] === tab[field]) &&
           known.mutedInfo?.muted === tab.mutedInfo?.muted);
+      if (justTitle && !loading) {
+        const moved = known && !pending && tab?.id === id &&
+          (known.windowId !== tab.windowId || known.cookieStoreId !== tab.cookieStoreId);
+        if (!tab || tab.id !== id || typeof change.title !== "string" || tab.title !== change.title || moved ||
+            known && (known.id !== id || !pending && known.url !== tab.url)) {
+          // 不采信冲突的标题。已知换窗或容器变化仍须撤销原授权并复核范围。
+          if (moved) { invalidateTab(id); checkScopeGuard(); organizer?.sync(); }
+          organizer?.invalidatePreviewTitle(id);
+          queueRefresh(view !== "all" && !known && (!tab || !visible(tab)), titleOnly);
+          return;
+        }
+      }
+      if (navigating.has(id) && !loading && tab && visible(tab)) navigating.delete(id);
       if (titleOnly && !loading) titleRevisions.set(id, ++titleRevision);
-      const fields = ["audible", "mutedInfo", "pinned", "discarded", "groupId", "title", "cookieStoreId", "status"];
-      if (!loading && known && fields.some((field) => field in change) && tabsById.has(id)) {
+      const fields = ["audible", "mutedInfo", "pinned", "discarded", "groupId", "title", "cookieStoreId", "status",
+        "splitViewId", "autoDiscardable", "active", "sharingState"];
+      // 导航先到时，后续完成通知可能只带状态。不可把随附的原始字段写回空占位行。
+      if (!navigationChanged && !loading && known && known.status !== "loading" &&
+          fields.some((field) => field in change) && tabsById.get(id) === known) {
         const current = { ...known, ...tab, ...change, id };
         const affectsFilter = ("title" in change && Boolean($("#query").value.trim())) ||
           [...activeFilters].some((key) => (key === "muted" ? "mutedInfo" : key === "grouped" ? "groupId" : key) in change) ||
-          view === "duplicates" && ("cookieStoreId" in change || "status" in change);
+          view !== "all" && ("cookieStoreId" in change || "status" in change);
         applyScopeTab(current, affectsFilter);
-      } else if (!loading && !known && view === "duplicates" && tab && visible(tab)) {
+      } else if (!loading && !known && view !== "all" && tab && visible(tab)) {
         applyScopeTab(tab, true);
       }
-      if (view === "duplicates" && (navigationChanged || !known && (!tab || !visible(tab)))) queueRefresh(true);
+      if (view !== "all" && (navigationChanged || !known && (!tab || !visible(tab)))) queueRefresh(true);
       else queueRefresh(false, titleOnly);
+      if (titleOnly && !loading && !pending && previousDisplay && tabsById.get(id) === known) updateRowTitle(known, previousDisplay);
     });
     for (const name of ["onBeforeNavigate", "onCommitted", "onHistoryStateUpdated", "onReferenceFragmentUpdated"]) {
       api.webNavigation?.[name]?.addListener?.((details) => {
         if (details.frameId !== 0 || details.tabId === context?.tabId) return;
         if (tabsById.has(details.tabId) || selected.has(details.tabId) || activeCopy?.items.some((item) => item.tabId === details.tabId)) {
-          rememberNavigation(details.tabId);
-          purgeTab(details.tabId, false, name === "onBeforeNavigate" ? "invalid" : "navigated");
+          invalidateNavigation(details.tabId, name === "onBeforeNavigate" ? "invalid" : "navigated", { navigation: details });
         }
-        if (view === "duplicates") queueRefresh(true); else scheduleRefresh();
+        if (view !== "all") queueRefresh(true); else scheduleRefresh();
       });
     }
     api.webNavigation?.onErrorOccurred?.addListener?.((details) => {
@@ -1760,6 +2037,12 @@ export function createPage(api, options = {}) {
     }, { once: true });
   }
   async function initialize(appearanceReady) {
+    // 片段只决定初始视图，先消费再读取标签。刷新或后退不会重复打开工作区。
+    const pageView = document.defaultView;
+    const initialView = pageView.location?.hash;
+    const management = initialView === "#duplicates" || initialView === "#workspace";
+    if (management) pageView.history.replaceState(null, "", pageView.location.pathname + pageView.location.search);
+    if (initialView === "#duplicates") view = "duplicates";
     installInteractions();
     installBrowserEvents();
     let current;
@@ -1788,7 +2071,9 @@ export function createPage(api, options = {}) {
       status(message("tabManagePreferenceSaveFailed"));
     }
     // 来源只从后台领取一次；失焦、来源变化或领取失败时不作推测。
-    const originReceipt = api.runtime.sendMessage({ handler: "browserToolbox.tabListOrigin" }).catch(() => null);
+    const originReceipt = management ? null :
+      api.runtime.sendMessage({ handler: "browserToolbox.tabListOrigin" }).catch(() => null);
+    if (initialView === "#workspace") pendingWorkspaceContext = context;
     await refreshTabs(++revision);
     const result = await originReceipt;
     if (result?.ok && Number.isInteger(result.tabId) && !destroyed && context && originAlive) {

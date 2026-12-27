@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="browser-toolbox-themed">
+<html lang="en" class="browser-toolbox-themed">
   <head>
     <title>Vimium Options</title>
     <meta charset="UTF-8">
@@ -13,10 +13,11 @@
 
   <body class="vimium-body">
     <div id="wrapper">
-      <header>Vimium Options</header>
+      <header role="heading" aria-level="1">Vimium Options</header>
       <p>
+        <span data-i18n="settingsELegacyScope">Key mappings and search engines are shared with Browser Toolbox.</span>
         <a href="mouse_options.html"
-          target="_blank" data-i18n="openBrowserToolboxSettings">Browser Toolbox mouse, drag, wheel and privacy settings</a>
+          target="_blank" rel="noopener" data-i18n="openBrowserToolboxSettings">Browser Toolbox mouse, drag, wheel and privacy settings</a>
       </p>
       <input type="hidden" name="settingsVersion" />
 
@@ -34,14 +35,14 @@
           <button id="exclusion-add-button">Add rule</button>
         </div>
         <div class="example">
-          Disable Vimium on URLs.<br>
+          <span data-i18n="settingsELegacyExclusions">These exclusions affect Vimium keys only. Browser Toolbox site rules are separate.</span><br>
           "Patterns" are URL regular expressions. <code>*</code> will match zero or more characters.
           <br>
           "Keys": Vimium will exclude these keys and pass them through to the page.
         </div>
 
-        <h2>Custom key mappings</h2>
-        <textarea name="keyMappings" type="text" spellcheck="false"></textarea>
+        <h2><label for="keyMappings">Custom key mappings</label></h2>
+        <textarea id="keyMappings" name="keyMappings" type="text" spellcheck="false"></textarea>
         <div class="example">
           Example syntax:<br>
           <pre
@@ -56,8 +57,8 @@ unmapAll
           <a href="/pages/command_listing.html" target="_blank">See all available commands</a>.
         </div>
 
-        <h2>Custom search engines</h2>
-        <textarea name="searchEngines" spellcheck="false"></textarea>
+        <h2><label for="searchEngines">Custom search engines</label></h2>
+        <textarea id="searchEngines" name="searchEngines" spellcheck="false"></textarea>
         <div class="example">
           Add search-engine shortcuts to the Vomnibar. Format:<br>
           <pre>
@@ -91,31 +92,26 @@ b: http://b.com/?q=%s description
           <label for="browserNewTabPage">Browser's default new tab page</label>
           <input id="customUrl" type="radio" name="newTabDestination" value="customUrl" />
           <label for="customUrl">Custom URL</label>
-          <input type="text" name="newTabCustomUrl" style="display: none" />
+          <input type="text" name="newTabCustomUrl" aria-label="Custom new tab URL" style="display: none" />
         </div>
-        <div class="example">
-          The page to open when using Vimium's "create new tab" command. To have Vimium commands
-          work on <em>all</em> new tab pages opened by the browser, a separate Vimium new tab
-          extension is required. See the full details <a
-            href="https://github.com/philc/vimium/blob/master/README.md#how-to-allow-vimium-to-work-on-new-tab-pages"
-            target="_blank"
-          >here</a>.
+        <div class="example" data-i18n="settingsELegacyNewTab">
+          This sets the destination for Vimium’s new tab command. Configure browser new tab redirects in Browser Toolbox.
         </div>
 
-        <header>Advanced Options</header>
+        <header id="advanced">Advanced Options</header>
 
-        <h2>Scroll step size</h2>
+        <h2><label for="scrollStepSize">Scroll step size</label></h2>
         <span>
-          <input name="scrollStepSize" type="number" />px
+          <input id="scrollStepSize" name="scrollStepSize" type="number" />px
         </span>
         <div class="example">
           The size for basic movements (usually j/k/h/l).
         </div>
 
         <div id="link-hint-characters-container">
-          <h2>Characters used for link hints</h2>
+          <h2><label for="linkHintCharacters">Characters used for link hints</label></h2>
           <div class="link-hint-characters-field">
-            <input name="linkHintCharacters" type="text" />
+            <input id="linkHintCharacters" name="linkHintCharacters" type="text" />
             <div class="example reset-link"><a href="#">Reset</a></div>
           </div>
           <div class="example">
@@ -124,9 +120,9 @@ b: http://b.com/?q=%s description
         </div>
 
         <div id="link-hint-numbers-container">
-          <h2>Numbers used for link hints</h2>
+          <h2><label for="linkHintNumbers">Numbers used for link hints</label></h2>
           <div class="link-hint-characters-field">
-            <input name="linkHintNumbers" type="text" />
+            <input id="linkHintNumbers" name="linkHintNumbers" type="text" />
             <div class="example reset-link"><a href="#">Reset</a></div>
           </div>
           <div class="example">
@@ -199,28 +195,28 @@ b: http://b.com/?q=%s description
           keyboards.
         </div>
 
-        <h2>Previous patterns</h2>
+        <h2><label for="previousPatterns">Previous patterns</label></h2>
         <div>
-          <input name="previousPatterns" type="text" />
+          <input id="previousPatterns" name="previousPatterns" type="text" />
           <div class="example reset-link"><a href="#">Reset</a></div>
         </div>
         <div class="example">
           The "navigate to previous page" command uses these patterns to find the link to follow.
         </div>
 
-        <h2>Next patterns</h2>
+        <h2><label for="nextPatterns">Next patterns</label></h2>
         <div>
-          <input name="nextPatterns" type="text" />
+          <input id="nextPatterns" name="nextPatterns" type="text" />
           <div class="example reset-link"><a href="#">Reset</a></div>
         </div>
         <div class="example">
           The "navigate to next page" command uses these patterns to find the link to follow.
         </div>
 
-        <h2>CSS for Vimium UI</h2>
+        <h2><label for="userDefinedLinkHintCss">CSS for Vimium UI</label></h2>
         <div>
           <textarea
-            name="userDefinedLinkHintCss"
+            id="userDefinedLinkHintCss" name="userDefinedLinkHintCss"
             class="code"
             type="text"
             spellcheck="false"
@@ -239,9 +235,9 @@ b: http://b.com/?q=%s description
 
         <h2>Backup</h2>
         <a id="download-backup" download="vimium-options.json" href="#">Download backup</a>
-        <div class="example">Download a backup of your settings.</div>
+        <div class="example" data-i18n="settingsELegacyBackup">Backup and restore here cover only Vimium settings. Use Browser Toolbox for a toolbox backup.</div>
 
-        <h2>Restore</h2>
+        <h2><label for="upload-backup">Restore</label></h2>
         <input id="upload-backup" type="file" accept=".json" />
         <div class="example">
           Choose a backup file to restore.
@@ -271,7 +267,7 @@ b: http://b.com/?q=%s description
           <input type="text" name="passKeys" spellcheck="false" placeholder="All" />
         </td>
         <td>
-          <input type="button" class="remove" value="&#x2716;" />
+          <input type="button" class="remove" aria-label="Remove exclusion rule" value="&#x2716;" />
         </td>
       </tr>
     </template>

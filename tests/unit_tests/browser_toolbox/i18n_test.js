@@ -82,6 +82,55 @@ context("BrowserToolbox internationalization", () => {
     },
   );
 
+  should("引导、修饰键与全文搜索按平台和语言显示，不更改事件键名", () => {
+    const i18n = BrowserToolboxI18n;
+    const scopes = { en: "tab", es: "pestañas", zh_CN: "跨标签", zh_TW: "跨分頁", ja: "タブ" };
+    for (const [language, scope] of Object.entries(scopes)) {
+      i18n.setLocale(language);
+      assert.isTrue(i18n.message("tabFullTextAction").includes(scope), language);
+      for (const platform of ["macOS", "MacIntel"]) {
+        assert.isTrue(i18n.displayMessage("onboardingDrag", platform).includes("⌥"));
+        assert.isTrue(i18n.displayMessage("modifierAlt", platform).includes("⌥"));
+        assert.isTrue(i18n.displayMessage("modifierMeta", platform).includes("⌘"));
+        assert.isTrue(i18n.displayMessage("modifierControl", platform).includes("⌃"));
+      }
+      for (const platform of ["Linux x86_64", "Windows", "Win32", ""]) {
+        assert.isTrue(i18n.displayMessage("onboardingDrag", platform).includes("Alt"));
+        assert.equal("Alt", i18n.displayMessage("modifierAlt", platform));
+        assert.equal("Ctrl", i18n.displayMessage("modifierControl", platform));
+        assert.equal(/^Win/.test(platform), i18n.displayMessage("modifierMeta", platform).includes("Windows"));
+      }
+      assert.equal(i18n.message("modifierShift"), i18n.displayMessage("modifierShift", "MacIntel"));
+      const element = { dataset: { i18n: "modifierAlt" }, value: "Alt" };
+      i18n.apply({ querySelectorAll: (selector) => selector === "[data-i18n]" ? [element] : [] });
+      assert.equal(i18n.displayMessage("modifierAlt"), element.textContent);
+      assert.equal("Alt", element.value);
+    }
+  });
+
+  should("简中时间和编码工具只在技术名词边界留空格", () => {
+    BrowserToolboxI18n.setLocale("zh_CN");
+    const labels = {
+      toolTimeUnixToLocal: "Unix 时间戳转当地时间",
+      toolTimeLocalToUnix: "当地时间转 Unix 时间戳",
+      toolUnicodeEscapeEncode: "Unicode 转义编码",
+      toolUnicodeEscapeDecode: "Unicode 转义解码",
+      toolJsonStringEncode: "JSON 字符串编码",
+      toolJsonStringDecode: "JSON 字符串解码",
+      toolXmlEncode: "XML 实体编码",
+      toolXmlDecode: "XML 实体解码",
+      toolBinaryEncode: "二进制字节编码",
+      toolBinaryDecode: "二进制字节解码",
+      toolOctalEncode: "八进制字节编码",
+      toolOctalDecode: "八进制字节解码",
+      toolDecimalEncode: "十进制字节编码",
+      toolDecimalDecode: "十进制字节解码",
+    };
+    for (const [key, value] of Object.entries(labels)) {
+      assert.equal(value, BrowserToolboxI18n.message(key));
+    }
+  });
+
   should("follow the browser language again after clearing a manual language choice", () => {
     const previousI18n = chrome.i18n;
     try {

@@ -153,49 +153,179 @@ export async function startFixtureServer() {
   return { server, baseUrl: `http://127.0.0.1:${server.addr.port}` };
 }
 
-async function freePort(excludedPort = 0) {
-  while (true) {
-    const listener = Deno.listen({ hostname: "127.0.0.1", port: 0 });
-    const port = listener.addr.port;
-    listener.close();
-    if (port !== excludedPort) return port;
+async function browserEndpoint(userDataDir, excludedPort, signal) {
+  // 由 Chrome 分配端口，只认本次新建目录的完整端点。文件刚创建时可能尚未写完。
+  const record = await waitFor(async () => {
+    signal.throwIfAborted();
+    let text;
+    try {
+      text = await Deno.readTextFile(userDataDir + "/DevToolsActivePort", { signal });
+    } catch (error) {
+      if (error instanceof Deno.errors.NotFound) return null;
+      throw error;
+    }
+    return /^([1-9]\d{0,4})\r?\n(\/devtools\/browser\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})\r?\n?$/i.exec(text);
+  });
+  const port = Number(record[1]);
+  assert(port < 65536 && port !== excludedPort, "快捷工具 E2E 调试端口无效。");
+  return "ws://127.0.0.1:" + port + record[2];
+}
+
+async function connectBrowser(connector, browserWSEndpoint, signal, deadline) {
+  signal.throwIfAborted();
+  const canceled = Promise.withResolvers();
+  const timeout = "快捷工具 E2E 等待连接超时。";
+  const remaining = deadline - performance.now();
+  if (remaining <= 0) throw new Error(timeout);
+  let finished = false;
+  const onAbort = () => canceled.reject(signal.reason);
+  signal.addEventListener("abort", onAbort, { once: true });
+  try {
+    // 连接尚未返回时先让外层回收进程。迟到的连接只断开，不能再交给业务阶段。
+    const connected = Promise.resolve(connector.connect({ browserWSEndpoint })).then(async (browser) => {
+      if (finished || signal.aborted || performance.now() >= deadline) {
+        await browser.disconnect();
+        signal.throwIfAborted();
+        throw new Error(timeout);
+      }
+      return browser;
+    });
+    return await withTimeout(Promise.race([connected, canceled.promise]), remaining, timeout);
+  } finally {
+    finished = true;
+    signal.removeEventListener("abort", onAbort);
   }
 }
 
-export async function startBrowser(excludedPort, extraArgs = []) {
-  const port = await freePort(excludedPort);
-  const userDataDir = await Deno.makeTempDir({ prefix: "browser-toolbox-quick-tools-profile-" });
-  const process = new Deno.Command(executablePath, {
-    args: [
-      ...(headless ? ["--headless=new"] : []),
-      ...extraArgs,
-      "--no-sandbox",
-      "--disable-dev-shm-usage",
-      "--disable-gpu",
-      "--disable-background-timer-throttling",
-      "--disable-backgrounding-occluded-windows",
-      "--disable-renderer-backgrounding",
-      "--remote-allow-origins=*",
-      `--remote-debugging-port=${port}`,
-      `--user-data-dir=${userDataDir}`,
-      `--disable-extensions-except=${extensionPath}`,
-      `--load-extension=${extensionPath}`,
-      "--no-first-run",
-      "--no-default-browser-check",
-      "about:blank",
-    ],
-    stdout: "null",
-    stderr: "null",
-  }).spawn();
-  await waitFor(async () => {
+async function stopBrowserProcess(process) {
+  // 只向本次 spawn 返回的子进程发信号。正常退出未获确认才强制终止，两次等待都有上限。
+  for (const signal of ["SIGTERM", "SIGKILL"]) {
     try {
-      return (await fetch(`http://127.0.0.1:${port}/json/version`)).ok;
-    } catch (_) {
-      return false;
+      process.kill(signal);
+    } catch { /* 进程可能已自行退出，仍通过原句柄确认。 */ }
+    try {
+      await withTimeout(process.status, 2000, "浏览器退出超时");
+      return true;
+    } catch { /* 最后一次等待失败也要继续回收临时目录。 */ }
+  }
+  console.warn("快捷工具 E2E 未能确认本次浏览器进程退出。");
+  return false;
+}
+
+async function removeBrowserProfile(userDataDir) {
+  const budget = 2000;
+  const deadline = performance.now() + budget;
+  let stopped = false;
+  const expired = () => stopped || performance.now() >= deadline;
+  const classify = (error) => {
+    const matches = (...values) => values.includes(error?.name) || values.includes(error?.code);
+    if (matches("PermissionDenied", "NotCapable", "EACCES", "EPERM")) return "权限不足";
+    if (matches("NotFound", "ENOENT")) return "路径缺失";
+    if (matches("DirectoryNotEmpty", "NotEmpty", "ENOTEMPTY")) return "目录非空";
+    if (matches("Busy", "ResourceBusy", "EBUSY")) return "目录占用";
+    // 部分运行时只给出通用错误，限定 Linux 系统错误前缀，绝不输出原文或路径。
+    if (Deno.build.os === "linux" && error?.name === "Error") {
+      if (/^Directory not empty \(os error 39\)/.test(error.message)) return "目录非空";
+      if (/^Device or resource busy \(os error 16\)/.test(error.message)) return "目录占用";
     }
-  });
-  const browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${port}` });
-  return { browser, process, userDataDir };
+    return "其他错误";
+  };
+  const remove = async () => {
+    let delay = 25;
+    while (!expired()) {
+      try {
+        await Deno.remove(userDataDir, { recursive: true });
+        return expired() ? "超时" : null;
+      } catch (error) {
+        const reason = classify(error);
+        if (reason === "路径缺失") {
+          // 递归删除可能只遇到消失的子文件，必须单独核对根目录本身。
+          if (expired()) return "超时";
+          try {
+            const root = await Deno.lstat(userDataDir);
+            if (!root.isDirectory) return "根目录类型异常";
+          } catch (probeError) {
+            if (expired()) return "超时";
+            const probe = classify(probeError);
+            return probe === "路径缺失" ? null : probe;
+          }
+        } else if (reason !== "目录非空" && reason !== "目录占用") {
+          return reason;
+        }
+        if (stopped || deadline - performance.now() <= delay) return reason;
+        await sleep(delay);
+        delay = Math.min(delay * 2, 200);
+      }
+    }
+    return "超时";
+  };
+  let failure;
+  try {
+    failure = await withTimeout(Promise.resolve().then(remove), budget, "超时");
+  } catch {
+    failure = "超时";
+  } finally {
+    // 超时无法撤销已提交的文件操作，迟到的结果不得触发下一轮删除。
+    stopped = true;
+  }
+  if (!failure) return true;
+  console.warn(`快捷工具 E2E 未能确认本次临时目录已清理（${failure}）。`);
+  return false;
+}
+
+export async function startBrowser(excludedPort, extraArgs = [], connector = puppeteer, signal) {
+  // 主入口统一处理停止，其余调用方仅在启动器持有资源期间监听终止信号。
+  const controller = signal ? null : new AbortController();
+  const listen = controller && Deno.build.os !== "windows";
+  const onTerminate = () => controller.abort();
+  signal ??= controller.signal;
+  if (listen) {
+    Deno.addSignalListener("SIGTERM", onTerminate);
+    Deno.addSignalListener("SIGINT", onTerminate);
+  }
+  let process, userDataDir;
+  try {
+    signal.throwIfAborted();
+    userDataDir = await Deno.makeTempDir({ prefix: "browser-toolbox-quick-tools-profile-" });
+    signal.throwIfAborted();
+    process = new Deno.Command(executablePath, {
+      args: [
+        ...(headless ? ["--headless=new"] : []),
+        ...extraArgs,
+        "--no-sandbox",
+        "--disable-dev-shm-usage",
+        "--disable-gpu",
+        "--disable-background-timer-throttling",
+        "--disable-backgrounding-occluded-windows",
+        "--disable-renderer-backgrounding",
+        "--remote-allow-origins=*",
+        "--remote-debugging-port=0",
+        `--user-data-dir=${userDataDir}`,
+        `--disable-extensions-except=${extensionPath}`,
+        `--load-extension=${extensionPath}`,
+        "--no-first-run",
+        "--no-default-browser-check",
+        "about:blank",
+      ],
+      stdout: "null",
+      stderr: "null",
+    }).spawn();
+    // 文件出现和 CDP 实际就绪共用原来的十秒预算，不因连接挂起重试。
+    const deadline = performance.now() + 10000;
+    const endpoint = await browserEndpoint(userDataDir, excludedPort, signal);
+    const browser = await connectBrowser(connector, endpoint, signal, deadline);
+    return { browser, process, userDataDir };
+  } catch (error) {
+    // 成功返回前，调用方还拿不到清理句柄。扩展加载目录始终由调用方管理。
+    if (process) await stopBrowserProcess(process);
+    if (userDataDir) await removeBrowserProfile(userDataDir);
+    throw error;
+  } finally {
+    if (listen) {
+      Deno.removeSignalListener("SIGINT", onTerminate);
+      Deno.removeSignalListener("SIGTERM", onTerminate);
+    }
+  }
 }
 
 async function hasExtensionPage(browser, id) {
@@ -316,6 +446,30 @@ async function testNativeActionPopup(browser, id, baseUrl) {
       initial.headerTop >= -1 && initial.footerBottom <= initial.height + 1 &&
       initial.footerTop - initial.headerBottom >= 100,
       `工具栏原生弹窗应展开并显示可操作内容：${JSON.stringify(initial)}`);
+
+    const initialTools = await evaluatePopup(async () => {
+      await document.fonts.ready;
+      const buttons = [...document.querySelectorAll("#browser-toolbox-tool-buttons button[data-tool-id]")];
+      const header = document.querySelector(".browser-toolbox-action-brand").getBoundingClientRect();
+      const footer = document.querySelector(".browser-toolbox-action-footer").getBoundingClientRect();
+      return {
+        ids: buttons.map((button) => button.dataset.toolId),
+        scroll: scrollY, height: innerHeight, width: innerWidth,
+        firstRow: buttons.slice(0, 2).map((button) => {
+          const box = button.getBoundingClientRect();
+          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return box.width > 0 && box.height > 0 && !button.disabled && button.contains(hit) &&
+            box.top >= header.bottom - 1 && box.bottom <= Math.min(innerHeight, footer.top) + 1;
+        }),
+      };
+    });
+    assert(initialTools.ids.join(",") ===
+      "json.format,text.diff,codec.transform,time.convert,id.generate,password.generate",
+      `原生弹窗默认工具及顺序不应变化：${JSON.stringify(initialTools)}`);
+    if (initialTools.height >= 440 && initialTools.width >= 360) {
+      assert(initialTools.scroll === 0 && initialTools.firstRow.every(Boolean),
+        `原生弹窗滚动前应能直接点到首行工具：${JSON.stringify(initialTools)}`);
+    }
 
     await waitFor(() => evaluatePopup(() => ["mouse", "drag", "wheel"].every((name) =>
       document.querySelector("#browser-toolbox-toggle-" + name)?.checked)));
@@ -447,9 +601,9 @@ async function testNativeActionPopup(browser, id, baseUrl) {
     const layout = await evaluatePopup(() => {
       globalThis.__quickToolsPopupLayoutRecording = false;
       const status = document.querySelector("#browser-toolbox-action-status");
-      const footer = document.querySelector(".browser-toolbox-action-footer");
+      const header = document.querySelector(".browser-toolbox-action-brand");
       const root = document.documentElement;
-      const rect = status.getBoundingClientRect(), footerRect = footer.getBoundingClientRect();
+      const rect = status.getBoundingClientRect(), headerRect = header.getBoundingClientRect();
       const overflowingElements = [...document.querySelectorAll("*")].map((element) => {
         const elementRect = element.getBoundingClientRect();
         if (elementRect.width <= 0 || elementRect.right <= root.clientWidth + 0.5) return null;
@@ -471,14 +625,16 @@ async function testNativeActionPopup(browser, id, baseUrl) {
         htmlWidth: root.getBoundingClientRect().width,
         scrollbarWidth: innerWidth - root.clientWidth,
         overflowingElements,
-        statusFits: rect.left >= footerRect.left - 1 && rect.right <= footerRect.right + 1 &&
-          rect.top >= footerRect.top - 1 && rect.bottom <= footerRect.bottom + 1 &&
-          rect.bottom <= innerHeight + 1 && status.scrollWidth <= status.clientWidth + 1,
+        statusFits: header.lastElementChild === status && rect.width > 0 && rect.height > 0 &&
+          rect.left >= headerRect.left - 1 && rect.right <= headerRect.right + 1 &&
+          rect.top >= Math.max(0, headerRect.top) - 1 && rect.bottom <= Math.min(innerHeight, headerRect.bottom) + 1 &&
+          status.scrollWidth <= status.clientWidth + 1 && status.scrollHeight <= status.clientHeight + 1,
         horizontalOverflow: root.scrollWidth > root.clientWidth + 1,
       };
     });
     const firstLayout = layout.samples[0];
-    assert(firstLayout && layout.samples.some((sample) => sample.waiting) &&
+    assert(firstLayout && firstLayout.columns === (firstLayout.width <= 310 ? 1 : 3) &&
+      layout.samples.some((sample) => sample.waiting) &&
       layout.samples.some((sample) => sample.visible) && layout.statusFits && !layout.horizontalOverflow &&
       layout.samples.every((sample) => Math.abs(sample.width - firstLayout.width) <= 1 &&
         Math.abs(sample.outerWidth - firstLayout.outerWidth) <= 1 &&
@@ -499,31 +655,39 @@ async function testNativeActionPopup(browser, id, baseUrl) {
     await waitFor(() => ["pointerdown", "click"].every((type) =>
       fullTextEvents.filter((event) => event.type === type &&
         event.id === "browser-toolbox-open-full-text-search").length === 2));
+    // 保留结果页直到首个原生弹窗自然退出。主动断开调试连接不能证明弹窗已关闭。
+    const firstPopup = await popupTarget;
+    await waitFor(() => !browser.targets().includes(firstPopup));
     await fullTextPage.close();
     await popupSession.detach().catch(() => {});
     popupSession = null;
-    // CDP 会话断开即代表弹窗页面已经关闭；不再等待浏览器回收 target 或依赖无头环境
-    // 偶尔返回空列表的 getContexts，避免把已关闭弹窗误判成仍在活动。
     await fixture.bringToFront();
-    // 弹窗的 target 会被无头 Chrome 延迟回收；重开时持续等待可建立新 CDP 会话的目标。
-    let reopenedTarget;
-    const pendingReopenedTarget = browser.waitForTarget(async (target) => {
-      if (target.url() !== `chrome-extension://${id}/pages/action.html`) return false;
-      try {
-        const session = await target.createCDPSession();
-        await session.detach();
-        return true;
-      } catch {
-        return false;
-      }
-    });
+    // 打开成功后再从现有和新增目标中选取，拒绝旧目标，打开失败直接上抛。
     await controller.evaluate(() => chrome.action.openPopup());
-    reopenedTarget = await pendingReopenedTarget;
-    popupSession = await (await reopenedTarget).createCDPSession();
+    const reopenedTarget = await browser.waitForTarget((target) =>
+      target !== firstPopup && target.url() === `chrome-extension://${id}/pages/action.html`
+    );
+    popupSession = await reopenedTarget.createCDPSession();
     await waitFor(() => evaluatePopup(() =>
       getComputedStyle(document.querySelector("#browser-toolbox-controls")).display !== "none" &&
       document.querySelectorAll("#browser-toolbox-tool-buttons [data-tool-id]").length > 0
     ).catch(() => false));
+
+    const lastTool = await evaluatePopup(async () => {
+      const last = [...document.querySelectorAll("#browser-toolbox-tool-buttons button[data-tool-id]")].at(-1);
+      last.scrollIntoView({ block: "center" });
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const rect = last.getBoundingClientRect();
+      const header = document.querySelector(".browser-toolbox-action-brand").getBoundingClientRect();
+      const footer = document.querySelector(".browser-toolbox-action-footer").getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      const reachable = !last.disabled && last.contains(hit) && rect.top >= Math.max(0, header.bottom) - 1 &&
+        rect.bottom <= Math.min(innerHeight, footer.top) + 1;
+      scrollTo(0, 0);
+      return { id: last.dataset.toolId, reachable };
+    });
+    assert(lastTool.id === initialTools.ids.at(-1) && lastTool.reachable,
+      `重开的原生弹窗末项应可命中：${JSON.stringify(lastTool)}`);
 
     // 模拟内容超过可用高度，验证实际滚轮和吸顶吸底，而非仅检查 CSS 属性。
     await evaluatePopup(() => {
@@ -636,7 +800,7 @@ async function testNativeActionPopup(browser, id, baseUrl) {
     await waitFor(() => evaluatePopup(() => innerHeight < 200 && document.querySelector("footer").getBoundingClientRect().bottom <= innerHeight + 1));
     await evaluatePopup(() => document.querySelector('[data-entry-id="command:togglePinTab"]').click()).catch(() => {});
     await waitFor(() => controller.evaluate(async (id) => (await chrome.tabs.get(id)).pinned, pinnedId));
-    console.log(`原生动作弹窗：${JSON.stringify({ initial, scrolled, restricted })}`);
+    console.log(`原生动作弹窗：${JSON.stringify({ initial, initialTools, scrolled, restricted })}`);
   } finally {
     if (restoreFullTextSetting) await restoreFullTextSetting();
     await popupSession?.detach().catch(() => {});
@@ -668,6 +832,33 @@ async function testCommandCenterKeyboard(browser, _id, action) {
   await action.keyboard.type("togglePinTab");
   assert(await action.$eval('[aria-selected="true"]', (item) =>
     item.dataset.entryId === "command:togglePinTab"), "移动选项后应能继续搜索。");
+}
+
+// 只在起点设置焦点，后续每个入口都必须能从上一个入口通过真实 Tab 键到达。
+async function checkPopupTabOrder(page, pinned, restricted = false) {
+  const expected = ["settings-link", "url", "title", "markdown"];
+  if (!restricted) expected.push("copy-page", "preview-link", "tables", "images", "highlight");
+  expected.push("open-tab-management");
+  if (!restricted) expected.push("manage-site");
+  expected.push(...pinned, "disable-session");
+  if (!restricted) expected.push("toggle-mouse", "toggle-keyboard", "toggle-drag", "toggle-wheel");
+  expected.push("open-command-center", "all-tools");
+  if (!restricted) expected.push("open-help");
+  await page.focus("#browser-toolbox-open-full-text-search");
+  for (const name of expected) {
+    await page.keyboard.press("Tab");
+    const focused = await page.evaluate(() => {
+      const item = document.activeElement;
+      const rect = (item.closest(".browser-toolbox-enhancement-card") || item).getBoundingClientRect();
+      const header = document.querySelector(".browser-toolbox-action-brand");
+      return { name: item.id.replace("browser-toolbox-", "") || item.dataset.linkFormat ||
+        item.dataset.pageAction || item.dataset.toolId,
+        visible: rect.width > 0 && rect.height > 0 && rect.bottom <= innerHeight + 1 &&
+          rect.top >= (header.contains(item) ? 0 : header.getBoundingClientRect().bottom) - 1 };
+    });
+    assert(focused.name === name && focused.visible,
+      `弹窗 Tab 应到达可见入口 ${name}：${JSON.stringify(focused)}`);
+  }
 }
 
 async function testActionPopup(browser, id, baseUrl) {
@@ -710,10 +901,13 @@ async function testActionPopup(browser, id, baseUrl) {
             "browser-toolbox-session-controls",
             "browser-toolbox-enhancement-summary",
             "browser-toolbox-tools",
+            "not-enabled-error",
           ].some((name) => element.id === name || element.classList.contains(name)) ||
             element.classList.contains("browser-toolbox-action-footer"))
           .map((element) => element.id || [...element.classList].find((name) => name.startsWith("browser-toolbox-action-"))),
-        cards: document.querySelectorAll("#browser-toolbox-tool-buttons [data-tool-id]").length,
+        cards: [...document.querySelectorAll("#browser-toolbox-tool-buttons [data-tool-id]")]
+          .map((button) => button.dataset.toolId),
+        pinned: BrowserToolboxSettingsRepositoryInstance.getSettings().tools.pinnedIds,
         universal: {
           present: Boolean(document.querySelector("#browser-toolbox-universal")),
           actions: ["#browser-toolbox-copy-page", "#browser-toolbox-preview-link", "#browser-toolbox-open-tab-management"]
@@ -721,7 +915,8 @@ async function testActionPopup(browser, id, baseUrl) {
           formats: [...document.querySelectorAll("#browser-toolbox-universal [data-link-format]")]
             .map((node) => node.dataset.linkFormat),
         },
-        sectionGeometry: ["#browser-toolbox-enhancement-summary", "#browser-toolbox-tools"].map((selector) => {
+        sectionGeometry: ["#browser-toolbox-universal", "#browser-toolbox-controls", "#browser-toolbox-tools",
+          "#browser-toolbox-session-controls", "#browser-toolbox-enhancement-summary"].map((selector) => {
           const rect = document.querySelector(selector).getBoundingClientRect();
           return { top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
         }),
@@ -757,12 +952,26 @@ async function testActionPopup(browser, id, baseUrl) {
                 getComputedStyle(element).visibility !== "hidden" && element.getBoundingClientRect().width > 0 };
           }),
         fullTextLabel: BrowserToolboxI18n.message("tabFullTextAction"),
-        status: (() => {
-          const element = document.querySelector("#browser-toolbox-action-status");
+        statuses: [
+          ".browser-toolbox-action-brand > p#browser-toolbox-action-status:last-child",
+          "#browser-toolbox-tools p#browser-toolbox-tool-status",
+          ".browser-toolbox-action-footer > p#browser-toolbox-footer-status",
+        ].map((selector) => {
+          const element = document.querySelector(selector);
+          if (!element) return null;
           return { tag: element.tagName, hidden: element.hidden, role: element.getAttribute("role"),
             live: element.getAttribute("aria-live"), text: element.textContent };
+        }),
+        settingsLink: (() => {
+          const link = document.querySelector(".browser-toolbox-action-brand > a#browser-toolbox-settings-link");
+          return link?.href === chrome.runtime.getURL("pages/mouse_options.html") && link.target === "_blank" &&
+            link.getBoundingClientRect().width > 0 && link.getBoundingClientRect().height > 0 &&
+            link.dataset.toolboxIcon === "settings" && link.querySelector("svg path")?.getBBox().width > 0 &&
+            link.getAttribute("aria-label") === BrowserToolboxI18n.message("openSettings") && link.tabIndex === 0;
         })(),
-        settingsLink: document.querySelector("#browser-toolbox-settings-link")?.getAttribute("href") || "",
+        settingsTargets: [...shell.querySelectorAll('a[href*="mouse_options.html"]')].map((link) => link.id),
+        duplicateEntries: Boolean(shell.querySelector("#browser-toolbox-settings-footer-link, #browser-toolbox-tool-settings-link")) ||
+          shell.querySelectorAll("#browser-toolbox-all-tools").length !== 1,
         legacyDetails: Boolean(document.querySelector("#browser-toolbox-site-details")),
       };
     });
@@ -783,40 +992,45 @@ async function testActionPopup(browser, id, baseUrl) {
         "browser-toolbox-action-brand",
         "browser-toolbox-universal",
         "browser-toolbox-controls",
+        "browser-toolbox-tools",
         "browser-toolbox-session-controls",
         "browser-toolbox-enhancement-summary",
-        "browser-toolbox-tools",
+        "not-enabled-error",
         "browser-toolbox-action-footer",
       ].join(">"),
-      `动作弹窗菜单顺序应为浏览增强在快捷工具上方：${JSON.stringify(state.layers)}`,
+      `快捷工具应紧跟当前站点，位于全站会话和浏览增强之前：${JSON.stringify(state.layers)}`,
     );
-    assert(state.sectionGeometry.every((rect) => rect.width > 0 && rect.height > 0) &&
-      state.sectionGeometry[0].bottom <= state.sectionGeometry[1].top + 1,
-    `浏览增强和快捷工具的实际显示顺序应与菜单顺序一致：${JSON.stringify(state.sectionGeometry)}`);
+    assert(state.sectionGeometry.every((rect, index, sections) => rect.width > 0 && rect.height > 0 &&
+      (index === 0 || sections[index - 1].bottom <= rect.top + 1)),
+    `弹窗各分区实际显示顺序应与菜单顺序一致：${JSON.stringify(state.sectionGeometry)}`);
     assert(
-      state.cards === state.expectedCards,
-      `动作弹窗应显示所有已配置的可用快捷工具：${JSON.stringify(state)}`,
+      state.cards.length === state.expectedCards && state.cards.join(",") === state.pinned.join(","),
+      `动作弹窗应按固定顺序显示所有已配置的可用快捷工具：${JSON.stringify(state)}`,
     );
-    assert(state.cards === state.icons, "动作弹窗工具卡片应使用本地图标。 ");
+    assert(state.cards.length === state.icons, "动作弹窗工具卡片应使用本地图标。 ");
+    assert(await action.$eval('#browser-toolbox-tool-buttons [data-tool-id="qr.code"]', (button) =>
+      button.querySelector("strong")?.textContent === BrowserToolboxI18n.message("toolQrCode") &&
+      button.querySelector("svg path")?.getBBox().width > 0), "固定的二维码卡片应显示本地化标题和图标。");
     assert(
       state.footerEntries.join(",") === [
         "browser-toolbox-open-command-center", "browser-toolbox-all-tools",
-        "browser-toolbox-settings-footer-link", "browser-toolbox-open-help", "browser-toolbox-action-status",
-      ].join(",") && !state.legacyDetails && state.settingsLink.includes("mouse_options.html"),
-      `动作弹窗应保留四个底部入口及状态节点，并将全文搜索放入顶栏：${JSON.stringify(state)}`,
+        "browser-toolbox-open-help", "browser-toolbox-footer-status",
+      ].join(",") && !state.legacyDetails && state.settingsLink && !state.duplicateEntries &&
+        state.settingsTargets.join(",") === "browser-toolbox-settings-link",
+      `动作弹窗只保留顶栏设置和底栏全部工具，底栏共三个入口：${JSON.stringify(state)}`,
     );
     assert(
       state.fullTextEntry && state.fullTextEntry.tag === "BUTTON" && state.fullTextEntry.type === "button" &&
         state.fullTextEntry.icon === "search" && state.fullTextEntry.svg && state.fullTextEntry.visible &&
         state.fullTextEntry.tabIndex === 0 && state.fullTextEntry.label === state.fullTextLabel &&
         state.fullTextEntry.pathWidth > 0 && state.fullTextEntry.pathHeight > 0 &&
-        state.footerLinks.length === 4 &&
-        state.footerLinks.map((item) => item.tag).join(",") === "BUTTON,BUTTON,A,BUTTON" &&
-        state.footerLinks.map((item) => item.icon).join(",") === "command,grid,settings,info" &&
+        state.footerLinks.length === 3 &&
+        state.footerLinks.every((item) => item.tag === "BUTTON" && item.type === "button") &&
+        state.footerLinks.map((item) => item.icon).join(",") === "command,grid,info" &&
         state.footerLinks.every((item) => item.svg && item.visible && item.label && item.tabIndex === 0) &&
-        state.status.tag === "P" && state.status.hidden && state.status.role === "status" &&
-        state.status.live === "polite" && state.status.text === "",
-      `顶栏全文搜索及底部四个入口的图标、名称和初始状态语义应完整：${JSON.stringify(state)}`,
+        state.statuses.every((status) => status?.tag === "P" && status.hidden && status.role === "status" &&
+          status.live === "polite" && status.text === ""),
+      `顶栏和底栏入口的图标、名称及三处初始状态语义应完整：${JSON.stringify(state)}`,
     );
     assert(
       state.footerLinks[0].path && state.footerLinks[0].pathWidth > 0 &&
@@ -867,17 +1081,7 @@ async function testActionPopup(browser, id, baseUrl) {
       `动作弹窗窄屏布局不应横向溢出或逐字换行：${JSON.stringify(narrow)}`,
     );
     await action.screenshot({ path: "/tmp/browser-toolbox-quick-tools-popup-narrow.png", fullPage: true });
-    await action.focus("#browser-toolbox-open-full-text-search");
-    await action.keyboard.press("Tab");
-    assert(await action.evaluate(() => document.activeElement?.id) === "browser-toolbox-settings-link",
-      "顶栏全文搜索后的 Tab 顺序应进入设置图标按钮。");
-    await action.focus("#browser-toolbox-open-command-center");
-    for (const expected of ["browser-toolbox-all-tools",
-      "browser-toolbox-settings-footer-link", "browser-toolbox-open-help"]) {
-      await action.keyboard.press("Tab");
-      assert(await action.evaluate(() => document.activeElement?.id) === expected,
-        `命令中心后的 Tab 顺序应保留底部入口 ${expected}。`);
-    }
+    await checkPopupTabOrder(action, state.cards);
     await testCommandCenterKeyboard(browser, id, action);
   } finally {
     await action.close().catch(() => {});
@@ -893,6 +1097,7 @@ async function testActionPopup(browser, id, baseUrl) {
     );
     const restrictedState = await restricted.evaluate(() => ({
       notice: getComputedStyle(document.querySelector("#not-enabled-error")).display !== "none",
+      helpDisabled: document.querySelector("#browser-toolbox-open-help").disabled,
       controls: getComputedStyle(document.querySelector("#browser-toolbox-controls")).display,
       enhancements: getComputedStyle(document.querySelector("#browser-toolbox-enhancement-summary")).display,
       footer: getComputedStyle(document.querySelector(".browser-toolbox-action-footer")).display,
@@ -902,10 +1107,27 @@ async function testActionPopup(browser, id, baseUrl) {
       })(),
       statusHidden: document.querySelector("#browser-toolbox-action-status").hidden,
     }));
-    assert(restrictedState.notice && restrictedState.controls === "none" && restrictedState.enhancements === "none" &&
+    assert(restrictedState.notice && restrictedState.helpDisabled &&
+      restrictedState.controls === "none" && restrictedState.enhancements === "none" &&
       restrictedState.footer !== "none" && restrictedState.fullTextVisible && restrictedState.statusHidden,
       "受限页面应只隐藏站点控制，保留底部入口及隐藏状态提示，不得误显示增强开关。 ");
     await restricted.bringToFront();
+    await restricted.setViewport({ width: 350, height: 760, deviceScaleFactor: 1 });
+    const restrictedOrder = await restricted.evaluate(() => {
+      const sections = ["#browser-toolbox-universal", "#browser-toolbox-tools",
+        "#browser-toolbox-session-controls", "#not-enabled-error", ".browser-toolbox-action-footer"];
+      return sections.map((selector) => {
+        const node = document.querySelector(selector);
+        const rect = node.getBoundingClientRect();
+        return { index: [...node.parentElement.children].indexOf(node),
+          top: rect.top, bottom: rect.bottom, height: rect.height };
+      });
+    });
+    assert(restrictedOrder.every((item, index, list) => item.height > 0 && (index === 0 ||
+      (list[index - 1].index < item.index && list[index - 1].bottom <= item.top + 1))),
+      `受限页的可见分区与文档顺序应一致：${JSON.stringify(restrictedOrder)}`);
+    await checkPopupTabOrder(restricted, await restricted.evaluate(() =>
+      BrowserToolboxSettingsRepositoryInstance.getSettings().tools.pinnedIds), true);
     await restricted.screenshot({ path: "/tmp/browser-toolbox-quick-tools-popup-restricted.png", fullPage: true });
   } finally {
     await restricted.close().catch(() => {});
@@ -996,7 +1218,107 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
     tab.url === url).id, url);
   const pin = '[data-entry-id="command:togglePinTab"]';
   const windows = [];
+  let restoreWindow;
+  const failures = [];
   try {
+    // 仅在本脚本启动的无头窗口中，导航前用空白页量取未模拟的实际内容区。
+    if (headless) {
+      const viewport = fixture.viewport();
+      assert(fixture.url() === "about:blank" && viewport?.width === 800 && viewport.height === 600,
+        "命令来源应从原始 800×600 空白页开始。");
+      const client = await fixture.createCDPSession();
+      // 准备共用一个截止时间。各项变更只发一次，之后仅逐帧读取同一窗口。
+      const started = performance.now();
+      const deadline = started + 5000;
+      const samples = {};
+      let phase = "读取原外窗";
+      const bounded = async (operation) => {
+        const remaining = deadline - performance.now();
+        const message = `命令来源尺寸准备超时：${phase}`;
+        assert(remaining > 0, message);
+        const result = await withTimeout(operation(), remaining, message);
+        assert(performance.now() < deadline, message);
+        return result;
+      };
+      try {
+        const readWindow = () => bounded(() => client.send("Browser.getWindowForTarget"));
+        const { windowId, bounds } = await readWindow();
+        samples.original = bounds;
+        const { left, top, width, height } = bounds;
+        assert(bounds.windowState === "normal", "命令来源须属于独立普通窗口。");
+        const stableSize = async (label, accepts) => {
+          phase = label;
+          const trace = { count: 0, first: null, last: null };
+          samples[label] = trace;
+          let previous;
+          for (;;) {
+            const size = await bounded(() => fixture.evaluate(async (nextFrame) => {
+              if (nextFrame) await new Promise((resolve) => requestAnimationFrame(resolve));
+              return { width: innerWidth, height: innerHeight, outerWidth, outerHeight };
+            }, trace.count > 0));
+            const sample = { size, bounds: null, sameWindow: null };
+            trace.first ??= sample;
+            trace.last = sample;
+            trace.count++;
+            const current = await readWindow();
+            sample.bounds = current.bounds;
+            sample.sameWindow = current.windowId === windowId;
+            assert(sample.sameWindow && current.bounds.windowState === "normal",
+              "命令来源不再属于原普通窗口。");
+            const valid = size.width > 0 && size.height > 0 &&
+              size.outerWidth === current.bounds.width && size.outerHeight === current.bounds.height &&
+              accepts(size);
+            if (valid && previous && previous.bounds.left === current.bounds.left &&
+              previous.bounds.top === current.bounds.top &&
+              Object.keys(size).every((key) => size[key] === previous.size[key])) return size;
+            previous = valid ? sample : null;
+          }
+        };
+        phase = "解除空白页模拟";
+        await bounded(() => fixture.setViewport(null));
+        const initial = await stableSize("确认原生内容区", (size) =>
+          size.outerWidth === width && size.outerHeight === height &&
+          size.width <= width && size.height < height);
+        if (initial.width < viewport.width || initial.height < viewport.height) {
+          // 来源页在失效目标用例中会关闭，退出时通过浏览器会话按原窗口编号恢复。
+          restoreWindow = async () => {
+            const session = await browser.target().createCDPSession();
+            try {
+              const original = { left, top, width, height };
+              await session.send("Browser.setWindowBounds", { windowId, bounds: original });
+              await waitFor(async () => {
+                const { bounds } = await session.send("Browser.getWindowBounds", { windowId });
+                return bounds.windowState === "normal" &&
+                  Object.keys(original).every((key) => bounds[key] === original[key]);
+              }, 5000);
+              console.log("命令来源外窗已恢复", original);
+            } finally {
+              await session.detach();
+            }
+          };
+          phase = "调整原外窗";
+          await bounded(() => client.send("Browser.setWindowBounds", { windowId, bounds: {
+            width: width + Math.max(0, viewport.width - initial.width),
+            height: height + Math.max(0, viewport.height - initial.height),
+          } }));
+        }
+        const natural = await stableSize("确认外窗承载", (size) =>
+          size.width >= viewport.width && size.height >= viewport.height &&
+          size.outerWidth >= size.width && size.outerHeight > size.height);
+        phase = "恢复空白页模拟";
+        await bounded(() => fixture.setViewport(viewport));
+        const actual = await stableSize("确认原测试视口", (size) =>
+          size.width === viewport.width && size.height === viewport.height &&
+          size.outerWidth === natural.outerWidth && size.outerHeight === natural.outerHeight);
+        phase = "准备完成";
+        console.log("命令来源尺寸", { initial, natural, actual });
+      } finally {
+        console.log("命令来源尺寸回读", JSON.stringify({
+          phase, elapsedMs: Math.round(performance.now() - started), samples,
+        }));
+        await client.detach();
+      }
+    }
     await fixture.goto(`${baseUrl}/html`);
     await fixture.evaluate(() => document.title = "命令目标网页");
     await fixture.waitForFunction(() => document.documentElement.hasAttribute("data-bt-theme"));
@@ -1102,6 +1424,20 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
     await setTextarea(styledPanel, "#command-center-search", "tab");
     await styledPanel.waitForFunction(() => {
       const list = document.querySelector("#command-center-results");
+      return list.children.length > 3 && list.children[3].getBoundingClientRect().bottom <=
+        list.getBoundingClientRect().bottom && innerHeight > 350;
+    });
+    // 按实际三行占高缩小来源页，覆盖父页传入的可用高度与第四行滚动。
+    const compactHeight = await styledPanel.evaluate(() => {
+      const list = document.querySelector("#command-center-results");
+      const third = list.children[2].getBoundingClientRect();
+      const shell = document.querySelector("main").getBoundingClientRect();
+      return Math.ceil(shell.height - list.getBoundingClientRect().bottom + third.bottom + 12 + 44);
+    });
+    const viewport = await fixture.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+    await fixture.setViewport({ ...viewport, height: compactHeight });
+    await styledPanel.waitForFunction(() => {
+      const list = document.querySelector("#command-center-results");
       const bottom = list.getBoundingClientRect().bottom;
       const options = list.querySelectorAll("li");
       return options.length > 3 && options[2].getBoundingClientRect().bottom <= bottom &&
@@ -1111,6 +1447,8 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
     for (let i = 0; i < 3; i++) await fixture.keyboard.press("ArrowDown");
     assert(await styledPanel.evaluate(() => document.querySelector("#command-center-results").scrollTop > 0 &&
       document.querySelector(".selected").dataset.entryIndex === "3"), "紧凑搜索列表应能继续选中并滚动到第四行。");
+    await fixture.setViewport(viewport);
+    await styledPanel.waitForFunction(() => innerHeight > 350);
     await styledPanel.evaluate(() => {
       const input = document.querySelector("#command-center-search");
       input.value = document.querySelector(".selected .title").textContent;
@@ -1219,14 +1557,52 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
 
     await closed(fixture);
     for (const [entry, path] of [["tool:json.format", "/pages/tools/index.html?tool=json.format"],
+      ["tool:qr.code", "/pages/tools/index.html?tool=qr.code&source=command"],
+      ["management:duplicates", "/pages/tab_list.html"],
+      ["management:workspace", "/pages/tab_list.html"],
+      ["management:clips", "/pages/tab_full_text_search.html"],
       ["setting:mouse", "/pages/mouse_options.html#mouse"]]) {
       const palette = await openCenter();
       const selector = `[data-entry-id="${entry}"]`;
+      if (entry === "tool:qr.code") {
+        await setTextarea(palette, "#command-center-search", "qrcode");
+        await palette.waitForSelector(`${selector}[aria-selected="true"]`);
+      }
       const before = await tabCount();
       await prepareCommandEntry(fixture, palette, selector);
+      if (headless && entry.startsWith("management:")) {
+        const size = await fixture.evaluate(() => [innerWidth, innerHeight, outerWidth, outerHeight]);
+        assert(size[0] === 800 && size[1] === 600, "紧凑场景后必须恢复原测试视口。");
+        console.log("管理行来源内外尺寸", entry, size);
+      }
+      // 被动观察原单击，保留原节点和中心，避免把其他行或其他标签的响应当成成功。
+      const receipt = entry.startsWith("management:") ? await palette.evaluateHandle((selector) => {
+        const row = document.querySelector(selector);
+        const box = row.getBoundingClientRect();
+        const x = box.x + box.width / 2, y = box.y + box.height / 2;
+        const events = [];
+        const controller = new AbortController();
+        for (const type of ["pointerdown", "pointerup", "click"]) {
+          document.addEventListener(type, (event) => {
+            const hit = event.isTrusted && event.button === 0 && row.contains(event.target) &&
+              Math.abs(event.clientX - x) < 1 && Math.abs(event.clientY - y) < 1;
+            events.push(hit ? type : "unexpected");
+          }, { passive: true, capture: true, signal: controller.signal });
+        }
+        return () => {
+          controller.abort();
+          return { x, y, events: events.join(",") };
+        };
+      }, selector) : null;
+      const existing = new Set(browser.targets());
       const [destination] = await Promise.all([
-        browser.waitForTarget((target) => target.url().startsWith(`chrome-extension://${id}${path}`), { timeout: 5000 })
+        browser.waitForTarget((target) => !existing.has(target) &&
+          target.url().startsWith(`chrome-extension://${id}${path}`), { timeout: 5000 })
           .catch(async (error) => {
+            if (receipt) {
+              console.log("管理目标失败时的单击", entry,
+                await receipt.evaluate((finish) => finish()).catch(() => "原框架不可读"));
+            }
             const panelState = await palette.evaluate((targetSelector) => {
               const row = document.querySelector(targetSelector);
               const list = document.querySelector("#command-center-results");
@@ -1263,8 +1639,39 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
           }),
         palette.locator(selector).click(),
       ]);
+      if (receipt) {
+        const result = await receipt.evaluate((finish) => finish());
+        await receipt.dispose();
+        assert(result.events === "pointerdown,pointerup,click",
+          `管理行未收到唯一一次可信中心左击：${entry} ${JSON.stringify(result)}`);
+        console.log("管理行真实单击与新目标", entry, result);
+      }
       assert(await tabCount() === before + 1, "打开工作台或设置只应增加目的地标签。");
-      await (await destination.page()).close();
+      const opened = await destination.page();
+      if (entry.startsWith("management:")) {
+        const selector = {
+          "management:duplicates": '#view-duplicates[aria-pressed="true"]',
+          "management:workspace": "#workspace-dialog[open]",
+          "management:clips": "#empty-clips:not([hidden])",
+        }[entry];
+        await opened.waitForSelector(selector, { visible: true });
+        if (entry === "management:clips") {
+          await opened.waitForFunction(() => document.hasFocus() && document.activeElement?.id === "empty-clips");
+        }
+        assert(opened.url() === `chrome-extension://${id}${path}`, "管理页不能残留入口参数");
+        assert(await opened.evaluate(() =>
+          !document.querySelector("dialog[open]:not(#workspace-dialog), #clips-list > *") &&
+          !document.querySelector("#tabs input[data-tab-id]:checked, #selected-tabs [data-remove-tab-id]") &&
+          (document.querySelector("#search-query")?.value || "") === "" &&
+          !document.querySelector("#search-stop:not([hidden])")
+        ), "管理入口不能代选、开始搜索、导出或进入操作确认");
+      }
+      if (entry === "tool:qr.code") {
+        await opened.waitForSelector('body[data-tool-ready="true"][data-tool-id="qr.code"] #qr-preview');
+        assert(await opened.$eval("#tool-input", (input) => input.value === ""), "命令入口应打开空白二维码工作台。");
+      }
+      await opened.close();
+      if (entry.startsWith("management:")) await waitFor(async () => await tabCount() === before);
     }
     const staleCenter = await newPage(browser);
     pages.push(staleCenter);
@@ -1394,11 +1801,20 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
       assert(JSON.stringify(actual) === JSON.stringify(remaining), `${command} 应关闭该侧全部普通标签，保留固定标签和另一侧。`);
     }
     console.log("批量关闭已校验范围，移动到其他窗口的来源标签仍可固定，原有 K 快捷键正常。");
+  } catch (error) {
+    failures.push(error);
   } finally {
     await Promise.allSettled(windows.map((windowId) =>
       worker.evaluate((id) => chrome.windows.remove(id), windowId)));
     await Promise.allSettled(pages.filter((page) => !page.isClosed()).map((page) => page.close()));
+    try {
+      await restoreWindow?.();
+    } catch (error) {
+      failures.push(error);
+    }
   }
+  if (failures.length === 1) throw failures[0];
+  if (failures.length === 2) throw new AggregateError(failures, "命令阶段和外窗恢复均失败");
 }
 
 async function testLiveTabList(browser, id, baseUrl) {
@@ -3053,6 +3469,25 @@ export async function testSettings(browser, id) {
     assert(counts.auto === 5, "设置页应有五种自动格式化开关。 ");
     assert(counts.groups === 4 && counts.panels === 12, "设置页应收敛为四大分组和十二个功能分区。 ");
     assert(counts.directory === counts.expectedDirectory && counts.openLinks === counts.expectedDirectory, "工具总览应由注册表生成完整工具目录。 ");
+    assert(await page.evaluate(() =>
+      document.querySelector('#action-tool-list input[data-tool-id="qr.code"]')?.checked &&
+      document.querySelector('#context-menu-tool-list input[data-tool-id="qr.code"]')?.checked &&
+      document.querySelector('#browser-tool-directory a[href$="?tool=qr.code&source=settings"]')?.target === "_blank"),
+    "二维码应可同时加入弹窗和右键菜单，并从工具总览独立打开。");
+    const worker = await (await browser.waitForTarget((target) => target.type() === "service_worker" &&
+      target.url() === `chrome-extension://${id}/background_scripts/main.js`)).worker();
+    const menuReady = await worker.evaluate(async () => {
+      // 只采集菜单构造参数，不替换浏览器当前安装的原生菜单。
+      const items = [];
+      const contextMenus = { create: (item) => items.push(item), removeAll: (done) => done() };
+      const api = BrowserToolboxToolContextMenuManager;
+      const manager = new api.ToolContextMenuManager({ contextMenus });
+      await manager.reconcile(await BrowserToolboxSettingsRepositoryInstance.ensureLoaded(BrowserToolboxCommandRegistry));
+      return [[api.ROOT_ID, api.configuredToolIdForMenu("qr.code")], [api.ALL_TOOLS_ID, api.toolIdForMenu("qr.code")]]
+        .every(([parent, id]) => items.some((item) => item.id === id && item.parentId === parent &&
+          item.contexts.includes("all") && item.title === BrowserToolboxI18n.message("toolQrCode")));
+    });
+    assert(menuReady, "已配置的二维码应同时出现在右键快捷入口和全部工具子菜单。");
     await focusTargetPage(browser, page);
     await page.screenshot({ path: "/tmp/browser-toolbox-settings-tools-overview.png", fullPage: true });
     const center = await newPage(browser);
@@ -3069,6 +3504,9 @@ export async function testSettings(browser, id) {
         await center.waitForSelector('[data-entry-id="setting:tools"]');
         await center.waitForFunction((enabled) =>
           Boolean(document.querySelector('[data-entry-id="tool:json.format"]')) === enabled, {}, enabled);
+        assert(await center.evaluate((enabled) =>
+          Boolean(document.querySelector('[data-entry-id="tool:qr.code"]')) === enabled, enabled),
+        "二维码命令入口应与工具总开关同步。");
         if (!enabled) {
           const rejected = await center.evaluate(() => chrome.runtime.sendMessage({
             handler: "browserToolbox.invoke",
@@ -3114,28 +3552,47 @@ async function main() {
   let browser;
   let chromeProcess;
   let userDataDir;
-  let cleanupPromise;
+  let cleanupPromise, starting;
+  const startup = new AbortController();
+  let completedId;
+  let failed = false;
   const cleanup = () => cleanupPromise ||= (async () => {
-    await withTimeout(Promise.resolve(browser?.disconnect()), 2000, "断开浏览器超时").catch(() => {});
-    if (chromeProcess) {
-      try { chromeProcess.kill("SIGTERM"); } catch (_) { /* 浏览器可能已自行退出。 */ }
-      await withTimeout(chromeProcess.status, 2000, "浏览器退出超时").catch(async () => {
-        try { chromeProcess.kill("SIGKILL"); } catch (_) { /* 仅结束本次测试创建的进程。 */ }
-        await chromeProcess.status.catch(() => {});
-      });
+    // 启动器移交前仍拥有进程和目录，必须等它完成回收后才能退出。
+    if (starting) await starting.catch(() => {});
+    await withTimeout(Promise.resolve().then(() => browser?.disconnect()), 2000, "断开浏览器超时")
+      .catch(() => {});
+    const exited = !chromeProcess || await stopBrowserProcess(chromeProcess);
+    let shutdown = true;
+    try {
+      await server.shutdown();
+    } catch {
+      shutdown = false;
+      console.warn("快捷工具 E2E 未能确认本地服务关闭。");
     }
-    await server.shutdown();
-    if (userDataDir) await Deno.remove(userDataDir, { recursive: true }).catch(() => {});
+    const removed = !userDataDir || await removeBrowserProfile(userDataDir);
+    return exited && shutdown && removed;
   })();
-  const onTerminate = () => { cleanup().finally(() => Deno.exit(143)); };
-  if (Deno.build.os !== "windows") Deno.addSignalListener("SIGTERM", onTerminate);
+  const interrupt = (code) => {
+    if (startup.signal.aborted) return;
+    startup.abort();
+    cleanup().finally(() => Deno.exit(code));
+  };
+  const onTerminate = () => interrupt(143);
+  const onInterrupt = () => interrupt(130);
+  if (Deno.build.os !== "windows") {
+    Deno.addSignalListener("SIGTERM", onTerminate);
+    Deno.addSignalListener("SIGINT", onInterrupt);
+  }
   const closeOnboarding = async (target) => {
     if (target.type() !== "page" || !target.url().includes("/pages/onboarding.html")) return;
     const onboardingPage = await target.page().catch(() => null);
     await onboardingPage?.close().catch(() => {});
   };
   try {
-    ({ browser, process: chromeProcess, userDataDir } = await startBrowser(server.addr.port));
+    starting = startBrowser(server.addr.port, [], puppeteer, startup.signal);
+    ({ browser, process: chromeProcess, userDataDir } = await starting);
+    starting = null;
+    startup.signal.throwIfAborted();
     browser.on("targetcreated", closeOnboarding);
     browser.on("targetchanged", closeOnboarding);
     const id = await extensionId(browser);
@@ -3149,13 +3606,39 @@ async function main() {
     await runStage(browser, "编码转换与无效令牌", () => testToolPages(browser, id));
     await runStage(browser, "文档格式化器", () => testDocumentFormatter(browser, baseUrl));
     await runStage(browser, "启动页与新标签页去重", () => testStartupDeduplication(browser, id, baseUrl));
-    console.log(`快捷工具 E2E 通过：扩展 ${id}，目录、工具页、令牌失败闭环、五种文档格式和无限工具选择。`);
+    completedId = id;
+  } catch (error) {
+    failed = true;
+    throw error;
   } finally {
-    browser?.off("targetcreated", closeOnboarding);
-    browser?.off("targetchanged", closeOnboarding);
-    if (Deno.build.os !== "windows") Deno.removeSignalListener("SIGTERM", onTerminate);
-    await cleanup();
+    let detached = true;
+    try {
+      browser?.off("targetcreated", closeOnboarding);
+      browser?.off("targetchanged", closeOnboarding);
+    } catch {
+      detached = false;
+      console.warn("快捷工具 E2E 未能确认监听器已移除。");
+    }
+    // 直到最后一个清理步骤结束都保留信号监听，重复中断共用同一次回收。
+    let cleaned;
+    try {
+      cleaned = await cleanup();
+    } finally {
+      if (Deno.build.os !== "windows") {
+        for (const [name, listener] of [["SIGINT", onInterrupt], ["SIGTERM", onTerminate]]) {
+          try {
+            Deno.removeSignalListener(name, listener);
+          } catch {
+            detached = false;
+            console.warn("快捷工具 E2E 未能确认信号监听已移除。");
+          }
+        }
+      }
+    }
+    // 仅弹窗模式提前返回也要核对回收结果，已有异常始终优先。
+    if (!failed && (!cleaned || !detached)) throw new Error("快捷工具 E2E 资源回收未确认。");
   }
+  console.log(`快捷工具 E2E 通过：扩展 ${completedId}，目录、工具页、令牌失败闭环、五种文档格式和无限工具选择。`);
 }
 
 if (import.meta.main) await main();

@@ -42,12 +42,12 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const assert = (value, message) => {
   if (!value) throw new Error(message);
 };
-async function wait(predicate) {
+async function wait(predicate, stage = "") {
   for (let index = 0; index < 300; index++) {
     if (await predicate()) return;
     await sleep(20);
   }
-  throw new Error("等待输入状态超时");
+  throw new Error(stage ? `等待输入状态超时（${stage}）` : "等待输入状态超时");
 }
 async function run(name, extensionPath, expectedPlan) {
   const profile = await Deno.makeTempDir({ prefix: "browser-toolbox-input-compare-" });
@@ -127,6 +127,7 @@ async function run(name, extensionPath, expectedPlan) {
                 inputEnabled: host.engine?.enabled?.(),
                 scrollClosed: globalThis.BrowserToolboxScrollControllerInstance?.closed,
                 gestureActive: Boolean(globalThis.BrowserToolboxMouseControllerInstance?.gesture),
+                gesturePhase: globalThis.BrowserToolboxMouseControllerInstance?.gesture?.state,
               };
             }
             if (operation === "invoke") {
@@ -466,10 +467,26 @@ async function run(name, extensionPath, expectedPlan) {
       });
       await check("设备本机整套回退覆盖全部 frame 与后续新文档", async () => {
         await reset();
-        await page.mouse.move(900, 130);
+        // 全宽编辑区会随字体移动。在内层滚动框右侧的正文空白处画同一条向下轨迹。
+        const startY = await page.evaluate(() => {
+          const box = document.getElementById("nested").getBoundingClientRect();
+          const y = Math.ceil(box.top) + 40;
+          if (
+            scrollY !== 0 || box.right >= 900 || y + 80 >= box.bottom ||
+            document.elementFromPoint(900, y) !== document.body ||
+            document.elementFromPoint(900, y + 80) !== document.body
+          ) {
+            throw new Error("回退手势起止点必须落在页首正文空白处");
+          }
+          return y;
+        });
+        await page.mouse.move(900, startY);
         await page.mouse.down({ button: "right" });
-        await page.mouse.move(900, 210, { steps: 6 });
-        await wait(async () => (await inspect("state"))?.gestureActive);
+        await page.mouse.move(900, startY + 80, { steps: 6 });
+        await wait(async () => {
+          const state = await inspect("state");
+          return state?.gestureActive && state.gesturePhase === "ACTIVE";
+        }, "回退前右键手势激活");
         const result = await options.evaluate(() =>
           chrome.runtime.sendMessage({
             handler: "browserToolbox.runtimeMaintenance",
@@ -482,6 +499,7 @@ async function run(name, extensionPath, expectedPlan) {
           "回退应完成整套 frame 恢复",
         );
         const frames = await inspect("state", {}, true);
+        assert(frames.length === 2, "回退后必须同时读到主帧和子帧");
         assert(
           frames.every((state) => state.plan === 1 && !state.independent),
           "不能残留混合输入引擎",
@@ -497,7 +515,7 @@ async function run(name, extensionPath, expectedPlan) {
           "试用选择不能同步",
         );
         await page.reload();
-        await wait(async () => (await inspect("state"))?.ready);
+        await wait(async () => (await inspect("state"))?.ready, "回退后新文档就绪");
         assert((await inspect("state")).plan === 1, "后续文档应保持设备兼容选择");
       });
     }

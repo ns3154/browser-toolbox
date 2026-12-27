@@ -10,6 +10,49 @@
     syncPublish: "recovery-sync",
   };
 
+  async function readLocale() {
+    const store = globalThis.BrowserToolboxConfigurationStore;
+    const local = globalThis.chrome?.storage?.local;
+    try {
+      // 同步代次只含键盘字段。本机事务未结束时仅采用事务前的工具箱分片。
+      const { state, index } = store.KEYS;
+      const values = await local.get([state, index]);
+      const hasGeneration = (data) => Object.hasOwn(data, state) || Object.hasOwn(data, index);
+      let language;
+      if (!hasGeneration(values)) {
+        // 仅旧配置走兼容层。跨区读取期间若出现事务，不能采用刚读到的投影。
+        language = await globalThis.BrowserToolboxSettingsStorageInstance.getStoredLocale();
+        if (hasGeneration(await local.get([state, index]))) return "auto";
+      } else {
+        let committed = values[index];
+        if (Object.hasOwn(values, state)) {
+          const journal = values[state];
+          if (journal?.formatVersion !== store.FORMAT_VERSION) return "auto";
+          if (["COMMITTED", "ABORTED"].includes(journal.phase)) {
+            // 旧版终态可能只留下独立索引。明确为空或损坏时不能改读其他代次。
+            if (Object.hasOwn(journal, "committedIndex")) committed = journal.committedIndex;
+          } else if (["PREPARED", "APPLYING", "RECOVERING"].includes(journal.phase)) {
+            committed = journal.beforeIndex;
+          } else {
+            return "auto";
+          }
+        }
+        const toolbox = committed?.fields?.toolbox;
+        if (!toolbox) return "auto";
+        const fields = await store.readGeneration(
+          { ...committed, fields: { toolbox } },
+          local,
+          { legacyLocalChunks: true },
+        );
+        language = fields.toolbox?.general?.language;
+      }
+      return i18n.supportedLocales.includes(language) ? language : "auto";
+    } catch (_) {
+      // 无法确认代次、分片或存储来源时跟随浏览器，不读取残留投影或展示异常。
+      return "auto";
+    }
+  }
+
   function recordText(record) {
     if (record.status === "absent") return message("recoveryStateAbsent");
     if (record.status === "unsupported") return message("recoveryStateUnsupported");
@@ -119,6 +162,11 @@
     const conflictResult = document.getElementById("recovery-conflict-result");
     let busy = false;
     let lastReport = null;
+    let pendingConflict = null;
+    const showMessage = (node, key) => {
+      node.dataset.i18n = key;
+      node.textContent = message(key);
+    };
     const terminal = (name) => {
       const record = lastReport?.records?.[name];
       return lastReport?.status === "available" && record?.status === "present" &&
@@ -134,8 +182,11 @@
       busy = true;
       updateControls();
       document.querySelector(".recovery-card").setAttribute("aria-busy", "true");
+      delete exportStatus.dataset.i18n;
       exportStatus.textContent = "";
-      conflictResult.textContent = message("recoveryConflictSelect");
+      pendingConflict = null;
+      showMessage(conflictResult, "recoveryConflictSelect");
+      let report;
       delete conflictResult.dataset.status;
       try {
         let version = null;
@@ -144,17 +195,19 @@
         } catch (_) {
           // 扩展版本不可读时仍允许导出不含版本的诊断。
         }
-        const report = await diagnostics.inspect(globalThis.chrome?.storage?.local, version);
+        report = await diagnostics.inspect(globalThis.chrome?.storage?.local, version);
         lastReport = report;
         render(report);
         if (shouldExport) {
           download(report);
-          exportStatus.textContent = message("recoveryExported");
+          showMessage(exportStatus, "recoveryExported");
         }
       } catch (_) {
-        lastReport = null;
-        if (shouldExport) exportStatus.textContent = message("recoveryExportFailed");
-        else render({ status: "unavailable" });
+        if (shouldExport) showMessage(exportStatus, "recoveryExportFailed");
+        if (!report) {
+          lastReport = { status: "unavailable" };
+          render(lastReport);
+        }
       } finally {
         busy = false;
         updateControls();
@@ -166,7 +219,8 @@
       busy = true;
       updateControls();
       conflictResult.dataset.status = "loading";
-      conflictResult.textContent = message("recoveryConflictLoading");
+      pendingConflict = null;
+      showMessage(conflictResult, "recoveryConflictLoading");
       let timeout;
       try {
         const response = await Promise.race([
@@ -181,9 +235,11 @@
         ]);
         if (!response?.ok) throw new Error("CONFIGURATION_UNAVAILABLE");
         conflictResult.textContent = conflictText(response.value, kind);
+        delete conflictResult.dataset.i18n;
+        if (!document.documentElement.dataset.localeReady) pendingConflict = { value: response.value, kind };
         conflictResult.dataset.status = "ready";
       } catch (_) {
-        conflictResult.textContent = message("recoveryConflictUnavailable");
+        showMessage(conflictResult, "recoveryConflictUnavailable");
         conflictResult.dataset.status = "error";
       } finally {
         clearTimeout(timeout);
@@ -191,6 +247,17 @@
         updateControls();
       }
     };
+    // 诊断不等待语言。晚到的语言只重绘当前结果，不能重复检查、导出或覆盖新操作。
+    readLocale().then((language) => {
+      i18n.setLocale(language);
+      i18n.apply(document);
+      if (lastReport) render(lastReport);
+      if (pendingConflict) {
+        conflictResult.textContent = conflictText(pendingConflict.value, pendingConflict.kind);
+        pendingConflict = null;
+      }
+      document.documentElement.dataset.localeReady = "true";
+    });
     inspectButton.addEventListener("click", () => run());
     exportButton.addEventListener("click", () => run(true));
     rollbackButton.addEventListener("click", () => inspectConflict("legacy-rollback"));

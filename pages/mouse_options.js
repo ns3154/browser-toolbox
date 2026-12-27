@@ -118,7 +118,7 @@
     const saveButton = document.querySelector("#save-settings");
     const discardButton = document.querySelector("#discard-changes");
     const dirtyStatus = document.querySelector("#dirty-status");
-    if (saveButton) saveButton.disabled = operationInProgress || !dirty;
+    if (saveButton) saveButton.disabled = operationInProgress || Boolean(cursorSelection) || !dirty;
     if (discardButton) discardButton.disabled = operationInProgress || !dirty;
     if (dirtyStatus) dirtyStatus.textContent = dirty ? message("unsavedChanges") : "";
   }
@@ -192,12 +192,24 @@
 
   function setupSidebarToggle() {
     const toggle = document.querySelector("#browser-toolbox-sidebar-toggle");
-    applySidebarExpanded(readSidebarExpanded());
+    const search = document.querySelector("#settings-section-search");
+    let preference = readSidebarExpanded();
+    let searching = false;
+    const syncSearch = () => {
+      const active = Boolean(search.value.trim());
+      if (active === searching) return;
+      searching = active;
+      applySidebarExpanded(searching || preference);
+    };
+    applySidebarExpanded(preference);
+    syncSearch();
+    search.addEventListener("input", syncSearch);
     toggle?.addEventListener("click", () => {
       const next = !document.querySelector(".browser-toolbox-layout")?.classList.contains(
         "is-sidebar-expanded",
       );
       applySidebarExpanded(next);
+      preference = next;
       writeSidebarExpanded(next);
     });
   }
@@ -227,6 +239,7 @@
     applySidebarExpanded(layout?.classList.contains("is-sidebar-expanded") ?? readSidebarExpanded());
     renderMouseEnabledStatus();
     renderMouseGestureCards();
+    renderMissingRockerBindings();
     renderGestureLabStatus();
     if (navigation) {
       const result = navigation.filter(document.querySelector("#settings-section-search")?.value);
@@ -298,18 +311,92 @@
     return globalThis.BrowserToolboxCursorAsset;
   }
 
+  let cursorSelection = null;
+  let cursorPreviewRevision = 0;
+
+  // 仅检查新上传。按块边界识别 APNG，避免把压缩数据中的同名字符串当作动画。
+  async function cursorFileError(asset) {
+    const binary = atob(asset.slice(asset.indexOf(",") + 1));
+    const bytes = Uint8Array.from(binary, (value) => value.charCodeAt(0));
+    if (
+      bytes.length < 33 || binary.slice(0, 8) !== "\x89PNG\r\n\x1a\n" ||
+      binary.slice(12, 16) !== "IHDR"
+    ) return "cursorFileInvalid";
+    const view = new DataView(bytes.buffer);
+    if (view.getUint32(8) !== 13) return "cursorFileInvalid";
+    const limit = cursorAssetApi().MAX_DIMENSION;
+    if (view.getUint32(16) > limit || view.getUint32(20) > limit) return "cursorFileDimensions";
+    for (let offset = 33; offset + 12 <= bytes.length;) {
+      const length = view.getUint32(offset);
+      const type = binary.slice(offset + 4, offset + 8);
+      offset += length + 12;
+      if (offset > bytes.length) return "cursorFileInvalid";
+      if (type === "acTL" || type === "fcTL" || type === "fdAT") return "cursorFileAnimated";
+      if (type !== "IEND") continue;
+      if (length !== 0 || offset !== bytes.length) return "cursorFileInvalid";
+      const metadata = cursorAssetApi()?.readPngAsset(asset);
+      if (!metadata) return "cursorFileInvalid";
+      // 后台标签可能暂停用于渲染的 Image.decode。直接解码将要保存的同一份字节。
+      let timeout;
+      try {
+        const decoded = createImageBitmap(new Blob([bytes], { type: "image/png" })).then((bitmap) => {
+          try {
+            return bitmap.width === metadata.width && bitmap.height === metadata.height;
+          } finally {
+            // 即使超时或新选择已接管，迟到的位图仍须释放。
+            bitmap.close();
+          }
+        });
+        const valid = await Promise.race([
+          decoded,
+          new Promise((resolve) => timeout = setTimeout(() => resolve(false), 3000)),
+        ]);
+        return valid ? null : "cursorFileInvalid";
+      } catch (_) {
+        return "cursorFileInvalid";
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    return "cursorFileInvalid";
+  }
+
   function readFileAsDataUrl(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.addEventListener("load", () => resolve(String(reader.result || "")), { once: true });
-      reader.addEventListener("error", () => reject(new Error("Unable to read the local PNG.")), {
-        once: true,
-      });
-      reader.readAsDataURL(file);
+      const finish = (event) => {
+        clearTimeout(timer);
+        reader.removeEventListener("load", finish);
+        reader.removeEventListener("error", finish);
+        reader.removeEventListener("abort", finish);
+        if (event?.type === "load") resolve(String(reader.result || ""));
+        else reject(new Error("CURSOR_FILE_READ_FAILED"));
+      };
+      const timer = setTimeout(() => {
+        // 不依赖中止事件才能解锁。即使浏览器稍后才送达结果，也不再接收。
+        finish();
+        if (reader.readyState === FileReader.LOADING) reader.abort();
+      }, 3000);
+      reader.addEventListener("load", finish);
+      reader.addEventListener("error", finish);
+      reader.addEventListener("abort", finish);
+      try {
+        reader.readAsDataURL(file);
+      } catch (_) {
+        finish();
+      }
     });
   }
 
-  function setCursorPreview(asset, status = null) {
+  function beginCursorPreview() {
+    // 切换草稿或显式重置时作废旧选择。异步读取结束时无权取消其间的新选择。
+    cursorSelection = null;
+    updateDraftStatus();
+    document.querySelector("#cursor-file-error").textContent = "";
+    return ++cursorPreviewRevision;
+  }
+
+  function renderCursorPreview(asset, status = null) {
     const image = document.querySelector("#cursor-preview");
     const label = document.querySelector("#cursor-file-status");
     if (asset && cursorAssetApi()?.isSafeAsset(asset)) {
@@ -343,24 +430,30 @@
     }
   }
 
-  function stageCursorDraft(asset) {
+  function stageCursorDraft(asset, { enable = true } = {}) {
     if (!draft || !settings || !cursorAssetApi()?.isSafeAsset(asset)) return false;
     pendingCursorAsset = asset;
     cursorResetRequested = false;
-    document.querySelector("#cursor-enabled").checked = true;
-    setCursorPreview(asset, message("localCursorDraftPreview"));
+    if (enable) document.querySelector("#cursor-enabled").checked = true;
+    beginCursorPreview();
+    renderCursorPreview(asset, message("localCursorDraftPreview"));
     markDraftDirty({ force: true });
     return true;
   }
 
   async function loadCursorPreview() {
+    const revision = beginCursorPreview();
     const id = settings.cursor.localAssetId;
-    if (!id) {
-      setCursorPreview(null);
-      return;
+    let asset;
+    try {
+      if (id) asset = await repository.readLocalAsset(id);
+    } catch (error) {
+      if (revision === cursorPreviewRevision) throw error;
     }
-    const asset = await repository.readLocalAsset(id);
-    setCursorPreview(asset, id);
+    // 新图尚未通过校验时可以显示原图，但不能清掉错误或解除保存限制。
+    if (revision === cursorPreviewRevision && settings.cursor.localAssetId === id) {
+      renderCursorPreview(asset, id);
+    }
   }
 
   function commandLabel(command) {
@@ -409,6 +502,49 @@
     if (noteNode && patternText) noteNode.textContent = patternText;
   }
 
+  function previewGesture(pattern, updateInput = true) {
+    setPreviewPattern(pattern, updateInput);
+    editor.showPattern(previewPattern);
+  }
+
+  function openGestureBinding() {
+    document.querySelector("#mouse-advanced-settings").open = true;
+    const input = document.querySelector("#gesture-pattern-input");
+    input.focus();
+    input.select();
+  }
+
+  function renderMissingRockerBindings() {
+    const root = document.querySelector("#missing-rocker-bindings");
+    if (!root) return;
+    root.replaceChildren();
+    const occupied = (sequence) => settings.rocker.bindings.some((item) => item.sequence === sequence);
+    for (const template of schema.DEFAULT_SETTINGS.rocker.bindings) {
+      const { sequence } = template;
+      if (occupied(sequence)) continue;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.sequence = sequence;
+      const label = sequence === "HOLD_RIGHT_THEN_CLICK_LEFT"
+        ? "holdRightThenClickLeft"
+        : "holdLeftThenClickRight";
+      button.textContent = `${message("addBinding")} · ${message(label)}`;
+      button.addEventListener("click", () => {
+        // 停用的绑定也占用方向，只补缺项，不重置已有动作或模块开关。
+        if (!root.contains(button) || occupied(sequence)) return;
+        const binding = schema.clone(template);
+        binding.id = siteRulesApi.newId("rocker");
+        settings.rocker.bindings.push(binding);
+        bindingEditor.renderRockerBindings(binding);
+        renderMissingRockerBindings();
+        markDraftDirty();
+        document.querySelector("#rocker-bindings tr:last-child")._command.focus();
+      });
+      root.appendChild(button);
+    }
+    root.hidden = !root.childElementCount;
+  }
+
   function renderMouseGestureCards() {
     const root = document.querySelector("#mouse-gesture-cards");
     if (!root) return;
@@ -422,6 +558,7 @@
       const card = document.createElement("article");
       card.className = "browser-toolbox-mouse-gesture-card";
       card.dataset.pattern = definition.pattern.join(">");
+      card.classList.toggle("is-selected", card.dataset.pattern === previewPattern.join(">"));
       const icon = createMouseGestureIcon(definition.arrow);
       const copy = document.createElement("span");
       copy.className = "browser-toolbox-mouse-gesture-card-copy";
@@ -432,43 +569,43 @@
       if (!binding) card.classList.add("is-unassigned");
       copy.append(direction, command);
       card.append(icon, copy, createMouseGestureEditIcon());
-      if (binding) {
-        if (!firstSelected) firstSelected = { card, definition, commandText: command.textContent, directionText: direction.textContent };
-        card.tabIndex = 0;
-        card.setAttribute("role", "button");
-        card.setAttribute("aria-label", `${direction.textContent}: ${command.textContent}`);
-        const selectCard = () => {
-          for (const sibling of root.querySelectorAll(".browser-toolbox-mouse-gesture-card")) {
-            sibling.classList.remove("is-selected");
-          }
-          card.classList.add("is-selected");
-          editor?.showPattern?.(definition.pattern);
-          updateMouseInspectorDetail(command.textContent, direction.textContent);
-        };
-        const focusBinding = () => {
-          selectCard();
-          const advanced = document.querySelector("#mouse-advanced-settings");
-          if (advanced) {
-            advanced.open = true;
-            advanced.scrollIntoView({ block: "nearest" });
-          }
-          [...document.querySelectorAll("#mouse-bindings tr")]
-            .find((row) => row._binding === binding)?._pattern?.focus();
-        };
-        card.addEventListener("click", focusBinding);
-        card.addEventListener("focus", selectCard);
-        card.addEventListener("keydown", (event) => {
-          if (event.key !== "Enter" && event.key !== " ") return;
-          event.preventDefault();
-          focusBinding();
-        });
+      if (binding && !firstSelected) {
+        firstSelected = { card, definition, commandText: command.textContent, directionText: direction.textContent };
       }
+      if (!binding) command.textContent = message("addBinding");
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", `${direction.textContent}: ${command.textContent}`);
+      const selectCard = () => {
+        previewGesture(definition.pattern);
+        updateMouseInspectorDetail(command.textContent, direction.textContent);
+      };
+      const focusBinding = () => {
+        selectCard();
+        if (!binding) return openGestureBinding();
+        const advanced = document.querySelector("#mouse-advanced-settings");
+        advanced.open = true;
+        advanced.scrollIntoView({ block: "nearest" });
+        [...document.querySelectorAll("#mouse-bindings tr")]
+          .find((row) => row._binding === binding)?._pattern?.focus();
+      };
+      card.addEventListener("click", focusBinding);
+      // 键盘经过卡片时保留当前输入，明确激活后才切换轨迹。
+      card.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        if (!event.repeat) focusBinding();
+      });
       root.appendChild(card);
     }
     if (firstSelected && previewPattern.length === 0) {
       firstSelected.card.classList.add("is-selected");
       updateMouseInspectorDetail(firstSelected.commandText, firstSelected.directionText);
       if (editor?.points?.length === 0) editor.showPattern?.(firstSelected.definition.pattern);
+    }
+    const multiStep = document.querySelector("#mouse-multi-step-count");
+    if (multiStep) {
+      multiStep.textContent = String(bindings.filter((item) => item.pattern.length > 1).length);
     }
     const count = document.querySelector("#mouse-gesture-count");
     if (count) count.textContent = String(mouseGestureCardDefinitions.length);
@@ -478,6 +615,7 @@
     bindingEditor?.renderAll();
     renderMouseEnabledStatus();
     renderMouseGestureCards();
+    renderMissingRockerBindings();
     renderGestureLabStatus();
   }
 
@@ -498,8 +636,29 @@
     return { origin };
   }
 
-  function applySiteShortcut() {
+  function applySiteShortcut(createExact = false) {
     if (!siteShortcut) return;
+    const choices = document.querySelector("#site-rule-alternatives");
+    const select = document.querySelector("#site-rule-matching");
+    const matches = siteRulesApi.matchingAlternatives(settings.siteRules, siteShortcut.origin);
+    if (!createExact && matches.length) {
+      // 通配命中时先让用户选择，浏览匹配结果本身不创建草稿。
+      const exact = matches.some((rule) => rule.pattern === `${siteShortcut.origin}/*`);
+      document.querySelector("#site-rule-create-exact").hidden = exact;
+      document.querySelector("#site-rule-choice-hint").textContent = message(
+        exact ? "settingsEDuplicateHint" : "settingsEWildcardHint",
+      );
+      select.replaceChildren(...matches.map((rule) => {
+        const index = settings.siteRules.indexOf(rule);
+        return new Option(`${message("siteRuleOrder")} ${index + 1} · ${rule.pattern}`, rule.id);
+      }));
+      choices.hidden = false;
+      document.querySelector("#site-rule-test-url").value = `${siteShortcut.origin}/`;
+      testSiteRules();
+      select.focus();
+      return;
+    }
+    choices.hidden = true;
     const result = siteRulesApi.prepareSiteRuleDraft(settings.siteRules, siteShortcut.origin);
     if (!result) {
       document.querySelector("#settings-error").textContent = message("siteRuleShortcutInvalid");
@@ -512,8 +671,12 @@
     document.querySelector("#save-status").textContent = message(
       result.created ? "siteRuleShortcutDraft" : "siteRuleShortcutExisting",
     );
+    focusSiteRule(result.rule.id);
+  }
+
+  function focusSiteRule(id) {
     const row = [...document.querySelectorAll("#site-rules [data-rule-id]")]
-      .find((element) => element.dataset.ruleId === result.rule.id);
+      .find((element) => element.dataset.ruleId === id);
     row?.querySelector("[data-field=pattern]")?.focus();
   }
 
@@ -523,8 +686,17 @@
     const effective = document.querySelector("#site-rule-test-effective");
     if (explanation) explanation.hidden = true;
     matches?.replaceChildren();
+    document.querySelector("#site-rule-field-sources").replaceChildren();
     document.querySelector("#site-rule-test-frames")?.replaceChildren();
     if (effective) effective.textContent = "";
+  }
+
+  function resetSiteTest() {
+    siteTestGeneration++;
+    const result = document.querySelector("#site-rule-test-result");
+    result.removeAttribute("title");
+    result.textContent = "";
+    clearSiteRuleExplanation();
   }
 
   function renderSiteRuleExplanation(explanation, moduleNames, stateText) {
@@ -683,14 +855,37 @@
         : message("siteRuleNotMatched")
     } ${message("siteRuleEffectiveState")}: ${stateText}`;
     renderSiteRuleExplanation(explanation, moduleNames, stateText);
+    siteRulesApi.renderFieldSources(
+      document.querySelector("#site-rule-field-sources"), explanation, effectiveSettings,
+      BrowserToolboxI18n.displayMessage || message,
+    );
     inspectSiteRuleFrames(url, generation);
   }
 
   function readForm() {
     sectionsApi?.readForm(settings);
+    const { originalIfUnchanged } = globalThis.BrowserToolboxSettingsSyntax;
+    settings.keyboard.keyMappings = originalIfUnchanged(settings.keyboard.keyMappings, syntaxBaseline.keyMappings);
+    settings.searchEngines = originalIfUnchanged(settings.searchEngines, syntaxBaseline.searchEngines);
+    // 空输入不能经 Number("") 变成有效的零阈值，尤其是只导入键盘字段时。
+    const limit = document.querySelector("#document-max-auto-bytes");
+    if (!limit.validity.valid) settings.tools.documentFormatter.maxAutoBytes = null;
     toolSettingsApi?.readForm(settings);
     bindingEditor?.sync();
     return settings;
+  }
+
+  let customBytes = null;
+
+  function syncDocumentPreset() {
+    const input = document.querySelector("#document-max-auto-bytes");
+    const preset = document.querySelector("#document-size-preset");
+    // 精确字节始终是保存来源。非预设值只标为自定义，不向最近的 MiB 取整。
+    preset.value = [...preset.options].some((option) => option.value === input.value)
+      ? input.value
+      : "custom";
+    if (preset.value === "custom" && input.validity.valid) customBytes = input.value;
+    renderDocumentLimits();
   }
 
   function renderDocumentLimits() {
@@ -715,10 +910,15 @@
 
   function writeForm() {
     sectionsApi?.writeForm(settings);
+    document.querySelector("#site-rule-alternatives").hidden = true;
+    resetSiteTest();
+    syntaxBaseline = { keyMappings: settings.keyboard.keyMappings, searchEngines: settings.searchEngines };
+    clearSyntaxErrors();
     toolSettingsApi?.writeForm(settings);
     const bindStatus = document.querySelector("#smart-selection-bind-status");
     if (bindStatus) bindStatus.textContent = "";
-    renderDocumentLimits();
+    customBytes = null;
+    syncDocumentPreset();
     renderAllBindings();
     renderSiteRules();
   }
@@ -728,8 +928,93 @@
     return snapshot.settings;
   }
 
+  const syntaxFields = [
+    ["keyMappings", "key-mappings", "keyboard-syntax-error", "settingsEMappingSyntax"],
+    ["searchEngines", "search-engines", "search-syntax-error", "settingsESearchSyntax"],
+  ];
+  let syntaxTimer;
+  let syntaxBaseline;
+
+  function clearSyntaxErrors() {
+    clearTimeout(syntaxTimer);
+    for (const [, id, errorId] of syntaxFields) {
+      document.getElementById(id).removeAttribute("aria-invalid");
+      const hint = document.getElementById(errorId);
+      hint.textContent = "";
+      hint.hidden = true;
+    }
+  }
+
+  function validateSyntax(candidate, showInForm = false) {
+    const { originalIfUnchanged } = globalThis.BrowserToolboxSettingsSyntax;
+    const mappings = originalIfUnchanged(candidate.keyboard.keyMappings, syntaxBaseline.keyMappings);
+    const engines = originalIfUnchanged(candidate.searchEngines, syntaxBaseline.searchEngines);
+    // 旧配置中原样保留的文本不阻断其他设置。只检查本次准备更改的字段。
+    const valid = globalThis.BrowserToolboxSettingsSyntax.validate(
+      mappings === syntaxBaseline.keyMappings ? "" : mappings,
+      engines === syntaxBaseline.searchEngines ? "" : engines,
+    );
+    let first = null;
+    for (const [field, id, errorId, key] of syntaxFields) {
+      if (!valid[field]) first ||= { id, key };
+      if (!showInForm) continue;
+      const input = document.getElementById(id);
+      const hint = document.getElementById(errorId);
+      if (valid[field]) input.removeAttribute("aria-invalid");
+      else input.setAttribute("aria-invalid", "true");
+      hint.hidden = valid[field];
+      hint.textContent = valid[field] ? "" : message(key);
+    }
+    return first;
+  }
+
+  function showInvalidField(input) {
+    const section = input.closest("[data-panel]").dataset.panel;
+    const search = document.querySelector("#settings-section-search");
+    if (search.value) {
+      search.value = "";
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    navigation.activate(document.querySelector(`[data-section="${section}"]`));
+    input.focus();
+    input.scrollIntoView({ block: "center" });
+  }
+
+  function setupSaveShortcut() {
+    const button = document.querySelector("#save-settings");
+    document.addEventListener("keydown", (event) => {
+      if (
+        event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
+        event.ctrlKey === event.metaKey || event.shiftKey || event.altKey ||
+        event.key.toLowerCase() !== "s" || document.querySelector('dialog[open], [aria-modal="true"]:not(dialog):not([hidden])') ||
+        event.target.isContentEditable || event.target.closest?.(".cm-editor, [role=dialog], [role=alertdialog]")
+      ) return;
+      event.preventDefault();
+      if (!event.repeat && !button.disabled && !operationInProgress && !importBackupBusy) {
+        button.click();
+      }
+    });
+  }
+
   async function save() {
-    if (operationInProgress) return;
+    // 读图期间不排队保存。校验结束后由用户明确提交当时的草稿。
+    if (operationInProgress || cursorSelection) return;
+    clearTimeout(syntaxTimer);
+    const invalid = validateSyntax({
+      keyboard: { keyMappings: document.querySelector("#key-mappings").value },
+      searchEngines: document.querySelector("#search-engines").value,
+    }, true);
+    if (invalid) {
+      showInvalidField(document.getElementById(invalid.id));
+      return;
+    }
+    const bytes = document.querySelector("#document-max-auto-bytes");
+    if (!bytes.validity.valid) {
+      showInvalidField(bytes);
+      bytes.reportValidity();
+      return;
+    }
+    const cursorAsset = pendingCursorAsset;
     setOperationBusy(true);
     document.querySelector("#save-status").textContent = message("saving");
     let createdCursorAssetId = null;
@@ -741,8 +1026,8 @@
       if (cursorResetRequested) {
         candidate.cursor.localAssetId = null;
         candidate.cursor.enabled = false;
-      } else if (pendingCursorAsset) {
-        if (!cursorAssetApi()?.isSafeAsset(pendingCursorAsset)) {
+      } else if (cursorAsset) {
+        if (!cursorAssetApi()?.isSafeAsset(cursorAsset)) {
           document.querySelector("#settings-error").textContent = message("invalidSettings");
           document.querySelector("#save-status").textContent = "";
           return;
@@ -767,7 +1052,7 @@
           throw new Error(message("configurationUnavailable"));
         }
         try {
-          await repository.writeLocalAsset(createdCursorAssetId, pendingCursorAsset);
+          await repository.writeLocalAsset(createdCursorAssetId, cursorAsset);
         } catch (failure) {
           if (/quota/i.test(failure?.message || "")) {
             throw Object.assign(new Error("CONFIGURATION_LOCAL_QUOTA"), {
@@ -1294,7 +1579,11 @@
   }
 
   function renderImportSummary(summary, { ignored = [], preserved = [] } = {}) {
-    const labels = settingsSectionLabels();
+    const warning = document.querySelector("#import-preview-warning");
+    warning.hidden = !draft.isDirty;
+    warning.textContent = draft.isDirty
+      ? (summary.draftMessages || []).map(message).join(" ") || message("settingsEImportDirty")
+      : "";
     const renderList = (id, values) => {
       const list = document.querySelector(`#${id}`);
       if (!list) return;
@@ -1302,9 +1591,7 @@
       const items = values.length > 0 ? values : [message("none")];
       for (const value of items) {
         const item = document.createElement("li");
-        item.textContent = values.length > 0
-          ? changeSummaryApi?.formatPath(value, labels) || value
-          : value;
+        item.textContent = value;
         if (values.length === 0) item.className = "browser-toolbox-empty-summary";
         list.append(item);
       }
@@ -1344,51 +1631,32 @@
     ].filter(Boolean).join("\n");
   }
 
-  function importSummaryText(summary, { ignored = [], preserved = [] } = {}) {
-    const labels = {
-      added: message("importPreviewAdded"),
-      changed: message("importPreviewChanged"),
-      removed: message("importPreviewRemoved"),
-    };
-    const parts = [
-      labels.added,
-      summary.added,
-      labels.changed,
-      summary.changed,
-      labels.removed,
-      summary.removed,
-    ]
-      .map((value) => Array.isArray(value) ? value.join(", ") || message("none") : value);
-    if (preserved.length > 0) {
-      parts.push(`${message("unrecognizedFields")}: ${preserved.join(", ")}`);
-    }
-    if (ignored.length > 0) parts.push(`${message("ignoredFields")}: ${ignored.join(", ")}`);
-    return `${message("importPreviewTitle")}\n${parts.join("\n")}`;
-  }
-
   async function requestImportConfirmation(summary, report = {}) {
     const dialog = document.querySelector("#import-preview-dialog");
     const confirmButton = document.querySelector("#import-preview-confirm");
     const cancelButton = document.querySelector("#import-preview-cancel");
-    const normalizedReport = {
-      ignored: report.ignored || [],
-      preserved: report.preserved || [],
-    };
-    if (
-      !dialog || typeof dialog.showModal !== "function" || !confirmButton || !cancelButton
-    ) return Boolean(globalThis.confirm?.(importSummaryText(summary, normalizedReport)));
+    const layout = document.querySelector(".browser-toolbox-layout");
+    if (!dialog || !confirmButton || !cancelButton || !layout || dialog.open) {
+      throw new Error(message("configurationUnavailable"));
+    }
     const activeElement = document.activeElement;
     const returnFocus = activeElement && activeElement !== document.body &&
         activeElement !== document.documentElement
       ? activeElement
       : document.querySelector("#import-settings");
-    renderImportSummary(summary, normalizedReport);
+    renderImportSummary(summary, report);
+    let fallback = false;
+    const wasInert = layout.inert;
     try {
       dialog.showModal();
     } catch (_) {
-      return Boolean(globalThis.confirm?.(importSummaryText(summary, normalizedReport)));
+      // 原生 confirm 的默认操作不可控。兼容路径继续使用同一份摘要和取消按钮。
+      fallback = true;
+      layout.inert = true;
+      dialog.setAttribute("open", "");
+      dialog.classList.add("is-fallback");
     }
-    confirmButton.focus();
+    cancelButton.focus();
     return await new Promise((resolve) => {
       let settled = false;
       const finish = (accepted) => {
@@ -1396,9 +1664,14 @@
         settled = true;
         dialog.removeEventListener("cancel", onCancel);
         dialog.removeEventListener("close", onClose);
+        dialog.removeEventListener("keydown", onFallbackKey);
         confirmButton.removeEventListener("click", onConfirm);
         cancelButton.removeEventListener("click", onCancelButton);
-        if (dialog.open) dialog.close();
+        if (fallback) {
+          dialog.removeAttribute("open");
+          dialog.classList.remove("is-fallback");
+          layout.inert = wasInert;
+        } else if (dialog.open) dialog.close();
         if (returnFocus && !returnFocus.disabled && returnFocus.isConnected) {
           returnFocus.focus();
         }
@@ -1411,6 +1684,15 @@
         finish(false);
       };
       const onClose = () => finish(false);
+      const onFallbackKey = (event) => {
+        if (event.isComposing || event.defaultPrevented) return;
+        if (event.key === "Escape") onCancel(event);
+        if (event.key === "Tab") {
+          event.preventDefault();
+          (document.activeElement === cancelButton ? confirmButton : cancelButton).focus();
+        }
+      };
+      if (fallback) dialog.addEventListener("keydown", onFallbackKey);
       confirmButton.addEventListener("click", onConfirm);
       cancelButton.addEventListener("click", onCancelButton);
       dialog.addEventListener("cancel", onCancel);
@@ -1494,40 +1776,74 @@
       throw new Error(message("invalidSettings"));
     }
     const unknown = [...report.ignoredFields, ...(report.truncated ? ["…"] : [])];
-    const importedNames = Object.keys(fields).join(", ");
 
     const next = schema.mergeSettings(settings);
     ensureSiteRuleIds(next);
+    // 键盘备份不包含本机指针。待选用或重置的图仍留在草稿里，不能提前保存其开关和热点。
+    const cursorDraft = pendingCursorAsset || cursorResetRequested ? schema.clone(settings.cursor) : null;
+    if (cursorDraft) next.cursor = draft.savedSnapshot().cursor;
     if (typeof fields.keyMappings === "string") next.keyboard.keyMappings = fields.keyMappings;
     if (typeof fields.searchEngines === "string") next.searchEngines = fields.searchEngines;
     if (Array.isArray(fields.exclusionRules)) next.exclusionRules = fields.exclusionRules;
     const result = validator.validate(next, registry);
     if (!result.ok) throw new Error(formatValidationErrors(result.errors));
-    const summary = changeSummaryApi?.summarize(settings, result.value) || {
-      added: [],
-      changed: importedNames ? [importedNames] : [],
-      removed: [],
-      truncated: false,
-    };
-    const list = (values) => values.length ? values.join(", ") : message("none");
+    // 摘要也以原指针为准，避免把没有导入的图片列成变更。
+    const summary = importPreview(result.value, fields, { retainCursor: Boolean(cursorDraft) });
+    // 旧版字段报告只含检查器认可的字段标识，保留兼容提示，不展示任何字段值。
     summary.changed.push(
-      `${message("legacyBackupRecognizedFields")}: ${list(report.recognizedFields)}`,
-      `${message("legacyBackupConvertedFields")}: ${list(report.convertedFields)}`,
+      `${message("legacyBackupRecognizedFields")}: ${report.recognizedFields.length}`,
+      `${message("legacyBackupConvertedFields")}: ${report.convertedFields.length}`,
     );
     if (!(await requestImportConfirmation(summary, { ignored: unknown }))) return false;
     settings = await persistSettings(result.value, fields, { beforeImport: true });
     markSettingsSaved(settings);
+    if (cursorDraft) settings.cursor = cursorDraft;
     writeForm();
-    await loadCursorPreview();
+    if (cursorDraft) {
+      beginCursorPreview();
+      renderCursorPreview(pendingCursorAsset, pendingCursorAsset ? message("localCursorDraftPreview") : null);
+      markDraftDirty({ force: true });
+    } else {
+      await loadCursorPreview();
+    }
     applySettingsLocale();
     document.querySelector("#settings-error").textContent = importReportText({ ignored: unknown });
     return true;
   }
 
+  function importPreview(next, keyboardPatch, { retainCursor = false } = {}) {
+    const invalid = validateSyntax(next);
+    if (invalid) throw new Error(message(invalid.key));
+    // 写入摘要比较存档和最终提交值。另行比较草稿，不能把草稿相同误报为没有写入。
+    const prepare = globalThis.BrowserToolboxSettingsMigrations.prepareImportedSettings;
+    const before = prepare(draft.savedSnapshot());
+    const current = prepare(settings);
+    if (retainCursor) current.cursor = before.cursor;
+    const summary = changeSummaryApi.preview(before, next, {
+      message,
+      keyboardBefore: settingsService.baseline?.vimium || vimiumSettings.getSettings(),
+      keyboardPatch,
+    });
+    const effects = changeSummaryApi.draftEffects(before, current, next);
+    summary.draftMessages = [];
+    if (effects.saved) summary.draftMessages.push("settingsEDraftSaved");
+    if (effects.replaced || (!retainCursor && (pendingCursorAsset || cursorResetRequested))) {
+      summary.draftMessages.push("settingsEDraftReplaced");
+    }
+    if (retainCursor) summary.draftMessages.push("settingsECursorRetained");
+    return summary;
+  }
+
   async function importSettings(file) {
     if (!file || file.size > 1024 * 1024) throw new Error(message("invalidSettings"));
     readForm();
-    const payload = JSON.parse(await file.text());
+    let payload;
+    try {
+      payload = JSON.parse(await file.text());
+    } catch {
+      // 浏览器的 JSON 解析错误可能携带文件原文片段。
+      throw new Error(message("invalidSettings"));
+    }
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
       throw new Error(message("invalidSettings"));
     }
@@ -1567,19 +1883,11 @@
     ensureSiteRuleIds(migrated);
     const result = validator.validate(migrated, registry);
     if (!result.ok) throw new Error(formatValidationErrors(result.errors));
-    const summary = changeSummaryApi?.summarize(settings, result.value) || {
-      added: [],
-      changed: ["settings"],
-      removed: [],
-      truncated: false,
-    };
+    const summary = importPreview(result.value, keyboardPatch);
     const report = {
-      ignored: parsedExport.ignored || [],
-      preserved: parsedExport.preserved || [],
+      ignored: changeSummaryApi.previewReportFields(parsedExport.ignored),
+      preserved: changeSummaryApi.previewReportFields(parsedExport.preserved),
     };
-    if (Object.keys(keyboardPatch).length) {
-      summary.changed.push(Object.keys(keyboardPatch).join(", "));
-    }
     if (!(await requestImportConfirmation(summary, report))) return false;
     settings = await persistSettings(result.value, keyboardPatch, { beforeImport: true });
     markSettingsSaved(settings);
@@ -1594,6 +1902,9 @@
 
   function setPreviewPattern(pattern, updateInput = true) {
     previewPattern = quantizer.normalizePattern(pattern);
+    for (const card of document.querySelectorAll("#mouse-gesture-cards [data-pattern]")) {
+      card.classList.toggle("is-selected", card.dataset.pattern === previewPattern.join(">"));
+    }
     const preview = document.querySelector("#gesture-preview");
     const formatted = quantizer.formatPattern(previewPattern);
     const accessible = previewPattern.map((direction) => message(directionMessageKeys[direction]));
@@ -1603,6 +1914,11 @@
       document.querySelector("#gesture-pattern-input").value = formatted;
     }
     renderGestureLabStatus();
+  }
+
+  function matchingMouseBindings() {
+    const key = previewPattern.join(">");
+    return settings.mouse.bindings.filter((item) => quantizer.normalizePattern(item.pattern).join(">") === key);
   }
 
   function renderGestureLabStatus() {
@@ -1621,8 +1937,9 @@
       addButton.disabled = true;
       return;
     }
-    if (analysis.exact.length > 0) {
-      const commands = analysis.exact.slice(0, 2).map((binding) =>
+    const matches = matchingMouseBindings();
+    if (matches.length > 0) {
+      const commands = matches.slice(0, 2).map((binding) =>
         commandLabel(registry?.getCommand(binding.commandName))
       ).join(", ");
       status.classList.add("is-warning");
@@ -1670,11 +1987,11 @@
       updateSettingsSearchStatus(result);
     });
     searchInput?.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || !searchInput.value) return;
+      if (event.isComposing || event.keyCode === 229 || event.defaultPrevented ||
+        event.key !== "Escape" || !searchInput.value) return;
       event.preventDefault();
       searchInput.value = "";
-      const result = navigation.filter("");
-      updateSettingsSearchStatus(result);
+      searchInput.dispatchEvent(new Event("input", { bubbles: true }));
     });
     updateSettingsSearchStatus(navigation.filter(searchInput?.value));
   }
@@ -2054,6 +2371,7 @@
             settings = snapshot.settings;
             markSettingsSaved(settings);
             writeForm();
+            await loadCursorPreview();
             applySettingsLocale();
           }
           await loadObservations();
@@ -2110,10 +2428,14 @@
         observationStatus.textContent = message("conflictReviewExported");
       }));
     const maintainConfiguration = async (action, input = {}) => {
-      if (!["preview", "export", "export-conflict"].includes(action) && draft?.isDirty) {
+      // 回退完成后会重读设置并重绘预览，与保存共用操作锁，避免覆盖期间新选的图片。
+      const changesSettings = !["preview", "export", "export-conflict"].includes(action);
+      if (changesSettings && operationInProgress) return;
+      if (changesSettings && (draft?.isDirty || cursorSelection)) {
         configurationStatus.textContent = message("configurationSaveFirst");
         return;
       }
+      if (changesSettings) setOperationBusy(true);
       configurationButtons.forEach((button) => button.disabled = true);
       try {
         if (action === "export-conflict") {
@@ -2184,6 +2506,7 @@
           settings = snapshot.settings;
           markSettingsSaved(settings);
           writeForm();
+          await loadCursorPreview();
           applySettingsLocale();
         }
       } catch (failure) {
@@ -2197,6 +2520,7 @@
         }
       } finally {
         configurationButtons.forEach((button) => button.disabled = false);
+        if (changesSettings) setOperationBusy(false);
       }
     };
     document.querySelector("#configuration-inspect")?.addEventListener(
@@ -2217,7 +2541,43 @@
     );
   }
 
+  function isTransientControl(target) {
+    return ["settings-section-search", "gesture-pattern-input", "site-rule-matching",
+      "document-size-preset", "import-settings"].includes(target.id);
+  }
+
   function setupEvents() {
+    setupSaveShortcut();
+    for (const [, id] of syntaxFields) {
+      document.getElementById(id).addEventListener("input", (event) => {
+        clearTimeout(syntaxTimer);
+        if (!event.isComposing) syntaxTimer = setTimeout(() => validateSyntax(settings, true), 250);
+      });
+    }
+    document.querySelector("#site-rule-edit-match").addEventListener("click", () => {
+      const id = document.querySelector("#site-rule-matching").value;
+      const matches = siteRulesApi.matchingAlternatives(settings.siteRules, siteShortcut?.origin);
+      document.querySelector("#site-rule-alternatives").hidden = true;
+      if (matches.some((rule) => rule.id === id)) focusSiteRule(id);
+    });
+    document.querySelector("#site-rule-create-exact").addEventListener("click", () => {
+      applySiteShortcut(true);
+    });
+    document.querySelector("#gesture-keyboard").addEventListener("click", openGestureBinding);
+    document.querySelector("#document-size-preset").addEventListener("change", (event) => {
+      const input = document.querySelector("#document-max-auto-bytes");
+      if (event.target.value === "custom") {
+        if (customBytes !== null && input.value !== customBytes) {
+          input.value = customBytes;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        input.focus();
+        input.select();
+        return;
+      }
+      input.value = event.target.value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
     document.querySelector("#restore-defaults").addEventListener("click", restoreDefaults);
     document.querySelector("#save-settings").addEventListener("click", save);
     document.querySelector("#export-settings").addEventListener("click", exportSettings);
@@ -2254,7 +2614,7 @@
       } finally {
         setOperationBusy(false);
         if (imported) {
-          document.querySelector("#save-status").textContent = message("saved");
+          document.querySelector("#save-status").textContent = draft?.isDirty ? "" : message("saved");
           void refreshImportBackups();
         }
         importInput.value = "";
@@ -2295,6 +2655,8 @@
       }
     });
     document.querySelector("#add-site-rule").addEventListener("click", () => {
+      resetSiteTest();
+      document.querySelector("#site-rule-alternatives").hidden = true;
       const rule = {
         id: siteRulesApi.newId(),
         matchType: "glob",
@@ -2372,58 +2734,69 @@
     });
     document.querySelector("#test-site-rules").addEventListener("click", testSiteRules);
     document.querySelector("#site-rule-test-url").addEventListener("input", () => {
-      siteTestGeneration++;
-      const result = document.querySelector("#site-rule-test-result");
-      result.removeAttribute("title");
-      result.textContent = "";
-      clearSiteRuleExplanation();
+      document.querySelector("#site-rule-alternatives").hidden = true;
+      resetSiteTest();
     });
     document.querySelector("#clear-gesture").addEventListener("click", () => editor.clear());
+    document.querySelector("#open-gesture-binding").addEventListener("click", () => {
+      openGestureBinding();
+    });
     document.querySelector("#add-gesture-binding").addEventListener("click", () => {
-      if (previewPattern.length === 0) return;
-      settings.mouse.bindings.push({
+      if (!previewPattern.length || matchingMouseBindings().length) return;
+      const binding = {
         id: siteRulesApi.newId("mouse"),
         enabled: true,
         pattern: previewPattern.slice(),
         commandName: "goBack",
         options: {},
-      });
-      bindingEditor?.render("mouse");
+      };
+      settings.mouse.bindings.push(binding);
+      bindingEditor.renderMouseBindings(binding);
       renderMouseGestureCards();
       renderGestureLabStatus();
       markDraftDirty();
+      document.querySelector("#mouse-bindings tr:last-child")._command.focus();
     });
     document.querySelector("#gesture-pattern-input").addEventListener("input", (event) => {
-      setPreviewPattern(event.target.value, false);
+      previewGesture(event.target.value, false);
     });
     document.querySelector("#gesture-pattern-input").addEventListener("blur", (event) => {
-      setPreviewPattern(event.target.value);
+      previewGesture(event.target.value);
     });
     document.querySelector("#mouse-bindings")?.addEventListener("click", (event) => {
       const thumb = event.target.closest?.(".browser-toolbox-gesture-thumb");
       const row = thumb?.closest?.("tr");
       if (!row?._binding) return;
-      const normalized = directionQuantizer?.normalizePattern?.(row._binding.pattern) || [];
-      if (normalized.length > 0) editor?.showPattern?.(normalized);
+      const normalized = quantizer.normalizePattern(row._binding.pattern);
+      previewGesture(normalized);
       const commandText = commandLabel(registry?.getCommand(row._binding.commandName));
-      const patternText = directionQuantizer?.formatPattern?.(normalized) || "";
+      const patternText = quantizer.formatPattern(normalized);
       updateMouseInspectorDetail(commandText, patternText);
     });
     document.addEventListener("input", (event) => {
-      if (event.target.id === "document-max-auto-bytes") renderDocumentLimits();
+      if (isTransientControl(event.target) || event.target.id === "cursor-file") return;
+      if (event.target.id === "document-max-auto-bytes") syncDocumentPreset();
       if (event.target.closest?.("#mouse-bindings")) {
         bindingEditor?.sync();
+        renderMouseGestureCards();
         renderGestureLabStatus();
       }
       if (
         !event.target.closest("#site-rules, #conflict-review, #local-cursor-assets") &&
-        event.target.id !== "gesture-pattern-input" &&
         event.target.id !== "conflict-observation-select" &&
         event.target.id !== "site-rule-test-url"
       ) markDraftDirty({ sync: true });
     });
     document.addEventListener("change", (event) => {
-      if (event.target.closest?.("#mouse-bindings")) renderGestureLabStatus();
+      if (isTransientControl(event.target)) return;
+      if (event.target.closest?.("#rocker-bindings, #mouse-bindings")) {
+        bindingEditor.sync();
+        if (event.target.closest("#rocker-bindings")) renderMissingRockerBindings();
+        else {
+          renderMouseGestureCards();
+          renderGestureLabStatus();
+        }
+      }
       if (
         !event.target.closest("#site-rules, #conflict-review, #local-cursor-assets") &&
         event.target.id !== "import-settings" &&
@@ -2437,33 +2810,55 @@
       event.preventDefault();
       event.returnValue = "";
     });
+    document.querySelector("#cursor-enabled").addEventListener("change", () => {
+      // 用户在读图期间已选择启用状态，迟到的预览只替换图片。
+      if (cursorSelection) cursorSelection.enable = false;
+    });
     document.querySelector("#cursor-file").addEventListener("change", async (event) => {
       const file = event.target.files?.[0];
       if (!file) return;
+      event.target.value = "";
+      // 忙碌期间文件选择器迟到的事件不能修改已锁定的草稿。
+      if (operationInProgress) return;
+      const selection = { enable: true };
+      cursorSelection = selection;
+      updateDraftStatus();
+      const error = document.querySelector("#cursor-file-error");
+      error.textContent = "";
       try {
-        if (file.type !== "image/png" || file.size > cursorAssetApi().MAX_BYTES) {
-          throw new Error(message("invalidSettings"));
+        if (file.type !== "image/png") {
+          error.textContent = message("cursorFileType");
+          return;
+        }
+        if (file.size > cursorAssetApi().MAX_BYTES) {
+          error.textContent = message("cursorFileSize");
+          return;
         }
         const asset = await readFileAsDataUrl(file);
-        if (!cursorAssetApi().isSafeAsset(asset)) throw new Error(message("invalidSettings"));
-        pendingCursorAsset = asset;
-        cursorResetRequested = false;
-        setCursorPreview(asset, file.name);
-        document.querySelector("#cursor-enabled").checked = true;
-        markDraftDirty({ force: true });
-      } catch (error) {
-        pendingCursorAsset = null;
-        document.querySelector("#settings-error").textContent = error.message;
-        setCursorPreview(null);
+        if (selection !== cursorSelection) return;
+        const reason = await cursorFileError(asset);
+        if (reason) {
+          if (selection === cursorSelection) error.textContent = message(reason);
+          return;
+        }
+        if (selection === cursorSelection && !operationInProgress) stageCursorDraft(asset, selection);
+      } catch (_) {
+        if (selection === cursorSelection) error.textContent = message("cursorFileRead");
       } finally {
-        event.target.value = "";
+        // 新选择、重置或复用已接管时，旧回调无权解除新选择的保存限制。
+        if (selection === cursorSelection) {
+          cursorSelection = null;
+          updateDraftStatus();
+        }
       }
     });
     document.querySelector("#reset-cursor").addEventListener("click", () => {
+      if (operationInProgress) return;
       pendingCursorAsset = null;
       cursorResetRequested = true;
       document.querySelector("#cursor-enabled").checked = false;
-      setCursorPreview(null);
+      beginCursorPreview();
+      renderCursorPreview(null);
       markDraftDirty({ force: true });
     });
   }
@@ -2484,8 +2879,12 @@
     siteRulesEditor = new siteRulesApi.SiteRulesEditor({
       body: document.querySelector("#site-rules"),
       getRules: () => settings.siteRules,
-      message,
-      onChange: () => markDraftDirty(),
+      message: BrowserToolboxI18n.displayMessage || message,
+      onChange: () => {
+        document.querySelector("#site-rule-alternatives").hidden = true;
+        resetSiteTest();
+        markDraftDirty();
+      },
     });
     bindingEditor = new bindingEditorApi.BindingEditor({
       documentRef: document,
@@ -2496,6 +2895,7 @@
       markDirty: () => markDraftDirty(),
       idFactory: siteRulesApi.newId,
       onBindingsChange: (kind) => {
+        if (kind === "rocker") renderMissingRockerBindings();
         if (kind === "mouse") {
           renderMouseGestureCards();
           renderGestureLabStatus();

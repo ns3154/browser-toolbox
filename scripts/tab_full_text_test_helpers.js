@@ -116,11 +116,14 @@ export async function startIsolatedBrowser(excludedPort = 0, extraArgs = []) {
       try {
         started.process.kill("SIGTERM");
       } catch (_) { /* 进程可能已退出。 */ }
-      await Promise.race([started.browser.disconnect().catch(() => {}), delay(2000)]);
-      const exited = await Promise.race([
+      // 断开或退出提前完成时，立即撤销对应的兜底计时器，避免拖住脚本退出。
+      await bounded(started.browser.disconnect().catch(() => {}), 2000, "断开浏览器超时")
+        .catch(() => {});
+      const exited = await bounded(
         started.process.status.then(() => true).catch(() => true),
-        delay(2000).then(() => false),
-      ]);
+        2000,
+        "等待浏览器退出超时",
+      ).catch(() => false);
       if (!exited) {
         try {
           started.process.kill("SIGKILL");
@@ -337,7 +340,7 @@ export async function waitNormalMode(worker, page, key, command) {
   "来源页键盘运行时未就绪");
 }
 
-export async function clickReal(page, frame, selector) {
+async function hoverReal(page, frame, selector) {
   const target = await frame.waitForSelector(selector, { visible: true, timeout: 10000 });
   await frame.evaluate(() => {
     if (globalThis.__tabFullTextTestPointerInstalled) return;
@@ -367,21 +370,202 @@ export async function clickReal(page, frame, selector) {
         { timeout: Math.min(400, Math.max(1, deadline - Date.now())), polling: 25 },
         selector,
       );
-      const first = await target.boundingBox();
-      await frame.evaluate(() =>
-        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      );
-      const second = await target.boundingBox();
-      hit = Boolean(
-        first && second &&
-          ["x", "y", "width", "height"].every((key) => Math.abs(first[key] - second[key]) < 0.5),
-      );
-    } catch (_) { /* 只重试指针移入，不重试点击。 */ }
+    } catch (error) {
+      // 只有本次移入未等到命中可以继续准备。页面、连接和布局读取错误须直接失败。
+      if (error.name !== "TimeoutError") throw error;
+      await delay(50);
+      continue;
+    }
+    const first = await target.boundingBox();
+    await frame.evaluate(() =>
+      new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    );
+    const second = await target.boundingBox();
+    hit = Boolean(
+      first && second &&
+        ["x", "y", "width", "height"].every((key) => Math.abs(first[key] - second[key]) < 0.5),
+    );
     if (!hit) await delay(50);
   }
   assert(hit, `测试按钮未被真实指针命中，已停止点击：${selector}`);
+}
+
+// 在标签列表主文档内观察。节点只在本次移入期间有效，跨帧换行或换节点必须重新定位。
+function observeTabMenu(selector) {
+  const abort = new AbortController(), events = [], focusChanges = [];
+  const view = document.defaultView;
+  const current = () => document.querySelector(selector);
+  let target, row, point, moved, received, centered;
+  const same = () =>
+    target?.isConnected && target === current() && target.closest(".tab-row") === row;
+  const focused = () => document.hasFocus() && document.visibilityState === "visible";
+  // 几何命中、可信点击和焦点归属是三个不同条件。只留类型和布尔状态，不采集行内容。
+  const describe = (node) => {
+    if (node === target) return "target";
+    if (node === document.body) return "body";
+    if (!node) return "none";
+    return ["SUMMARY", "BUTTON", "INPUT"].includes(node.tagName) ? node.tagName : "other";
+  };
+  const focusState = () => ({
+    foreground: focused(),
+    connected: Boolean(target?.isConnected),
+    current: Boolean(row && same()),
+    active: describe(document.activeElement),
+    open: Boolean(target?.parentElement?.open),
+  });
+  const capture = (type, event) => {
+    if (focusChanges.length >= 12) return;
+    const change = { type, source: describe(event.target), ...focusState() };
+    // 移除节点会同步触发失焦。只提取列表源码行号，不记录堆栈、扩展地址或页面内容。
+    if (type === "focusout" && event.target === target) {
+      const stack = new Error().stack || "";
+      change.listLines = Array.from(stack.matchAll(/\/pages\/tab_list\.js:(\d+):\d+/g),
+        (match) => Number(match[1]));
+    }
+    focusChanges.push(change);
+  };
+  for (const type of ["focusin", "focusout", "mousedown", "mouseup", "toggle"]) {
+    document.addEventListener(type, (event) => capture(type, event), {
+      capture: true,
+      signal: abort.signal,
+    });
+  }
+  for (const type of ["pointermove", "pointerdown", "pointerup", "click"]) {
+    document.addEventListener(type, (event) => {
+      const hit = event.isTrusted && event.pointerType === "mouse" && focused() && same() &&
+        target.contains(event.target);
+      if (type === "pointermove") {
+        received = point && event.isTrusted && Math.abs(event.clientX - point.x) < 0.5 &&
+          Math.abs(event.clientY - point.y) < 0.5;
+        moved = Boolean(received && hit && event.buttons === 0);
+      } else {
+        events.push(hit && event.button === 0 ? type : "unexpected");
+        capture(type, event);
+      }
+    }, { capture: true, signal: abort.signal });
+  }
+  const sample = () => {
+    const box = target?.getBoundingClientRect();
+    const x = box && Math.floor(box.x + box.width / 2);
+    const y = box && Math.floor(box.y + box.height / 2);
+    const front = box && document.elementFromPoint(x, y);
+    const painted = target?.checkVisibility({
+      contentVisibilityAuto: true,
+      visibilityProperty: true,
+      opacityProperty: true,
+    });
+    return {
+      focused: focused(),
+      current: Boolean(row && same()),
+      painted: Boolean(painted),
+      hit: Boolean(front && target.contains(front)),
+      header: Boolean(front?.closest(".tab-list-header")),
+      x,
+      y,
+      left: box?.x,
+      top: box?.y,
+      width: box?.width,
+      height: box?.height,
+      scroll: row?.closest(".tab-list-main")?.scrollTop,
+      received,
+      moved,
+      restricted: row?.dataset.restricted === "true",
+      loading: Boolean(row?.querySelector('.tab-badge[data-type="loading"]')),
+      viewport: [view.innerWidth, view.innerHeight],
+      outer: [view.outerWidth, view.outerHeight],
+    };
+  };
+  const ready = (s) => s.focused && s.current && s.painted && s.hit && s.width > 0 && s.height > 0;
+  return {
+    locate() {
+      const missed = point && ready(point) && !moved;
+      target = current();
+      row = target?.closest("#tabs .tab-row");
+      received = moved = false;
+      point = sample();
+      // 顶栏遮挡、尚未绘制或 DOM 命中但鼠标未到达时，把本行滚进视区再重新测量。
+      if (point.focused && row && row !== centered && (missed || !point.painted || !point.hit)) {
+        row.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+        centered = row;
+        return { ...point, ready: false, scrolled: true };
+      }
+      return { ...point, ready: ready(point) };
+    },
+    async confirm() {
+      let next;
+      for (let frame = 0; frame < 2; frame++) {
+        await new Promise(requestAnimationFrame);
+        next = sample();
+        next.stable = ["left", "top", "width", "height"].every((key) =>
+          Math.abs(point[key] - next[key]) < 0.5
+        );
+        if (
+          !ready(next) || !moved || !next.stable ||
+          !target.contains(document.elementFromPoint(point.x, point.y))
+        ) return { ...next, ready: false };
+      }
+      return { ...next, ready: true };
+    },
+    receipt: () => {
+      const accepted = focused() && same() && document.activeElement === target;
+      return { events, focused: accepted, ...(!accepted && { focusChanges, final: focusState() }) };
+    },
+    stop: () => abort.abort(),
+  };
+}
+
+async function pressOnce(page) {
   await page.mouse.down();
   await page.mouse.up();
+}
+
+export async function clickReal(page, frame, selector, { tabMenu = false } = {}) {
+  if (!tabMenu) {
+    await hoverReal(page, frame, selector);
+    return await pressOnce(page);
+  }
+  assert(page === frame, "标签行菜单只允许在列表主文档内定位");
+  const start = performance.now(), trace = { attempts: 0, status: "failed" };
+  const step = (action) => {
+    const remaining = 5000 - (performance.now() - start);
+    const message = "行菜单未被真实指针稳定命中，已停止点击";
+    assert(remaining > 0, message);
+    return bounded(action(), remaining, message);
+  };
+  try {
+    // 即使页面已关闭、移除监听也失败，仍释放句柄并保留首个错误。
+    await using cleanup = new AsyncDisposableStack();
+    const observer = await step(() => page.evaluateHandle(observeTabMenu, selector));
+    cleanup.defer(() => observer.dispose());
+    cleanup.defer(() => observer.evaluate((menu) => menu.stop()));
+    for (;;) {
+      trace.attempts++;
+      const point = await step(() => observer.evaluate((menu) => menu.locate()));
+      trace.first ??= point;
+      trace.last = point;
+      if (point.ready) {
+        await step(() => page.mouse.move(Math.max(0, point.left - 2), point.y));
+        await step(() => page.mouse.move(point.x, point.y));
+        trace.last = await step(() => observer.evaluate((menu) => menu.confirm()));
+        if (trace.last.ready) break;
+        trace.firstMiss ??= trace.last;
+      }
+      await step(() => delay(25));
+    }
+    // 准备完成后只发送一对真实按下和抬起。任何回执错误都直接失败。
+    assert(performance.now() - start < 5000, "行菜单真实指针准备超时，已停止点击");
+    await pressOnce(page);
+    trace.receipt = await observer.evaluate((menu) => menu.receipt());
+    assert(
+      trace.receipt.focused && trace.receipt.events.join(",") === "pointerdown,pointerup,click",
+      "行菜单未在当前行收到唯一一组可信点击或未获得焦点",
+    );
+    await cleanup.disposeAsync();
+    trace.status = "passed";
+  } finally {
+    trace.elapsedMs = Math.round(performance.now() - start);
+    console.log("标签行菜单指针复核", JSON.stringify(trace));
+  }
 }
 
 export async function keyStroke(page, key) {

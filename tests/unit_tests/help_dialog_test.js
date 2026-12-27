@@ -164,3 +164,54 @@ context("help dialog", () => {
     }
   });
 });
+
+context("工具箱帮助入口", () => {
+  const project = "https://github.com/ns3154/browser-toolbox";
+
+  should("区分项目说明、版本更新和上游教程，许可证独立打开", async () => {
+    await testHelper.jsdomStub("pages/help_dialog_page.html");
+    for (const [key, href] of [
+      ["helpProjectGuide", project + "#readme"],
+      ["whatsNew", project + "/blob/main/CHANGELOG.md"],
+      ["openLicense", "../LICENSE"],
+    ]) {
+      const link = document.querySelector(`a[data-i18n="${key}"]`);
+      assert.equal(href, link.getAttribute("href"));
+      assert.equal("_blank", link.target);
+      assert.isTrue(link.relList.contains("noopener") && link.relList.contains("noreferrer"));
+    }
+    assert.equal(
+      "https://github.com/philc/vimium/wiki",
+      document.querySelector("footer a[data-i18n=wiki]").getAttribute("href"),
+    );
+  });
+
+  should("命令列表链接到本项目，各分组均可从目录定位", async () => {
+    await testHelper.jsdomStub("pages/command_listing.html");
+    assert.equal(project, document.querySelector("#github-link").getAttribute("href"));
+    assert.equal(
+      [...document.querySelectorAll("main h2[data-group]")].map((heading) => "#" + heading.id),
+      [...document.querySelectorAll("nav a")].map((link) => link.getAttribute("href")),
+    );
+  });
+
+  should("Firefox 权限提示使用本地化产品名，启动说明不限定浏览器", async () => {
+    await testHelper.jsdomStub("pages/action.html");
+    const panel = document.querySelector("#firefox-missing-permissions-error");
+    const link = panel.querySelector("a[data-i18n=seePermissionsHelp]");
+    assert.equal(project + "/blob/main/docs/permissions.md", link.getAttribute("href"));
+    assert.equal("_blank", link.target);
+    assert.isTrue(!panel.textContent.includes("Vimium"));
+    for (const locale of ["zh_CN", "zh_TW", "en", "es", "ja"]) {
+      const messages = JSON.parse(await Deno.readTextFile(`_locales/${locale}/messages.json`));
+      for (const key of ["firefoxMissingHostsPermission", "firefoxPermissionPath"]) {
+        assert.isTrue(messages[key].message.includes(messages.extensionName.message));
+        assert.isTrue(!messages[key].message.includes("Vimium"));
+      }
+      assert.isTrue(messages.firefoxPermissionPath.message.includes("about:addons"));
+      for (const key of ["browserStartupEnabled", "browserStartupNote", "browserStartupNewTabNote"]) {
+        assert.isTrue(!messages[key].message.includes("Chrome"));
+      }
+    }
+  });
+});

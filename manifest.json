@@ -162,6 +162,10 @@
   },
   "web_accessible_resources": [
     {
+      "resources": ["pages/highlight_input.html"],
+      "matches": ["http://*/*", "https://*/*"]
+    },
+    {
       "resources": [
         "pages/vomnibar_page.html",
         "pages/command_panel_page.html",

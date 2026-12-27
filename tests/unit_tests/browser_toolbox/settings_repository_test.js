@@ -264,6 +264,111 @@ context("Settings repository", () => {
     );
   });
 
+  should("弹窗读取旧快照时会话已恢复，不把暂停状态带回界面", async () => {
+    await clearStorage();
+    const key = "browserToolboxSessionOverrides";
+    await chrome.storage.session.set({ [key]: { enabled: false } });
+    const storage = Object.create(BrowserToolboxSettingsStorageInstance);
+    const read = storage.readSessionOverrides.bind(storage);
+    let initial = true;
+    storage.readSessionOverrides = async () => {
+      const before = await read();
+      if (initial) {
+        initial = false;
+        await chrome.storage.session.remove(key);
+        await chrome.storage.onChanged.call(key, undefined, "session");
+      }
+      return before;
+    };
+    const reader = new BrowserToolboxSettingsRepository(storage, undefined, {
+      migrateLegacySession: false,
+    });
+    await reader.load(BrowserToolboxCommandRegistry);
+    assert.equal({}, reader.sessionOverrides);
+    assert.equal({}, await chrome.storage.session.get(null));
+  });
+
+  should("首次会话读失败不留下临时监听，下一次加载仍可接收暂停和恢复", async () => {
+    await clearStorage();
+    const storage = Object.create(BrowserToolboxSettingsStorageInstance);
+    const observers = new Set();
+    storage.session = Object.create(chrome.storage.session);
+    storage.session.browserToolboxChanges = {
+      addListener: (listener) => observers.add(listener),
+      removeListener: (listener) => observers.delete(listener),
+    };
+    storage.readSessionOverrides = () => Promise.reject(new Error("首次读取失败"));
+    const reader = new BrowserToolboxSettingsRepository(storage);
+    const [first] = await Promise.allSettled([reader.ensureLoaded(BrowserToolboxCommandRegistry)]);
+    assert.equal("rejected", first.status);
+    assert.equal("首次读取失败", first.reason.message);
+    assert.equal(0, observers.size);
+    assert.isFalse(Boolean(chrome.storage.onChanged.func));
+    assert.isFalse(reader.listenerInstalled);
+    assert.equal(null, reader.settings);
+    delete storage.readSessionOverrides;
+    await reader.ensureLoaded(BrowserToolboxCommandRegistry);
+    assert.equal(1, observers.size);
+    const key = "browserToolboxSessionOverrides";
+    storage.session.store[key] = { enabled: false };
+    await [...observers][0]({ [key]: { newValue: storage.session.store[key] } }, "session");
+    assert.equal({ enabled: false }, reader.sessionOverrides);
+    delete storage.session.store[key];
+    await chrome.storage.onChanged.call(key, undefined, "session");
+    assert.equal({}, reader.sessionOverrides);
+  });
+
+  should("加载后迟到的旧会话键仅由后台迁移，规范键优先并保留旧值", async () => {
+    await clearStorage();
+    const reader = new BrowserToolboxSettingsRepository(undefined, undefined, {
+      migrateLegacySession: false,
+    });
+    await reader.load(BrowserToolboxCommandRegistry);
+    const legacy = "openKeyMouseSessionOverrides";
+    const key = "browserToolboxSessionOverrides";
+    const session = chrome.storage.session;
+    const listener = chrome.storage.onChanged;
+    const value = { mouse: false };
+    await session.set({ [legacy]: value });
+    await listener.call(legacy, value, "session");
+    assert.equal(value, reader.sessionOverrides);
+    assert.equal(undefined, (await session.get(key))[key]);
+    await session.clear();
+    const writer = new BrowserToolboxSettingsRepository();
+    await writer.load(BrowserToolboxCommandRegistry);
+    // 先放入原始存储，再单独等候同一个真实监听器返回，避免依赖微任务顺序。
+    session.store[legacy] = value;
+    await listener.call(legacy, value, "session");
+    assert.equal({ [key]: value, [legacy]: value }, await session.get([key, legacy]));
+    await writer.setSessionOverrides({ cursor: false });
+    await listener.call(legacy, value, "session");
+    assert.equal({ cursor: false }, (await session.get(key))[key]);
+    assert.equal({ cursor: false }, writer.sessionOverrides);
+  });
+
+  should("旧会话迁移排队期间已经清空时不得重新写入", async () => {
+    await clearStorage();
+    const writer = new BrowserToolboxSettingsRepository();
+    await writer.load(BrowserToolboxCommandRegistry);
+    const legacy = "openKeyMouseSessionOverrides";
+    const session = chrome.storage.session;
+    const value = { enabled: false };
+    session.store[legacy] = value;
+    let resume;
+    writer.sessionWrites = new Promise((resolve) => resume = resolve);
+    const clearing = writer.clearSessionOverrides();
+    const pending = chrome.storage.onChanged.call(legacy, value, "session");
+    const queued = writer.sessionWrites;
+    await new Promise((resolve) => {
+      writer.addEventListener(() => resolve());
+    });
+    assert.isTrue(queued !== writer.sessionWrites);
+    resume();
+    await Promise.all([clearing, pending]);
+    assert.equal({}, writer.sessionOverrides);
+    assert.equal({}, await session.get(null));
+  });
+
   should("clear a migrated legacy session override without restoring it on reload", async () => {
     await clearStorage();
     await chrome.storage.session.set({ openKeyMouseSessionOverrides: { mouse: false } });
@@ -428,6 +533,192 @@ context("Settings repository", () => {
     } finally {
       chrome.storage.session.remove = originalRemove;
     }
+  });
+
+  should("增强写入排队后按存储中的最新站点和暂停状态裁决", async () => {
+    await clearStorage();
+    const repo = new BrowserToolboxSettingsRepository();
+    const registry = BrowserToolboxCommandRegistry;
+    await repo.ensureLoaded(registry);
+    const tab = { url: "https://example.com/", windowId: 3 };
+    stub(chrome.tabs, "get", () => Promise.resolve({ ...tab }));
+    const apply = () => repo.updateSessionOverrides((current) => ({ ...current, mouse: false }),
+      { enhancementTab: { id: 7, ...tab }, registry });
+    const saved = repo.getSettings();
+    saved.siteRules = [{ pattern: "https://example.com/*", enabled: false }];
+    let duringRead;
+    stub(repo.storage, "readSettings", () => {
+      duringRead?.();
+      return Promise.resolve({ value: saved });
+    });
+    assert.equal("SITE_DISABLED", await apply().then(() => "", (error) => error.message));
+    assert.equal({}, (await repo.storage.readSessionOverrides()).value || {});
+    for (const update of [{ url: "https://next.test/" }, { pendingUrl: tab.url }, { windowId: 4 }]) {
+      const original = { ...tab };
+      duringRead = () => Object.assign(tab, update);
+      assert.equal("SOURCE_CHANGED", await apply().then(() => "", (error) => error.message));
+      assert.equal({}, (await repo.storage.readSessionOverrides()).value || {});
+      delete tab.pendingUrl;
+      Object.assign(tab, original);
+    }
+    duringRead = null;
+    saved.siteRules = [];
+    // 两次读取均得到新的可用站点时，仍须拒绝原站点发来的旧请求。
+    const changed = apply();
+    tab.url = "https://next.test/";
+    assert.equal("SOURCE_CHANGED", await changed.then(() => "", (error) => error.message));
+    assert.equal({}, (await repo.storage.readSessionOverrides()).value || {});
+    tab.url = "https://example.com/";
+    const pause = repo.setSessionOverrides({ enabled: false });
+    const queued = apply();
+    await pause;
+    assert.equal("SESSION_PAUSED", await queued.then(() => "", (error) => error.message));
+    assert.equal({ enabled: false }, (await repo.storage.readSessionOverrides()).value);
+    await repo.clearSessionOverrides();
+    await apply();
+    assert.equal({ mouse: false }, (await repo.storage.readSessionOverrides()).value);
+  });
+
+  for (const [name, area, key, overrides] of [
+    ["旧会话暂停", "session", "openKeyMouseSessionOverrides", { enabled: false }],
+    ["规范会话变化", "session", "browserToolboxSessionOverrides", { cursor: false }],
+    ["规范会话暂停", "session", "browserToolboxSessionOverrides", { enabled: false }],
+    ["规范站点停用", "sync", "browserToolboxSettings"],
+    ["本机站点停用", "local", "browserToolboxSettings"],
+    ["旧键站点停用", "sync", "openKeyMouseSettings"],
+  ]) {
+    should("增强第二次读取标签期间拒绝过期写入并允许恢复：" + name, async () => {
+      await clearStorage();
+      const { onChanged, session, sync } = chrome.storage;
+      const listeners = new Set();
+      const writes = [];
+      // 原桩只存一个回调。按快照分发，避免临时监听覆盖仓库的常驻监听。
+      stub(onChanged, "addListener", (fn) => listeners.add(fn));
+      stub(onChanged, "removeListener", (fn) => listeners.delete(fn));
+      onChanged.func = (changes, source) => {
+        const next = changes.browserToolboxSessionOverrides?.newValue;
+        if (source === "session" && next) writes.push(structuredClone(next));
+        return Promise.all([...listeners].map((fn) => fn(changes, source)));
+      };
+      const registry = BrowserToolboxCommandRegistry;
+      const repo = new BrowserToolboxSettingsRepository();
+      const tab = { id: 7, windowId: 3, url: "https://example.com/" };
+      const apply = () => repo.updateSessionOverrides(
+        (current) => ({ ...current, mouse: false }),
+        { enhancementTab: tab, registry },
+      );
+      let calls = 0;
+      let enter;
+      let release;
+      const entered = new Promise((resolve) => enter = resolve);
+      const gate = new Promise((resolve) => release = resolve);
+      stub(chrome.tabs, "get", async () => {
+        if (++calls === 2) {
+          enter(true);
+          await gate;
+        }
+        return { ...tab };
+      });
+      try {
+        // 旧站点键须独立生效，避免空库首次加载生成的规范键遮蔽旧键。
+        if (key === "openKeyMouseSettings") repo.installListener(registry);
+        else await repo.ensureLoaded(registry);
+        const permanent = [...listeners];
+        const checkListeners = () => {
+          assert.equal(permanent.length, listeners.size);
+          for (const fn of permanent) assert.isTrue(listeners.has(fn));
+        };
+        assert.isTrue(permanent.length > 0);
+        const original = repo.getSettings();
+        const disabled = repo.getSettings();
+        // 本机用例显式关闭同步，否则仓库会将配置纠正回同步区。
+        if (area === "local") disabled.general.browserSyncEnabled = false;
+        disabled.siteRules = [{ pattern: "https://example.com/*", enabled: false }];
+        const result = Promise.allSettled([apply()]);
+        assert.isTrue(await Promise.race([entered, result.then(() => false)]));
+        const value = overrides || disabled;
+        chrome.storage[area].store[key] = structuredClone(value);
+        // 旧键迁移排在当前写入之后，先发通知再放行，不能在此等待迁移。
+        const notified = onChanged.call(key, value, area);
+        release();
+        const [outcome] = await result;
+        await notified;
+        await repo.reloadPromise;
+        await repo.sessionWrites;
+        assert.equal("rejected", outcome.status);
+        assert.isFalse(writes.some((entry) => Object.hasOwn(entry, "mouse")));
+        assert.equal(overrides || {}, (await repo.storage.readSessionOverrides()).value);
+        assert.equal(overrides || {}, repo.sessionOverrides);
+        assert.equal(value, (await chrome.storage[area].get(key))[key]);
+        checkListeners();
+
+        // 站点仍停用时也能独立暂停、恢复会话。恢复不得顺带解除站点规则。
+        if (!overrides) {
+          await repo.setSessionOverrides({ enabled: false });
+          assert.equal({ enabled: false }, (await repo.storage.readSessionOverrides()).value);
+        }
+        await repo.clearSessionOverrides();
+        assert.equal({}, await session.get(null));
+        assert.equal({}, repo.sessionOverrides);
+        if (!overrides) {
+          assert.equal(disabled.siteRules, (await repo.storage.readSettings()).value.siteRules);
+          if (area === "local") await chrome.storage.local.remove(key);
+          await sync.set({ browserToolboxSettings: original });
+          await repo.reloadPromise;
+        }
+        await apply();
+        assert.equal({ mouse: false }, (await repo.storage.readSessionOverrides()).value);
+        assert.equal({ mouse: false }, repo.sessionOverrides);
+        checkListeners();
+      } finally {
+        release();
+        listeners.clear();
+        onChanged.func = undefined;
+      }
+    });
+  }
+
+  should("增强写入遇到未完成事务或配置代次变化时拒绝，不阻断下一条请求", async () => {
+    await clearStorage();
+    const registry = BrowserToolboxCommandRegistry;
+    const repo = new BrowserToolboxSettingsRepository();
+    await repo.ensureLoaded(registry);
+    const tab = { id: 7, windowId: 3, url: "https://example.com/" };
+    const keys = { state: "browserToolboxKeyboardMigrationState", index: "browserToolboxKeyboardSettings" };
+    const prefix = "browserToolboxKeyboardData:";
+    stub(globalThis, "BrowserToolboxConfigurationStore", { KEYS: keys, CHUNK_PREFIX: prefix });
+    stub(globalThis, "BrowserToolboxConfigurationClientInstance", { enabled: false });
+    const writer = { busy: false };
+    stub(globalThis, "BrowserToolboxConfigurationWriterInstance", writer);
+    let notify;
+    let reads = 0;
+    let updates = 0;
+    stub(chrome.tabs, "get", () => {
+      if (++reads === 2) notify?.();
+      return Promise.resolve({ ...tab });
+    });
+    const apply = () => repo.updateSessionOverrides((current) => {
+      updates++;
+      return { ...current, mouse: false };
+    }, { enhancementTab: tab, registry });
+    for (const key of [keys.state, keys.index, prefix + "draft:toolbox:0", "busy", "start"]) {
+      reads = 0;
+      writer.busy = key === "start";
+      notify = () => {
+        if (key === "busy") writer.busy = true;
+        else chrome.storage.onChanged.call(key, undefined, "local");
+      };
+      assert.equal("SOURCE_CHANGED", await apply().then(() => "", (error) => error.message));
+      assert.equal({}, (await repo.storage.readSessionOverrides()).value);
+      assert.equal(0, updates);
+      assert.equal(key === "start" ? 1 : 2, reads);
+    }
+    writer.busy = false;
+    reads = 0;
+    notify = () => chrome.storage.onChanged.call("browserToolboxCursor-local", undefined, "local");
+    await apply();
+    assert.equal(1, updates);
+    assert.equal({ mouse: false }, (await repo.storage.readSessionOverrides()).value);
   });
 
   should("按顺序合并会话开关，单次写入失败后仍可恢复和继续修改", async () => {

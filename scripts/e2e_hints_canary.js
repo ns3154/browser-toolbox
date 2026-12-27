@@ -2,6 +2,7 @@
 // 只加载独立合成 profile；同一 CFT 的冻结提示与新提示执行相同实际按键和 DOM 操作。
 import puppeteer from "npm:puppeteer";
 import * as path from "@std/path";
+import { hintSnapshotMismatches } from "./hints_snapshot_comparison.js";
 import { assertSafeTestBrowser } from "./test_browser_safety.js";
 assertSafeTestBrowser({ headless: Deno.env.get("BROWSER_TOOLBOX_HINTS_KEEP_OPEN") !== "true" });
 
@@ -119,47 +120,6 @@ async function withoutActivation(frame, callback, input) {
   if (result.exceptionDetails) throw new Error("合成隔离探测失败：" + result.exceptionDetails.text);
   return result.result.value;
 }
-const frameOrdersByValues = new WeakMap();
-// 当 Chrome 跨重载跨越两位数/三位数 frameId 边界导致字符串字典序重排时，
-// 按各自实际的 String(frameId) 位次对照子页提示码分配，同时按路径严格核对元素与状态。
-function normalizeByFrameOrder(snapshotFrames, frameOrder) {
-  if (!Array.isArray(snapshotFrames) || !Array.isArray(frameOrder) || !frameOrder.length) {
-    return snapshotFrames;
-  }
-  const byPath = new Map(snapshotFrames.map((state) => [state.path, state]));
-  const byRank = frameOrder.map((framePath) => {
-    const state = byPath.get(framePath);
-    return state
-      ? {
-        codes: state.markers.map(({ code, caption, spans }) => ({ code, caption, spans })),
-        domOrder: state.domOrder,
-      }
-      : null;
-  });
-  return {
-    byPath: snapshotFrames.map(({ path, local, query, activeHint, openMode, markers }) => ({
-      path,
-      local,
-      query,
-      activeHint,
-      openMode,
-      markers: markers.map(({ code: _c, caption: _cap, spans: _s, ...rest }) => rest),
-    })),
-    byRank,
-  };
-}
-function snapshotEqual(key, compat, canary) {
-  const left = compat[key];
-  const right = canary[key];
-  if (JSON.stringify(left) === JSON.stringify(right)) return true;
-  const leftOrder = frameOrdersByValues.get(compat)?.[key];
-  const rightOrder = frameOrdersByValues.get(canary)?.[key];
-  if (!leftOrder || !rightOrder || JSON.stringify(leftOrder) === JSON.stringify(rightOrder)) {
-    return false;
-  }
-  return JSON.stringify(normalizeByFrameOrder(left, leftOrder)) ===
-    JSON.stringify(normalizeByFrameOrder(right, rightOrder));
-}
 async function run(name, extensionPath, plan) {
   // 输入副本失效时先失败，避免启动浏览器后还没有进入清理作用域。
   const legacyHints = await Deno.readTextFile(
@@ -194,7 +154,6 @@ async function run(name, extensionPath, plan) {
   report.browsers.push(metadata);
   const values = {};
   const frameOrders = {};
-  frameOrdersByValues.set(values, frameOrders);
   metadata.values = values;
   metadata.frameOrders = frameOrders;
   const protectorSource = legacyHints.slice(
@@ -622,6 +581,13 @@ async function run(name, extensionPath, plan) {
           const ready = sessionReady(frames) &&
             matches.length === 1 && typeof matches[0].code === "string" &&
             matches[0].code.length > 0;
+          // 只记录选码时三帧一致的模式编号，顺序与新旧提示实现一致。
+          const modeIndex = ready && frames.every((state) => state.openMode === target.openMode)
+            ? [
+              "curr-tab", "bg-tab", "fg-tab", "queue", "link", "incognito", "download",
+              "copy-link-text", "hover", "focus",
+            ].indexOf(target.openMode)
+            : -1;
           return {
             ready,
             diagnostic: sessionSummary(frames, {
@@ -629,6 +595,7 @@ async function run(name, extensionPath, plan) {
               framePath,
               markerCount: matches.length,
               markerCode: matches[0]?.code ?? null,
+              ...(ready ? { modeIndex: modeIndex < 0 ? null : modeIndex } : {}),
             }),
           };
         },
@@ -1389,25 +1356,52 @@ async function run(name, extensionPath, plan) {
       await check("悬停和聚焦独立路由及 Esc 退出", async () => {
         await reset();
         await enter("zf");
-        const focusBefore = await page.evaluate(() => document.activeElement?.id ?? null);
+        // 两次原读共用取样。附加字段缺失时，原焦点读数仍可用。
+        const readFocus = (before) => {
+          const id = document.activeElement?.id;
+          const state = before ? { id: id ?? null } : {
+            id, tag: document.activeElement?.localName, focused: document.hasFocus(),
+          };
+          try {
+            const hits = globalThis.syntheticClicks?.filter((v) => v?.id === "alpha");
+            const plain = hits?.filter((v) =>
+              v.ctrl === false && v.meta === false && v.shift === false && v.alt === false
+            );
+            const counts = {
+              alphaClickCount: hits?.length ?? null, alphaPlainClickCount: plain?.length ?? null,
+            };
+            if (before) return { ...state, ...counts, alphaHashEmpty: location.hash === "" };
+            return {
+              ...state, ...counts,
+              alphaHashMatched: location.hash === "#alpha-clicked",
+              alphaConnected: document.getElementById("alpha")?.isConnected === true,
+            };
+          } catch {
+            return state;
+          }
+        };
+        const { id: focusBefore, ...alphaBefore } = await page.evaluate(readFocus, true);
+        const previousChoose = metadata.lastChoose;
         try {
           await choose("alpha");
+          metadata.focusChoose = { completed: true, modeIndex: metadata.lastChoose?.modeIndex ?? null };
           await wait(() => page.evaluate(() => document.activeElement.id === "alpha"));
         } catch (error) {
+          metadata.focusChoose ??= { completed: false, modeIndex: null };
+          if (metadata.lastChoose === previousChoose) metadata.lastChoose = null;
           metadata.focusActionFailure = {
             message: error.message,
             activeIdBefore: focusBefore,
-            activeElement: await page.evaluate(() => ({
-              id: document.activeElement?.id,
-              tag: document.activeElement?.localName,
-              focused: document.hasFocus(),
-            })).catch(() => null),
+            alphaBefore,
+            activeElement: await page.evaluate(readFocus, false).catch(() => null),
           };
           console.error(`zf 聚焦失败诊断：${JSON.stringify({
             message: error.message,
             activeIdBefore: focusBefore,
+            alphaBefore,
+            focusChoose: metadata.focusChoose,
             activeElement: metadata.focusActionFailure.activeElement,
-            lastChoose: metadata.lastChoose ?? null,
+            lastChoose: metadata.focusChoose.completed ? metadata.lastChoose : null,
           })}`);
           throw error;
         }
@@ -1575,8 +1569,7 @@ try {
     }
   }
   assert(!failures.length, failures.join("；"));
-  const { compat, canary } = report.comparisons;
-  const mismatches = Object.keys(compat).filter((key) => !snapshotEqual(key, compat, canary));
+  const mismatches = hintSnapshotMismatches(report);
   report.comparisons.mismatches = mismatches;
   assert(!mismatches.length, `旧新提示结果不同：${mismatches.join(", ")}`);
   report.comparisons.equal = true;

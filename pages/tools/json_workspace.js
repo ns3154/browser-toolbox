@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { createJsonTree, nodeCountLabel } from "./json_tree_view.js";
 import {
   action,
-  assertSize,
   codeResult,
   divider,
   group,
   inputPane,
-  labelAction,
   liveResult,
   mountPanes,
   node,
@@ -19,7 +18,6 @@ import {
 } from "./workbench_view.js";
 
 const formatter = globalThis.BrowserToolboxDocumentFormatters;
-const MAX_VISIBLE_NODES = 3000;
 
 function highlightJson(target, source) {
   const tokens = /"(?:\\.|[^"\\])*"|true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
@@ -40,88 +38,6 @@ function highlightJson(target, source) {
   }
   fragment.append(source.slice(end));
   target.append(fragment);
-}
-
-function nodeCountLabel(value) {
-  if (value.kind === "object") return t("toolJsonFieldCount", { count: value.entries.length });
-  if (value.kind === "array") return t("toolJsonItemCount", { count: value.items.length });
-  return t("toolJsonValue");
-}
-
-function entriesFor(value, sortOrder) {
-  if (value.kind === "array") return value.items.map((item, index) => ({ value: item, index }));
-  const entries = value.entries.map((entry, index) => ({ ...entry, index }));
-  if (sortOrder === "original") return entries;
-  const direction = sortOrder === "descending" ? -1 : 1;
-  return entries.sort((a, b) => direction * formatter.compareCodePoints(a.keyValue, b.keyValue));
-}
-
-function displayTree(tree, root, options, collapse, ctx) {
-  let visible = 0;
-  function branch(value, path, key, comma) {
-    const hasChildren = Boolean(value.entries?.length || value.items?.length);
-    const collapsed = hasChildren && collapse.closed(path);
-    const element = node("div", "json-branch");
-    const row = node("div", "json-row");
-    if (key) row.dataset.jsonKey = key.value;
-    if (hasChildren) {
-      const toggle = action(collapsed ? "toolExpandNode" : "toolCollapseNode", {
-        glyph: "chevron",
-        run: () => collapse.toggle(path),
-      });
-      toggle.className = "json-toggle";
-      toggle.dataset.path = path;
-      toggle.setAttribute("aria-expanded", String(!collapsed));
-      row.append(toggle);
-    } else row.append(node("span", "json-gutter-slot"));
-
-    const text = node("span", "json-row-text");
-    if (key) text.append(node("span", "token-key", key.raw), ": ");
-    const opening = value.kind === "object" ? "{" : "[";
-    const closing = value.kind === "object" ? "}" : "]";
-    if (hasChildren) {
-      text.append(node("span", "json-punctuation", collapsed ? `${opening}…${closing}` : opening));
-      if (collapsed && comma) text.append(",");
-      text.append(node("span", "json-node-count", nodeCountLabel(value)));
-    } else {
-      text.append(node("span", `token-${value.kind}`, value.raw ?? opening + closing));
-      if (comma) text.append(",");
-    }
-    const copy = action("toolCopyNode", {
-      glyph: "copy",
-      run: () => ctx.copy(formatter.renderJsonNode(value, 0, options)),
-    });
-    copy.classList.add("json-copy-node");
-    row.append(text, copy);
-    element.append(row);
-
-    if (hasChildren && !collapsed) {
-      const children = node("div", "json-children");
-      const entries = entriesFor(value, options.sortOrder);
-      for (const [position, entry] of entries.entries()) {
-        if (visible >= MAX_VISIBLE_NODES) break;
-        visible++;
-        children.append(branch(
-          entry.value,
-          `${path}.${entry.index}`,
-          entry.key && { ...entry.key, value: entry.keyValue },
-          position < entries.length - 1,
-        ));
-      }
-      const end = node("div", "json-closing");
-      end.append(
-        node("span", "json-gutter-slot"),
-        node("span", "json-punctuation", closing + (comma ? "," : "")),
-      );
-      element.append(children, end);
-    }
-    return element;
-  }
-  tree.replaceChildren();
-  if (root) tree.append(branch(root, "root"));
-  if (visible >= MAX_VISIBLE_NODES) {
-    tree.append(node("p", "workbench-inline-note", t("toolJsonTreeLimited")));
-  }
 }
 
 export function mountJson(ctx) {
@@ -155,6 +71,19 @@ export function mountJson(ctx) {
     },
   });
   expand.setAttribute("aria-pressed", "false");
+  const wrap = action("toolReadingJsonWrap", {
+    id: "json-wrap",
+    run: () => {
+      const enabled = wrap.getAttribute("aria-pressed") !== "true";
+      wrap.setAttribute("aria-pressed", String(enabled));
+      input.input.wrap = enabled ? "soft" : "off";
+      input.element.classList.toggle("json-wrap", enabled);
+      // 只切换阅读方式，不派发输入事件或打断文件交接。关闭后同步高亮层滚动位置。
+      if (!enabled) input.redraw();
+    },
+  });
+  wrap.setAttribute("aria-controls", "tool-input");
+  wrap.setAttribute("aria-pressed", "false");
   const repair = action("toolRepair", {
     id: "json-repair",
     run: () => {
@@ -180,6 +109,7 @@ export function mountJson(ctx) {
     group(t("toolJsonKeySort"), sort),
     divider(),
     expand,
+    wrap,
     repair,
     node("span", "workbench-toolbar-note", t("toolJsonLiveCheck")),
   );
@@ -204,37 +134,16 @@ export function mountJson(ctx) {
     "tree",
     showView,
   );
-  let collapseByDefault = false;
-  const changedPaths = new Set();
-  const collapse = {
-    closed: (path) => collapseByDefault !== changedPaths.has(path),
-    toggle(path) {
-      if (!changedPaths.delete(path)) changedPaths.add(path);
-      redrawTree();
-      tree.querySelector(`[data-path="${path}"]`)?.focus();
-    },
-  };
-  const fold = action("toolCollapseAll", {
-    id: "json-fold-all",
-    glyph: "compress",
-    run: () => {
-      collapseByDefault = Boolean(tree.querySelector('button[aria-expanded="true"]'));
-      changedPaths.clear();
-      redrawTree();
-    },
-  });
+  const fold = action("toolCollapseAll", { id: "json-fold-all", glyph: "compress" });
   const separator = divider();
   const result = panel(t("toolJsonOutput"), {
     id: "tool-result-workspace",
     result: true,
     actions: [view.element, separator, fold, ...outputActions.buttons],
   });
-  const tree = node("div", "json-tree");
-  tree.id = "json-result-tree";
-  tree.tabIndex = 0;
-  tree.setAttribute("aria-labelledby", result.heading.id);
+  const tree = createJsonTree(ctx, result.heading.id, fold);
   const raw = codeResult(result.heading.id);
-  result.element.append(tree, raw.element);
+  result.element.append(tree.style, tree.controls, tree.element, raw.element);
   mountPanes(ctx, input, result);
 
   let lastResult;
@@ -246,9 +155,10 @@ export function mountJson(ctx) {
     expandEscaped: expand.getAttribute("aria-pressed") === "true",
   });
   function showView() {
-    tree.hidden = fold.hidden = separator.hidden = view.value !== "tree";
-    raw.element.hidden = !tree.hidden;
-    if (!tree.hidden) redrawTree();
+    const showTree = view.value === "tree";
+    fold.hidden = separator.hidden = !showTree;
+    raw.element.hidden = showTree;
+    tree.show(showTree);
     updateSubtitle();
   }
   function updateSubtitle() {
@@ -256,28 +166,8 @@ export function mountJson(ctx) {
       ? `${t("toolJsonTreeLabel")} · ${nodeCountLabel(lastResult.root)}`
       : "";
   }
-  function redrawTree() {
-    if (tree.hidden) return;
-    displayTree(
-      tree,
-      lastResult?.root,
-      {
-        sortOrder: sort.value,
-        indent: indent.value === "tab" ? "\t" : " ".repeat(Number(indent.value)),
-        compact: mode.value === "compact",
-      },
-      collapse,
-      ctx,
-    );
-    fold.disabled = !lastResult || !tree.querySelector(".json-toggle");
-    const expanded = tree.querySelector('button[aria-expanded="true"]');
-    labelAction(
-      fold,
-      expanded ? "toolCollapseAll" : "toolExpandAll",
-      expanded ? "compress" : "expand",
-    );
-  }
   function updateSummary() {
+    if (!inputMetrics || ctx.signal?.aborted) return;
     const before = input.input.value.slice(0, input.input.selectionStart).split("\n");
     const metadata = lastResult?.metadata;
     ctx.stats(
@@ -297,12 +187,26 @@ export function mountJson(ctx) {
       } · ${t("toolJsonDepth")} ${metadata.maxDepth + 1}`,
     );
   }
+  // liveResult 串行处理请求，每次重新校验当前值，只复用本轮的数字，不缓存原文。
+  let checkedBytes = 0;
+  function measureInput() {
+    const value = input.input.value;
+    let characters = 0;
+    for (const _ of value) characters++;
+    return { characters, bytes: checkedBytes };
+  }
   function apply(next) {
+    if (ctx.signal?.aborted) return;
     lastResult = next;
-    if (next) inputMetrics = next.metadata;
+    // 成功时解析器已统计原始输入，空白和错误输入才需额外计数。
+    inputMetrics = next?.metadata ?? measureInput();
     outputActions.set(next?.output ?? "");
     raw.set(next?.output ?? "", highlightJson);
-    redrawTree();
+    tree.set(next?.root, {
+      sortOrder: sort.value,
+      indent: indent.value === "tab" ? "\t" : " ".repeat(Number(indent.value)),
+      compact: mode.value === "compact",
+    });
     updateSubtitle();
     updateSummary();
     const duplicates = next?.metadata.duplicateKeys;
@@ -320,13 +224,20 @@ export function mountJson(ctx) {
   }
   const refresh = liveResult(
     () => {
+      if (ctx.signal?.aborted) return null;
       const value = input.input.value;
-      assertSize(ctx, value);
-      if (!value.trim()) return null;
+      const runtime = globalThis.BrowserToolboxToolRuntime;
+      checkedBytes = value.length ? runtime.byteLength(value) : 0;
+      // 与工作台 assertSize 保持相同的双重上限，超限时仍显示实际大小。
+      if (checkedBytes > Math.min(descriptor.maxInputBytes, runtime.MAX_RENDER_BYTES)) {
+        throw Object.assign(new Error(), { messageKey: "toolWorkbenchInputLimit" });
+      }
+      if (!/\S/.test(value)) return null;
       return ctx.implementation.run({ input: value, options: options() });
     },
     apply,
     (error) => {
+      if (ctx.signal?.aborted) return;
       apply(null);
       const label = error.messageKey ||
         (error.exceededBudget || error.name === "FormatterBudgetError"
@@ -336,16 +247,36 @@ export function mountJson(ctx) {
           : "toolInvalid");
       ctx.status(t(label, error), { error: true });
     },
-    () => outputActions.set(""),
+    () => {
+      if (ctx.signal?.aborted) return;
+      // 失败时没有旧结果，重新输入也要立即清掉上一轮的错误提示。
+      ctx.status("");
+      if (lastResult) {
+        lastResult = null;
+        outputActions.set("");
+        tree.set(null);
+        raw.set("");
+        updateSubtitle();
+      }
+    },
   );
 
+  // 卸载时用无延时请求撤销待执行和在途结果，已中止的请求不会读取输入或更新界面。
+  ctx.signal?.addEventListener("abort", () => refresh(), { once: true });
   input.input.addEventListener("input", () => {
+    if (ctx.signal?.aborted) return;
     const value = input.input.value;
-    let characters = 0;
-    for (const _ of value) characters++;
-    inputMetrics = { characters, bytes: globalThis.BrowserToolboxToolRuntime.byteLength(value) };
-    repair.disabled = !value.trim();
-    updateSummary();
+    const empty = !/\S/.test(value);
+    repair.disabled = empty;
+    tree.resetInput(empty);
+    // 与解析共享一次防抖，选区变化也不能提前扫描尚未稳定的输入。
+    if (!value.length) {
+      inputMetrics = { characters: 0, bytes: 0 };
+      updateSummary();
+    } else if (inputMetrics) {
+      inputMetrics = null;
+      ctx.stats();
+    }
     refresh(150);
   });
   input.input.addEventListener("selectionchange", updateSummary);

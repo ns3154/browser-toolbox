@@ -6,12 +6,48 @@
     return new TextEncoder().encode(String(value)).byteLength;
   }
 
+  function inputError(key, fallback) {
+    try {
+      const message = globalThis.BrowserToolboxI18n?.message?.(key);
+      if (typeof message === "string" && message.trim() && message !== key) {
+        return new Error(message);
+      }
+    } catch (_) {
+      // 旧版语言目录或尚未初始化的语言服务仍使用原有报错。
+    }
+    return new Error(fallback);
+  }
+
   function assertInput(input, descriptor) {
-    if (typeof input !== "string") throw new Error("工具输入必须是文本。");
+    if (typeof input !== "string") {
+      throw inputError("toolWorkbenchInputTextRequired", "工具输入必须是文本。");
+    }
     if (byteLength(input) > Math.min(descriptor.maxInputBytes, MAX_RENDER_BYTES)) {
-      throw new Error("输入超过此工具的本地大小限制。");
+      throw inputError("toolWorkbenchInputLimit", "输入超过此工具的本地大小限制。");
     }
     return input;
+  }
+
+  // 读取文件时暂缓选区回填。编辑、换文件或退出会立即唤醒等待者，迟到的读取不得写入。
+  function createFileRead() {
+    let pending = null, release;
+    function finish(request = pending) {
+      if (!pending || pending !== request) return;
+      pending = null;
+      release();
+      release = null;
+    }
+    return {
+      start() {
+        finish();
+        pending = new Promise((resolve) => release = resolve);
+        return pending;
+      },
+      get pending() {
+        return pending;
+      },
+      finish,
+    };
   }
 
   async function copyText(value, { signal } = {}) {
@@ -49,11 +85,17 @@
   function downloadBytes(value, filename, mime = "application/octet-stream") {
     const blob = new Blob([value], { type: mime });
     const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.click();
-    URL.revokeObjectURL(url);
+    try {
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      anchor.click();
+    } catch (error) {
+      URL.revokeObjectURL(url);
+      throw error;
+    }
+    // 点击返回时浏览器可能还未读取 Blob，给下载留出接管时间。
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
   function randomBytes(length) {
@@ -66,6 +108,7 @@
     MAX_RENDER_BYTES,
     byteLength,
     assertInput,
+    createFileRead,
     copyText,
     downloadText,
     downloadBytes,

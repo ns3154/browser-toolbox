@@ -1,9 +1,11 @@
 import * as path from "@std/path";
+import { rejects, throws } from "node:assert/strict";
 import {
   buildArtifacts,
   commandOutput,
   isRuntimeFile,
   isSourceFile,
+  selectSourceFiles,
 } from "../../scripts/release_artifacts.js";
 
 function assert(value, message) {
@@ -17,6 +19,12 @@ const localFiles = [
   ".codex/hooks.json",
   "pages/.codex/example.json",
   ".github/.agents/local.md",
+  "verify.log",
+  "pages/debug.log",
+  "lib/verify.logs/verify.json",
+  "vendor/deno-cache/remote/https/jsr.io/module",
+  "vendor/npm/registry.npmjs.org/pkg/registry.json",
+  "lib/remote/https/deno.land/module",
 ];
 
 Deno.test("运行时和源码归档排除本机资料、凭据与开发脚本", () => {
@@ -39,7 +47,15 @@ Deno.test("运行时和源码归档排除本机资料、凭据与开发脚本", 
   for (
     const file of [
       ".github/workflows/verify.yml",
+      ".github/ISSUE_TEMPLATE/bug_report.md",
+      ".github/pull_request_template.md",
       ".gitignore",
+      "deno.lock",
+      "scripts/ci-pre-push",
+      "scripts/ci_linux/Dockerfile",
+      "scripts/ci_linux/image-cache.sh",
+      "scripts/ci_linux/runner.js",
+      "tests/fixtures/ci_runtime_samples.js",
       "build_scripts/build.js",
       "pages/reload.html",
       "background_scripts/reload.js",
@@ -54,7 +70,14 @@ Deno.test("运行时和源码归档排除本机资料、凭据与开发脚本", 
       "manifest.json",
       "LICENSE",
       "LICENSES/MIT-Vimium.txt",
+      "LICENSES/MIT-qrcodegen.txt",
+      "LICENSES/Apache-2.0-jsQR.txt",
       "vendor/yaml.js",
+      "vendor/qr/qrcodegen.js",
+      "vendor/qr/jsqr.js",
+      "pages/tools/qr_codec.js",
+      "pages/tools/qr_worker.js",
+      "pages/third_party_notices.html",
       "pages/tools/index.html",
       "pages/tools/markdown/attachments.js",
       "pages/tools/markdown/worker.js",
@@ -65,6 +88,67 @@ Deno.test("运行时和源码归档排除本机资料、凭据与开发脚本", 
     ]
   ) {
     assert(isRuntimeFile(file), `运行时文件被误排除：${file}`);
+    assert(isSourceFile(file), `源码归档缺少运行时文件：${file}`);
+  }
+});
+
+Deno.test("归档拒绝隐藏配置、凭据、浏览器数据与异常路径，错误不回显路径", () => {
+  for (
+    const file of [
+      ".npmrc",
+      ".ssh/id_ed25519",
+      ".ssh/debug.log",
+      "deno-cache/credentials.json",
+      "verify.logs/.npmrc",
+      ".github/.cache/debug.json",
+      "pages/.config/dev.json",
+      "lib/.gitignore",
+      "lib/.github/workflows/test.yml",
+      "pages/credentials.json",
+      "vendor/auth.json",
+      "lib/id_rsa",
+      "pages/Default/Network/Cookies",
+      "pages/Default/Login Data",
+      "pages/Default/History",
+      "pages/Default/Preferences",
+      "lib/Local State",
+      "lib/DevToolsActivePort",
+      "vendor/Profile 2/Preferences",
+      "icons/cookies.sqlite",
+      "lib/../example",
+      "lib/sub\nfile",
+      "pages/dir\\file",
+    ]
+  ) {
+    assert(!isRuntimeFile(file), `运行时误收本机数据：${file}`);
+    throws(
+      () => isSourceFile(file),
+      (error) => error.message.includes("发布输入") && !error.message.includes(file),
+      file,
+    );
+  }
+});
+
+Deno.test("归档从实际工作区选取普通文件，拒绝文件链接和父目录链接", async () => {
+  const dir = await Deno.makeTempDir({ prefix: "browser-toolbox-archive-test-" });
+  try {
+    const root = path.join(dir, "tree");
+    const outside = path.join(dir, "outside");
+    await Deno.mkdir(root);
+    await Deno.mkdir(outside);
+    await Deno.writeTextFile(path.join(root, "new.js"), "// 新增");
+    await Deno.writeTextFile(path.join(outside, "example.js"), "// 合成文件");
+    const files = await selectSourceFiles(root, ["new.js", "deleted.js", "new.js"]);
+    assert(files.length === 1 && files[0] === "new.js", "新增、删除或去重错误");
+    await Deno.symlink(outside, path.join(root, "lib"), { type: "dir" });
+    await Deno.symlink(path.join(outside, "example.js"), path.join(root, "link.js"), {
+      type: "file",
+    });
+    for (const file of ["lib/example.js", "link.js"]) {
+      await rejects(selectSourceFiles(root, [file]), /符号链接/);
+    }
+  } finally {
+    await Deno.remove(dir, { recursive: true });
   }
 });
 
@@ -92,6 +176,10 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
       "LICENSES/MIT-Vimium.txt": "MIT",
       "LICENSES/MIT-shoulda.txt": "MIT",
       "LICENSES/ISC-yaml.txt": "ISC",
+      "LICENSES/MIT-qrcodegen.txt": "MIT",
+      "LICENSES/Apache-2.0-jsQR.txt": "Apache-2.0",
+      "vendor/qr/qrcodegen.js": "// 合成二维码编码模块",
+      "vendor/qr/jsqr.js": "// 合成二维码解码模块",
       "background_scripts/main.js": "// 测试入口\n",
       "icons/icon.svg": "<svg/>",
       "icons/action_disabled.svg": "<svg/>",
@@ -140,6 +228,13 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
     for (const artifact of first.artifacts) {
       const zip = path.join(firstOutput, artifact.file);
       const entries = (await commandOutput("unzip", ["-Z1", zip])).split("\n");
+      for (
+        const file of Object.keys(files).filter((name) =>
+          name.startsWith("LICENSES/") || name.startsWith("vendor/qr/")
+        )
+      ) {
+        assert(entries.includes(file), `归档缺少第三方模块或许可：${file}`);
+      }
       assert(!localFiles.some((file) => entries.includes(file)), "本机协作资料进入产物");
       assert(
         !entries.some((file) => /local-development|node_modules|^graphify-out\//.test(file)),

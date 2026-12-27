@@ -8,6 +8,8 @@ import { compareRuntimePerformance, validateRuntimeBaselines } from "./runtime_p
 
 const root = path.dirname(path.dirname(path.fromFileUrl(import.meta.url)));
 Deno.chdir(root);
+// 统一预检保留首次失败。单独运行时沿用原有的瞬时 CDP 断开处理。
+const allowCdpRetry = Deno.env.get("BROWSER_TOOLBOX_VERIFY_NO_RETRY") !== "true";
 let skipE2e = false;
 let reportFile;
 let storeZipOutput;
@@ -142,10 +144,11 @@ async function run(args, env = {}, timeoutMs = 600000) {
     throw new HeadedTestSkipped(`按用户要求不启动有头专项：${headedScript}`);
   }
   const isE2eScript = args.some((argument) => /^scripts\/e2e_.*\.js$/.test(argument));
-  for (let attempt = 0; attempt < (isE2eScript ? 2 : 1); attempt++) {
+  const canRetry = allowCdpRetry && isE2eScript;
+  for (let attempt = 0; attempt < (canRetry ? 2 : 1); attempt++) {
     const { status, stderrTail } = await runOnce(args, env, timeoutMs, isE2eScript);
     if (status.success) return;
-    const matched = isE2eScript && attempt === 0 && transientCdpErrorPattern.exec(stderrTail);
+    const matched = canRetry && attempt === 0 && transientCdpErrorPattern.exec(stderrTail);
     if (matched) {
       console.warn(`检测到瞬时 CDP 断开（${matched[0]}），自动重试一次：${args.join(" ")}`);
       if (currentStageMeta) {
@@ -306,7 +309,7 @@ async function runRuntime(plan, extensionPath) {
   };
   let result = await runOnce(args, runtimeEnv, timeoutMs, true);
   if (!result.status.success) {
-    const matched = transientCdpErrorPattern.exec(result.stderrTail);
+    const matched = allowCdpRetry && transientCdpErrorPattern.exec(result.stderrTail);
     let failedReport;
     if (matched) {
       try {
@@ -376,13 +379,17 @@ try {
   for (
     const [name, script] of [
       ["快捷工具 E2E", "scripts/e2e_quick_tools.js"],
+      ["本地二维码和 JSON 树 E2E", "scripts/e2e_local_tools.js"],
       ["标签管理与智能链接复制 E2E", "scripts/e2e_tab_management.js"],
+      ["标签整理、关闭保护和工作区 E2E", "scripts/e2e_tab_organization.js"],
+      ["当前网页表格、图片和关键词 E2E", "scripts/e2e_page_actions.js"],
       ["智能划词 E2E", "scripts/e2e_smart_selection.js"],
       ["智能划词同 ID 升级 E2E", "scripts/e2e_smart_selection_upgrade.js"],
       ["智能划词来源与开关 E2E", "scripts/e2e_smart_selection_guards.js"],
       ["智能划词选区保真 E2E", "scripts/e2e_smart_selection_fidelity.js"],
       ["智能划词授权与生命周期 E2E", "scripts/e2e_smart_selection_lifecycle.js"],
       ["智能划词与全文搜索交接 E2E", "scripts/e2e_smart_selection_handoff.js"],
+      ["跨网页摘录与划词对比 E2E", "scripts/e2e_selection_clips.js"],
       ["跨标签正文搜索 E2E", "scripts/e2e_tab_full_text_search.js"],
       ["跨标签正文搜索生命周期 E2E", "scripts/e2e_tab_full_text_lifecycle.js"],
       ["跨标签正文搜索摘录手稿 E2E", "scripts/e2e_tab_full_text_draft.js"],

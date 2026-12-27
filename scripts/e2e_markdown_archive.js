@@ -55,6 +55,7 @@ const allowed = new Set([
   "/pages/tools/markdown/templates.js",
   "/pages/tools/markdown/strings.js",
   "/lib/browser_toolbox/tools/markdown_contract.js",
+  "/lib/browser_toolbox/tools/zip.js",
 ]);
 const abort = new AbortController();
 const server = Deno.serve(
@@ -116,10 +117,14 @@ try {
   await page.setRequestInterception(true);
   await page.goto(`http://127.0.0.1:${server.addr.port}/`);
   await page.waitForFunction(() => window.ready === true);
+  const readSummary = () => page.$eval(".markdown-archive-summary", (node) => node.textContent);
+  assert.equal(await readSummary(), "Selected 6/9 · Excluded 3 · Unavailable 1");
   await page.$eval("#markdown-zip-start", (element) => element.click());
   assert.equal(await page.evaluate(() => requests.length), 0, "脚本合成点击不得请求");
   await page.click('[data-asset-id="8"] input');
   await page.click('[data-asset-id="9"] input');
+  assert.equal(await readSummary(), "Selected 8/9 · Excluded 1 · Unavailable 1");
+  assert.equal(await page.evaluate(() => requests.length), 0, "选择附件不得启动请求");
   await page.click("#markdown-zip-start");
   await page.waitForFunction(() =>
     document.querySelector('[data-asset-id="3"]').dataset.state === "missing" &&
@@ -211,11 +216,13 @@ try {
   });
   await page.click("#markdown-zip-start");
   await page.waitForFunction(() => window.streamWaiting === true);
+  assert.match(await readSummary(), /^Saved 0\/6 · Not saved 0/);
   await page.click("#markdown-zip-cancel");
   await page.waitForFunction(() =>
     window.signalAborted === true && document.querySelector("#markdown-zip-cancel").hidden
   );
   assert.equal(await page.evaluate(() => window.requests.length), 1, "取消后不得继续队列");
+  assert.match(await readSummary(), /^Saved 0\/6 · Not saved 6/);
   assert.equal(
     await page.$eval('[data-asset-id="1"]', (element) => element.dataset.state),
     "canceled",

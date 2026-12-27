@@ -8,7 +8,31 @@
   const allowedTriggers = new Set(["drag", "panel", "keyboard", "contextMenu"]);
   const maxBytes = 64 * 1024;
   let drag = null, dragTimer = null, panel = null, active = null, generation = 0, composing = false;
-  let pendingLocalNotice = false;
+  let pendingLocalNotice = false, releaseOriginal = null;
+
+  function retainOriginal(port) {
+    // 关闭浮窗后只保留短期保活通道，不保留选区或 DOM。后台超时、清除和成功领取都会断开。
+    releaseOriginal?.();
+    const release = () => {
+      if (releaseOriginal !== release) return;
+      releaseOriginal = null;
+      clearInterval(heartbeat);
+      clearTimeout(timeout);
+      try {
+        port.disconnect();
+      } catch (_) { /* 已断开。 */ }
+    };
+    const heartbeat = setInterval(() => {
+      try {
+        port.postMessage({ type: "diffKeepAlive" });
+      } catch (_) {
+        release();
+      }
+    }, 20000);
+    const timeout = setTimeout(release, 10 * 60 * 1000);
+    releaseOriginal = release;
+    port.onDisconnect.addListener(release);
+  }
 
   function topDocument() {
     try {
@@ -114,7 +138,9 @@
       generation !== session.generation || Date.now() > handoff.expiresAt || !topDocument() ||
       !identityMatches(session) || !settingsAllow(settings, session.trigger) ||
       !localSearchAllowed(settings) || session.sensitive ||
-      !localSearchTextAllowed(session.snapshot?.text)
+      (handoff.addClip
+        ? settings.effectiveModules?.tabFullTextSearch !== true || !session.snapshot?.text?.trim()
+        : !localSearchTextAllowed(session.snapshot?.text))
     ) return false;
     if (requireActive) return valid(session);
     if (!handoff.armed) return valid(session);
@@ -403,7 +429,9 @@
           typeof message.nonce !== "string" || !message.nonce || message.nonce.length > 128 ||
           typeof message.requireActive !== "boolean"
         ) return;
-        const ok = localHandoffValid(session, message.requireActive);
+        const ok = session.diffPending
+          ? message.requireActive && !session.sensitive && valid(session)
+          : localHandoffValid(session, message.requireActive);
         if (ok && !message.requireActive && !session.localHandoff.armed) {
           // 后台已准备激活目标，只有这一次交接可跨越随后的切焦。
           session.localHandoff.focusCollapse = focusedComponent(session) &&
@@ -490,7 +518,20 @@
         ? "blocked"
         : info.localSearchMode
       : "blocked";
-    if (session.localSearchAvailable === available && session.localSearchMode === mode) return;
+    const clipAvailable = available && !session.sensitive && info?.clipAvailable === true;
+    const diffAvailable = !session.sensitive && !session.identity.incognito &&
+      info?.diffAvailable === true;
+    const markId = diffAvailable && typeof info.markId === "string" ? info.markId : null;
+    if (
+      session.localSearchAvailable === available && session.localSearchMode === mode &&
+      session.clipAvailable === clipAvailable &&
+      (!info || session.diffAvailable === diffAvailable && session.markId === markId)
+    ) return;
+    session.clipAvailable = clipAvailable;
+    if (info) {
+      session.diffAvailable = diffAvailable;
+      session.markId = markId;
+    }
     session.localSearchAvailable = available;
     session.localSearchMode = mode;
     session.ui?.postMessage({
@@ -498,6 +539,9 @@
       interactionId: session.selectionId,
       available,
       mode,
+      clipAvailable,
+      diffAvailable: session.diffAvailable,
+      hasOriginal: Boolean(session.markId),
     });
   }
   function position(session, height = session.height || 200) {
@@ -636,6 +680,10 @@
       "search",
       "confirmSearch",
       "localSearch",
+      "addClip",
+      "markOriginal",
+      "clearOriginal",
+      "compareOriginal",
       "chooseZone",
       "applyZone",
       "confirmBase64",
@@ -655,6 +703,7 @@
     const actionVersion = ++session.actionVersion;
     const current = () =>
       active === session && !session.closed && session.actionVersion === actionVersion;
+    const markId = session.markId;
     try {
       const fresh = await checkSource(session);
       if (!current()) return;
@@ -663,16 +712,57 @@
         return;
       }
       if (
-        ["quote", "search", "confirmCopy", "confirmSearch", "localSearch"].includes(action) &&
+        ["quote", "search", "confirmCopy", "confirmSearch", "localSearch", "addClip"].includes(
+          action,
+        ) &&
         session.sensitive
       ) {
         deny(session, action, action === "localSearch" ? "smartSelectionLocalBlocked" : undefined);
         return;
       }
-      if (action === "localSearch") {
+      if (["markOriginal", "clearOriginal", "compareOriginal"].includes(action)) {
         if (
-          !session.localSearchAvailable || session.localSearchMode === "blocked" ||
-          session.localOutcomeUnknown || !localSearchTextAllowed(session.snapshot.text)
+          !session.diffAvailable || session.sensitive || session.identity.incognito ||
+          session.outcomeUnknown || session.markId !== markId ||
+          (action === "markOriginal" ? !!markId : !markId)
+        ) {
+          deny(session, action, "smartSelectionInvalidSelection");
+          return;
+        }
+        session.effectPending = session.diffPending = true;
+        const result = await request(session, action, {
+          text: session.snapshot.text,
+          ...(markId ? { markId } : {}),
+        }, 30000);
+        session.effectPending = session.diffPending = false;
+        if (!current()) return;
+        if (!result?.ok || !valid(session)) {
+          session.outcomeUnknown = !result || result.code === "RESULT_UNKNOWN";
+          deny(
+            session,
+            action,
+            session.outcomeUnknown
+              ? "smartSelectionOutcomeUnknown"
+              : "smartSelectionInvalidSelection",
+          );
+          return;
+        }
+        if (action === "markOriginal") {
+          retainOriginal(session.port);
+          session.port = null;
+        }
+        closeSession(session, { restore: action !== "compareOriginal" });
+        session.ui = session.previousElement = session.focusCollapse = null;
+        if (action === "markOriginal") notify("smartSelectionMarkedOriginal");
+        if (action === "clearOriginal") notify("smartSelectionClearedOriginal");
+        return;
+      }
+      if (action === "localSearch" || action === "addClip") {
+        const addClip = action === "addClip";
+        if (
+          !session.localSearchAvailable || session.localOutcomeUnknown ||
+          (addClip ? !session.clipAvailable : session.localSearchMode === "blocked" ||
+            !localSearchTextAllowed(session.snapshot.text))
         ) {
           deny(
             session,
@@ -684,6 +774,7 @@
           return;
         }
         const handoff = session.localHandoff = {
+          addClip,
           armed: false,
           hidden: false,
           cancelled: false,
@@ -717,7 +808,7 @@
         }, 30000);
         const result = await request(
           session,
-          "localSearch",
+          action,
           { text: session.snapshot.text },
           35000,
         );
@@ -1022,6 +1113,9 @@
           searchAvailable: info.searchAvailable === true,
           localSearchAvailable: session.localSearchAvailable === true,
           localSearchMode: session.localSearchMode,
+          clipAvailable: session.clipAvailable,
+          diffAvailable: session.diffAvailable,
+          hasOriginal: Boolean(session.markId),
           focus,
           language: settings.general?.language || "auto",
           theme: settings.general?.theme,
@@ -1048,6 +1142,37 @@
     cancelPanel();
   }
 
+  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (
+      message?.handler !== "browserToolbox.openSmartSelection" ||
+      sender?.id !== chrome.runtime.id ||
+      message.trigger !== "contextMenu"
+    ) return false;
+    if (message.selectionTooLarge === true) {
+      notify("smartSelectionStatusTooLarge");
+      respond({ ok: false });
+      return false;
+    }
+    open({ trigger: "contextMenu", selectionText: message.selectionText }).then((ok) =>
+      respond({ ok })
+    ).catch(() => respond({ ok: false }));
+    return true;
+  });
+  globalThis.BrowserToolboxSmartSelection = Object.freeze({
+    captureDrag,
+    cancelDrag,
+    moveDrag,
+    finishDrag,
+    capturePanel,
+    cancelPanel,
+    beforePanelFocus,
+    afterPanelFocus,
+    open,
+    close,
+  });
+
+  // 子帧无法建立划词会话。顶层预渲染页激活后仍需这些监听。
+  if (globalThis.top !== globalThis) return;
   document.addEventListener("pointerdown", (event) => {
     if (!event.isTrusted) return;
     if (active) closeSession(active);
@@ -1097,7 +1222,10 @@
       notifyLocalUnknown();
     }
   });
-  window.addEventListener("pagehide", close);
+  window.addEventListener("pagehide", () => {
+    releaseOriginal?.();
+    close();
+  });
   window.addEventListener("focus", () => {
     if (pendingLocalNotice) notifyLocalUnknown();
   });
@@ -1124,6 +1252,7 @@
         settings.superDrag?.enabled === false)
     ) cancelDrag();
     if (panel && !settingsAllow(settings, "panel")) cancelPanel();
+    if (releaseOriginal && !settingsAllow(settings)) releaseOriginal();
     if (active && !settingsAllow(settings, active.trigger)) close();
     else if (active && !localSearchAllowed(settings)) {
       const session = active;
@@ -1144,32 +1273,4 @@
       updateLocalCapability(session, null);
     }
   }, { readonly: true });
-  chrome.runtime.onMessage.addListener((message, sender, respond) => {
-    if (
-      message?.handler !== "browserToolbox.openSmartSelection" ||
-      sender?.id !== chrome.runtime.id ||
-      message.trigger !== "contextMenu"
-    ) return false;
-    if (message.selectionTooLarge === true) {
-      notify("smartSelectionStatusTooLarge");
-      respond({ ok: false });
-      return false;
-    }
-    open({ trigger: "contextMenu", selectionText: message.selectionText }).then((ok) =>
-      respond({ ok })
-    ).catch(() => respond({ ok: false }));
-    return true;
-  });
-  globalThis.BrowserToolboxSmartSelection = Object.freeze({
-    captureDrag,
-    cancelDrag,
-    moveDrag,
-    finishDrag,
-    capturePanel,
-    cancelPanel,
-    beforePanelFocus,
-    afterPanelFocus,
-    open,
-    close,
-  });
 })();

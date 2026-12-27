@@ -1,6 +1,5 @@
 import { ExclusionRulesEditor } from "./exclusion_rules_editor.js";
-import { KeyMappingsParser } from "../background_scripts/commands.js";
-import * as userSearchEngines from "../background_scripts/user_search_engines.js";
+import { syntaxErrors } from "./settings_syntax.js";
 
 const options = {
   filterLinkHints: "boolean",
@@ -39,7 +38,23 @@ function resetInputValue(event) {
   event.preventDefault();
 }
 
+// 两种旧页控制器共用英文表单，仅翻译片段、动态排除规则和本地化状态使用所选语言。
+export function applyOptionsLanguage() {
+  const language = BrowserToolboxI18n.locale().replaceAll("_", "-");
+  document.documentElement.lang = "en";
+  for (const element of document.querySelectorAll("[data-i18n]")) {
+    element.lang = language;
+  }
+  document.querySelector("#exclusion-rule-template").content.querySelector("tr").lang = language;
+  const status = document.querySelector("#browser-toolbox-options-status");
+  if (status) {
+    status.lang = language;
+    document.querySelector("#save").lang = language;
+  }
+}
+
 function setFormFromSettings(settings) {
+  applyOptionsLanguage();
   for (const [optionName, optionType] of Object.entries(options)) {
     const el = getOptionEl(optionName);
     const value = settings[optionName];
@@ -104,24 +119,13 @@ function getSettingsFromForm() {
 
 function getValidationErrors() {
   const results = {};
-  let text, parsed;
-
-  // keyMappings field.
-  text = getOptionEl("keyMappings").value.trim();
-  parsed = KeyMappingsParser.parse(text);
-  if (parsed.validationErrors.length > 0) {
-    results["keyMappings"] = parsed.validationErrors.join("\n");
-  }
-
-  // searchEngines field.
-  text = getOptionEl("searchEngines").value.trim();
-  parsed = userSearchEngines.parseConfig(text);
-  if (parsed.validationErrors.length > 0) {
-    results["searchEngines"] = parsed.validationErrors.join("\n");
+  const errors = syntaxErrors(getOptionEl("keyMappings").value, getOptionEl("searchEngines").value);
+  for (const [name, messages] of Object.entries(errors)) {
+    if (messages.length) results[name] = messages.join("\n");
   }
 
   // linkHintCharacters field.
-  text = getOptionEl("linkHintCharacters").value.trim();
+  let text = getOptionEl("linkHintCharacters").value.trim();
   if (text != removeDuplicateChars(text)) {
     results["linkHintCharacters"] = "This cannot contain duplicate characters.";
   } else if (text.length <= 1) {
@@ -143,6 +147,9 @@ function addValidationMessage(el, message) {
   el.classList.add("validation-error");
   const exampleEl = el.nextElementSibling;
   const messageEl = document.createElement("div");
+  messageEl.id = `validation-${el.name}`;
+  el.setAttribute("aria-invalid", "true");
+  el.setAttribute("aria-describedby", messageEl.id);
   messageEl.classList.add("validation-message");
   messageEl.textContent = message;
   exampleEl.after(messageEl);
@@ -154,6 +161,8 @@ function showValidationErrors({ reveal = false } = {}) {
   let els = document.querySelectorAll(".validation-error");
   for (const el of els) {
     el.classList.remove("validation-error");
+    el.removeAttribute("aria-invalid");
+    el.removeAttribute("aria-describedby");
   }
   els = document.querySelectorAll(".validation-message");
   for (const el of els) {

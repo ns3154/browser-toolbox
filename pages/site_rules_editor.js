@@ -32,13 +32,94 @@
     }
   }
 
+  function matchingAlternatives(rules, origin) {
+    if (!parseSiteOrigin(origin)) return [];
+    const matches = matcher.matchingRules(rules, `${origin}/`)
+      .map(({ rule }) => rule)
+      .filter((rule) => (rule.matchType || "glob") === "glob" && rule.pattern.includes("*"));
+    // 单条整站规则可直接编辑。出现重复时保留匹配器给出的顺序和仍可贡献字段的宽规则。
+    const exact = matches.filter((rule) => rule.pattern === `${origin}/*`);
+    return exact.length === 1 ? [] : matches;
+  }
+
+  const sectionLabels = {
+    mouse: "siteProfileMouse",
+    superDrag: "siteProfileSuperDrag",
+    wheel: "siteProfileWheel",
+    rocker: "rocker",
+  };
+  // 导入的配置档还可能包含编辑器没有单独输入框的高级阈值。
+  const profileLabels = {
+    mouse: {
+      enabled: "siteProfileEnabled",
+      triggerButton: "siteProfileTriggerButton",
+      activationDistancePx: "siteProfileActivationDistance",
+      sampleDistancePx: "sampleDistance",
+      minimumSegmentDistancePx: "siteProfileMinimumSegmentDistance",
+      turnHysteresisDegrees: "turnHysteresis",
+      maxSegments: "maxSegments",
+      maxDurationMs: "maxDuration",
+      showTrail: "siteProfileShowTrail",
+      showCommandHud: "siteProfileShowHud",
+      suppressContextMenuAfterActivation: "suppressContextMenu",
+    },
+    superDrag: { enabled: "siteProfileEnabled", nativeBypassModifier: "siteProfileBypassModifier" },
+    wheel: {
+      enabled: "siteProfileEnabled",
+      threshold: "siteProfileWheelThreshold",
+      cooldownMs: "siteProfileCooldown",
+      continuousTabSwitching: "continuousTabSwitching",
+    },
+    rocker: { enabled: "siteProfileEnabled" },
+  };
+
+  function profileValue(name, value, message) {
+    if (typeof value === "boolean") {
+      return message(value ? "settingsEProfileOn" : "settingsEProfileOff");
+    }
+    if (name === "triggerButton" && [0, 1, 2].includes(value)) {
+      return message(["leftButton", "middleButton", "rightButton"][value]);
+    }
+    if (name === "nativeBypassModifier" && ["Alt", "Control", "Meta", "Shift"].includes(value)) {
+      return message(`modifier${value}`);
+    }
+    return String(value);
+  }
+
+  function renderFieldSources(container, explanation, effectiveSettings, message) {
+    const doc = container.ownerDocument;
+    const hint = doc.createElement("p");
+    hint.textContent = message("settingsEProfilePriority");
+    const list = doc.createElement("ul");
+    // 匹配器已按优先级降序排列。配置档开关和模块最终状态分别展示。
+    for (const [section, fields] of Object.entries(profileLabels)) {
+      for (const [name, label] of Object.entries(fields)) {
+        const winner = (explanation.matchedRules || []).find(({ rule }) =>
+          Object.hasOwn(rule.profile?.[section] || {}, name)
+        );
+        const value = explanation.effectiveProfile?.[section]?.[name] ??
+          effectiveSettings[section]?.[name];
+        if (value == null) continue;
+        const source = winner
+          ? `${message("siteRuleOrder")} ${winner.index + 1} · ${winner.rule.pattern}`
+          : message("settingsEProfileGlobal");
+        const item = doc.createElement("li");
+        item.dataset.profileSource = `${section}.${name}`;
+        item.textContent = `${message(sectionLabels[section])} · ${message(label)}: ` +
+          `${profileValue(name, value, message)} — ${source}`;
+        list.appendChild(item);
+      }
+    }
+    container.replaceChildren(hint, list);
+  }
+
   function prepareSiteRuleDraft(rules, origin) {
     const validOrigin = parseSiteOrigin(origin);
     if (!validOrigin) return null;
     const pattern = `${validOrigin}/*`;
-    const existing = rules.find((rule) =>
+    const existing = matcher.matchingRules(rules, `${validOrigin}/`).find(({ rule }) =>
       (rule.matchType || "glob") === "glob" && rule.pattern === pattern
-    );
+    )?.rule;
     if (existing) return { rule: existing, created: false };
     const rule = { id: newId(), matchType: "glob", pattern, enabled: true, modules: {} };
     rules.push(rule);
@@ -165,26 +246,15 @@
         return;
       }
       profile[section] ||= {};
-      if (field.type === "checkbox") profile[section][name] = field.checked;
-      else if (field.type === "number") {
-        if (field.value === "") delete profile[section][name];
-        else profile[section][name] = Number(field.value);
-      } else if (name === "triggerButton") {
-        if (field.value === "") delete profile[section][name];
-        else profile[section][name] = Number(field.value);
-      } else if (field.value === "") delete profile[section][name];
-      else profile[section][name] = field.value;
+      if (value === "") delete profile[section][name];
+      else if (field.dataset.profileBoolean) profile[section][name] = value === "true";
+      else if (field.type === "number" || name === "triggerButton") {
+        profile[section][name] = Number(value);
+      } else profile[section][name] = value;
     }
 
     profileSectionLabel(section) {
-      return this.message(
-        {
-          mouse: "siteProfileMouse",
-          superDrag: "siteProfileSuperDrag",
-          wheel: "siteProfileWheel",
-          rocker: "rocker",
-        }[section] || section,
-      );
+      return this.message(sectionLabels[section] || section);
     }
 
     profileField(labelKey, section, name, type, value, options = {}) {
@@ -192,17 +262,22 @@
       label.className = "browser-toolbox-site-profile-field";
       const text = this.document.createElement("span");
       text.textContent = this.message(labelKey);
-      const input = this.document.createElement(type === "select" ? "select" : "input");
-      if (type !== "select") input.type = type;
+      const isSelect = type === "select" || type === "boolean";
+      const input = this.document.createElement(isSelect ? "select" : "input");
+      if (!isSelect) input.type = type;
       input.dataset.profileSection = section;
       input.dataset.profileField = name;
       input.setAttribute("aria-label", this.message(labelKey));
-      if (type === "checkbox") {
-        input.checked = Boolean(value);
-        input.indeterminate = value == null;
-        label.classList.add("browser-toolbox-check");
-      } else if (type === "select") {
-        for (const [optionValue, optionLabel] of options.options || []) {
+      if (isSelect) {
+        if (type === "boolean") input.dataset.profileBoolean = "true";
+        const choices = type === "boolean"
+          ? [
+            ["", "settingsEProfileInherit"],
+            ["true", "settingsEProfileOn"],
+            ["false", "settingsEProfileOff"],
+          ]
+          : options.options;
+        for (const [optionValue, optionLabel] of choices) {
           const option = this.document.createElement("option");
           option.value = optionValue;
           option.textContent = this.message(optionLabel);
@@ -228,13 +303,13 @@
       summary.textContent = this.message("siteRuleProfile");
       const hint = this.document.createElement("p");
       hint.className = "browser-toolbox-site-profile-hint";
-      hint.textContent = this.message("siteRuleProfileHint");
+      hint.textContent = this.message("settingsEProfilePriority");
       const meta = this.document.createElement("div");
       meta.className = "browser-toolbox-site-profile-meta";
       meta.append(
         this.profileField("siteRuleProfile", "meta", "preset", "select", profile.preset, {
           options: [
-            ["", "siteRuleProfileInherit"],
+            ["", "settingsEProfileInherit"],
             ...Object.entries(schema?.SITE_PROFILE_PRESETS || {}).map(([value, preset]) => [
               value,
               preset.labelKey,
@@ -256,7 +331,7 @@
           "siteProfileEnabled",
           "mouse",
           "enabled",
-          "checkbox",
+          "boolean",
           profile.mouse?.enabled,
         ),
         this.profileField(
@@ -289,15 +364,22 @@
           "siteProfileShowTrail",
           "mouse",
           "showTrail",
-          "checkbox",
+          "boolean",
           profile.mouse?.showTrail,
         ),
         this.profileField(
           "siteProfileShowHud",
           "mouse",
           "showCommandHud",
-          "checkbox",
+          "boolean",
           profile.mouse?.showCommandHud,
+        ),
+        this.profileField(
+          "suppressContextMenu",
+          "mouse",
+          "suppressContextMenuAfterActivation",
+          "boolean",
+          profile.mouse?.suppressContextMenuAfterActivation,
         ),
       );
       const superDrag = this.document.createElement("fieldset");
@@ -310,7 +392,7 @@
           "siteProfileEnabled",
           "superDrag",
           "enabled",
-          "checkbox",
+          "boolean",
           profile.superDrag?.enabled,
         ),
         this.profileField(
@@ -337,8 +419,15 @@
           "siteProfileEnabled",
           "wheel",
           "enabled",
-          "checkbox",
+          "boolean",
           profile.wheel?.enabled,
+        ),
+        this.profileField(
+          "continuousTabSwitching",
+          "wheel",
+          "continuousTabSwitching",
+          "boolean",
+          profile.wheel?.continuousTabSwitching,
         ),
         this.profileField(
           "siteProfileWheelThreshold",
@@ -367,7 +456,7 @@
           "siteProfileEnabled",
           "rocker",
           "enabled",
-          "checkbox",
+          "boolean",
           profile.rocker?.enabled,
         ),
       );
@@ -528,7 +617,7 @@
       if (field.dataset.profileField) {
         const section = field.dataset.profileSection;
         const name = field.dataset.profileField;
-        const value = field.type === "checkbox" ? field.checked : field.value;
+        const value = field.value;
         if (section === "meta" && name === "preset") {
           if (!value) delete rule.profile;
           else if (value !== "custom" && schema?.SITE_PROFILE_PRESETS?.[value]) {
@@ -544,6 +633,8 @@
         rule.profile ||= { preset: "custom" };
         rule.profile.preset = "custom";
         this.profileInput(field, section, name, value);
+        const preset = field.closest("tr")?.querySelector("[data-profile-field='preset']");
+        if (preset) preset.value = "custom";
         this.onChange({ type: "profile", rule });
         return;
       }
@@ -601,6 +692,8 @@
 
   globalThis.BrowserToolboxSiteRulesEditor = Object.freeze({
     SiteRulesEditor,
+    matchingAlternatives,
+    renderFieldSources,
     newId,
     parseSiteOrigin,
     prepareSiteRuleDraft,

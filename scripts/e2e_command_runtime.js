@@ -76,10 +76,10 @@ let options;
 let extensionId;
 let page;
 let tabId;
-async function call(tab, operation, input = {}, frameId = 0) {
-  return options.evaluate(async ({ tab, operation, inputJson, frameId }) => {
+async function call(tab, operation, input = {}, frameId = 0, documentId) {
+  return options.evaluate(async ({ tab, operation, inputJson, frameId, documentId }) => {
     const results = await chrome.scripting.executeScript({
-      target: { tabId: tab, frameIds: [frameId] },
+      target: documentId ? { tabId: tab, documentIds: [documentId] } : { tabId: tab, frameIds: [frameId] },
       world: "ISOLATED",
       func: async (operation, inputJson) => {
         const input = JSON.parse(inputJson);
@@ -280,8 +280,12 @@ async function call(tab, operation, input = {}, frameId = 0) {
       },
       args: [operation, inputJson],
     });
+    if (
+      documentId && (results.length !== 1 || results[0].frameId !== frameId ||
+        results[0].documentId !== documentId)
+    ) throw new Error("目标文档已变化");
     return results[0]?.result;
-  }, { tab, operation, inputJson: JSON.stringify(input), frameId });
+  }, { tab, operation, inputJson: JSON.stringify(input), frameId, documentId });
 }
 async function ready(tab = tabId) {
   await waitFor(async () => (await readState(tab))?.state === "active");
@@ -575,6 +579,7 @@ try {
       (await uiMessage(frame, "finalize", proof)).code === "INVALID_UI_GRANT",
       "未确认父文档即可完成授权",
     );
+    const ownerDocumentId = (await call(tabId, "state")).identity.documentId;
     const childUrl = url.replace("127.0.0.1", "localhost") + "?child=1";
     await page.evaluate((url) => {
       const iframe = document.createElement("iframe");
@@ -582,14 +587,33 @@ try {
       iframe.src = url;
       document.body.appendChild(iframe);
     }, childUrl);
-    await waitFor(async () => page.frames().some((item) => item.url() === childUrl));
-    const child = (await options.evaluate(async (tabId) =>
-      chrome.webNavigation.getAllFrames({ tabId }), tabId)).find((item) =>
-        item.url === childUrl
+    // CDP 可能先看到跨站子框架，扩展端的文档登记稍后才完成。只轮询只读身份，
+    // 禁止用缺失的 frameId 回退到顶层，后面的证明和授权仍各发送一次。
+    let child;
+    await waitFor(async () => {
+      if (!page.frames().some((item) => item.url() === childUrl)) return false;
+      const frames = await options.evaluate(async (tabId) =>
+        chrome.webNavigation.getAllFrames({ tabId }), tabId);
+      const found = frames.filter((item) => item.url === childUrl);
+      if (!found.length) return false;
+      [child] = found;
+      assert(
+        found.length === 1 && Number.isInteger(child.frameId) && child.frameId > 0 &&
+          child.parentFrameId === 0 && child.documentId && child.parentDocumentId === ownerDocumentId,
+        "跨站子框架身份不唯一或父文档不符",
       );
-    await waitFor(async () => (await call(tabId, "state", {}, child.frameId)).state === "active");
+      return true;
+    });
+    // 后续查询和证明锁定同一个文档，导航后不能沿用已复用的 frameId。
+    await waitFor(async () => {
+      const state = await call(tabId, "state", {}, child.frameId, child.documentId);
+      if (state?.state !== "active") return false;
+      assert(state.identity?.documentId === child.documentId, "子框架激活文档身份不符");
+      return true;
+    });
     assert(
-      (await call(tabId, "attest", { proof }, child.frameId)).code === "INVALID_UI_OWNER",
+      (await call(tabId, "attest", { proof }, child.frameId, child.documentId)).code ===
+        "INVALID_UI_OWNER",
       "其他父文档代为确认了组件",
     );
     assert((await call(tabId, "attest", { proof })).ok, "真实父文档无法证明授权");
@@ -664,19 +688,21 @@ try {
     await page.keyboard.press("o");
     await waitFor(async () => page.frames().some((frame) => frame.url().includes("vomnibar_page")));
     const frame = page.frames().find((frame) => frame.url().includes("vomnibar_page"));
+    // 框架可见时授权模块还可能未执行。只等同一框架的真实会话和输入焦点，不重发按键。
     try {
       await frame.waitForFunction(() =>
-        Boolean(BrowserToolboxUIAuthorization.session) &&
+        Boolean(globalThis.BrowserToolboxUIAuthorization?.session) &&
           document.activeElement?.id === "vomnibar-search",
       { timeout: 30000, polling: 50 });
     } catch (error) {
       const diagnostics = await frame.evaluate(() => ({
-        authorized: Boolean(BrowserToolboxUIAuthorization.session),
-        authorizationError: BrowserToolboxUIAuthorization.lastErrorCode || null,
+        authorized: Boolean(globalThis.BrowserToolboxUIAuthorization?.session),
+        authorizationError: globalThis.BrowserToolboxUIAuthorization?.lastErrorCode || null,
         active: document.activeElement?.id || document.activeElement?.tagName || null,
         focused: document.hasFocus(),
       })).catch(() => null);
-      throw new Error(`等待 Vomnibar 授权与焦点超时：${JSON.stringify(diagnostics)}`, {
+      const reason = error.name === "TimeoutError" ? "超时" : "出错";
+      throw new Error(`等待 Vomnibar 授权与焦点${reason}：${JSON.stringify(diagnostics)}`, {
         cause: error,
       });
     }

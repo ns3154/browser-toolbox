@@ -19,6 +19,12 @@
   本地转换。[ISC 许可](LICENSES/ISC-yaml.txt) · [构建脚本](scripts/build_yaml_vendor.js)
 - [时区城市名](pages/tools/time_zone_names.js)来自 ICU 78.2，版权归 Unicode, Inc.
   所有。[Unicode-3.0 许可](LICENSES/Unicode-3.0.txt)
+- [QR Code generator 1.8.0](vendor/qr/qrcodegen.js) 由 Project Nayuki 开发，用于本地生成二维码。
+  在[原始 TypeScript](https://github.com/nayuki/QR-Code-generator/blob/720f62bddb7226106071d4728c292cb1df519ceb/typescript-javascript/qrcodegen.ts)
+  中补充模块导出并转译为 JavaScript。[MIT 许可](LICENSES/MIT-qrcodegen.txt)
+- [jsQR 1.4.0](vendor/qr/jsqr.js) 由 Cosmo Wolfe 等贡献者开发，用于识别用户选取的图片。
+  将[原始模块](https://github.com/cozmo/jsQR/tree/49a9633931fb8030ac2fc9cecc121d6e5a19f9a3)
+  转译、打包为本地 ES 模块。[Apache-2.0 许可](LICENSES/Apache-2.0-jsQR.txt)
 
 ## shoulda.js
 

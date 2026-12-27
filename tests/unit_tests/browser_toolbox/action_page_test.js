@@ -124,6 +124,7 @@ context("BrowserToolbox action page", () => {
   let repository;
   let settings;
   let created;
+  let sessionRequests;
   const flushEvents = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   setup(async () => {
@@ -158,6 +159,7 @@ context("BrowserToolbox action page", () => {
       },
     };
     created = [];
+    sessionRequests = [];
     stub(globalThis, "BrowserToolboxSettingsRepositoryInstance", repository);
     stub(globalThis, "close", () => {});
     stub(chrome.runtime, "getURL", (path) => `chrome-extension://test/${path}`);
@@ -168,8 +170,10 @@ context("BrowserToolbox action page", () => {
       async () => [{ id: 7, url: "https://example.com/private?secret=1" }],
     );
     stub(chrome.tabs, "sendMessage", async () => ({}));
-    stub(chrome.runtime, "sendMessage", async ({ handler, action, patch }) => {
+    stub(chrome.runtime, "sendMessage", async (request) => {
+      const { handler, action, patch } = request;
       if (handler !== "browserToolbox.updateSession") return;
+      sessionRequests.push(request);
       if (action === "restore") await repository.clearSessionOverrides();
       else await repository.setSessionOverrides({ ...repository.sessionOverrides, ...patch });
       return { ok: true };
@@ -184,16 +188,256 @@ context("BrowserToolbox action page", () => {
     BrowserToolboxI18n.setLocale("auto");
   });
 
-  should("站点、会话、增强和工具的键盘顺序与显示顺序一致", () => {
+  should("工具跟随站点，随后依次为会话和增强", () => {
     const ids = [...document.querySelector(".browser-toolbox-action-shell").children]
       .map((node) => node.id)
       .filter((id) => ["browser-toolbox-controls", "browser-toolbox-session-controls",
         "browser-toolbox-enhancement-summary", "browser-toolbox-tools"].includes(id));
-    assert.equal(["browser-toolbox-controls", "browser-toolbox-session-controls",
-      "browser-toolbox-enhancement-summary", "browser-toolbox-tools"], ids);
+    assert.equal(["browser-toolbox-controls", "browser-toolbox-tools",
+      "browser-toolbox-session-controls", "browser-toolbox-enhancement-summary"], ids);
     assert.equal(["browser-toolbox-toggle-mouse", "browser-toolbox-toggle-keyboard",
       "browser-toolbox-toggle-drag", "browser-toolbox-toggle-wheel"],
       [...document.querySelectorAll(".browser-toolbox-enhancement-grid input")].map((node) => node.id));
+  });
+
+  should("快捷工具失败靠近触发卡片，保留固定顺序且仅在明确成功时关闭", async () => {
+    const pinned = ["time.convert", "text.diff", "json.format"];
+    settings.tools.pinnedIds = pinned;
+    let closed = 0;
+    const requests = [];
+    stub(globalThis, "close", () => closed++);
+    stub(chrome.runtime, "sendMessage", ({ invocation }) => {
+      requests.push(invocation.options);
+      if (requests.length === 1) return Promise.resolve({ ok: false, message: "private" });
+      if (requests.length === 2) return Promise.reject(new Error("private"));
+      if (requests.length === 3) return Promise.resolve(undefined);
+      return Promise.resolve({ ok: true });
+    });
+    await ActionPage.initToolControls({ id: 7, url: "https://example.com/private" });
+    const buttons = document.getElementById("browser-toolbox-tool-buttons");
+    const tools = [...buttons.querySelectorAll("[data-tool-id]")];
+    const status = document.getElementById("browser-toolbox-tool-status");
+    for (const index of [1, 2, 1]) {
+      tools[index].focus();
+      tools[index].click();
+      tools[index].click();
+      await flushEvents();
+      assert.equal(0, closed);
+      assert.isTrue(document.activeElement === tools[index]);
+      assert.isFalse(tools[index].hasAttribute("aria-busy"));
+      assert.isFalse(tools[index].disabled);
+      assert.isFalse(status.hidden);
+      assert.isTrue(status.previousElementSibling === tools[index]);
+      assert.equal(BrowserToolboxI18n.message("actionPopupToolOpenFailed"), status.textContent);
+      assert.isTrue(status.textContent.trim().length > 0 && status.textContent !== "actionPopupToolOpenFailed");
+      assert.isFalse(status.textContent.includes("private"));
+      assert.isTrue(document.getElementById("browser-toolbox-action-status").hidden);
+      assert.isTrue(document.getElementById("browser-toolbox-footer-status").hidden);
+      assert.equal(pinned, [...buttons.querySelectorAll("[data-tool-id]")].map((item) => item.dataset.toolId));
+      assert.equal({ toolId: pinned[index], source: "action" }, requests.at(-1));
+    }
+    assert.equal(3, requests.length);
+    tools[1].click();
+    await flushEvents();
+    assert.isTrue(status.hidden);
+    assert.equal(1, closed);
+  });
+
+  should("工具区过滤不适用的固定项，晚到的失败不覆盖较新的入口提示", async () => {
+    settings.tools.pinnedIds = ["time.convert", "table.convert", "unknown", "text.diff", "json.format"];
+    let finishFirst;
+    const first = new Promise((resolve) => finishFirst = resolve);
+    stub(chrome.runtime, "sendMessage", ({ invocation }) =>
+      invocation.options.toolId === "time.convert" ? first : Promise.resolve({ ok: false }));
+    await ActionPage.initToolControls(null);
+    const buttons = [...document.querySelectorAll("#browser-toolbox-tool-buttons button")];
+    assert.equal(["time.convert", "text.diff", "json.format"], buttons.map((item) => item.dataset.toolId));
+    // JSDOM 不排版，模拟第一行两列，末行单列。
+    Object.defineProperty(buttons[1], "offsetLeft", { value: 150 });
+    Object.defineProperty(buttons[2], "offsetTop", { value: 40 });
+    buttons[0].click();
+    buttons[2].click();
+    await flushEvents();
+    const status = document.getElementById("browser-toolbox-tool-status");
+    assert.isTrue(status.previousElementSibling === buttons[2]);
+    finishFirst({ ok: false });
+    await flushEvents();
+    assert.isTrue(status.previousElementSibling === buttons[2]);
+    buttons[0].click();
+    await flushEvents();
+    assert.isTrue(status.previousElementSibling === buttons[1]);
+    assert.isTrue(status.nextElementSibling === buttons[2]);
+  });
+
+  should("未固定工具或停用工具时隐藏空区，底栏仍可进入目录", async () => {
+    ActionPage.initUtilityControls(null);
+    for (const enabled of [true, false]) {
+      settings.tools.enabled = enabled;
+      settings.tools.pinnedIds = enabled ? [] : ["time.convert"];
+      await ActionPage.initToolControls(null);
+      assert.equal("none", document.getElementById("browser-toolbox-tools").style.display);
+      assert.equal(0, document.querySelectorAll("#browser-toolbox-tool-buttons button").length);
+      document.getElementById("browser-toolbox-all-tools").click();
+      await flushEvents();
+      assert.equal("chrome-extension://test/pages/mouse_options.html#toolsOverview", created.at(-1).url);
+    }
+    assert.equal(2, created.length);
+  });
+
+  should("打开工具目录失败留在底栏，重试仍指向工具总览", async () => {
+    let closed = 0;
+    stub(globalThis, "close", () => closed++);
+    stub(chrome.tabs, "create", (tab) => {
+      created.push(tab);
+      if (created.length === 1) return Promise.reject(new Error("private"));
+      return Promise.resolve({ id: 8 });
+    });
+    ActionPage.initUtilityControls(null);
+    const button = document.getElementById("browser-toolbox-all-tools");
+    const status = document.getElementById("browser-toolbox-footer-status");
+    button.focus();
+    button.click();
+    await flushEvents();
+    assert.equal(0, closed);
+    assert.isTrue(document.activeElement === button);
+    assert.isFalse(button.hasAttribute("aria-busy"));
+    assert.isFalse(status.hidden);
+    assert.isFalse(button.disabled);
+    assert.equal(BrowserToolboxI18n.message("actionPopupDirectoryOpenFailed"), status.textContent);
+    assert.isTrue(status.textContent.trim().length > 0 && status.textContent !== "actionPopupDirectoryOpenFailed");
+    assert.isTrue(document.getElementById("browser-toolbox-action-status").hidden);
+    button.click();
+    await flushEvents();
+    assert.equal(1, closed);
+    assert.isTrue(status.hidden);
+    assert.equal("chrome-extension://test/pages/mouse_options.html#toolsOverview", created[1].url);
+  });
+
+  should("增强区标明会话范围，站点摘要忽略默认关闭、排除规则和会话覆盖", async () => {
+    settings.general.theme = "cobalt";
+    settings.exclusionRules = [{ pattern: "https://example.com/*", passKeys: "" }];
+    await ActionPage.initBrowserToolboxControls({ id: 7, url: "https://example.com/" });
+    assert.equal("cobalt", document.documentElement.dataset.btTheme);
+    const title = document.querySelector("#browser-toolbox-enhancement-title");
+    assert.isTrue(title.textContent.includes(BrowserToolboxI18n.message("sessionAllSites")));
+    const status = document.querySelector("#browser-toolbox-site-status");
+    assert.equal("", status.textContent);
+    settings.siteRules.push({ pattern: "https://example.com/*", modules: { mouse: false, cursor: false } });
+    await repository.setSessionOverrides({ wheel: false, rocker: false });
+    assert.equal(BrowserToolboxI18n.message("siteRuleDisabledModules") + ": " +
+      BrowserToolboxI18n.message("mouseGestures"), status.textContent);
+  });
+
+  should("规则刚变化或会话暂停时，四个增强开关均拒绝写入，恢复按钮独立工作", async () => {
+    await ActionPage.init();
+    const inputs = [...document.querySelectorAll(".browser-toolbox-enhancement-grid input")];
+    assert.equal(4, inputs.length);
+    const button = document.querySelector("#browser-toolbox-disable-session");
+    const changeAll = async () => {
+      for (const input of inputs) {
+        input.checked = !input.checked;
+        input.dispatchEvent(new input.ownerDocument.defaultView.Event("change", { bubbles: true }));
+      }
+      await flushEvents();
+      assert.isTrue(inputs.every((input) => input.disabled && !input.checked));
+      assert.isFalse(button.disabled);
+    };
+    settings.siteRules.push({ pattern: "https://example.com/*", enabled: false });
+    assert.isTrue(inputs.every((input) => !input.disabled));
+    await changeAll();
+    assert.equal({}, repository.sessionOverrides);
+    button.click();
+    await flushEvents();
+    settings.siteRules.length = 0;
+    await changeAll();
+    assert.equal({ enabled: false }, repository.sessionOverrides);
+    settings.siteRules.push({ pattern: "https://example.com/*", enabled: false });
+    button.click();
+    await flushEvents();
+    assert.equal({}, repository.sessionOverrides);
+    assert.isTrue(inputs.every((input) => input.disabled));
+  });
+
+  should("弹窗打开后网页已切换时，增强开关不得把旧请求发给后台", async () => {
+    const source = { id: 7, windowId: 3, url: "https://example.com/" };
+    const current = { ...source };
+    stub(chrome.tabs, "get", () => Promise.resolve({ ...current }));
+    const mouseInput = () => document.querySelector("#browser-toolbox-toggle-mouse");
+    const input = mouseInput();
+    const statusText = () => document.querySelector("#browser-toolbox-site-status").textContent;
+    const send = chrome.runtime.sendMessage.bind(chrome.runtime);
+    let messages = 0;
+    stub(chrome.runtime, "sendMessage", (...args) => {
+      messages++;
+      return send(...args);
+    });
+
+    // click 不等待异步监听器。只在这个开关上透传原 change，逐次等到回显或最终渲染结束。
+    const add = input.addEventListener.bind(input);
+    const changes = [];
+    let detach;
+    input.addEventListener = (type, listener, options) => {
+      if (type !== "change") return add(type, listener, options);
+      assert.isFalse(Boolean(detach));
+      const track = (event) => { changes.push(listener.call(input, event)); };
+      add(type, track, options);
+      detach = () => input.removeEventListener(type, track, options);
+    };
+    const finishChange = async () => {
+      const pending = changes.splice(0);
+      for (const result of await Promise.allSettled(pending)) {
+        if (result.status === "rejected") throw result.reason;
+      }
+      assert.equal(1, pending.length);
+      assert.equal("function", typeof pending[0]?.then);
+      assert.isTrue(input === mouseInput());
+    };
+    try {
+      await ActionPage.initBrowserToolboxControls(source);
+      assert.isTrue(input === mouseInput());
+      current.url = "https://next.test/";
+      input.click();
+      await finishChange();
+      assert.equal({}, repository.sessionOverrides);
+      assert.equal([], sessionRequests);
+      assert.equal(0, messages);
+      assert.isTrue(input.checked);
+      assert.equal(BrowserToolboxI18n.message("sessionUpdateFailed"), statusText());
+
+      current.url = source.url;
+      input.click();
+      await finishChange();
+      assert.equal({ mouse: false }, repository.sessionOverrides);
+      assert.equal(1, messages);
+      assert.equal([{
+        handler: "browserToolbox.updateSession", action: "patch", patch: { mouse: false },
+        enhancementTabId: source.id, enhancementWindowId: source.windowId,
+        // 上述固定合成地址的 SHA-256（Base64），只作期望值，实际请求仍走真实摘要。
+        enhancementSourceKey: "DxFdsGK3wN0DCxaHjJnepcNUtJ3DezjriEYXnHeD6dc=",
+      }], sessionRequests);
+      assert.isFalse(input.checked);
+      assert.equal("", statusText());
+    } finally {
+      delete input.addEventListener;
+      detach?.();
+    }
+  });
+
+  should("增强请求只带本次网页的地址摘要，暂停和恢复无需网页信息", async () => {
+    const source = { id: 7, windowId: 3, url: "https://example.com/private?q=test#secret" };
+    stub(chrome.tabs, "get", () => Promise.resolve({ ...source }));
+    await ActionPage.updateSession("patch", { mouse: false }, source);
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source.url));
+    const handler = "browserToolbox.updateSession";
+    assert.equal([{
+      handler, action: "patch", patch: { mouse: false },
+      enhancementTabId: 7, enhancementWindowId: 3,
+      enhancementSourceKey: btoa(String.fromCharCode(...new Uint8Array(digest))),
+    }], sessionRequests);
+    await ActionPage.updateSession("patch", { enabled: false });
+    await ActionPage.updateSession("restore");
+    assert.equal({ handler, action: "patch", patch: { enabled: false } }, sessionRequests[1]);
+    assert.equal({ handler, action: "restore", patch: undefined }, sessionRequests[2]);
   });
 
   should("restore all session overrides and honor saved site rules after pausing", async () => {

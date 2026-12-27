@@ -286,6 +286,40 @@ async function run(directory, independent, forcedPlan = null) {
         return await armed;
       }, "帮助页合成命中区域尚未切换到帮助子帧");
     }
+    // 用当前模板临时模拟绑定变更，不写入用户映射或改动冻结对照。
+    const checkGroupHeadings = async (frame, advanced) => {
+      if (!independent && !forcedPlan) return;
+      const states = await frame.evaluate(() => {
+        const group = document.querySelector("#commands-section [data-group]");
+        const heading = group.previousElementSibling.cloneNode(true);
+        const probe = group.cloneNode(false);
+        probe.dataset.group = "probe";
+        const visible = () => getComputedStyle(heading).display !== "none";
+        group.after(heading, probe);
+        try {
+          const result = [visible()];
+          probe.append(document.querySelector("template#row").content.cloneNode(true));
+          const row = probe.querySelector(".row");
+          row.querySelector(".key-bindings").append(
+            document.querySelector("template#keys").content.cloneNode(true),
+          );
+          row.querySelector(".key").textContent = "x";
+          result.push(visible());
+          row.classList.add("advanced");
+          result.push(visible());
+          probe.replaceChildren();
+          result.push(visible());
+          return result;
+        } finally {
+          heading.remove();
+          probe.remove();
+        }
+      });
+      assert(
+        JSON.stringify(states) === JSON.stringify([false, true, advanced, false]),
+        `帮助分组未随绑定和高级模式更新：${JSON.stringify(states)}`,
+      );
+    };
     let frame;
     await check(
       `${variant}帮助原生打开、命令渲染、用户CSS与ARIA`,
@@ -314,6 +348,7 @@ async function run(directory, independent, forcedPlan = null) {
           }`,
         );
         assert(view.rows.length > 30, "帮助命令列表不完整");
+        await checkGroupHeadings(frame, false);
         const usesIndependent = !forcedPlan && (independent || compatiblePlan === 8);
         assert(view.independent === usesIndependent, "帮助控制器路径不符");
         if (usesIndependent) {
@@ -346,6 +381,7 @@ async function run(directory, independent, forcedPlan = null) {
           ),
         "高级命令未显示",
       );
+      await checkGroupHeadings(frame, true);
       await wait(() =>
         options.evaluate(async () => {
           const result = await chrome.runtime.sendMessage({

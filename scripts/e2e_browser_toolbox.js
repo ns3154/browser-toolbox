@@ -79,8 +79,8 @@ async function runStage(browser, name, task, timeout = 120000) {
               ready: document.readyState,
               visibility: document.visibilityState,
               focus: document.activeElement?.id || document.activeElement?.tagName,
-              selectedSection: document.querySelector("[role=tab][aria-selected=true]")?.dataset
-                .section,
+              selectedSection: document.querySelector(".browser-toolbox-nav-item[aria-current=page]")
+                ?.dataset.section,
               settingsReady: document.querySelector("[data-settings-ready]")?.dataset.settingsReady,
               settingsError: document.querySelector("#settings-error")?.textContent || "",
               importFiles: document.querySelector("#import-settings")?.files?.length ?? -1,
@@ -407,15 +407,26 @@ async function createPage(browser, errors) {
         };
         globalThis.__browserToolboxE2eEvents.push(record);
         // 监听器位于 window 捕获阶段，需在事件传播结束后再读取最终阻止状态。
-        setTimeout(() => record.defaultPrevented = event.defaultPrevented, 0);
+        const pending = globalThis.__browserToolboxE2eClickPending;
+        let finish;
+        if (pending && (type === "mousedown" || type === "contextmenu")) {
+          pending.push(new Promise((resolve) => { finish = resolve; }));
+        }
+        setTimeout(() => {
+          record.defaultPrevented = event.defaultPrevented;
+          finish?.();
+        }, 0);
       }, true);
     }
   });
   return page;
 }
 
-async function clearEvents(page) {
-  await page.evaluate(() => globalThis.__browserToolboxE2eEvents.splice(0));
+async function clearEvents(page, { trackClick = false } = {}) {
+  await page.evaluate((track) => {
+    globalThis.__browserToolboxE2eEvents.splice(0);
+    globalThis.__browserToolboxE2eClickPending = track ? [] : null;
+  }, trackClick);
 }
 
 async function events(page) {
@@ -818,7 +829,7 @@ async function sendActiveGestureWithRocker(page, point, triggerButton = "right")
   await sleep(600);
 }
 
-async function sendWheel(page, button, deltaY) {
+async function sendWheel(page, button, deltaY, inspectRelease) {
   const point = { x: 500, y: 300 };
   const buttons = button === "right" ? 2 : button === "left" ? 1 : 4;
   const client = await page.createCDPSession();
@@ -853,6 +864,8 @@ async function sendWheel(page, button, deltaY) {
       buttons: 0,
       clickCount: 1,
     });
+    // 在原有等待之前读取抬键结果，避免把已过期的重试误当成从未登记。
+    if (inspectRelease) return await inspectRelease();
   } finally {
     await client.detach().catch(() => {});
   }
@@ -1030,6 +1043,17 @@ async function isolatedControllerState(options, pageUrl) {
             ),
           ].map((element) => element.getAttribute("aria-label") || ""),
           gestureCommandLabel: controller?.overlay?.statusLabel?.textContent || "",
+          menuTrailDraws: globalThis.__browserToolboxMenuTrailDraws,
+          menuDispatches: globalThis.__browserToolboxMenuDispatches,
+          menuRetryHintVisible: (() => {
+            const overlay = controller?.overlay;
+            const text = overlay?.textBody;
+            if (!text || text.hidden || !text.textContent || overlay.hud?.dataset.mode !== "text") return false;
+            const rect = text.getBoundingClientRect();
+            return text.textContent === globalThis.BrowserToolboxI18n.message("mouseNativeMenuRetryHint") &&
+              rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight &&
+              rect.left >= 0 && rect.right <= innerWidth && text.scrollWidth <= text.clientWidth + 1;
+          })(),
           gestureCancelLabel: controller?.overlay?.cancelLabel?.textContent || "",
           contentLocale: globalThis.BrowserToolboxI18n?.locale?.() || "",
           gestureCancelVisible:
@@ -1056,6 +1080,7 @@ async function isolatedControllerState(options, pageUrl) {
           guardActive: controller?.guard?.active === true,
           guardProvisional: controller?.guard?.provisional === true,
           guardPending: controller?.guard?.pending === true,
+          nativeMenuRetryRecorded: controller?.guard?.nativeMenuRetryPoint != null,
           nativeMenuRetryArmed: Boolean(
             controller?.guard?.nativeMenuRetryPoint &&
               controller.guard.nativeMenuRetryUntil >= Date.now(),
@@ -1072,18 +1097,35 @@ async function isolatedControllerState(options, pageUrl) {
   }, pageUrl);
 }
 
-async function installIsolatedCommandCounter(options, pageUrl, commandName) {
-  return await options.evaluate(async ({ url, command }) => {
+async function installIsolatedCommandCounter(options, pageUrl, commandName, countMenuTrail = false) {
+  return await options.evaluate(async ({ url, command, countMenuTrail }) => {
     const tabs = await chrome.tabs.query({});
     const tab = tabs.find((item) => item.url === url);
     if (!tab?.id) return false;
     const results = await chrome.scripting.executeScript({
       target: { tabId: tab.id, frameIds: [0] },
       world: "ISOLATED",
-      args: [command],
-      func: (name) => {
+      args: [command, countMenuTrail],
+      func: (name, countTrail) => {
         const original = globalThis.NormalModeCommands?.[name];
         if (typeof original !== "function") return false;
+        if (countTrail) {
+          const controller = globalThis.BrowserToolboxMouseControllerInstance;
+          const overlay = controller?.overlay;
+          const dispatch = controller?.dispatchBinding;
+          const draw = overlay?.draw;
+          if (typeof draw !== "function" || typeof dispatch !== "function") return false;
+          globalThis.__browserToolboxMenuDispatches = [];
+          controller.dispatchBinding = function (binding, source, ...args) {
+            globalThis.__browserToolboxMenuDispatches.push([binding.commandName, source]);
+            return dispatch.call(this, binding, source, ...args);
+          };
+          globalThis.__browserToolboxMenuTrailDraws = 0;
+          overlay.draw = function (...args) {
+            globalThis.__browserToolboxMenuTrailDraws++;
+            return draw.apply(this, args);
+          };
+        }
         globalThis.__browserToolboxE2eCommandCalls = { [name]: 0 };
         globalThis.NormalModeCommands[name] = async function (...args) {
           globalThis.__browserToolboxE2eCommandCalls[name] += 1;
@@ -1093,7 +1135,7 @@ async function installIsolatedCommandCounter(options, pageUrl, commandName) {
       },
     });
     return results[0]?.result === true;
-  }, { url: pageUrl, command: commandName });
+  }, { url: pageUrl, command: commandName, countMenuTrail });
 }
 
 async function closeRemotePages(browser) {
@@ -1359,6 +1401,27 @@ async function testActionControls(browser, id, fixture, errors) {
     );
     // 无头浏览器会暂停后台标签的布局回调；初始化已记录目标站点后再激活动作页。
     if (headless) await action.bringToFront();
+    // 在首次滚动和聚焦之前检查实际可点击区域，吸底导航遮住工具时也要报错。
+    await action.setViewport({ width: 400, height: 600 });
+    const firstScreen = await action.evaluate(async () => {
+      await document.fonts.ready;
+      const header = document.querySelector(".browser-toolbox-action-brand").getBoundingClientRect();
+      const footer = document.querySelector(".browser-toolbox-action-footer").getBoundingClientRect();
+      const cards = [...document.querySelectorAll("#browser-toolbox-tool-buttons button[data-tool-id]")];
+      const firstRow = cards.slice(0, 2).map((button) => {
+        const rect = button.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        return { id: button.dataset.toolId, top: rect.top, bottom: rect.bottom,
+          visible: rect.width > 0 && rect.height > 0 && rect.left >= -1 && rect.right <= innerWidth + 1 &&
+            rect.top >= Math.max(header.bottom, 0) - 1 && rect.bottom <= Math.min(footer.top, innerHeight) + 1,
+          reachable: button.contains(hit) && !button.disabled && button.tabIndex === 0 };
+      });
+      return { scrollY, firstRow, headerBottom: header.bottom, footerTop: footer.top };
+    });
+    assert(firstScreen.scrollY === 0 && firstScreen.firstRow.length === 2 &&
+      Math.abs(firstScreen.firstRow[0].top - firstScreen.firstRow[1].top) < 1 &&
+      firstScreen.firstRow.every((card) => card.visible && card.reachable),
+      `400×600 弹窗首屏应完整显示第一行两个可用工具：${JSON.stringify(firstScreen)}`);
     for (const width of [320, 360, 400]) {
       await action.setViewport({ width, height: 800 });
       const layout = await action.evaluate(() => {
@@ -1515,11 +1578,25 @@ async function testActionControls(browser, id, fixture, errors) {
               getComputedStyle(element).visibility !== "hidden" && element.getBoundingClientRect().width > 0 };
         }),
       fullTextLabel: BrowserToolboxI18n.message("tabFullTextAction"),
-      footerStatus: (() => {
-        const status = document.querySelector("#browser-toolbox-action-status");
+      settingsEntry: (() => {
+        const links = document.querySelectorAll('a[href*="mouse_options.html"]');
+        const item = links[0];
+        return links.length === 1 && item.id === "browser-toolbox-settings-link" &&
+          item.parentElement.classList.contains("browser-toolbox-action-brand") &&
+          item.href === chrome.runtime.getURL("pages/mouse_options.html") && item.target === "_blank" &&
+          item.tabIndex === 0 && item.getBoundingClientRect().width > 0 && item.dataset.toolboxIcon === "settings" &&
+          item.getAttribute("aria-label") === BrowserToolboxI18n.message("openSettings") &&
+          item.querySelector("svg path")?.getBBox().width > 0;
+      })(),
+      statuses: [
+        ".browser-toolbox-action-brand > #browser-toolbox-action-status",
+        "#browser-toolbox-tools > #browser-toolbox-tool-status",
+        ".browser-toolbox-action-footer > #browser-toolbox-footer-status",
+      ].map((selector) => {
+        const status = document.querySelector(selector);
         return { tag: status.tagName, hidden: status.hidden, role: status.getAttribute("role"),
           live: status.getAttribute("aria-live"), text: status.textContent };
-      })(),
+      }),
       legacyDetails: Boolean(document.querySelector("#browser-toolbox-site-details")),
     }));
     assert(initial.wheel, "动作页应显示当前滚轮/摇杆会话状态");
@@ -1530,10 +1607,9 @@ async function testActionControls(browser, id, fixture, errors) {
     assert(
       initial.footerEntries.join(",") === [
         "browser-toolbox-open-command-center",
-        "browser-toolbox-all-tools", "browser-toolbox-settings-footer-link",
-        "browser-toolbox-open-help", "browser-toolbox-action-status",
+        "browser-toolbox-all-tools", "browser-toolbox-open-help", "browser-toolbox-footer-status",
       ].join(",") && !initial.legacyDetails,
-      "动作页应保留原有四个底部入口和状态节点，并将全文搜索移入顶栏，同时移除旧版 Vimium 站点详情面板",
+      "动作页底栏应仅保留命令中心、全部工具、帮助和独立状态节点，且不显示旧版 Vimium 站点详情面板",
     );
     assert(
       initial.fullTextEntry && initial.fullTextEntry.tag === "BUTTON" &&
@@ -1541,14 +1617,13 @@ async function testActionControls(browser, id, fixture, errors) {
         initial.fullTextEntry.visible && initial.fullTextEntry.tabIndex === 0 &&
         initial.fullTextEntry.label === initial.fullTextLabel &&
         initial.fullTextEntry.pathWidth > 0 && initial.fullTextEntry.pathHeight > 0 &&
-        initial.footerLinks.length === 4 &&
-        initial.footerLinks.map((item) => item.tag).join(",") === "BUTTON,BUTTON,A,BUTTON" &&
-        initial.footerLinks.map((item) => item.icon).join(",") === "command,grid,settings,info" &&
+        initial.footerLinks.length === 3 &&
+        initial.footerLinks.every((item) => item.tag === "BUTTON") &&
+        initial.footerLinks.map((item) => item.icon).join(",") === "command,grid,info" &&
         initial.footerLinks.every((item) => item.svg && item.label && item.visible && item.tabIndex === 0) &&
-        initial.footerStatus.tag === "P" && initial.footerStatus.hidden &&
-        initial.footerStatus.role === "status" && initial.footerStatus.live === "polite" &&
-        initial.footerStatus.text === "",
-      `动作页顶栏全文搜索及底部四个入口与初始状态提示应保留名称、图标和无障碍语义：${JSON.stringify(initial)}`,
+        initial.settingsEntry && initial.statuses.every((status) => status.tag === "P" &&
+          status.hidden && status.role === "status" && status.live === "polite" && status.text === ""),
+      `动作页顶栏全文搜索及底部三个入口与初始状态提示应保留名称、图标和无障碍语义：${JSON.stringify(initial)}`,
     );
     assert(
       initial.footerLinks[0].path && initial.footerLinks[0].pathWidth > 0 &&
@@ -1623,6 +1698,15 @@ async function testActionControls(browser, id, fixture, errors) {
       (await chrome.storage.sync.get("browserToolboxSettings")).browserToolboxSettings
     );
 
+    // 让原停用摘要断言依赖真实站点规则，不能靠默认关闭的指针或会话开关满足。
+    await patchSettings(action, { siteRules: [{
+      id: "e2e-action-mouse-only", matchType: "regex", pattern: originRegexPattern(fixture.url()),
+      enabled: true, modules: { mouse: false },
+    }] });
+    await waitFor(() => action.evaluate(() =>
+      document.querySelector("#browser-toolbox-site-status").textContent ===
+        BrowserToolboxI18n.message("siteRuleDisabledModules") + ": " + BrowserToolboxI18n.message("mouseGestures")
+    ));
     await action.$eval("#browser-toolbox-toggle-wheel", (element) => {
       element.checked = false;
       element.dispatchEvent(new Event("change", { bubbles: true }));
@@ -1636,7 +1720,9 @@ async function testActionControls(browser, id, fixture, errors) {
         await action.$eval("#browser-toolbox-toggle-wheel", (element) => !element.checked) &&
         await action.$eval(
           "#browser-toolbox-site-status",
-          (element) => /Disabled modules|已停用模块/.test(element.textContent),
+          (element) => /Disabled modules|已停用模块/.test(element.textContent) &&
+            element.textContent === BrowserToolboxI18n.message("siteRuleDisabledModules") + ": " +
+              BrowserToolboxI18n.message("mouseGestures"),
         );
     });
 
@@ -1658,6 +1744,93 @@ async function testActionControls(browser, id, fixture, errors) {
             !/Wheel|滚轮|Rocker|摇杆/.test(element.textContent),
         );
     });
+
+    // 只拦住弹窗已经核对来源、尚未交给浏览器的增强请求。导航完成后原样发送一次。
+    {
+      const originalUrl = fixture.url();
+      const nextUrl = new URL("/one.html?case=stale-enhancement", originalUrl).href;
+      assert(nextUrl !== originalUrl, "跳转目标必须不同于原页面");
+      try {
+        await action.evaluate(async () => {
+          const key = "browserToolboxSessionOverrides";
+          const snapshot = async () => JSON.stringify(await chrome.storage.session.get(key));
+          const before = await snapshot();
+          const repo = BrowserToolboxSettingsRepositoryInstance;
+          const input = document.querySelector("#browser-toolbox-toggle-wheel");
+          const stored = JSON.parse(before)[key];
+          if (!stored?.wheel || !stored.rocker || input.disabled || !input.checked) {
+            throw new Error("跳转前应有已开启的滚轮和摇杆会话");
+          }
+          const send = chrome.runtime.sendMessage;
+          const probe = globalThis.__staleEnhancement = {
+            calls: 0, sent: 0, unchanged: async () => await snapshot() === before,
+            restore() {
+              chrome.runtime.sendMessage = send;
+              this.cancel?.();
+              delete globalThis.__staleEnhancement;
+            },
+          };
+          chrome.runtime.sendMessage = function (message, ...args) {
+            if (message?.handler !== "browserToolbox.updateSession" || message.action !== "patch") {
+              return send.call(this, message, ...args);
+            }
+            if (++probe.calls !== 1) throw new Error("增强请求不得重试");
+            return new Promise((resolve, reject) => {
+              probe.cancel = () => reject(new Error("终止未发送的测试请求"));
+              probe.forward = async (from, to) => {
+                const fields = ["handler", "action", "patch", "enhancementTabId",
+                  "enhancementWindowId", "enhancementSourceKey"];
+                const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(from));
+                const expected = btoa(String.fromCharCode(...new Uint8Array(digest)));
+                if (args.length || Object.keys(message).some((name) => !fields.includes(name)) ||
+                  message.enhancementSourceKey !== expected ||
+                  !Number.isInteger(message.enhancementTabId) ||
+                  !Number.isInteger(message.enhancementWindowId) ||
+                  Object.keys(message.patch).length !== 2 ||
+                  message.patch.wheel !== false || message.patch.rocker !== false) {
+                  throw new Error("增强请求必须使用原网址摘要且不得携带网址或额外字段");
+                }
+                const tab = await chrome.tabs.get(message.enhancementTabId);
+                const allowed = (url) => repo.getEffectiveSettings(url).effectiveModules.enabled === true;
+                if (tab.url !== to || tab.pendingUrl || tab.status !== "complete" ||
+                  tab.windowId !== message.enhancementWindowId || !allowed(from) || !allowed(to) ||
+                  !await probe.unchanged()) throw new Error("发送前须完成同标签允许页跳转且会话不变");
+                probe.sent++;
+                const reply = await send.call(this, message);
+                probe.cancel = null;
+                resolve(reply);
+                return reply?.ok === false && reply.code === "SESSION_UPDATE_FAILED";
+              };
+            });
+          };
+          input.click();
+        });
+        await waitFor(() => action.evaluate(() => Boolean(globalThis.__staleEnhancement.forward)));
+        await fixture.goto(nextUrl, { waitUntil: "load" });
+        await waitFor(() => action.evaluate(async (url) => {
+          const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+          return tab?.url === url && !tab.pendingUrl && tab.status === "complete";
+        }, nextUrl));
+        const rejected = await action.evaluate(
+          (from, to) => globalThis.__staleEnhancement.forward(from, to), originalUrl, nextUrl,
+        );
+        assert(rejected, "真实后台应拒绝跳转前生成的增强请求");
+        await waitFor(() => action.evaluate(() =>
+          document.querySelector("#browser-toolbox-site-status").textContent ===
+            BrowserToolboxI18n.message("sessionUpdateFailed") &&
+          document.querySelector("#browser-toolbox-toggle-wheel").checked
+        ));
+        assert(await action.evaluate(async () => {
+          const probe = globalThis.__staleEnhancement;
+          const session = BrowserToolboxSettingsRepositoryInstance.sessionOverrides;
+          return probe.calls === 1 && probe.sent === 1 && await probe.unchanged() &&
+            session.wheel === true && session.rocker === true;
+        }), "过时请求只能发送一次，完整会话存储及滚轮和摇杆开关应保持原状");
+      } finally {
+        await action.evaluate(() => globalThis.__staleEnhancement?.restore());
+        if (fixture.url() !== originalUrl) await fixture.goto(originalUrl, { waitUntil: "load" });
+      }
+    }
 
     await action.evaluate(() => chrome.storage.session.remove("browserToolboxSessionOverrides"));
     await waitFor(async () => {
@@ -1914,10 +2087,22 @@ async function importSettingsFile(
 ) {
   await uploadFileForBrowser(options, "#import-settings", filePath, remotePath);
   await waitFor(() => options.$eval("#import-preview-dialog", (element) => element.open));
-  const preview = await options.$eval("#import-preview-dialog", (element) => ({
-    text: element.textContent,
-    changed: element.querySelector("#import-preview-changed")?.textContent || "",
-  }));
+  const preview = await options.$eval("#import-preview-dialog", (element) => {
+    const report = (selector) => {
+      const node = element.querySelector(selector);
+      return node && !node.hidden && node.getClientRects().length && getComputedStyle(node).visibility === "visible"
+        ? node.textContent
+        : null;
+    };
+    return {
+      text: element.textContent,
+      changed: element.querySelector("#import-preview-changed")?.textContent || "",
+      ignored: report("#import-preview-ignored"),
+      preserved: report("#import-preview-unrecognized"),
+      ignoredLabel: BrowserToolboxI18n.message("ignoredFields"),
+      preservedLabel: BrowserToolboxI18n.message("unrecognizedFields"),
+    };
+  });
   await options.$eval(
     confirm ? "#import-preview-confirm" : "#import-preview-cancel",
     (element) => element.click(),
@@ -1966,7 +2151,7 @@ async function testOptionsAccessibility(options) {
   console.log("E2E: 设置页键盘和无障碍语义");
   await options.bringToFront();
   await waitFor(() =>
-    options.$eval(".browser-toolbox-nav-item", (element) => element.getAttribute("role") === "tab")
+    options.evaluate(() => Boolean(document.querySelector(".browser-toolbox-nav-item[aria-current=page]")))
   );
   const semantics = await options.evaluate(() => {
     const controls = [...document.querySelectorAll("input, select, textarea")];
@@ -1975,13 +2160,18 @@ async function testOptionsAccessibility(options) {
       return !control.getAttribute("aria-label") && !control.labels?.length;
     });
     const categories = [...document.querySelectorAll("[data-nav-category]")];
-    const tablists = [...document.querySelectorAll("[role=tablist]")];
-    const tabs = [...document.querySelectorAll("[role=tab]")];
-    const panels = [...document.querySelectorAll("[role=tabpanel]")];
+    const nav = document.querySelector("nav.browser-toolbox-nav");
+    const groups = [...nav.querySelectorAll("[role=group]")];
+    const items = [...nav.querySelectorAll("button[data-section]")];
+    const panels = [...document.querySelectorAll("section[data-panel]")];
+    const hint = document.querySelector(".browser-toolbox-save-hint");
     return {
-      tablists: tablists.length,
-      verticalTablists: tablists.every(
-        (tablist) => tablist.getAttribute("aria-orientation") === "vertical",
+      validNavigation: Boolean(nav.getAttribute("aria-label")) && !nav.hasAttribute("aria-orientation") &&
+        !nav.querySelector("[role=tablist], [role=tab], [aria-selected], [aria-orientation]") &&
+        nav.querySelectorAll("[aria-current=page]").length === 1,
+      groups: groups.length,
+      validGroups: groups.every((group) =>
+        document.getElementById(group.getAttribute("aria-labelledby"))?.getAttribute("aria-controls") === group.id
       ),
       categories: categories.length,
       validCategories: categories.every(
@@ -1989,10 +2179,13 @@ async function testOptionsAccessibility(options) {
           category.getAttribute("aria-controls") &&
           category.getAttribute("aria-expanded") !== null,
       ),
-      tabs: tabs.length,
-      validTabs: tabs.every((tab) => tab.getAttribute("aria-controls") && tab.id),
+      items: items.length,
+      validItems: items.every((item) => item.tabIndex === 0 && item.id &&
+        document.getElementById(item.getAttribute("aria-controls"))?.dataset.panel === item.dataset.section),
       panels: panels.length,
-      validPanels: panels.every((panel) => panel.getAttribute("aria-labelledby")),
+      validPanels: panels.every((panel) => !panel.hasAttribute("role") && panel.tabIndex === -1 &&
+        document.getElementById(panel.getAttribute("aria-labelledby"))?.dataset.section === panel.dataset.panel),
+      visibleHint: hint.offsetHeight > 0 && getComputedStyle(hint).whiteSpace === "normal",
       unnamed: unnamed.map((control) => control.id || control.outerHTML.slice(0, 80)),
       navCategoryFontSize: Number.parseFloat(
         getComputedStyle(document.querySelector(".browser-toolbox-nav-category")).fontSize,
@@ -2006,21 +2199,22 @@ async function testOptionsAccessibility(options) {
     };
   });
   assert(
-    semantics.tablists === 4 && semantics.verticalTablists,
-    `设置页二级导航应声明垂直标签组：${JSON.stringify(semantics)}`,
+    semantics.validNavigation && semantics.groups === 4 && semantics.validGroups,
+    `设置导航应有四个命名分组和唯一当前页：${JSON.stringify(semantics)}`,
   );
   assert(
     semantics.categories === 4 && semantics.validCategories,
     `设置页一级导航应具备展开语义：${JSON.stringify(semantics)}`,
   );
   assert(
-    semantics.tabs === 12 && semantics.validTabs,
-    `设置页导航按钮应具备完整 tab 语义：${JSON.stringify(semantics)}`,
+    semantics.items === 12 && semantics.validItems,
+    `设置页导航按钮应可聚焦并关联面板：${JSON.stringify(semantics)}`,
   );
   assert(
     semantics.panels === 12 && semantics.validPanels,
-    `设置页面板应具备完整 tabpanel 语义：${JSON.stringify(semantics)}`,
+    `设置页面板应由对应按钮命名：${JSON.stringify(semantics)}`,
   );
+  assert(semantics.visibleHint, "保存提醒应可见并允许换行");
   assertEqual(
     semantics.unnamed.length,
     0,
@@ -2063,6 +2257,20 @@ async function testOptionsAccessibility(options) {
     `设置分区搜索应只保留匹配的站点分区：${JSON.stringify(searchState)}`,
   );
   assert(searchState.status.length > 0, "设置分区搜索应提供可访问结果状态");
+  await options.keyboard.down("Shift");
+  try {
+    await options.keyboard.press("Tab");
+  } finally {
+    await options.keyboard.up("Shift");
+  }
+  assertEqual(
+    await options.evaluate(() => document.activeElement.dataset.section),
+    "siteRules",
+    "搜索框反向 Tab 应跳过隐藏分组并到达唯一匹配项",
+  );
+  await options.keyboard.press("Tab");
+  assertEqual(await options.evaluate(() => document.activeElement.id), "settings-section-search",
+    "从末项 Tab 应返回搜索框");
   assertEqual(
     await options.$eval(
       "#settings-section-search",
@@ -2108,19 +2316,38 @@ async function testOptionsAccessibility(options) {
     )
   );
 
+  const navOrder = await options.$$eval(".browser-toolbox-nav button", (buttons) =>
+    buttons.map((button) => button.id)
+  );
+  assertEqual(navOrder.length, 16, "四个分类与十二个页面都应参与 Tab 顺序");
+  await options.focus("[data-nav-category]");
+  for (const id of [...navOrder.slice(1), "settings-section-search"]) {
+    await options.keyboard.press("Tab");
+    const focus = await options.evaluate(() => {
+      const element = document.activeElement;
+      const style = getComputedStyle(element);
+      return {
+        id: element.id,
+        ring: element.matches(":focus-visible") && style.outlineStyle === "solid" &&
+          Number.parseFloat(style.outlineWidth) >= 2,
+      };
+    });
+    assertEqual(focus.id, id, "Tab 应按可见导航顺序移动");
+    assert(focus.ring, `键盘焦点应显示至少 2px 轮廓：${id}`);
+  }
   await options.focus(".browser-toolbox-nav-item");
   await options.keyboard.press("End");
   await waitFor(() =>
     options.$eval(
       ".browser-toolbox-nav-item[data-section='backupAbout']",
-      (element) => element.getAttribute("aria-selected") === "true",
+      (element) => element.getAttribute("aria-current") === "page" && document.activeElement === element,
     )
   );
   await options.keyboard.press("Home");
   await waitFor(() =>
     options.$eval(
       ".browser-toolbox-nav-item:first-child",
-      (element) => element.getAttribute("aria-selected") === "true",
+      (element) => element.getAttribute("aria-current") === "page" && document.activeElement === element,
     )
   );
   await options.click("button[data-section='mouse']");
@@ -2128,7 +2355,7 @@ async function testOptionsAccessibility(options) {
   await waitFor(() =>
     options.$eval(
       "button[data-section='mouse']",
-      (element) => element.getAttribute("aria-selected") === "true",
+      (element) => element.getAttribute("aria-current") === "page" && document.activeElement === element,
     )
   );
   assert(
@@ -2149,14 +2376,14 @@ async function testOptionsAccessibility(options) {
   await waitFor(() =>
     options.$eval(
       "button[data-section='superDrag']",
-      (element) => element.getAttribute("aria-selected") === "true",
+      (element) => element.getAttribute("aria-current") === "page" && document.activeElement === element,
     )
   );
   await options.keyboard.press("ArrowUp");
   await waitFor(() =>
     options.$eval(
       "button[data-section='mouse']",
-      (element) => element.getAttribute("aria-selected") === "true",
+      (element) => element.getAttribute("aria-current") === "page" && document.activeElement === element,
     )
   );
   await options.$eval("button[data-section='keyboard']", (element) => element.click());
@@ -2171,7 +2398,7 @@ async function testOptionsAccessibility(options) {
   await waitFor(() =>
     options.$eval(
       "button[data-section='siteRules']",
-      (element) => element.getAttribute("aria-selected") === "true",
+      (element) => element.getAttribute("aria-current") === "page",
     )
   );
   assert(
@@ -2185,10 +2412,33 @@ async function testOptionsAccessibility(options) {
   await waitFor(() =>
     options.$eval(
       "button[data-section='mouse']",
-      (element) => element.getAttribute("aria-selected") === "true",
+      (element) => element.getAttribute("aria-current") === "page",
     )
   );
   console.log("E2E: 无障碍导航通过，检查折叠设置与键盘新增轨迹");
+  assert(
+    await options.evaluate(() =>
+      !document.querySelector("#mouse-advanced-settings").open &&
+      document.querySelector("#mouse-multi-step-count").textContent === "11"
+    ),
+    "高级区默认折叠且显示已有多段手势数",
+  );
+  for (const [before, target] of [
+    [".browser-toolbox-mouse-how-inline a", "#mouse-gesture-cards [role=button]"],
+    ["#open-gesture-binding", "#mouse-advanced-settings summary"],
+  ]) {
+    await options.focus(before);
+    await options.keyboard.press("Tab");
+    assert(
+      await options.$eval(target, (element) => {
+        const style = getComputedStyle(element);
+        return element === document.activeElement && element.matches(":focus-visible") &&
+          style.outlineStyle === "solid" && Number.parseFloat(style.outlineWidth) >= 2 &&
+          Number.parseFloat(style.outlineOffset) < 0;
+      }),
+      `Tab 聚焦时轮廓应在容器内可见：${target}`,
+    );
+  }
   await options.$eval("#mouse-advanced-settings summary", (element) => {
     element.scrollIntoView({ block: "center" });
   });
@@ -2229,6 +2479,19 @@ async function testOptionsAccessibility(options) {
     ],
   });
   await options.setViewport({ width: 480, height: 800 });
+  await options.focus("button[data-section='mouse']");
+  await options.keyboard.press("Tab");
+  const contrastFocus = await options.evaluate(() => {
+    const current = document.querySelector(".browser-toolbox-nav-item[aria-current=page]");
+    const active = document.activeElement;
+    const ring = getComputedStyle(active);
+    const marker = getComputedStyle(current);
+    return active.dataset.section === "superDrag" && active.matches(":focus-visible") &&
+      ring.outlineStyle === "solid" && Number.parseFloat(ring.outlineWidth) >= 2 &&
+      marker.backgroundImage === "none" && marker.color !== marker.backgroundColor &&
+      marker.borderInlineStartWidth === "4px";
+  });
+  assert(contrastFocus, "高对比模式应同时显示当前页标记和下一项的键盘焦点");
   const responsive = await options.evaluate(() => ({
     forcedColors: matchMedia("(forced-colors: active)").matches,
     highContrast: matchMedia("(prefers-contrast: more)").matches,
@@ -2255,6 +2518,182 @@ async function testOptionsAccessibility(options) {
   await mediaClient.send("Emulation.setEmulatedMedia", { features: [] });
   await mediaClient.detach();
   await options.setViewport({ width: 1280, height: 800 });
+
+  const thumb = "#mouse-bindings tr:first-child .browser-toolbox-gesture-thumb";
+  await options.focus(thumb);
+  await options.keyboard.press("Space");
+  assertEqual(
+    await options.$eval("#mouse-inspector-pattern-note", (node) => node.textContent),
+    "←",
+    "键盘触发缩略图应预览该行轨迹",
+  );
+  await options.$eval("#mouse-bindings tr:first-child", (row) => {
+    row.querySelector("input[type=checkbox]").click();
+  });
+  await options.$eval("#mouse-advanced-settings", (node) => {
+    node.open = false;
+  });
+  await options.focus("#open-gesture-binding");
+  await options.keyboard.press("Enter");
+  assert(
+    await options.evaluate(() => document.activeElement.id === "gesture-pattern-input"),
+    "折叠区外的添加入口应展开并选中轨迹输入框",
+  );
+  await options.keyboard.type("L");
+  assert(
+    await options.$eval("#add-gesture-binding", (node) => node.disabled),
+    "已停用的轨迹仍应防止重复添加",
+  );
+  await options.$eval("#mouse-bindings .browser-toolbox-binding-remove-icon", (node) => node.click());
+  await options.$eval("#mouse-advanced-settings", (node) => {
+    node.open = false;
+  });
+  await options.focus('#mouse-gesture-cards [data-pattern="L"].is-unassigned');
+  await options.keyboard.press("Enter");
+  assert(
+    await options.evaluate(() =>
+      document.activeElement.id === "gesture-pattern-input" && document.activeElement.value === "←" &&
+      !document.querySelector("#add-gesture-binding").disabled &&
+      !document.querySelector('#mouse-bindings [data-pattern="L"]') &&
+      document.querySelector("#mouse-multi-step-count").textContent === "12"
+    ),
+    "空卡只预填方向，保留新增多段手势，等待明确添加",
+  );
+  assert(
+    await options.evaluate(() => {
+      const canvas = document.querySelector("#gesture-canvas");
+      const left = canvas.toDataURL();
+      const body = document.querySelector("#mouse-bindings");
+      const row = body.querySelector('[data-pattern="R"]').closest("tr");
+      const draft = row.querySelector("textarea");
+      const original = draft.value;
+      draft.value = "{";
+      draft.dispatchEvent(new Event("input", { bubbles: true }));
+      const before = JSON.stringify([...body.rows].map((item) => item._binding));
+      row.querySelector(".browser-toolbox-gesture-thumb").click();
+      const right = canvas.toDataURL();
+      const add = document.querySelector("#add-gesture-binding");
+      const synced = left !== right && document.querySelector("#gesture-preview").textContent === "→" &&
+        document.querySelector("#gesture-pattern-input").value === "→" &&
+        document.querySelector("#mouse-inspector-pattern-note").textContent === "→" &&
+        document.querySelector('#mouse-gesture-cards [data-pattern="R"]').classList.contains("is-selected") &&
+        add.disabled;
+      // 直接触发处理器，验证按钮禁用之外仍有重复保护。
+      add.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      document.querySelector('#mouse-gesture-cards [data-pattern="R"]').click();
+      const sameCanvas = right === canvas.toDataURL();
+      document.querySelector('#mouse-gesture-cards [data-pattern="L"]').click();
+      const intact = draft.isConnected && draft.value === "{" &&
+        before === JSON.stringify([...body.rows].map((item) => item._binding)) &&
+        document.querySelector("#mouse-multi-step-count").textContent === "12";
+      draft.value = original;
+      draft.dispatchEvent(new Event("input", { bubbles: true }));
+      return synced && sameCanvas && intact && left === canvas.toDataURL() && !add.disabled;
+    }),
+    "空卡切到已有缩略图后应同步画布、方向和重复保护，切回时保留未完成参数",
+  );
+  await options.focus("#add-gesture-binding");
+  await options.keyboard.press("Enter");
+  assertEqual(
+    await options.$$eval('#mouse-bindings [data-pattern="L"]', (nodes) => nodes.length),
+    1,
+    "确认后只重建一条基础方向",
+  );
+
+  await options.$eval("button[data-section='wheel']", (node) => node.click());
+  assert(
+    await options.evaluate(() => {
+      const [first, second] = document.querySelectorAll("#rocker-bindings tr");
+      const draft = second.querySelector("textarea");
+      const original = draft.value;
+      draft.value = '{ "custom": 7 }';
+      draft.dispatchEvent(new Event("input", { bubbles: true }));
+      second._enabled.click();
+      const before = [first, second].map((row) => ({ ...row._binding }));
+      const [a, b] = before.map((item) => item.sequence);
+      const choose = (row, value) => {
+        const select = row._sequence;
+        if (select.disabled || ![...select.options].some((o) => o.value === value && !o.disabled)) {
+          return false;
+        }
+        select.value = value;
+        select.dispatchEvent(new Event("input", { bubbles: true }));
+        const distinct = first._binding.sequence !== second._binding.sequence;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        return distinct && !document.querySelector("#missing-rocker-bindings button");
+      };
+      const matches = (directions) => [first, second].every((row, index) =>
+        row.isConnected && row._sequence.value === directions[index] &&
+        JSON.stringify(row._binding) === JSON.stringify({ ...before[index], sequence: directions[index] })
+      );
+      const swapped = choose(second, a) && matches([b, a]) &&
+        choose(first, a) && matches([a, b]) && draft.value === '{ "custom": 7 }' &&
+        second._binding.options.custom === 7 && !second._enabled.checked;
+      second._enabled.click();
+      draft.value = original;
+      draft.dispatchEvent(new Event("input", { bubbles: true }));
+      return swapped;
+    }),
+    "摇杆双向均可交换且输入阶段无重复，保留停用状态、自定义参数和原行",
+  );
+  const retained = await options.evaluate(() => {
+    const rows = document.querySelectorAll("#rocker-bindings tr");
+    rows[1].querySelector("input[type=checkbox]").click();
+    const snapshot = JSON.stringify(rows[1]._binding);
+    const draft = rows[1].querySelector("textarea");
+    const original = draft.value;
+    draft.value = "{";
+    draft.dispatchEvent(new Event("input", { bubbles: true }));
+    rows[0].querySelector("td:last-child button").click();
+    if (!draft.isConnected || draft.value !== "{") throw new Error("删除摇杆行丢失其他行草稿");
+    draft.value = original;
+    draft.dispatchEvent(new Event("input", { bubbles: true }));
+    return snapshot;
+  });
+  await options.focus('#missing-rocker-bindings [data-sequence="HOLD_RIGHT_THEN_CLICK_LEFT"]');
+  await options.keyboard.press("Enter");
+  assert(
+    await options.evaluate((snapshot) => {
+      const rows = document.querySelectorAll("#rocker-bindings tr");
+      return rows.length === 2 && JSON.stringify(rows[0]._binding) === snapshot &&
+        rows[1]._sequence.value === "HOLD_RIGHT_THEN_CLICK_LEFT" &&
+        rows[1]._command.value === "goBack" && document.activeElement === rows[1]._command &&
+        !document.querySelector("#missing-rocker-bindings button");
+    }, retained),
+    "仅重建缺失的摇杆方向并聚焦动作，不覆盖已停用的另一方向",
+  );
+
+  // 继续使用本阶段的未保存草稿，下一阶段沿用原有设置重置流程。
+  await options.$eval("#rocker-enabled", (node) => {
+    if (node.checked) node.click();
+  });
+  await options.$$eval("#rocker-bindings tr", (rows) => {
+    for (const row of rows) row.querySelector("td:last-child button").click();
+  });
+  assert(
+    await options.evaluate(() => {
+      const root = document.querySelector("#missing-rocker-bindings");
+      return !document.querySelector("#rocker-bindings tr") && !root.hidden &&
+        root.querySelectorAll("button").length === 2 &&
+        ["HOLD_LEFT_THEN_CLICK_RIGHT", "HOLD_RIGHT_THEN_CLICK_LEFT"].every((sequence) =>
+          root.querySelector(`button[data-sequence="${sequence}"]`)?.getClientRects().length
+        );
+    }),
+    "清空摇杆后两个方向应各有一个可见的重建入口",
+  );
+  await options.focus('#missing-rocker-bindings [data-sequence="HOLD_LEFT_THEN_CLICK_RIGHT"]');
+  await options.keyboard.press("Enter");
+  assert(
+    await options.evaluate(() => {
+      const rows = document.querySelectorAll("#rocker-bindings tr");
+      const buttons = document.querySelectorAll("#missing-rocker-bindings button");
+      return rows.length === 1 && rows[0]._sequence.value === "HOLD_LEFT_THEN_CLICK_RIGHT" &&
+        rows[0]._command.value === "goForward" && document.activeElement === rows[0]._command &&
+        !document.querySelector("#rocker-enabled").checked && buttons.length === 1 &&
+        buttons[0].dataset.sequence === "HOLD_RIGHT_THEN_CLICK_LEFT";
+    }),
+    "从空表重建左按右击应聚焦前进动作，保留模块停用状态和另一方向入口",
+  );
 }
 
 async function testOptionsAndBackup(
@@ -2586,6 +3025,20 @@ async function testOptionsAndBackup(
     /futureWrapperField|futureSection|localAssets/.test(unknownPreview.text),
     "规范导入预览应列出未知字段和本地资源",
   );
+  assert(
+    !/futureWrapperField|futureSection|futureGeneralOption|local-only|not-imported/.test(unknownPreview.text),
+    "规范导入预览不得展示未知键名、本地资源标识或内容",
+  );
+  assertEqual(
+    unknownPreview.ignored,
+    `${unknownPreview.ignoredLabel}: localAssets, 1`,
+    "已忽略报告应明确列出本地资源，并仅统计一个未知包装字段",
+  );
+  assertEqual(
+    unknownPreview.preserved,
+    `${unknownPreview.preservedLabel}: 2`,
+    "保留报告应仅统计两个未知设置字段",
+  );
   assertEqual(
     (await readSettings(options)).mouse.activationDistancePx,
     38,
@@ -2692,7 +3145,9 @@ async function testOptionsAndBackup(
     options.evaluate(async () => {
       const settings = (await chrome.storage.sync.get("browserToolboxSettings"))
         .browserToolboxSettings;
-      return settings?.schemaVersion === BrowserToolboxSettingsSchema.CURRENT_SCHEMA_VERSION &&
+      const session = await chrome.storage.session.get("browserToolboxSessionOverrides");
+      return session.browserToolboxSessionOverrides?.mouse === false &&
+        settings?.schemaVersion === BrowserToolboxSettingsSchema.CURRENT_SCHEMA_VERSION &&
         settings.mouse?.bindings?.[0]?.pattern?.join(",") === "L" &&
         settings.mouse?.bindings?.[0]?.commandName === "BrowserToolbox.newWindow";
     })
@@ -4022,7 +4477,7 @@ async function testNativeSafety(page, base127, options) {
   await sleep(800);
   await waitForController(options, page.url());
   assert(
-    await installIsolatedCommandCounter(options, page.url(), "scrollToTop"),
+    await installIsolatedCommandCounter(options, page.url(), "scrollToTop", true),
     "应能为普通右键安装命令计数器",
   );
   const heading = await centerFor(page, "#heading");
@@ -4054,11 +4509,15 @@ async function testNativeSafety(page, base127, options) {
     false,
     "第一次轻点后应清理定时器",
   );
-  assertEqual(
-    nativeMenuRun.afterFirstClick?.gestureOverlayVisible,
-    false,
-    "第一次轻点不应显示轨迹或 HUD",
-  );
+  const firstClick = nativeMenuRun.afterFirstClick;
+  assert(firstClick?.gestureOverlayVisible && firstClick.gestureHudVisible &&
+    firstClick.menuRetryHintVisible && firstClick.contentLocale === "en",
+    "第一次实际早拦后的轻点应显示可见、完整的本地化文字提示");
+  assertEqual(firstClick.gestureDirectionCount, 0, "轻点提示不应产生轨迹方向");
+  assertEqual(firstClick.menuTrailDraws, 0, "文字提示出现前后都不应绘制轨迹");
+  assertEqual(firstClick.gestureCancelVisible, false, "轻点提示不应产生取消目标");
+  assertEqual(firstClick.commandCallCount, 0, "轻点提示不应执行手势命令");
+  assertEqual(firstClick.menuDispatches.length, 0, "轻点不得派发任何绑定命令");
   assertEqual(nativeMenuRun.afterFirstClick?.bridgeActive, false, "第一次轻点后应关闭 bridge");
   assertEqual(
     nativeMenuRun.afterFirstClick?.guardActive,
@@ -4111,6 +4570,42 @@ async function testNativeSafety(page, base127, options) {
   assertEqual(nativeMenuRun.afterRelease?.guardActive, false, "原生菜单场景应清理 active guard");
   assertEqual(nativeMenuRun.afterRelease?.guardPending, false, "原生菜单场景应清理 delayed guard");
   assertEqual(nativeMenuRun.afterRelease?.commandCallCount, 0, "双击右键菜单不得执行命令");
+  assertEqual(nativeMenuRun.afterRelease?.menuTrailDraws, 0, "放行后的移动不得补画轨迹");
+  assertEqual(nativeMenuRun.afterRelease.menuDispatches.length, 0, "放行后的移动不得派发绑定命令");
+
+  // 新文档的首次早拦用于滚轮命令，不能抢走随后普通轻点的提示或双击机会。
+  await page.reload({ waitUntil: "load" });
+  await waitForController(options, page.url());
+  assert(await installIsolatedCommandCounter(options, page.url(), "scrollToBottom", true),
+    "应能观测下滚到底的实际绑定和派发次数");
+  await page.evaluate(() => scrollTo(0, 1200));
+  await clearEvents(page);
+  const wheelRelease = await sendWheel(page, "right", 100, () =>
+    isolatedControllerState(options, page.url()));
+  await waitFor(() => page.evaluate(() =>
+    scrollY > 1200 && scrollY + innerHeight >= document.scrollingElement.scrollHeight - 1));
+  const wheelEvents = await events(page);
+  const early = wheelEvents.findIndex((event) => event.isTrusted && event.type === "contextmenu" &&
+    event.defaultPrevented);
+  const rolled = wheelEvents.findIndex((event) => event.isTrusted && event.type === "wheel" &&
+    event.buttons === 2 && event.defaultPrevented);
+  const released = wheelEvents.findIndex((event) => event.isTrusted && event.type === "pointerup" &&
+    event.button === 2);
+  assert(early >= 0 && rolled > early && released > rolled,
+    "应先实际拦下菜单、执行右键下滚到底，再松开右键");
+  assertEqual(JSON.stringify(wheelRelease?.menuDispatches), JSON.stringify([["scrollToBottom", "wheel"]]),
+    "抬键前应只派发一次实际绑定的右键下滚命令");
+  assert(wheelRelease?.gestureState === null && !wheelRelease.nativeMenuRetryRecorded &&
+    !wheelRelease.gestureOverlayVisible && !wheelRelease.gestureHudVisible &&
+    !wheelRelease.bridgeActive && !wheelRelease.gestureTimeoutScheduled && wheelRelease.menuTrailDraws === 0,
+    "右键滚轮命令抬键后不得登记重试、显示轻提示或保留手势");
+  await page.evaluate(() => scrollTo(0, 0));
+  const postWheelPoint = await centerFor(page, "#heading");
+  await page.mouse.click(postWheelPoint.x, postWheelPoint.y, { button: "right" });
+  const postWheelClick = await isolatedControllerState(options, page.url());
+  assert(postWheelClick?.menuRetryHintVisible && postWheelClick.nativeMenuRetryArmed &&
+    postWheelClick.menuDispatches.length === 1,
+    "右键滚轮之后的首次普通轻点仍应显示提示并登记重试");
 
   // 回归验证：有历史记录的页面中放行原生右键菜单且丢失右键抬起后，下一次左键点击不得误触发摇杆后退。
   await page.goto(`${base127}/one.html`, { waitUntil: "load" });
@@ -4150,6 +4645,55 @@ async function testNativeSafety(page, base127, options) {
     leftClickAfterMenu && !leftClickAfterMenu.defaultPrevented,
     "原生右键菜单后的左键点击不得被摇杆拦截",
   );
+
+  // 单独复用本地样页，在真实子节点上右击。第一个被保护的输入不能消耗首次轻提示。
+  await page.reload({ waitUntil: "load" });
+  await waitForController(options, page.url());
+  assert(await installIsolatedCommandCounter(options, page.url(), "scrollToTop", true),
+    "应能观测编辑器内的命令及绘制调用");
+  await page.evaluate(() => {
+    const editor = document.querySelector("#editor");
+    editor.innerHTML = '<div class="cm-editor"><span id="cm-child">编辑区</span></div>' +
+      '<div contenteditable="plaintext-only"><span id="plain-child">纯文本</span></div>' +
+      '<span id="claimed-child">页面已取消</span>';
+    editor.removeAttribute("contenteditable");
+    document.querySelector("#claimed-child").addEventListener("mousedown", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    });
+  });
+  for (const target of ["cm-child", "plain-child", "claimed-child"]) {
+    await page.$eval("#" + target, (node) => node.scrollIntoView({ block: "center" }));
+    const point = await centerFor(page, "#" + target);
+    await clearEvents(page, { trackClick: true });
+    await page.mouse.click(point.x, point.y, { button: "right" });
+    const state = await isolatedControllerState(options, page.url());
+    const records = await page.evaluate(async () => {
+      // 目标可截断冒泡。冻结本次点击的记录，只等原捕获监听器回填，不等待业务结果。
+      const snapshot = globalThis.__browserToolboxE2eEvents.slice();
+      const pending = globalThis.__browserToolboxE2eClickPending;
+      globalThis.__browserToolboxE2eClickPending = null;
+      await Promise.all(pending);
+      return snapshot;
+    });
+    assert(records.some((event) => event.type === "mousedown" && event.isTrusted &&
+      event.targetId === target && event.defaultPrevented === (target === "claimed-child")),
+    `${target} 应由网页自行决定是否取消按下`);
+    assert(records.some((event) => event.type === "contextmenu" && event.isTrusted &&
+      !event.defaultPrevented), `${target} 应保留原生菜单`);
+    assert(state?.gestureState === null && !state.gestureTimeoutScheduled && !state.bridgeActive &&
+      !state.guardActive && !state.guardPending && !state.guardProvisional && !state.nativeMenuRetryArmed &&
+      !state.gestureOverlayVisible && !state.gestureHudVisible && state.rockerHeld === null &&
+      state.menuTrailDraws === 0 && state.commandCallCount === 0 && state.menuDispatches.length === 0,
+    `${target} 不得绘制、提示、执行命令或遗留手势状态`);
+    await page.keyboard.press("Escape");
+  }
+  await page.evaluate(() => scrollTo(0, 0));
+  const ordinary = await centerFor(page, "#heading");
+  await page.mouse.click(ordinary.x, ordinary.y, { button: "right" });
+  const firstEligible = await isolatedControllerState(options, page.url());
+  assert(firstEligible?.menuRetryHintVisible && firstEligible.menuTrailDraws === 0 &&
+    firstEligible.commandCallCount === 0, "离开编辑区后的第一次实际早拦仍应只有轻提示");
 
   await resetSettings(options);
   await options.evaluate(async () => {

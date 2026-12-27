@@ -14,6 +14,9 @@
 .browser-toolbox-onboarding-steps { padding-left: 24px; }
 .browser-toolbox-onboarding-steps li { padding: 8px 0 20px 8px; }
 .browser-toolbox-onboarding a { color: var(--toolbox-accent); }
+.browser-toolbox-onboarding a + a { margin-inline-start: 12px; }
+.browser-toolbox-firefox-help { overflow-wrap: anywhere; }
+.browser-toolbox-firefox-help summary { cursor: pointer; }
 .browser-toolbox-onboarding a:focus-visible {
   outline: 3px solid var(--toolbox-focus);
   outline-offset: 4px;

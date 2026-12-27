@@ -72,7 +72,7 @@
     "description": "浏览器启动设置"
   },
   "browserStartupEnabled": {
-    "message": "Chrome 启动时打开网站",
+    "message": "浏览器启动时打开网站",
     "description": "浏览器启动开关"
   },
   "browserStartupNewTabEnabled": {
@@ -92,7 +92,7 @@
     "description": "浏览器启动说明"
   },
   "browserStartupNewTabNote": {
-    "message": "启用后，普通窗口中新建的标签页会打开此网站；无痕窗口仍使用 Chrome 原生新标签页。",
+    "message": "启用后，普通窗口中新建的标签页会打开此网站；无痕窗口仍使用浏览器默认新标签页。",
     "description": "新标签页跳转说明"
   },
   "browserStartupUrlRequired": {
@@ -340,7 +340,7 @@
     "description": "动作页标题"
   },
   "firefoxMissingHostsPermission": {
-    "message": "Vimium 缺少“所有网站”权限。",
+    "message": "浏览器工具箱缺少“所有网站”权限。",
     "description": "Firefox 权限标题"
   },
   "firefoxPermissionHelp": {
@@ -356,7 +356,7 @@
     "description": "Firefox 权限路径引导"
   },
   "firefoxPermissionPath": {
-    "message": "about:addons > Vimium > 管理（三点菜单）> 权限 > 启用“访问所有网站上的数据”。",
+    "message": "about:addons > 浏览器工具箱 > 管理（三点菜单）> 权限 > 启用“访问所有网站上的数据”。",
     "description": "Firefox 权限路径"
   },
   "seePermissionsHelp": {
@@ -570,6 +570,9 @@
   "validationSchema": {
     "message": "设置版本不受支持",
     "description": "设置校验错误"
+  },
+  "mouseNativeMenuRetryHint": {
+    "message": "在原处快速右击两次，打开浏览器菜单。"
   },
   "gestureUnrecognized": {
     "message": "未识别手势",
@@ -1159,6 +1162,12 @@
     "message": "系统",
     "description": "设置一级分组"
   },
+  "actionPopupToolOpenFailed": {
+    "message": "无法打开此工具，请重试。"
+  },
+  "actionPopupDirectoryOpenFailed": {
+    "message": "无法打开全部工具，请重试。"
+  },
   "quickTools": {
     "message": "快捷工具",
     "description": "动作弹窗标题"
@@ -1601,11 +1610,11 @@
     "description": "时间工具操作"
   },
   "toolTimeUnixToLocal": {
-    "message": "Unix时间戳 转 当地时间",
+    "message": "Unix 时间戳转当地时间",
     "description": "时间工具分区标题"
   },
   "toolTimeLocalToUnix": {
-    "message": "当地时间 转 Unix时间戳",
+    "message": "当地时间转 Unix 时间戳",
     "description": "时间工具分区标题"
   },
   "toolTimeFiletime": {
@@ -2668,51 +2677,51 @@
     "description": "编码转换功能"
   },
   "toolUnicodeEscapeEncode": {
-    "message": "Unicode 转义 编码",
+    "message": "Unicode 转义编码",
     "description": "编码转换功能"
   },
   "toolUnicodeEscapeDecode": {
-    "message": "Unicode 转义 解码",
+    "message": "Unicode 转义解码",
     "description": "编码转换功能"
   },
   "toolJsonStringEncode": {
-    "message": "JSON 字符串 编码",
+    "message": "JSON 字符串编码",
     "description": "编码转换功能"
   },
   "toolJsonStringDecode": {
-    "message": "JSON 字符串 解码",
+    "message": "JSON 字符串解码",
     "description": "编码转换功能"
   },
   "toolXmlEncode": {
-    "message": "XML 实体 编码",
+    "message": "XML 实体编码",
     "description": "编码转换功能"
   },
   "toolXmlDecode": {
-    "message": "XML 实体 解码",
+    "message": "XML 实体解码",
     "description": "编码转换功能"
   },
   "toolBinaryEncode": {
-    "message": "二进制字节 编码",
+    "message": "二进制字节编码",
     "description": "编码转换功能"
   },
   "toolBinaryDecode": {
-    "message": "二进制字节 解码",
+    "message": "二进制字节解码",
     "description": "编码转换功能"
   },
   "toolOctalEncode": {
-    "message": "八进制字节 编码",
+    "message": "八进制字节编码",
     "description": "编码转换功能"
   },
   "toolOctalDecode": {
-    "message": "八进制字节 解码",
+    "message": "八进制字节解码",
     "description": "编码转换功能"
   },
   "toolDecimalEncode": {
-    "message": "十进制字节 编码",
+    "message": "十进制字节编码",
     "description": "编码转换功能"
   },
   "toolDecimalDecode": {
-    "message": "十进制字节 解码",
+    "message": "十进制字节解码",
     "description": "编码转换功能"
   },
   "toolDataUrlEncode": {
@@ -3262,11 +3271,11 @@
     "description": "修饰键选项"
   },
   "modifierControl": {
-    "message": "Control",
+    "message": "Ctrl",
     "description": "修饰键选项"
   },
   "modifierMeta": {
-    "message": "Command / Meta",
+    "message": "Meta",
     "description": "修饰键选项"
   },
   "modifierShift": {
@@ -3609,6 +3618,120 @@
   },
   "saveSettings": {
     "message": "保存设置"
+  },
+  "settingsESaveHint": {
+    "message": "保存后生效（Ctrl+S 或 ⌘S）"
+  },
+  "settingsEThemePreview": {
+    "message": "主题可实时预览。保存后保留所选主题并应用语言设置。"
+  },
+  "settingsEAdvancedKeyboard": {
+    "message": "高级键盘设置（英文）"
+  },
+  "settingsEKeyboardScope": {
+    "message": "高级页管理 Vimium 命令打开的新标签页、键盘排除规则和 Vimium 备份。这里可设置普通新标签页跳转、管理站点规则，并备份工具箱和键盘设置。"
+  },
+  "settingsEMappingSyntax": {
+    "message": "键位映射格式有误，请逐行检查命令、按键和选项。"
+  },
+  "settingsESearchSyntax": {
+    "message": "搜索引擎格式有误，请逐行检查关键词、英文冒号和网址。"
+  },
+  "settingsEGestureHelp": {
+    "message": "用空格分隔方向。例如输入 U R 表示先向上，再向右。"
+  },
+  "settingsEGestureKeyboard": {
+    "message": "用键盘输入方向"
+  },
+  "settingsEFormatterDescription": {
+    "message": "在本机格式化 JSON、XML、CSS、JavaScript 和 Java 文档，随时可查看原文。"
+  },
+  "settingsEThresholdPreset": {
+    "message": "自动格式化阈值"
+  },
+  "settingsECustomBytes": {
+    "message": "自定义（字节）"
+  },
+  "settingsEWildcardHint": {
+    "message": "已有规则适用于此网站。修改这条规则可能影响其他网站。"
+  },
+  "settingsEMatchingRules": {
+    "message": "匹配的规则"
+  },
+  "settingsEEditMatch": {
+    "message": "编辑所选规则"
+  },
+  "settingsECreateExact": {
+    "message": "仅为此网站新建规则"
+  },
+  "settingsEDuplicateHint": {
+    "message": "多条规则匹配整个网站，按优先级从高到低排列。请逐项查看生效值的来源。"
+  },
+  "settingsEDraftSaved": {
+    "message": "导入时也会保存预览中包含的未保存修改。"
+  },
+  "settingsEDraftReplaced": {
+    "message": "导入会覆盖与导入结果不同的未保存修改。"
+  },
+  "settingsECursorRetained": {
+    "message": "指针图片的修改会留在草稿中。"
+  },
+  "settingsEImportDirty": {
+    "message": "你有未保存的修改。导入可能覆盖这些修改，或将它们一并保存。可先取消并检查草稿。"
+  },
+  "settingsEProfileValues": {
+    "message": "配置档生效值（应用模块限制前）"
+  },
+  "settingsEProfileInherit": {
+    "message": "继承"
+  },
+  "settingsEProfileOn": {
+    "message": "开"
+  },
+  "settingsEProfileOff": {
+    "message": "关"
+  },
+  "settingsEProfileGlobal": {
+    "message": "全局设置"
+  },
+  "settingsEProfilePriority": {
+    "message": "每个字段优先采用设了该值且匹配最具体的规则。同等具体时，排在后面的规则优先。选「继承」会跳过本条规则的这一项。所有匹配规则都没设时，沿用全局设置。"
+  },
+  "settingsELegacyScope": {
+    "message": "此页与浏览器工具箱共用键位映射和搜索引擎。"
+  },
+  "settingsELegacyExclusions": {
+    "message": "这里的排除规则只影响 Vimium 键盘操作。工具箱的站点规则需单独设置。"
+  },
+  "settingsELegacyNewTab": {
+    "message": "这里设置 Vimium 新建标签页命令打开的地址。浏览器新标签页的跳转地址在工具箱中设置。"
+  },
+  "settingsELegacyBackup": {
+    "message": "此页只备份和恢复 Vimium 设置。要备份工具箱设置，请前往浏览器工具箱。"
+  },
+  "settingsESyncItemsExceeded": {
+    "message": "浏览器同步条目数超限，请减少同步条目后重试。"
+  },
+  "settingsESyncFrequencyExceeded": {
+    "message": "同步写入过于频繁，请稍后重试。"
+  },
+  "settingsEExclusions": {
+    "message": "排除规则"
+  },
+  "settingsEBindings": {
+    "message": "操作绑定"
+  },
+  "settingsEEntries": {
+    "message": "条目数"
+  },
+  "settingsELines": {
+    "message": "非空行数"
+  },
+  "settingsEOther": {
+    "message": "其他设置"
+  },
+  "settingsEFields": {
+    "message": "涉及字段数"
   },
   "saveOnlyOnSave": {
     "message": "修改仅在保存后生效"
@@ -4327,7 +4450,7 @@
     "description": "本项目自研模块标题"
   },
   "thirdPartySelfFeatures": {
-    "message": "独立实现的功能：鼠标手势（轨迹与悬浮胶囊 HUD、取消热区、右键双点击菜单兼容、跨 iframe 桥接）、超级拖拽、滚轮手势、摇杆手势、自定义指针、统一命令调度与命令中心、标签页列表弹窗、网页 JSON 文档直出美化、8 项本地离线实用工具（JSON 格式化、Properties/YAML 互转、文本对比、编解码与摘要、时间时区、ID 生成、随机密码、表格转换）、按站点开关规则、配置迁移与导入恢复、多语言以及新版设置界面。",
+    "message": "独立实现的功能：鼠标手势（轨迹与悬浮胶囊 HUD、取消热区、右键双点击菜单兼容、跨 iframe 桥接）、超级拖拽、滚轮手势、摇杆手势、自定义指针、统一命令调度与命令中心、标签页列表弹窗、网页 JSON 文档直出美化、本地文本与数据工具、二维码工作台、按站点开关规则、配置迁移与导入恢复、多语言以及新版设置界面。",
     "description": "浏览器工具箱自研功能清单"
   },
   "command_scrollDown": {
@@ -6475,7 +6598,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextAction": {
-    "message": "全文搜索",
+    "message": "跨标签全文搜索",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextSearchSelected": {
@@ -6695,7 +6818,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextPreview": {
-    "message": "预览摘录",
+    "message": "预览与编辑摘录",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextEditDraft": {
@@ -7007,7 +7130,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextExpired": {
-    "message": "长时间没有操作，搜索会话已结束。请关闭本页，再从浏览器工具箱重新打开。",
+    "message": "长时间没有操作，搜索会话已结束。重新开始需重新选择搜索范围。",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextMarkdownBatchLimit": {
@@ -7957,5 +8080,1069 @@
   "tabManagePlainTextLinks": {
     "message": "纯文本链接",
     "description": "标签页管理与智能链接复制"
+  },
+  "tabBatchReasonBusy": {
+    "message": "另一个标签任务正在进行。"
+  },
+  "tabBatchReasonInvalid": {
+    "message": "请重新核对选择范围。"
+  },
+  "tabBatchReasonLimit": {
+    "message": "每次最多处理 100 个标签页。请缩小范围或排除网址过长的页面。"
+  },
+  "tabBatchReasonChanged": {
+    "message": "标签或状态已变化，请重新选择。"
+  },
+  "tabBatchReasonUnavailable": {
+    "message": "当前无法执行此操作。"
+  },
+  "tabBatchReasonDisconnected": {
+    "message": "后台连接已断开，请先核对标签现状。"
+  },
+  "tabBatchReasonExpired": {
+    "message": "本次预览已失效，请重新核对。"
+  },
+  "tabBatchReasonUndo": {
+    "message": "没有可撤销的静音更改。"
+  },
+  "tabBatchReasonPinned": {
+    "message": "已固定"
+  },
+  "tabBatchReasonActive": {
+    "message": "所在窗口的活动页"
+  },
+  "tabBatchReasonPlaying": {
+    "message": "正在播放声音"
+  },
+  "tabBatchReasonRecent": {
+    "message": "刚才浏览的页面"
+  },
+  "tabBatchReasonGroup": {
+    "message": "属于标签组"
+  },
+  "tabBatchReasonGroupLast": {
+    "message": "标签组内须至少保留一页"
+  },
+  "tabBatchReasonSplit": {
+    "message": "正在分屏显示"
+  },
+  "tabBatchReasonUnknown": {
+    "message": "浏览器无法确认保护状态。"
+  },
+  "tabBatchReasonProtected": {
+    "message": "此页受保护"
+  },
+  "tabBatchReasonLast": {
+    "message": "窗口内须至少保留一页"
+  },
+  "tabBatchReasonTarget": {
+    "message": "目标窗口不可用或已变化。"
+  },
+  "tabBatchReasonKeep": {
+    "message": "保留项已变化，请重新核对这组标签。"
+  },
+  "tabBatchReasonDuplicate": {
+    "message": "无法安全确认完全重复。"
+  },
+  "tabBatchReasonRefused": {
+    "message": "浏览器拒绝了请求。"
+  },
+  "tabBatchReasonPending": {
+    "message": "暂时无法确认此页是否已关闭。"
+  },
+  "tabBatchReasonUnconfirmed": {
+    "message": "无法确认最终状态。"
+  },
+  "tabBatchReasonStopped": {
+    "message": "已停止，未处理此页"
+  },
+  "tabBatchReasonInFlight": {
+    "message": "此前的请求仍可能生效。请处理浏览器提示或改选其他标签。"
+  },
+  "smartSelectionMarkOriginal": {
+    "message": "标记为原文"
+  },
+  "smartSelectionCompareOriginal": {
+    "message": "与原文对比"
+  },
+  "smartSelectionClearOriginal": {
+    "message": "清除暂存原文"
+  },
+  "smartSelectionMarkedOriginal": {
+    "message": "原文最多暂存 10 分钟。请保留本页，在同一窗口的另一页划词对比。"
+  },
+  "smartSelectionClearedOriginal": {
+    "message": "已清除暂存原文"
+  },
+  "tabFullTextAddClips": {
+    "message": "加入摘录集"
+  },
+  "tabFullTextClipsCount": {
+    "message": "摘录集（{count} 组）"
+  },
+  "tabFullTextClipsHint": {
+    "message": "仅在本窗口临时保留。关闭、刷新此页或闲置 10 分钟会清空，请及时保存 Markdown。"
+  },
+  "tabFullTextClipsPreview": {
+    "message": "预览 Markdown"
+  },
+  "tabFullTextClipsNote": {
+    "message": "添加备注"
+  },
+  "tabFullTextClipsMerge": {
+    "message": "与下一组合并"
+  },
+  "tabFullTextClipsSplit": {
+    "message": "拆分本组"
+  },
+  "tabFullTextClipsAdded": {
+    "message": "已加入摘录集，可以继续从其他网页添加。"
+  },
+  "tabFullTextClipsRevoked": {
+    "message": "已移除访问权限失效的摘录。"
+  },
+  "tabFullTextClipsLimit": {
+    "message": "摘录集最多 100 段，Markdown 总计不超过 512 KiB。请减少段落或缩短备注。"
+  },
+  "tabOrganizeBulkCloseNote": {
+    "message": "在疑似同页视图中，批量选中的标签页默认保留。请逐项勾选要关闭的页。"
+  },
+  "tabOrganizePreviousUnconfirmed": {
+    "message": "本次仅复核明确失败项。上次未确认的请求仍可能生效。"
+  },
+  "tabOrganizeRestoreRecent": {
+    "message": "恢复最近关闭项"
+  },
+  "tabOrganizeRestoreScope": {
+    "message": "仅恢复浏览器最近关闭的标签页或窗口，可能与本批无关，无法整批撤销。"
+  },
+  "tabOrganizeRestoreFailed": {
+    "message": "未能恢复最近关闭项。请查看浏览器的最近关闭记录。"
+  },
+  "tabOrganizeRestoreRequested": {
+    "message": "已请求恢复，请核对浏览器重新打开的标签页或窗口。"
+  },
+  "pageHighlightKeywords": {
+    "message": "关键词"
+  },
+  "pageHighlightHint": {
+    "message": "用逗号、顿号、分号或换行分隔，最多 {limit} 个词或短语，不区分大小写。"
+  },
+  "pageHighlightApply": {
+    "message": "高亮"
+  },
+  "pageHighlightClear": {
+    "message": "清空"
+  },
+  "pageHighlightPrevious": {
+    "message": "上一处"
+  },
+  "pageHighlightNext": {
+    "message": "下一处"
+  },
+  "pageHighlightJump": {
+    "message": "定位到下一个“{word}”，共 {count} 处"
+  },
+  "pageHighlightTooMany": {
+    "message": "请将不同的关键词减少到 {limit} 个以内。"
+  },
+  "pageHighlightTooLong": {
+    "message": "请缩短输入，每个关键词最多 {limit} 个字符。"
+  },
+  "pageHighlightScanning": {
+    "message": "正在查找本页文字…"
+  },
+  "pageHighlightNotFound": {
+    "message": "本页未找到匹配文字。"
+  },
+  "pageHighlightPosition": {
+    "message": "第 {current} 处，共 {total} 处"
+  },
+  "pageHighlightPartial": {
+    "message": "已达到查找上限，结果可能不完整。"
+  },
+  "pageHighlightChanged": {
+    "message": "网页内容已变化，请重新高亮。"
+  },
+  "pageHighlightUnavailable": {
+    "message": "这处文字在可见区域外或被面板遮挡。"
+  },
+  "pageHighlightFailed": {
+    "message": "暂时无法高亮，请在网页加载完成后重试。"
+  },
+  "pageHighlightInputTooLong": {
+    "message": "输入总长度不能超过 {limit} 个字符，包含分隔符。"
+  },
+  "pageImagesWidth": {
+    "message": "最小宽度 (px)"
+  },
+  "pageImagesHeight": {
+    "message": "最小高度 (px)"
+  },
+  "pageImagesFormat": {
+    "message": "来源格式（推测）"
+  },
+  "pageImagesSite": {
+    "message": "图片网站"
+  },
+  "pageImagesAny": {
+    "message": "全部"
+  },
+  "pageImagesUnknown": {
+    "message": "未知"
+  },
+  "pageImagesLocal": {
+    "message": "内嵌或临时网址"
+  },
+  "pageImagesAll": {
+    "message": "全选可用匹配项"
+  },
+  "pageImagesSummary": {
+    "message": "匹配 {matches}/{total} · 已选 {count}"
+  },
+  "pageImagesReset": {
+    "message": "重置筛选"
+  },
+  "pageImagesRefresh": {
+    "message": "重新扫描"
+  },
+  "pageImagesCopy": {
+    "message": "复制链接 ({count})"
+  },
+  "pageImagesZip": {
+    "message": "下载 ZIP ({count})"
+  },
+  "pageImagesInfo": {
+    "message": "ZIP 仅含已加载图片转成的静态 PNG。只复制与本页同源的图片链接，跳过含查询参数、片段或疑似敏感路径的链接。"
+  },
+  "pageImagesLimited": {
+    "message": "部分图片超出大小或扫描上限，已跳过。"
+  },
+  "pageImagesEmpty": {
+    "message": "还没有已加载的图片。可滚动网页后重新扫描。"
+  },
+  "pageImagesNoMatch": {
+    "message": "没有符合筛选条件的图片。"
+  },
+  "pageImagesInvalid": {
+    "message": "宽高请填写大于或等于 0 的整数。"
+  },
+  "pageImagesBoth": {
+    "message": "PNG 和链接"
+  },
+  "pageImagesPngOnly": {
+    "message": "仅 PNG"
+  },
+  "pageImagesLinkOnly": {
+    "message": "尺寸过大，仅链接"
+  },
+  "pageImagesTooLarge": {
+    "message": "尺寸过大，仅预览"
+  },
+  "pageImagesRestricted": {
+    "message": "读取受限，仅预览"
+  },
+  "pageImagesChanged": {
+    "message": "图片已变化，请重新扫描。"
+  },
+  "pageImagesUnavailable": {
+    "message": "无法预览"
+  },
+  "pageImagesChoice": {
+    "message": "图片 {number} · {description}"
+  },
+  "pageImagesPrev": {
+    "message": "上一页"
+  },
+  "pageImagesNext": {
+    "message": "下一页"
+  },
+  "pageImagesPage": {
+    "message": "第 {page}/{pages} 页"
+  },
+  "pageImagesCopyDone": {
+    "message": "已复制 {count} 条链接，跳过 {skipped} 项。"
+  },
+  "pageImagesCopyFailed": {
+    "message": "复制失败，请检查此页的剪贴板权限。"
+  },
+  "pageImagesPreparing": {
+    "message": "正在生成 PNG · {current}/{count}"
+  },
+  "pageImagesSaved": {
+    "message": "已请求下载 ZIP，含 {count} 张 PNG。"
+  },
+  "pageImagesSkipped": {
+    "message": "已跳过 {count} 张已变化、受限或超限的图片。可重新扫描或减少选择。"
+  },
+  "pageImagesZipFailed": {
+    "message": "无法生成 ZIP，请重新扫描或减少选择。"
+  },
+  "toolJsonTreeSearch": {
+    "message": "搜索 JSON 树"
+  },
+  "toolJsonTreeScope": {
+    "message": "搜索范围"
+  },
+  "toolJsonTreeBoth": {
+    "message": "键和值"
+  },
+  "toolJsonTreeKeys": {
+    "message": "仅键"
+  },
+  "toolJsonTreeValues": {
+    "message": "仅值"
+  },
+  "toolJsonTreeMatches": {
+    "message": "节点 {current}/{count}"
+  },
+  "toolJsonTreeCopyOptions": {
+    "message": "更多节点复制方式"
+  },
+  "toolJsonTreeCopyPath": {
+    "message": "复制字段路径"
+  },
+  "toolJsonTreeCopyJsonPath": {
+    "message": "复制 JSONPath"
+  },
+  "toolJsonTreeCopyValue": {
+    "message": "复制原始值"
+  },
+  "toolJsonTreeInvalidPath": {
+    "message": "键名包含无效的 Unicode 字符，无法生成合法的 JSONPath。"
+  },
+  "thirdPartyQrFeatures": {
+    "message": "Project Nayuki 的生成器将文本转成二维码。Cosmo Wolfe 等人开发的 jsQR 从所选图片识别二维码。两者均在本地运行。"
+  },
+  "pageActionGroup": {
+    "message": "当前网页工具"
+  },
+  "pageActionTables": {
+    "message": "提取表格"
+  },
+  "pageActionImages": {
+    "message": "提取图片"
+  },
+  "pageActionHighlight": {
+    "message": "关键词高亮"
+  },
+  "pageActionRetry": {
+    "message": "网页不可用或已变化，请回到目标网页重新打开扩展弹窗。"
+  },
+  "pageActionPaused": {
+    "message": "本站工具已停用，或本次会话已暂停。"
+  },
+  "pageActionReload": {
+    "message": "当前页无法启用关键词输入框。请先保存网页上的内容，再刷新网页重试。"
+  },
+  "privacyWorkspace": {
+    "message": "确认暂存后，工作区名称和勾选的完整网址会保存在本机，直到你删除它们。工作区不随设置同步，也不进入配置备份。确认恢复后，浏览器会访问所选网址，跳过在普通窗口中检测到的已打开网址。"
+  },
+  "privacyPageTools": {
+    "message": "提取表格、提取已加载的图片、关键词高亮和二维码处理都在本地完成。标记为原文的文字和摘录集仅保留在会话内存中。原文最多保留 10 分钟。关闭或刷新搜索页，或闲置 10 分钟后，摘录集会清空，请及时保存。"
+  },
+  "toolQrCode": {
+    "message": "二维码"
+  },
+  "toolQrCodeDescription": {
+    "message": "将网址或文本生成二维码，也可以从本机图片识别二维码。"
+  },
+  "toolKeywordQr": {
+    "message": "二维码 生成 识别 扫码 QR"
+  },
+  "toolQrReadImage": {
+    "message": "识别图片"
+  },
+  "toolQrChoose": {
+    "message": "选择图片"
+  },
+  "toolQrText": {
+    "message": "网址或文本"
+  },
+  "toolQrInputHint": {
+    "message": "在这里输入或粘贴网址或文本"
+  },
+  "toolQrFormats": {
+    "message": "静态 PNG、JPEG 或 WebP · 最大 {size} MiB"
+  },
+  "toolQrResult": {
+    "message": "识别结果"
+  },
+  "toolQrPreview": {
+    "message": "二维码预览"
+  },
+  "toolQrCopyImage": {
+    "message": "复制图片"
+  },
+  "toolQrSafety": {
+    "message": "识别结果仅以纯文本显示，不会自动打开链接。"
+  },
+  "toolQrBudget": {
+    "message": "UTF-8 · 最多 {limit} 字节"
+  },
+  "toolQrAwaitImage": {
+    "message": "选择图片后，这里会显示二维码中的文本。"
+  },
+  "toolQrAwaitText": {
+    "message": "输入内容后，这里会自动生成二维码。"
+  },
+  "toolQrProcessing": {
+    "message": "正在本地处理…"
+  },
+  "toolQrRead": {
+    "message": "已识别二维码。"
+  },
+  "toolQrCreated": {
+    "message": "已生成二维码。"
+  },
+  "toolQrTextLimit": {
+    "message": "内容超过 {limit} 个 UTF-8 字节，请缩短后再生成。"
+  },
+  "toolQrImageLimit": {
+    "message": "图片总像素不能超过 {pixels}，单边不能超过 {side} 像素。"
+  },
+  "toolQrImageFormat": {
+    "message": "请选择 PNG、JPEG 或 WebP 静态图片。"
+  },
+  "toolQrInvalidImage": {
+    "message": "图片为空或已损坏，请换一张图片。"
+  },
+  "toolQrNotFound": {
+    "message": "未识别到二维码，请选择一张二维码完整、清晰的图片。"
+  },
+  "toolQrNotText": {
+    "message": "二维码不含可读取的文本，或使用了不支持的编码。"
+  },
+  "toolQrTimeout": {
+    "message": "处理超时，请换用较小的图片或缩短文本。"
+  },
+  "toolQrFailed": {
+    "message": "无法在本地处理二维码，请重新加载工具后重试。"
+  },
+  "toolQrImageCopyFailed": {
+    "message": "未能复制图片，可下载 PNG 文件。"
+  },
+  "toolQrDownloadFailed": {
+    "message": "无法开始下载，请重试。"
+  },
+  "pageTablesSource": {
+    "message": "网页中的表格"
+  },
+  "pageTablesNumber": {
+    "message": "表格 {count}"
+  },
+  "pageTablesPick": {
+    "message": "在网页点选"
+  },
+  "pageTablesRefresh": {
+    "message": "刷新"
+  },
+  "pageTablesCancel": {
+    "message": "取消点选"
+  },
+  "pageTablesPickHint": {
+    "message": "点击网页中的表格即可预览。"
+  },
+  "pageTablesScope": {
+    "message": "仅读取当前页已加载的可见内容，不自动滚动或翻页。"
+  },
+  "pageTablesListLimit": {
+    "message": "列表只检查前 {count} 张表，其余表格请在网页点选。"
+  },
+  "pageTablesEmpty": {
+    "message": "未找到可见的 HTML 表格。请在网页加载后刷新列表。"
+  },
+  "pageTablesUnavailable": {
+    "message": "该表格已移除或没有可见文字，请刷新或选择其他表格。"
+  },
+  "pageTablesLimit": {
+    "message": "表格或导出内容过大，请选择较小的表格或换一种格式。"
+  },
+  "pageTablesOverlap": {
+    "message": "合并单元格相互重叠，无法确定列位置，请选择其他表格。"
+  },
+  "pageTablesPreview": {
+    "message": "表格预览"
+  },
+  "pageTablesSize": {
+    "message": "{rows} 行 · {columns} 列"
+  },
+  "pageTablesHidden": {
+    "message": "已跳过 {count} 个隐藏行。"
+  },
+  "pageTablesMerged": {
+    "message": "已展开 {count} 个合并单元格，值保留在左上角。"
+  },
+  "pageTablesClipped": {
+    "message": "预览显示前 {rows} 行、{columns} 列，长文本可能截短。展开导出文本可查看完整内容。"
+  },
+  "pageTablesFormat": {
+    "message": "格式"
+  },
+  "pageTablesSpreadsheet": {
+    "message": "电子表格（TSV）"
+  },
+  "pageTablesCsv": {
+    "message": "CSV"
+  },
+  "pageTablesMarkdown": {
+    "message": "Markdown"
+  },
+  "pageTablesJson": {
+    "message": "JSON"
+  },
+  "pageTablesSql": {
+    "message": "SQL（MySQL）"
+  },
+  "pageTablesHeader": {
+    "message": "首行作为表头"
+  },
+  "pageTablesHeaders": {
+    "message": "合并前 {count} 行表头"
+  },
+  "pageTablesNoRows": {
+    "message": "SQL 至少需要一行数据，请取消勾选表头或选择其他表格。"
+  },
+  "pageTablesProtected": {
+    "message": "已在 {count} 个单元格中为疑似公式的内容加上前导单引号，导入前请复核。"
+  },
+  "pageTablesSqlHint": {
+    "message": "请核对表名和列名。写入数据库时请使用参数化查询。"
+  },
+  "pageTablesOutput": {
+    "message": "查看导出文本"
+  },
+  "pageTablesCopy": {
+    "message": "复制"
+  },
+  "pageTablesCopySheet": {
+    "message": "复制为 TSV"
+  },
+  "pageTablesCopied": {
+    "message": "已复制到剪贴板。"
+  },
+  "pageTablesManual": {
+    "message": "无法访问剪贴板，请手动复制已选中的文本。"
+  },
+  "pageTablesDownload": {
+    "message": "下载"
+  },
+  "pageTablesDownloading": {
+    "message": "已发起下载。"
+  },
+  "pageTablesDownloadFailed": {
+    "message": "下载失败，请复制导出文本。"
+  },
+  "tabOrganizeActions": {
+    "message": "整理所选标签页"
+  },
+  "tabOrganizeActive": {
+    "message": "活动页"
+  },
+  "tabOrganizeAppend": {
+    "message": "现有 {count} 页，追加至末尾"
+  },
+  "tabOrganizeClose": {
+    "message": "关闭所选"
+  },
+  "tabOrganizeCloseCount": {
+    "message": "关闭这 {count} 页"
+  },
+  "tabOrganizeCloseNote": {
+    "message": "未保存的内容可能丢失，浏览器可能不会再次询问。"
+  },
+  "tabOrganizeConfirmCount": {
+    "message": "{action} · {count} 页"
+  },
+  "tabOrganizeDestination": {
+    "message": "选择目标窗口"
+  },
+  "tabOrganizeDiscard": {
+    "message": "休眠"
+  },
+  "tabOrganizeDiscardNote": {
+    "message": "再次激活时页面可能重载，未保存的输入可能丢失，通话或录制可能中断。"
+  },
+  "tabOrganizeDuplicateNote": {
+    "message": "相同网址可能有不同的表单进度。同时手动关页可能导致最后一份副本也被关闭。"
+  },
+  "tabOrganizeExactHint": {
+    "message": "单独核对当前匹配的全部副本，不改变已选清单。"
+  },
+  "tabOrganizeFailed": {
+    "message": "失败"
+  },
+  "tabOrganizeFirstTab": {
+    "message": "用首个可移动标签创建"
+  },
+  "tabOrganizeInvalid": {
+    "message": "需重新选择"
+  },
+  "tabOrganizeKeep": {
+    "message": "保留"
+  },
+  "tabOrganizeKeepRule": {
+    "message": "每组至少保留一页，受保护页必须保留。"
+  },
+  "tabOrganizeLastKeep": {
+    "message": "请先保留同组的另一页，再关闭此页。"
+  },
+  "tabOrganizeLocate": {
+    "message": "定位原页"
+  },
+  "tabOrganizeLocked": {
+    "message": "强制保留"
+  },
+  "tabOrganizeManualOnly": {
+    "message": "仅可逐项勾选。请核对跟踪参数和章节锚点差异，完全重复页已排除。"
+  },
+  "tabOrganizeMove": {
+    "message": "移至窗口"
+  },
+  "tabOrganizeMoveNote": {
+    "message": "移动活动页或播放中的页面可能切换焦点或中断通话。"
+  },
+  "tabOrganizeMoveOrder": {
+    "message": "按勾选顺序移动"
+  },
+  "tabOrganizeMute": {
+    "message": "静音"
+  },
+  "tabOrganizeNewWindow": {
+    "message": "新窗口"
+  },
+  "tabOrganizeNoDifference": {
+    "message": "未识别到跟踪参数或章节锚点"
+  },
+  "tabOrganizeNoMove": {
+    "message": "跳过并保留原位"
+  },
+  "tabOrganizeNoReady": {
+    "message": "当前没有可执行的标签页。"
+  },
+  "tabOrganizeOptIn": {
+    "message": "勾选后列入待关闭清单"
+  },
+  "tabOrganizePaused": {
+    "message": "批量关闭已暂停"
+  },
+  "tabOrganizePausedNote": {
+    "message": "重新检查不会重发关闭请求，确认已关闭后会继续处理其余标签页。跳过不会撤回已发出的请求。"
+  },
+  "tabOrganizePendingClose": {
+    "message": "待关闭"
+  },
+  "tabOrganizePin": {
+    "message": "固定"
+  },
+  "tabOrganizePinNote": {
+    "message": "标签可能移入或移出固定区，反向操作不保证恢复原顺序。"
+  },
+  "tabOrganizeProtected": {
+    "message": "受保护"
+  },
+  "tabOrganizeReady": {
+    "message": "可执行"
+  },
+  "tabOrganizeRestoreNote": {
+    "message": "可用「{command}」恢复最近关闭项，无法整批撤销。"
+  },
+  "tabOrganizeRefusedNote": {
+    "message": "浏览器拒绝关闭此页。复查不会重发请求。可跳过此页或停止。"
+  },
+  "tabOrganizeRecheckRefused": {
+    "message": "复查状态"
+  },
+  "tabOrganizeRecheckContinue": {
+    "message": "复查后继续关闭"
+  },
+  "tabOrganizeResumeClose": {
+    "message": "继续关闭"
+  },
+  "tabOrganizeResumeNote": {
+    "message": "上一页已关闭。继续后将复查并关闭其余符合条件的标签页。"
+  },
+  "tabOrganizeResult": {
+    "message": "执行结果"
+  },
+  "tabOrganizeReviewDuplicates": {
+    "message": "核对重复页"
+  },
+  "tabOrganizeReviewFailed": {
+    "message": "重新核验失败的 {count} 页"
+  },
+  "tabOrganizeRunning": {
+    "message": "正在整理标签页"
+  },
+  "tabOrganizeSatisfied": {
+    "message": "已满足"
+  },
+  "tabOrganizeScopeCheck": {
+    "message": "继续前会再次核对所选标签页。"
+  },
+  "tabOrganizeSimilar": {
+    "message": "疑似同页"
+  },
+  "tabOrganizeSkip": {
+    "message": "跳过此页并继续"
+  },
+  "tabOrganizeSkipped": {
+    "message": "跳过 {count} 页"
+  },
+  "tabOrganizeStop": {
+    "message": "停止后续操作"
+  },
+  "tabOrganizeStopNote": {
+    "message": "停止后续操作不会撤回已发出的请求。"
+  },
+  "tabOrganizeStopped": {
+    "message": "已停止"
+  },
+  "tabOrganizeSuccess": {
+    "message": "成功"
+  },
+  "tabOrganizeSuggested": {
+    "message": "建议保留"
+  },
+  "tabOrganizeUnconfirmed": {
+    "message": "未确认"
+  },
+  "tabOrganizeUnconfirmedNote": {
+    "message": "仍有请求未确认，请检查实际标签状态，避免重复操作。"
+  },
+  "tabOrganizeUndoMute": {
+    "message": "撤销静音更改"
+  },
+  "tabOrganizeUnexecuted": {
+    "message": "未执行"
+  },
+  "tabOrganizeUnmute": {
+    "message": "取消静音"
+  },
+  "tabOrganizeUnpin": {
+    "message": "取消固定"
+  },
+  "tabWorkspaceReviewSkipped": {
+    "message": "已跳过 {count} 页（网址可能含敏感信息或页面不可用）。"
+  },
+  "tabWorkspaceReviewDuplicates": {
+    "message": "已跳过 {count} 个重复网址。"
+  },
+  "tabWorkspaceNew": {
+    "message": "暂存所选标签页"
+  },
+  "tabWorkspaceLocal": {
+    "message": "只在本机保存工作区名称和完整网址，不随设置同步或备份。不会保存网页标题、页面内容、表单、滚动位置或登录状态。每次最多暂存 {max} 页，原标签页保持打开。"
+  },
+  "tabWorkspaceEmpty": {
+    "message": "还没有工作区。在标签列表中勾选页面，再到这里暂存。"
+  },
+  "tabWorkspaceUsage": {
+    "message": "工作区 {count} / {groups}"
+  },
+  "tabWorkspaceName": {
+    "message": "工作区名称"
+  },
+  "tabWorkspaceDefault": {
+    "message": "工作区 {number}"
+  },
+  "tabWorkspaceCount": {
+    "message": "{count} 页"
+  },
+  "tabWorkspaceReview": {
+    "message": "完整网址可能含私人信息，请核对后再保存到本机。"
+  },
+  "tabWorkspaceSelect": {
+    "message": "全选可用页面 · 已选 {count} / {total}"
+  },
+  "tabWorkspaceSaved": {
+    "message": "已暂存 {count} 页，原标签页保持打开。"
+  },
+  "tabWorkspaceRename": {
+    "message": "重命名"
+  },
+  "tabWorkspaceRenamed": {
+    "message": "工作区已重命名。"
+  },
+  "tabWorkspaceDelete": {
+    "message": "删除工作区"
+  },
+  "tabWorkspaceConfirmDelete": {
+    "message": "确定永久删除此工作区和其中的 {count} 个网址吗？不会关闭已打开的标签页。"
+  },
+  "tabWorkspaceDeleted": {
+    "message": "工作区已删除。"
+  },
+  "tabWorkspaceRestore": {
+    "message": "恢复所选页面"
+  },
+  "tabWorkspaceRestoreHint": {
+    "message": "所选页面将在当前窗口后台打开。普通窗口中已打开的同址页会跳过，可刷新复查。"
+  },
+  "tabWorkspaceExisting": {
+    "message": "已打开，跳过"
+  },
+  "tabWorkspaceOpening": {
+    "message": "正在打开"
+  },
+  "tabWorkspaceOpened": {
+    "message": "已打开"
+  },
+  "tabWorkspaceOpenFailed": {
+    "message": "打开失败"
+  },
+  "tabWorkspaceNotConfirmed": {
+    "message": "未确认"
+  },
+  "tabWorkspaceNotRun": {
+    "message": "未执行"
+  },
+  "tabWorkspaceProgress": {
+    "message": "正在恢复 · {count} / {total}"
+  },
+  "tabWorkspaceResult": {
+    "message": "已打开 {opened} · 正在打开 {opening} · 已跳过 {existing} · 失败 {failed} · 未确认 {unconfirmed} · 未执行 {stopped}"
+  },
+  "tabWorkspacePrivate": {
+    "message": "工作区仅在普通窗口中可用。"
+  },
+  "tabWorkspaceNoSelection": {
+    "message": "请先在标签列表中勾选页面。"
+  },
+  "tabWorkspaceNoSafeTabs": {
+    "message": "没有可暂存的页面。请选择网址不含敏感信息的普通 HTTP 或 HTTPS 页面。"
+  },
+  "tabWorkspaceTabLimit": {
+    "message": "每次最多暂存 {max} 页，请减少选择。"
+  },
+  "tabWorkspaceGroupLimit": {
+    "message": "最多保存 {groups} 个工作区，请先删除不再需要的工作区。"
+  },
+  "tabWorkspaceSizeLimit": {
+    "message": "工作区总大小将超过 512 KiB，请少选几页或删除不再需要的工作区。"
+  },
+  "tabWorkspaceInvalidName": {
+    "message": "请输入不超过 {length} 个字符的名称，不要包含网址或敏感信息。"
+  },
+  "tabWorkspaceNameTaken": {
+    "message": "已有同名工作区，请换一个名称。"
+  },
+  "tabWorkspaceBusy": {
+    "message": "其他窗口正在操作工作区，请稍后再试。"
+  },
+  "tabWorkspaceChanged": {
+    "message": "工作区已变化，请刷新后重新核对。"
+  },
+  "tabWorkspaceIsolation": {
+    "message": "未能验证 {count} 个工作区。其他工作区仍可查看和恢复。处理完异常项后，才能新建、改名或删除正常工作区。"
+  },
+  "tabWorkspaceInvalidGroup": {
+    "message": "第 {index} 个工作区无法读取"
+  },
+  "tabWorkspaceRemoveInvalid": {
+    "message": "删除此异常项"
+  },
+  "tabWorkspaceConfirmRemoveInvalid": {
+    "message": "永久删除第 {index} 个工作区及其中的所有网址？此操作无法撤销。"
+  },
+  "tabWorkspaceInvalidData": {
+    "message": "无法验证本机工作区数据，未打开页面或覆盖记录。"
+  },
+  "tabWorkspaceReadFailed": {
+    "message": "无法核对窗口或读取本机工作区，请刷新后重试。"
+  },
+  "tabWorkspaceWriteFailed": {
+    "message": "无法更新本机工作区，请检查可用空间后重试。"
+  },
+  "tabWorkspaceUnverified": {
+    "message": "无法确认修改是否生效，请先刷新清单再决定是否重试。"
+  },
+  "tabBatchReasonSplitUnknown": {
+    "message": "无法确认是否处于分屏，已跳过此页。"
+  },
+  "tabBatchReasonGroupUnknown": {
+    "message": "无法确认是否属于标签组，已跳过此页。"
+  },
+  "tabWorkspaceReviewContainers": {
+    "message": "已跳过 {count} 个非默认容器中的标签页。"
+  },
+  "tabFullTextClipsCountdown": {
+    "message": "摘录将在 {time} 后清空。请继续保留或先保存。"
+  },
+  "tabFullTextClipsKeep": {
+    "message": "继续保留"
+  },
+  "tabFullTextClipsSave": {
+    "message": "预览并保存"
+  },
+  "tabFullTextClipsConfirmRemove": {
+    "message": "确定删除这组摘录及其备注吗？删除后无法恢复。"
+  },
+  "tabFullTextClipsExpand": {
+    "message": "展开全文"
+  },
+  "tabFullTextClipsCollapse": {
+    "message": "收起正文"
+  },
+  "mouseMultiStepBindings": {
+    "message": "多段手势",
+    "description": "手势和摇杆设置"
+  },
+  "mousePreviewGesture": {
+    "message": "预览手势",
+    "description": "手势和摇杆设置"
+  },
+  "helpProjectGuide": {
+    "message": "项目说明",
+    "description": "帮助和浏览器权限"
+  },
+  "tabFullTextRestart": {
+    "message": "在新标签页重新开始",
+    "description": "跨标签页全文搜索"
+  },
+  "toolWorkbenchInputTextRequired": {
+    "message": "工具输入必须是文本。",
+    "description": "本地工具输入错误"
+  },
+  "cursorFileHelp": {
+    "message": "仅限静态 PNG，文件 ≤256 KiB，尺寸 ≤128×128 像素。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileType": {
+    "message": "文件类型不符，请选择静态 PNG 图片。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileSize": {
+    "message": "文件过大，请选择不超过 256 KiB 的 PNG 图片。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileDimensions": {
+    "message": "图片尺寸过大，宽和高都不能超过 128 像素。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileAnimated": {
+    "message": "不支持动画 PNG（APNG），请选择静态 PNG 图片。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileInvalid": {
+    "message": "无法解码图片，请选择完整有效的 PNG 文件。",
+    "description": "本机自定义指针"
+  },
+  "cursorFileRead": {
+    "message": "无法读取本地文件，请检查文件是否可访问后重新选择。",
+    "description": "本机自定义指针"
+  },
+  "modifierAltMac": {
+    "message": "Option (⌥)",
+    "description": "平台修饰键显示"
+  },
+  "modifierMetaMac": {
+    "message": "Command (⌘)",
+    "description": "平台修饰键显示"
+  },
+  "modifierControlMac": {
+    "message": "Control (⌃)",
+    "description": "平台修饰键显示"
+  },
+  "modifierMetaWindows": {
+    "message": "Windows 键",
+    "description": "平台修饰键显示"
+  },
+  "commandManageWorkspace": {
+    "message": "管理标签工作区"
+  },
+  "commandManageDuplicates": {
+    "message": "查看重复标签页"
+  },
+  "commandManageClips": {
+    "message": "打开跨页摘录集"
+  },
+  "commandManageHint": {
+    "message": "仅打开管理视图"
+  },
+  "commandManageEmptyClips": {
+    "message": "摘录集还是空的。可以从网页划词菜单或搜索结果添加摘录。"
+  },
+  "onboardingScenesFirefox": {
+    "message": "Firefox 上的网页权限"
+  },
+  "onboardingScenesPermission": {
+    "message": "如果普通网页上没有响应，请先检查扩展的网站访问权限。"
+  },
+  "onboardingScenesMouse": {
+    "message": "滚轮和摇杆手势可以在鼠标设置中查看和调整。"
+  },
+  "onboardingScenesCommands": {
+    "message": "在普通网页按 : 打开命令中心。输入 ft 跨标签页搜索，输入 md 将网页转为 Markdown，输入 qr 打开二维码工具。"
+  },
+  "onboardingScenesPage": {
+    "message": "要提取表格、图片或高亮关键词，请在目标网页打开工具栏弹窗。"
+  },
+  "commandDiscoveryWorkspace": {
+    "message": "工作区 工作區 workspace"
+  },
+  "commandDiscoveryDuplicates": {
+    "message": "去重 重复标签 重複分頁 duplicate tabs dedupe"
+  },
+  "commandDiscoveryClips": {
+    "message": "摘录集 摘錄集 clips excerpts"
+  },
+  "commandDiscoveryCloseLeft": {
+    "message": "关闭左侧标签页 關閉左側分頁 close tabs on the left"
+  },
+  "commandDiscoveryCloseRight": {
+    "message": "关闭右侧标签页 關閉右側分頁 close tabs on the right"
+  },
+  "commandDiscoveryFullText": {
+    "message": "全文搜索 全文搜尋 full text search"
+  },
+  "commandDiscoverySelection": {
+    "message": "智能划词 智慧劃詞 smart selection"
+  },
+  "commandDiscoveryCompare": {
+    "message": "文本对比 差异 文字比對 差異 compare text diff"
+  },
+  "commandDiscoveryMarkdown": {
+    "message": "网页转 Markdown 網頁轉 Markdown web page to markdown"
+  },
+  "commandDiscoveryQrCode": {
+    "message": "二维码 二維碼 行動條碼 QR code"
+  },
+  "commandDiscoveryJson": {
+    "message": "JSON 格式化 校验 驗證 format validate"
+  },
+  "selectionStoredInWindow": {
+    "message": "本窗口已暂存原文"
+  },
+  "pageImagesPickerFilters": {
+    "message": "筛选条件"
+  },
+  "pageImagesPickerDownloadPng": {
+    "message": "下载单张 PNG"
+  },
+  "pageImagesPickerPngRequested": {
+    "message": "已请求下载单张 PNG。"
+  },
+  "pageImagesPickerPngFailed": {
+    "message": "无法下载 PNG，请重新扫描后再试。"
+  },
+  "pageHighlightRefreshApply": {
+    "message": "重新高亮"
+  },
+  "toolReadingJsonWrap": {
+    "message": "输入自动换行"
+  },
+  "markdownExportSelected": {
+    "message": "已选"
+  },
+  "markdownExportAssetsTab": {
+    "message": "附件清单"
+  },
+  "markdownExportNoAssets": {
+    "message": "当前范围未检测到图片或外部附件。"
+  },
+  "onboardingDragMac": {
+    "message": "按 ? 查看键盘帮助。拖拽时按住 Option (⌥)，可临时保留浏览器的原生拖拽。",
+    "description": "平台修饰键显示"
   }
 }

@@ -25,6 +25,7 @@
       this.sessionOverrides = {};
       this.sessionWrites = Promise.resolve();
       this.sessionVersion = 0;
+      this.enhancementVersion = 0;
       this.migrateLegacySession = migrateLegacySession;
       this.listenerInstalled = false;
       this.loadingPromise = null;
@@ -57,17 +58,34 @@
         const validation = validator.validate(migrated, registry);
         if (!validation.ok) throw new Error(validation.errors.join("\n"));
         if (needsMigration) await this.storage.writeSettings(migrated);
-        const version = this.sessionVersion;
-        const storedSession = await this.storage.readSessionOverrides();
-        const sessionOverrides = policy.validateSessionOverrides(storedSession.value || {});
-        this.settings = validation.value;
-        if (this.sessionVersion === version) this.sessionOverrides = sessionOverrides;
-        this.storageArea = expectedArea;
-        // 只有写入方迁移旧会话键；延迟打开的弹窗不能把已恢复的旧开关再写回。
-        if (storedSession.legacy && this.migrateLegacySession) {
-          await this.updateSessionOverrides((current) => current, { migrateOnly: true });
+        // 首读只标记会话变更，避免在设置尚未就绪时启动并行加载或发布旧快照。
+        const events = this.listenerInstalled ? [] : [
+          chrome.storage?.onChanged, this.storage.session?.browserToolboxChanges,
+        ].filter((event) => event?.addListener);
+        let changed;
+        const observe = (changes, area) => {
+          if (this.isSessionChange(changes, area)) changed = true;
+        };
+        try {
+          for (const event of events) event.addListener(observe);
+          do {
+            changed = false;
+            const version = this.sessionVersion;
+            const storedSession = await this.storage.readSessionOverrides();
+            if (changed) continue;
+            const next = policy.validateSessionOverrides(storedSession.value || {});
+            // 只有后台可以迁移。队列执行时还会重新确认旧键是否仍然生效。
+            if (storedSession.legacy && this.migrateLegacySession) {
+              await this.updateSessionOverrides((current) => current, { migrateOnly: true });
+            }
+            if (!changed && this.sessionVersion === version) this.sessionOverrides = next;
+          } while (changed);
+          this.settings = validation.value;
+          this.storageArea = expectedArea;
+          this.installListener(registry);
+        } finally {
+          for (const event of events) event.removeListener(observe);
         }
-        this.installListener(registry);
         // 仅缓存当前读结果的升级提示，不将其写入用户设置或导出文件。
         this.upgradeQuota = stored.upgradeQuota || null;
         return this.getSettings();
@@ -84,10 +102,26 @@
       }
     }
 
+    isSessionChange(changes, area) {
+      const sessionArea = this.storage.session === this.storage.local ? "local" : "session";
+      return area === sessionArea && Boolean(changes[SESSION_KEY] || changes[storageKeys.legacySessionOverrides]);
+    }
+
     installListener(registry) {
       if (this.listenerInstalled || !chrome.storage?.onChanged?.addListener) return;
       this.listenerInstalled = true;
       const listener = async (changes, area) => {
+        // 先记录事件再进行异步重读。会话迁移可能排在增强写入后，不能让旧请求抢先覆盖暂停。
+        const sessionChanged = this.isSessionChange(changes, area);
+        const store = globalThis.BrowserToolboxConfigurationStore;
+        if (
+          sessionChanged ||
+          (area === "sync" || area === "local") && (changes[SETTINGS_KEY] || changes[LEGACY_SETTINGS_KEY]) ||
+          area === "local" && store?.KEYS && (
+            changes[store.KEYS.state] || changes[store.KEYS.index] ||
+            Object.keys(changes).some((key) => key.startsWith(store.CHUNK_PREFIX))
+          )
+        ) this.enhancementVersion++;
         if (
           globalThis.BrowserToolboxConfigurationClientInstance?.enabled && area === "local" &&
           changes.browserToolboxKeyboardMigrationState?.newValue?.phase === "COMMITTED"
@@ -125,14 +159,17 @@
             }
           }
         }
-        const sessionArea = this.storage.session === this.storage.local ? "local" : "session";
-        if (area === sessionArea && (changes[SESSION_KEY] || changes[storageKeys.legacySessionOverrides])) {
+        if (sessionChanged) {
           try {
             // 延迟送达的旧事件只触发重读，不能覆盖随后已经成功写入的开关。
             const version = ++this.sessionVersion;
             const stored = await this.storage.readSessionOverrides();
             if (this.sessionVersion === version) {
               this.applySessionOverrides(policy.validateSessionOverrides(stored.value || {}));
+              // 旧键可能在初次加载后才到达。仅后台排队迁移，执行时再查规范键和清除状态。
+              if (stored.legacy && this.migrateLegacySession) {
+                await this.updateSessionOverrides((current) => current, { migrateOnly: true });
+              }
             }
           } catch (error) {
             this.lastError = error;
@@ -306,12 +343,36 @@
       }
     }
 
-    updateSessionOverrides(update, { migrateOnly = false } = {}) {
+    updateSessionOverrides(update, { migrateOnly = false, enhancementTab, registry } = {}) {
       // 后台按到达顺序执行读取、合并、写入。失败只影响本次操作，后续操作重新读盘。
       const write = this.sessionWrites.then(async () => {
+        const version = this.enhancementVersion;
         const stored = await this.storage.readSessionOverrides();
         const current = policy.validateSessionOverrides(stored.value || {});
         if (migrateOnly && !stored.legacy) return current;
+        if (enhancementTab) {
+          // 排队期间可能已暂停或修改站点规则。只读最新配置，不触发迁移写回。
+          if (current.enabled === false) throw new Error("SESSION_PAUSED");
+          const tab = await chrome.tabs.get(enhancementTab.id);
+          if (!tab?.url || tab.pendingUrl || tab.url !== enhancementTab.url ||
+            tab.windowId !== enhancementTab.windowId) throw new Error("SOURCE_CHANGED");
+          // 事务执行中读取配置可能仍返回上次提交的快照，不能据此批准增强。
+          const writer = globalThis.BrowserToolboxConfigurationWriterInstance;
+          if (writer?.busy) throw new Error("SOURCE_CHANGED");
+          const source = await this.storage.readSettings();
+          const checked = validator.validate(migrations.migrate(source.value || {}), registry);
+          // 读取配置期间标签可能已开始导航。只在原网页仍有效时写入会话覆盖。
+          const latest = await chrome.tabs.get(enhancementTab.id);
+          if (
+            latest?.url !== tab.url || latest.pendingUrl || latest.windowId !== tab.windowId ||
+            version !== this.enhancementVersion || writer?.busy
+          ) {
+            throw new Error("SOURCE_CHANGED");
+          }
+          if (!checked.ok || !policy.resolveEffectiveModules(checked.value, latest.url).enabled) {
+            throw new Error("SITE_DISABLED");
+          }
+        }
         const result = update(current);
         const next = result === null ? {} : policy.validateSessionOverrides(result, { strict: true });
         if (result === null) await this.storage.clearSessionOverrides();

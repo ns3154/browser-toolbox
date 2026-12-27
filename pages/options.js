@@ -26,7 +26,7 @@ let saveInProgress = false;
 
 export async function init() {
   await Settings.onLoaded();
-  await BrowserToolboxI18n.applyStoredLocale(document);
+  await BrowserToolboxI18n.applyStoredLocale(document.body);
   await globalThis.BrowserToolboxTheme?.applyStoredTheme?.(document);
   globalThis.BrowserToolboxTheme?.watchTheme?.(document);
 
@@ -62,12 +62,18 @@ export async function init() {
   };
 
   document.addEventListener("keydown", (event) => {
+    if (
+      event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.repeat ||
+      event.altKey || event.shiftKey || event.ctrlKey === event.metaKey ||
+      document.querySelector('dialog[open], [aria-modal="true"]:not(dialog):not([hidden])')
+    ) return;
     // Firefox on Mac doesn't pass ctrl-enter to our page because MacOS Sequoia treats it as a
     // shortcut for right click; typing it shows a context menu. So, we also allow cmd-enter to save
     // all options. Note that ctrl-enter still works on Chrome for some reason.
     const isCtrlEnter = event.ctrlKey && event.keyCode === 13;
     const isCmdEnter = event.metaKey && event.keyCode === 13;
     if (isCtrlEnter || isCmdEnter) {
+      event.preventDefault();
       saveOptions();
     }
   });
@@ -93,6 +99,7 @@ export async function saveOptions() {
   saveInProgress = true;
   button.disabled = true;
   upload.disabled = true;
+  button.lang = BrowserToolboxI18n.locale().replaceAll("_", "-");
   button.textContent = BrowserToolboxI18n.message("saving");
   try {
     const configuration = globalThis.BrowserToolboxConfigurationClientInstance;
@@ -127,6 +134,7 @@ export async function saveOptions() {
   } finally {
     saveInProgress = false;
     upload.disabled = false;
+    button.removeAttribute("lang");
   }
 }
 
@@ -156,6 +164,7 @@ function onUploadBackupClicked(event) {
     let imported = false;
     saveInProgress = true;
     button.disabled = true;
+    button.lang = BrowserToolboxI18n.locale().replaceAll("_", "-");
     button.textContent = BrowserToolboxI18n.message("saving");
     event.target.disabled = true;
     const finish = () => {
@@ -163,6 +172,7 @@ function onUploadBackupClicked(event) {
       event.target.value = "";
       event.target.disabled = false;
       button.disabled = !formDirty;
+      button.removeAttribute("lang");
       button.textContent = formDirty ? "Save changes" : imported ? "Saved" : "No changes";
     };
     const reader = new FileReader();

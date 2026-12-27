@@ -49,7 +49,7 @@ Deno.test({
             status: 200,
             contentType: "text/javascript",
             body:
-              `globalThis.BrowserToolboxI18n={message:k=>k,applyStoredLocale:async()=>{globalThis.__locale=await BrowserToolboxSettingsStorageInstance.getStoredLocale()}};`,
+              `globalThis.BrowserToolboxI18n={message:k=>k==="tabFullTextClipsCountdown"?"{time}":k,applyStoredLocale:async()=>{globalThis.__locale=await BrowserToolboxSettingsStorageInstance.getStoredLocale()}};`,
           });
         }
         if (path === "/lib/browser_toolbox/theme.js") {
@@ -84,9 +84,59 @@ Deno.test({
           },
         };
         globalThis.__fixture = fake;
+        // 仅摘录场景控制时钟。原场景继续使用真实时间和不带期限的旧回包。
+        const clipsMode = location.search === "?clips" || location.search === "?clips&manage";
+        if (clipsMode) {
+          fake.now = Date.now();
+          Date.now = () => fake.now;
+          fake.deadline = fake.now + 600000;
+          fake.seq = 0;
+          fake.version = 0;
+          fake.snapshot = (groups) => {
+            fake.groups = groups;
+            return { version: ++fake.version, groups: structuredClone(groups) };
+          };
+          fake.add = (ids, age = 0, transit = 0) => {
+            fake.deadline = fake.now + 600000 - age;
+            const groups = ids.map((group) => group.map((id) => ({
+              id,
+              title: id,
+              url: "https://fixture.invalid/",
+              text: id === "long" ? "长段落内容\n".repeat(200) : "摘录正文",
+            })));
+            const value = fake.snapshot(groups);
+            fake.now += transit;
+            fake.push({ type: "clipsAdded", idleDeadline: fake.deadline, value });
+          };
+          fake.resume = (elapsed) => {
+            fake.now += elapsed;
+            document.dispatchEvent(new Event("visibilitychange"));
+          };
+          HTMLAnchorElement.prototype.click = function () {
+            fake.download = this.download;
+          };
+        }
+        fake.probes = [];
+        fake.activity = 0;
+        for (const type of ["pointerdown", "keydown", "wheel", "touchstart", "input", "change"]) {
+          document.addEventListener(type, (event) => {
+            if (event.isTrusted) fake.activity++;
+          }, { capture: true, passive: true });
+        }
         const originalInterval = globalThis.setInterval.bind(globalThis);
         globalThis.setInterval = (callback, delay, ...args) => {
-          if (delay === 20000) fake.heartbeat = callback;
+          if (delay === 20000) {
+            // 并发续期场景单独触发原回调，避免把主动续期算进周期探针。
+            if (clipsMode) fake.periodicBeat = callback;
+            // 只给测试主动触发的两次周期回调记账。所有自动心跳仍由真实时钟调度并保留在 calls。
+            fake.heartbeat = async () => {
+              const index = fake.calls.length;
+              await callback();
+              const sent = fake.calls.slice(index).filter((item) => item.action === "heartbeat");
+              if (sent.length !== 1) throw new Error("每次周期回调必须且只能发一条心跳");
+              fake.probes.push(sent[0]);
+            };
+          }
           return originalInterval(callback, delay, ...args);
         };
         const makePage = (pageId, tabOrder) => ({
@@ -101,8 +151,10 @@ Deno.test({
         });
         const port = {
           onMessage: { addListener: (listener) => listeners.push(listener) },
-          onDisconnect: { addListener: () => {} },
-          disconnect() {},
+          onDisconnect: { addListener: (listener) => fake.disconnect = listener },
+          disconnect() {
+            fake.closed = true;
+          },
           postMessage(message) {
             fake.calls.push(message);
             let value = {};
@@ -166,11 +218,51 @@ Deno.test({
                 failures: [],
               };
             }
-            queueMicrotask(() => fake.push({ id: message.id, ok: true, value }));
+            if (message.action === "editClips") {
+              const groups = fake.groups.filter(([piece]) => piece.id !== message.clipId);
+              if (
+                message.command !== "delete" || message.version !== fake.version ||
+                groups.length !== fake.groups.length - 1
+              ) {
+                queueMicrotask(() => fake.push({ id: message.id, ok: false, code: "SOURCE_CHANGED" }));
+                return;
+              }
+              value = fake.snapshot(groups);
+            }
+            if (["previewClips", "confirmClips"].includes(message.action)) {
+              value = { previewId: "collection", markdown: "> 摘录正文\n" };
+            }
+            const reply = { id: message.id, ok: true, value };
+            if (clipsMode && ["init", "heartbeat"].includes(message.action)) {
+              if (message.action === "heartbeat" && message.activitySeq > fake.seq) {
+                fake.seq = message.activitySeq;
+                fake.deadline = fake.now + 600000;
+              }
+              reply.idleDeadline = fake.deadline;
+              if (message.action === "heartbeat" && fake.holdNextBeat) {
+                fake.holdNextBeat = false;
+                fake.oldReply = reply;
+                return;
+              }
+            }
+            if (location.search === "?clips&manage" && message.action === "init") {
+              // 同一任务连送 init 与管理定位，模拟页面尚未消费初始化回执。
+              queueMicrotask(() => {
+                fake.push(reply);
+                fake.push({ type: "showClips" });
+                fake.beforeReadyHidden = document.querySelector("#empty-clips").hidden;
+              });
+            } else queueMicrotask(() => fake.push(reply));
           },
         };
         globalThis.chrome = {
-          runtime: { connect: () => port },
+          runtime: {
+            connect: () => port,
+            sendMessage: (message) => {
+              (fake.restarts ||= []).push(message);
+              return Promise.resolve({ ok: true, reused: false });
+            },
+          },
           extension: { inIncognitoContext: false },
           storage: {
             local: {
@@ -235,16 +327,28 @@ Deno.test({
         await page.evaluate(() => __fixture.calls.every((item) => item.action !== "start")),
         "接受范围不得自动搜索",
       );
+      const beforeTyping = await page.evaluate(() => __fixture.activity);
       await page.type("#search-query", "test");
+      // 范围点击和逐键输入可能跨过一秒的活动上报间隔。核实最后一次输入已自动上报，
+      // 再独立检查周期心跳，防止把较早的点击当作输入，也不因两次上报相邻而错过等待条件。
+      await page.waitForFunction((before) =>
+        __fixture.activity > before && __fixture.calls.some((item) =>
+          item.action === "heartbeat" && item.activitySeq === __fixture.activity
+        ), {}, beforeTyping);
       await page.evaluate(() => __fixture.heartbeat());
-      await page.waitForFunction(() =>
-        __fixture.calls.filter((item) => item.action === "heartbeat").length === 2
-      );
       assert(
-        await page.evaluate(() =>
-          __fixture.calls.filter((item) => item.action === "heartbeat")[1].activitySeq
-        ) > 0,
-        "真实输入应更新活动序号",
+        await page.evaluate((before) => {
+          const { activity, probes, calls } = __fixture;
+          const beats = calls.filter((item) => item.action === "heartbeat");
+          return probes.length === 2 && probes[0].activitySeq === 0 &&
+            probes[1].activitySeq > before &&
+            probes[1].activitySeq === activity && beats.at(-1) === probes[1] &&
+            beats.every(({ activitySeq }, index) =>
+              Number.isSafeInteger(activitySeq) && (index === 0 ? activitySeq === 0
+                : activitySeq > 0 && activitySeq >= beats[index - 1].activitySeq)
+            );
+        }, beforeTyping),
+        "真实输入应更新活动序号，自动和周期心跳均应携带最新序号且不能倒退",
       );
       await page.click("#search-submit");
       await page.waitForFunction(() => document.body.dataset.sessionState === "searching");
@@ -889,7 +993,9 @@ Deno.test({
       );
       await page.evaluate(() => document.querySelector("#replace-dialog").showModal());
       await page.evaluate(() =>
-        __fixture.push({ type: "sessionEnded", sessionId: "s1", generation: 1, reason: "TIMEOUT" })
+        __fixture.push({
+          type: "sessionEnded", sessionId: "s1", generation: 1, reason: "TIMEOUT", restartAllowed: true,
+        })
       );
       assert(!(await page.$eval("#replace-dialog", (node) => node.open)), "失效时应关闭待确认操作");
       assert(
@@ -904,9 +1010,539 @@ Deno.test({
         await page.$eval("#search-message", (node) => node.textContent) === "tabFullTextExpired",
         "空闲超时应提示重开",
       );
+      assert(await page.evaluate(() => {
+        document.querySelector("#restart-search").click();
+        return __fixture.closed && !__fixture.restarts &&
+          !document.querySelector("#restart-search").hidden &&
+          !document.querySelector("#edit-draft") &&
+          document.querySelector("#preview-excerpts").disabled;
+      }), "仅保留统一预览按钮，过期和脚本点击均不得自动重开");
+      await page.click("#restart-search");
+      assert(await page.evaluate(() => {
+        __fixture.push({ type: "selectionOffered", count: 2 });
+        return JSON.stringify(__fixture.restarts) ===
+            JSON.stringify([{ handler: "browserToolbox.restartTextSearch" }]) &&
+          document.querySelector("#restart-search").disabled &&
+          document.querySelector("#selection-offer").hidden &&
+          document.querySelector("#search-query").readOnly &&
+          document.body.dataset.sessionState === "disconnected";
+      }), "只请求一次空白搜索，旧页不得重新接收消息");
+      await checkClips(page);
     } finally {
       await browser.close();
       await Deno.remove(profile, { recursive: true });
     }
   },
 });
+
+async function checkClips(page) {
+  const cdp = await page.createCDPSession();
+  const guard = async (expected, stage) => {
+    // 查询真实监听器，避免只检验弹窗结果而漏掉空列表仍常驻监听器的情况。
+    const { result } = await cdp.send("Runtime.evaluate", {
+      expression: "getEventListeners(window).beforeunload?.length ?? 0",
+      includeCommandLineAPI: true,
+      returnByValue: true,
+    });
+    assert(result.value === Number(expected), `${stage}：离开监听器数量异常 ${result.value}`);
+  };
+  const ready = async () => {
+    await page.waitForFunction(() =>
+      __fixture.heartbeat && !document.querySelector("#search-scope option[value=all]").disabled
+    );
+    await guard(false, "空列表");
+  };
+  const empty = async (stage) => {
+    assert(
+      await page.evaluate(() =>
+        !document.querySelector("#clips-list").childElementCount &&
+        document.querySelector("#selection-clips").hidden &&
+        document.querySelector("#clips-expiry").hidden &&
+        !document.querySelector("#extract-content").value
+      ),
+      `${stage}后必须清除正文、预览和提醒`,
+    );
+    await guard(false, stage);
+  };
+  const url = "https://fixture.invalid/pages/tab_full_text_search.html?clips";
+  await page.goto(url + "&manage");
+  await ready();
+  assert(await page.evaluate(() => {
+    if (!__fixture.beforeReadyHidden || document.activeElement?.id !== "empty-clips") return false;
+    const calls = __fixture.calls.length;
+    __fixture.push({ type: "showClips" });
+    return document.activeElement?.id === "empty-clips" &&
+      document.querySelector("#selection-clips").hidden && __fixture.calls.length === calls;
+  }), "空摘录集只定位说明，不能发起搜索或新建内容");
+  await guard(false, "空摘录集");
+  assert(await page.evaluate(() => {
+    __fixture.add([["first"]]);
+    const panel = document.querySelector("#selection-clips");
+    panel.open = false;
+    const note = panel.querySelector(".clip-note");
+    note.value = "已有备注";
+    const calls = __fixture.calls.length;
+    __fixture.push({ type: "showClips" });
+    return document.querySelector("#empty-clips").hidden && panel.open &&
+      document.activeElement?.id === "clips-summary" && note.isConnected &&
+      note.value === "已有备注" && __fixture.calls.length === calls;
+  }), "复用已有摘录集应展开和聚焦，保留原备注且不自动执行操作");
+  assert(await page.evaluate(() => {
+    const note = document.querySelector(".clip-note");
+    note.focus();
+    note.setSelectionRange(1, 3);
+    __fixture.push({ type: "showClips" });
+    return document.activeElement === note && note.selectionStart === 1 && note.selectionEnd === 3;
+  }), "再次定位不能打断正在编辑的备注");
+  await page.evaluate(() => __fixture.push({ type: "clipsRevoked", value: __fixture.snapshot([]) }));
+  await empty("管理入口复用后撤销摘录");
+  assert(await page.evaluate(() => {
+    __fixture.now = __fixture.deadline + 1;
+    __fixture.push({ type: "showClips" });
+    return __fixture.closed && document.querySelector("#empty-clips").hidden;
+  }), "闲置到期后迟到的定位不能恢复摘录或空态");
+  await empty("闲置后拒绝定位");
+  await page.goto(url);
+  await ready();
+  await page.evaluate(() => __fixture.push({
+    type: "sessionEnded", sessionId: null, generation: 0, reason: "TIMEOUT", restartAllowed: false,
+  }));
+  assert(await page.evaluate(() => __fixture.closed && document.querySelector("#restart-search").hidden &&
+    document.querySelector("#search-message").textContent === "tabFullTextDisconnected"),
+    "打开流程超时不应提供重新授权入口");
+  await page.goto(url);
+  await ready();
+  // 消息在加入后 30 秒送达，不能从收到消息的时刻重新计算十分钟。
+  await page.evaluate(() => {
+    __fixture.add([["one"]], 30000);
+    document.querySelector("#selection-clips").open = false;
+    __fixture.resume(449000);
+  });
+  await guard(true, "加入摘录");
+  assert(await page.$eval("#clips-expiry", (node) => node.hidden), "八分钟前不应预警");
+  await page.evaluate(() => __fixture.resume(1000));
+  const warning = async (time = "2:00") => {
+    await page.waitForSelector("#clips-expiry", { visible: true });
+    assert(
+      await page.evaluate((expected) =>
+        !document.querySelector("#clips-expiry").closest("details") &&
+        document.querySelector("#clips-countdown").textContent.trim() === expected, time
+      ),
+      "收起列表后仍应在外部显示倒计时",
+    );
+  };
+  await warning();
+  await page.evaluate(async () => {
+    await __fixture.heartbeat();
+    __fixture.resume(1000);
+  });
+  await warning("1:59");
+  assert(await page.evaluate(() => __fixture.seq === 0), "恢复可见和周期心跳不能制造活动");
+  await page.click("#keep-clips");
+  await page.waitForFunction(() => __fixture.seq > 0 && document.querySelector("#clips-expiry").hidden);
+  await page.evaluate(() => __fixture.resume(480000));
+  await warning();
+  await page.click("#save-clips");
+  await page.waitForFunction(() => document.querySelector("#extract-content").value === "> 摘录正文\n");
+  assert(
+    await page.evaluate(() => {
+      const dialog = document.querySelector("#extract-dialog");
+      const title = dialog.querySelector("#extract-title");
+      const close = dialog.querySelector('[data-action="close-extract"]').getBoundingClientRect();
+      return dialog.open && title.textContent.trim() &&
+        dialog.querySelector("#extract-content").getAttribute("aria-labelledby") === title.id &&
+        !dialog.querySelector('label[for="extract-content"]') &&
+        close.left >= title.getBoundingClientRect().right &&
+        close.top < title.getBoundingClientRect().bottom;
+    }),
+    "预览应共用一个标题作为编辑区名称，关闭按钮位于标题右侧",
+  );
+  for (const [action, status] of [
+    ["download-extract", "DownloadStarted"],
+    ["copy-extract", "Copied"],
+    ["open-draft", "DraftOpened"],
+  ]) {
+    await page.click(`[data-action="${action}"]`);
+    await page.waitForFunction((key) =>
+      document.querySelector("#extract-status").textContent === "tabFullText" + key, {}, status);
+    await guard(true, action);
+  }
+  assert(
+    await page.evaluate(() =>
+      __fixture.download && __fixture.writes[0] === "> 摘录正文\n" &&
+      __fixture.calls.some((call) => call.action === "openClipsDraft") &&
+      __fixture.calls.filter((call) => call.action === "confirmClips").length === 3
+    ),
+    "下载、复制和手工稿都应实际经过摘录核验",
+  );
+  await page.click('[data-action="close-extract"]');
+  await page.evaluate(() => {
+    __fixture.push({ type: "clipsRevoked", value: __fixture.snapshot([]) });
+  });
+  await empty("撤权清空");
+
+  await page.evaluate(() => __fixture.add([["long", "second"], ["note"], ["plain"]]));
+  const toggle = "#clips-list blockquote + button.clip-toggle";
+  await page.waitForSelector("blockquote.is-collapsed + button.clip-toggle");
+  await page.click(toggle);
+  assert(
+    await page.evaluate(() => {
+      const quote = document.querySelector("#clips-list blockquote");
+      const list = document.querySelector("#clips-list");
+      return !quote.classList.contains("is-collapsed") &&
+        quote.scrollHeight <= quote.clientHeight + 1 &&
+        list.scrollHeight > list.clientHeight && ["auto", "scroll"].includes(getComputedStyle(list).overflowY);
+    }),
+    "长文展开后只能由列表滚动",
+  );
+  await page.click(toggle);
+  assert(await page.$("blockquote.is-collapsed + button.clip-toggle"), "长文可再次收起");
+  await page.focus(toggle);
+  await page.keyboard.press("Enter");
+  assert(
+    await page.$eval(toggle, (button) =>
+      button.getAttribute("aria-expanded") === "true" &&
+      document.activeElement === button.previousElementSibling &&
+      !button.previousElementSibling.classList.contains("is-collapsed")
+    ),
+    "键盘展开长文应聚焦正文",
+  );
+  await page.keyboard.press("Tab");
+  assert(await page.$eval(toggle, (button) => button === document.activeElement), "正文后可回到收起按钮");
+  await page.keyboard.press("Space");
+  assert(
+    await page.$eval(toggle, (button) =>
+      button.getAttribute("aria-expanded") === "false" && document.activeElement === button &&
+      button.previousElementSibling.classList.contains("is-collapsed")
+    ),
+    "键盘收起长文应保留按钮焦点",
+  );
+  await page.type('[data-piece-id="note"]', "memo");
+  const remove = (id) => page.click(`[data-clip-id="${id}"] [data-action="delete"]`);
+  const edits = () => page.evaluate(() =>
+    __fixture.calls.filter((call) => call.action === "editClips").map((call) => call.clipId)
+  );
+  for (const id of ["long", "note"]) {
+    const before = await edits();
+    await remove(id);
+    assert(await page.$eval("#clip-delete-dialog", (node) => node.open), "合并组或备注须确认");
+    assert(await page.evaluate(() => {
+      const focused = document.activeElement;
+      __fixture.push({ type: "showClips" });
+      return document.querySelector("#clip-delete-dialog").open && document.activeElement === focused &&
+        document.querySelector("#empty-clips").hidden;
+    }), "管理入口不能打断删除确认");
+    await page.click("#cancel-clip-delete");
+    assert(
+      (await edits()).length === before.length &&
+        await page.$eval('[data-piece-id="note"]', (node) => node.value === "memo"),
+      "取消删除不能提交操作或丢失备注",
+    );
+    await remove(id);
+    await page.click("#confirm-clip-delete");
+    await page.waitForSelector(`[data-clip-id="${id}"]`, { hidden: true });
+    const after = await edits();
+    assert(after.length === before.length + 1 && after.at(-1) === id, "确认仅删除目标组一次");
+    await guard(true, "仍有摘录");
+  }
+  await remove("plain");
+  assert((await edits()).join() === "long,note,plain", "无备注单条直接删除");
+  await empty("删除最后一条");
+
+  await page.evaluate(() => __fixture.add([["refresh"]]));
+  await page.type(".clip-note", "retain");
+  await page.evaluate(() => {
+    globalThis.addEventListener("pagehide", () => {
+      sessionStorage.cleaned = String(
+        __fixture.closed && !document.querySelector("#clips-list").childElementCount,
+      );
+    });
+  });
+  // 使用真实浏览器离开对话框，先取消，再确认并核实旧文档执行了销毁。
+  // 取消刷新不会产生新文档的 load 事件，单独等待对话框处理完毕。
+  const cancelled = new Promise((resolve, reject) => {
+    const unexpected = () => reject(new Error("刷新前没有离开确认"));
+    page.once("load", unexpected);
+    page.once("dialog", (dialog) => {
+      page.off("load", unexpected);
+      dialog.dismiss().then(() => resolve(dialog.type()), reject);
+    });
+  });
+  const [, kind] = await Promise.all([cdp.send("Page.reload"), cancelled]);
+  assert(kind === "beforeunload", "刷新有摘录的页面应触发离开确认");
+  assert(
+    await page.$eval(".clip-note", (node) => node.value === "retain" && !__fixture.closed),
+    "取消刷新保留备注与端口",
+  );
+  await guard(true, "取消刷新");
+  let confirmed = false;
+  page.once("dialog", (dialog) => {
+    confirmed = dialog.type() === "beforeunload";
+    return dialog.accept();
+  });
+  await page.reload();
+  assert(confirmed, "再次刷新仍须确认");
+  await ready();
+  assert(await page.evaluate(() => sessionStorage.cleaned === "true"), "确认刷新须销毁原会话");
+  await empty("确认刷新");
+  await page.evaluate(() => {
+    __fixture.add([["disconnect"]]);
+    __fixture.disconnect();
+  });
+  await empty("断连");
+  assert(await page.$eval("#restart-search", (node) => node.hidden), "普通断连不能重开");
+  await page.goto(url);
+  await ready();
+  await page.evaluate(() => __fixture.resume(480000));
+  await empty("空会话进入最后两分钟");
+  await page.evaluate(() => {
+    __fixture.add([["expiry"]]);
+    __fixture.resume(599000);
+  });
+  await warning("0:01");
+  await guard(true, "过期前");
+  await page.evaluate(() => __fixture.resume(1000));
+  await empty("十分钟到期");
+  assert(await page.evaluate(() => __fixture.closed && __fixture.seq === 0), "到期断连且未自动续期");
+
+  const fresh = async () => {
+    await page.goto(url);
+    await ready();
+  };
+  await fresh();
+  await page.evaluate(() => {
+    __fixture.add([["keyboard"]]);
+    __fixture.resume(480000);
+  });
+  await warning();
+  for (const selector of ["#keep-clips", "#save-clips"]) {
+    await page.$eval(selector, (button) => button.click());
+    assert(
+      await page.evaluate(() =>
+        !document.querySelector("#clips-expiry").hidden &&
+        !document.querySelector("#extract-dialog").open &&
+        !__fixture.calls.some((call) => call.action === "previewClips") &&
+        __fixture.seq === 0 && __fixture.deadline === __fixture.now + 120000
+      ),
+      `脚本点击 ${selector} 不能续期或打开预览`,
+    );
+  }
+  await page.focus(".page-breadcrumb a");
+  const tabTo = async (id, reverse = false) => {
+    if (reverse) await page.keyboard.down("Shift");
+    await page.keyboard.press("Tab");
+    if (reverse) await page.keyboard.up("Shift");
+    assert(await page.evaluate(() => document.activeElement.id) === id, `应能通过键盘进入 ${id}`);
+    await warning();
+  };
+  await tabTo("save-clips", true);
+  await tabTo("keep-clips", true);
+  await tabTo("save-clips");
+  await tabTo("keep-clips", true);
+  await page.evaluate(() => __fixture.heartbeat());
+  assert(
+    await page.evaluate(() => __fixture.seq === 0 && __fixture.deadline === __fixture.now + 120000),
+    "Tab 和 Shift+Tab 导航不能制造活动",
+  );
+
+  // 后台已处理旧心跳，只延迟这一条响应。新心跳必须在旧响应释放前送达。
+  await page.evaluate(() => {
+    __fixture.holdNextBeat = true;
+    __fixture.pendingBeat = __fixture.periodicBeat();
+  });
+  assert(
+    await page.evaluate(() => __fixture.oldReply?.idleDeadline === __fixture.now + 120000),
+    "应截住携带旧期限的心跳回包",
+  );
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() =>
+    __fixture.seq > 0 && __fixture.deadline === __fixture.now + 600000 &&
+    document.querySelector("#clips-expiry").hidden
+  );
+  await page.evaluate(async () => {
+    __fixture.push(__fixture.oldReply);
+    await __fixture.pendingBeat;
+    __fixture.resume(480000);
+  });
+  await warning();
+  await guard(true, "迟到的旧心跳不能缩短续期");
+  await page.evaluate(() => __fixture.resume(120000));
+  await empty("续期满十分钟");
+
+  await fresh();
+  await page.evaluate(() => {
+    const fake = __fixture;
+    fake.add([["first"]]);
+    // 追加发生在旧期限前一秒，端口晚两秒投递。中途没有切回页面或定时器回调。
+    fake.now = fake.deadline - 1000;
+    fake.add([["first"], ["late"]], 0, 2000);
+  });
+  assert(
+    await page.evaluate(() =>
+      !__fixture.closed &&
+      Array.from(document.querySelectorAll(".clip-group"), (row) => row.dataset.clipId).join() ===
+        "first,late"
+    ),
+    "旧期限前成功的追加跨期限送达时仍应接收一次",
+  );
+  await page.evaluate(() => __fixture.resume(478000));
+  await warning();
+  assert(
+    await page.evaluate(() => {
+      const row = document.querySelector('[data-clip-id="late"]');
+      const { version, groups, deadline } = __fixture;
+      __fixture.push({ type: "clipsAdded", idleDeadline: deadline, value: { version, groups } });
+      return row && row.isConnected && document.querySelectorAll('[data-clip-id="late"]').length === 1;
+    }),
+    "相同版本的追加重复送达不能再次渲染",
+  );
+  await page.evaluate(() => __fixture.resume(120000));
+  await empty("按追加成功时刻到期");
+
+  // 用同一无头浏览器的新空白标签遮住结果页，复核真实 visibilitychange 路径。
+  await fresh();
+  await page.evaluate(() => __fixture.add([["hidden"]]));
+  const cover = await page.browser().newPage();
+  try {
+    await cover.bringToFront();
+    assert(await page.evaluate(() => document.hidden), "遮挡后结果页应进入后台");
+    await page.evaluate(() => __fixture.now += 483000);
+    await page.bringToFront();
+    await warning("1:57");
+    await cover.bringToFront();
+    assert(await page.evaluate(() => document.hidden), "结果页应再次进入后台");
+    await page.evaluate(() => __fixture.now += 117000);
+    await page.bringToFront();
+    await page.waitForFunction(() => __fixture.closed);
+    assert(await page.evaluate(() => __fixture.seq === 0), "切回标签不能自动续期");
+    await empty("后台跨越原期限");
+  } finally {
+    await cover.close();
+  }
+
+  // 备注的 change 在失焦时才派发，不能吞掉到期提醒上的首次点击。
+  await fresh();
+  await page.evaluate(() => __fixture.add([["typing"]]));
+  await page.type(".clip-note", "memo");
+  await page.waitForFunction(() => __fixture.seq > 0 && __fixture.seq === __fixture.activity);
+  await page.evaluate(() => __fixture.resume(480000));
+  await warning();
+  await page.click("#save-clips");
+  assert(
+    await page.evaluate(() => {
+      const previews = __fixture.calls.filter((call) => call.action === "previewClips");
+      return previews.length === 1 && previews[0].notes.join() === "memo" &&
+        document.querySelector("#extract-dialog").open;
+    }),
+    "备注失焦后首次点击应带上原备注打开预览",
+  );
+  assert(await page.evaluate(() => {
+    const focused = document.activeElement;
+    const calls = __fixture.calls.length;
+    __fixture.push({ type: "showClips" });
+    return document.querySelector("#extract-dialog").open && document.activeElement === focused &&
+      __fixture.calls.length === calls && !__fixture.download;
+  }), "管理入口不能打断已有预览或引发下载");
+  await page.evaluate(() => __fixture.resume(480000));
+  await warning();
+  await page.click("#extract-dialog #save-clips");
+  assert(
+    await page.evaluate(() =>
+      !__fixture.download && document.activeElement?.dataset.action === "download-extract" &&
+      __fixture.calls.filter((call) => call.action === "previewClips").length === 1
+    ),
+    "已有摘录预览只聚焦保存按钮，不再次请求或自动下载",
+  );
+  await page.evaluate(() => __fixture.disconnect());
+  await empty("已有预览断连");
+
+  const invalidate = (reason) => page.evaluate((reason) => {
+    const fake = __fixture;
+    if (reason === "撤权") fake.push({ type: "clipsRevoked", value: fake.snapshot([]) });
+    else if (reason === "断连") fake.disconnect();
+    else if (reason === "过期") fake.resume(600000);
+    else fake.add([["target", "replacement"]]);
+  }, reason);
+  for (const reason of ["撤权", "断连"]) {
+    await fresh();
+    await page.evaluate(() => {
+      __fixture.warningNode = document.querySelector("#clips-expiry");
+      __fixture.add([["preview"]]);
+    });
+    await page.click("#preview-clips");
+    await page.waitForFunction(() =>
+      document.querySelector("#extract-dialog").open &&
+      document.querySelector("#extract-content").value === "> 摘录正文\n" && __fixture.seq > 0
+    );
+    if (reason === "撤权") {
+      const previous = await page.evaluate(() => {
+        __fixture.resume(480000);
+        return __fixture.seq;
+      });
+      await warning();
+      assert(
+        await page.evaluate(() =>
+          document.querySelectorAll("#clips-expiry").length === 1 &&
+          document.querySelector("#extract-dialog #clips-expiry") === __fixture.warningNode
+        ),
+        "预览闲置八分钟后应将同一提醒移入对话框",
+      );
+      await page.click("#extract-dialog #keep-clips");
+      await page.waitForFunction((seq) =>
+        __fixture.seq > seq && __fixture.deadline === __fixture.now + 600000 &&
+        __fixture.warningNode.hidden, {}, previous);
+      assert(
+        await page.evaluate(() =>
+          document.querySelector("#extract-dialog").open &&
+          document.querySelector("#extract-content").value === "> 摘录正文\n"
+        ),
+        "主动续期应保持预览打开且正文完整",
+      );
+    }
+    await invalidate(reason);
+    await empty(`预览中${reason}`);
+    assert(
+      await page.evaluate(() => {
+        const dialog = document.querySelector("#extract-dialog");
+        for (const action of ["copy-extract", "download-extract", "open-draft"]) {
+          const button = dialog.querySelector(`[data-action="${action}"]`);
+          if (dialog.open && !button.disabled) return false;
+          button.click();
+        }
+        return !__fixture.writes.length && !__fixture.download &&
+          !__fixture.calls.some((call) => ["confirmClips", "openClipsDraft"].includes(call.action));
+      }),
+      `预览中${reason}后不能复制、下载或创建手工稿`,
+    );
+  }
+
+  for (const reason of ["撤权", "断连", "过期", "新快照"]) {
+    await fresh();
+    await page.evaluate(() => __fixture.add([["target", "original"]]));
+    await remove("target");
+    assert(
+      await page.evaluate(() => {
+        __fixture.oldConfirm = document.querySelector("#confirm-clip-delete");
+        return document.querySelector("#clip-delete-dialog").open && !__fixture.oldConfirm.disabled;
+      }),
+      `${reason}前应已打开删除确认`,
+    );
+    await invalidate(reason);
+    assert(
+      await page.$eval("#clip-delete-dialog", (dialog) => !dialog.open),
+      `${reason}必须立即关闭旧确认`,
+    );
+    await page.evaluate(() => __fixture.oldConfirm.click());
+    assert(!(await edits()).length, `${reason}后点击旧按钮不能发出删除请求`);
+    if (reason === "新快照") {
+      assert(
+        await page.$('[data-clip-id="target"] [data-piece-id="replacement"]'),
+        "同一组标识下的新内容不能被旧确认删除",
+      );
+      await guard(true, reason);
+      await invalidate("撤权");
+    }
+    await empty(`删除确认中${reason}${reason === "新快照" ? "再撤权" : ""}`);
+  }
+  await cdp.detach();
+}

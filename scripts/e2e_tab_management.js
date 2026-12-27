@@ -129,6 +129,34 @@ async function selectedIds(page) {
 async function select(page, id) {
   await clickReal(page, page, `#tabs input[data-tab-id="${id}"]`);
 }
+// 只检查弹窗或面板总宽度，无法发现标题绘制到相邻的计数上。
+async function checkSelectedHeader(page, id, locale) {
+  await select(page, id);
+  for (const width of [1440, 801, 316]) {
+    await page.setViewport({ width, height: 700 });
+    await page.waitForFunction(
+      (n) => innerWidth === n &&
+        document.querySelector("#toggle-selected")?.ariaExpanded === String(n > 800),
+      { timeout: 5000 },
+      width,
+    );
+    if (width <= 800) await clickReal(page, page, "#toggle-selected");
+    const fits = await page.evaluate(() => {
+      const controls = ["selected-tabs-title", "selected-tabs-count", "clear-selected-panel", "toggle-selected"]
+        .map((name) => document.getElementById(name));
+      return controls.every((node) => {
+        if (!node?.textContent.trim() || !node.clientWidth || node.scrollWidth > node.clientWidth + 1) {
+          return false;
+        }
+        if (node.tagName !== "BUTTON") return true;
+        const box = node.getBoundingClientRect();
+        return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      });
+    });
+    assert(fits, `${locale}/${width} 已选清单标题或计数溢出，或操作按钮被遮挡`);
+  }
+}
+
 async function setQuery(page, value) {
   await page.$eval("#query", (node, text) => {
     node.value = text;
@@ -1466,6 +1494,7 @@ try {
     const row = `#tabs .tab-row[data-tab-id="${second.id}"]`;
     const summary = `${row} details > summary`;
     const details = `${row} details`;
+    const clickMenu = (row) => clickReal(list, list, `${row} details > summary`, { tabMenu: true });
     const assertSelection = async () => {
       assert(
         JSON.stringify(await selectedIds(list)) === JSON.stringify(selectedBefore),
@@ -1541,7 +1570,7 @@ try {
     await assertOpen();
     await list.keyboard.press("Escape");
     await assertClosed();
-    await clickReal(list, list, summary);
+    await clickMenu(row);
     await assertOpen();
     await list.focus(`${details} button[data-action="copy-title"]`);
     const writesBeforeEscape = await list.evaluate(() => __linkClipboard.writes.length);
@@ -1550,12 +1579,12 @@ try {
     assert(await list.evaluate(() => __linkClipboard.writes.length) === writesBeforeEscape,
       "Esc 关闭行内菜单不得触发复制");
 
-    await clickReal(list, list, summary);
+    await clickMenu(row);
     await assertOpen();
     await assertSummaryFocus();
-    await clickReal(list, list, summary);
+    await clickMenu(row);
     await assertClosed();
-    await clickReal(list, list, summary);
+    await clickMenu(row);
     await assertOpen();
     await assertSummaryFocus();
     const writesBefore = await list.evaluate(() => __linkClipboard.writes.length);
@@ -1576,20 +1605,25 @@ try {
     try {
       const restrictedRow = `#tabs .tab-row[data-tab-id="${restricted.id}"]`;
       await list.waitForSelector(`${restrictedRow} input[data-tab-id]:disabled`, { timeout: 15000 });
-      const hasSummary = await list.$eval(restrictedRow, (node) => {
-        const control = node.querySelector("details > summary");
-        const style = control && getComputedStyle(control), box = control?.getBoundingClientRect();
-        return Boolean(control && style.display !== "none" && style.visibility === "visible" &&
-          box.width > 0 && box.height > 0);
-      });
+      // 屏外的新行可能还在等待绘制。入口存在就必须通过真实命中检查，不能用首次尺寸跳过。
+      const hasSummary = await list.$eval(restrictedRow, (node) =>
+        Boolean(node.querySelector("details > summary"))
+      );
       if (hasSummary) {
-        await clickReal(list, list, `${restrictedRow} details > summary`);
-        await list.waitForFunction((id) =>
-          document.querySelector(`#tabs .tab-row[data-tab-id="${id}"] details`)?.open,
-        { timeout: 10000, polling: 50 }, restricted.id);
+        await clickMenu(`${restrictedRow}[data-restricted="true"]`);
+        // 点击时可能还是禁选的加载占位行，展开状态必须延续到浏览器页的受限标记出现。
+        await list.waitForFunction((id) => {
+          const row = document.querySelector(`#tabs .tab-row[data-tab-id="${id}"]`);
+          return row?.querySelector("details")?.open &&
+            Boolean(row.querySelector('.tab-site-mark[data-restricted="true"]'));
+        }, { timeout: 10000, polling: 50 }, restricted.id);
         await list.evaluate(() =>
           new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
         );
+        assert(await list.$eval(restrictedRow, (node) =>
+          document.hasFocus() && node.querySelector("input[data-tab-id]:disabled") &&
+          node.querySelector("details[open] > summary") === document.activeElement
+        ), "受限页展开菜单后须保持本行禁选和入口焦点");
       }
       const enabledCopies = await list.$eval(restrictedRow, (node) =>
         [...node.querySelectorAll('[data-action^="copy-"]')].filter((control) => {
@@ -1910,6 +1944,7 @@ try {
           appearance.locale === locale && appearance.titleMatches && appearance.theme === theme,
           `${locale}/${theme} 管理页首次加载未应用已保存的语言与主题`,
         );
+        await checkSelectedHeader(localized, first.id, locale);
       } finally {
         await closeAppearancePage(localized);
       }

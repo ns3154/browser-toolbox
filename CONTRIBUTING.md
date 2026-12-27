@@ -47,6 +47,25 @@
 开发修改通过自动化后，将当前构建装入独立配置的有界面 Google Chrome for
 Testing，留给用户人工验收。记录浏览器版本、加载目录、入口和结论。跨平台、读屏和登录态站点的结果分别记录。
 
+### 提交前完整检查
+
+准备带标签的完整 Git 历史、Deno 2.9.5、独立的 Chrome for Testing 及本机 Docker
+引擎。按[镜像说明](scripts/ci_linux/README.md)准备 Linux 镜像。从仓库根目录运行，每批使用新目录。
+
+```sh
+report="$PWD/local-development/tracking/preflight/run-$(date -u +%Y%m%dT%H%M%SZ)/preflight.json"
+deno run --frozen -A scripts/ci_preflight.js --report "$report"
+deno run --frozen -A scripts/ci_preflight.js --review "$report"
+```
+
+[统一入口](scripts/ci_preflight.js)串行运行本机验证、[三轮稳定性专项](scripts/ci_stability.js)和
+[Linux 验证](scripts/ci_linux.js)。稳定性专项覆盖划词、授权、搜索交接、全文搜索、搜索生命周期和提示聚焦。
+完整检查禁用 CDP 自动重试。保留首次失败、冻结对照和 25% 性能门槛。运行中请勿修改源码或并行运行浏览器和性能测试。
+`--review` 只复核该批次与当前源码。检查失败时保留原目录，修复后另开批次。
+
+[预推示例](scripts/ci-pre-push)供维护者主动接入现有 `pre-push` 流程。只允许当前工作区干净、
+推送目标与本机 HEAD 一致时启动全新检查，失败返回非零。项目不会自动安装或覆盖 Git 钩子。
+
 ## 构建
 
 `./make.js package` 调用 `deno run -A scripts/build_release.js --package`。产物版本来自

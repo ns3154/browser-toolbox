@@ -324,18 +324,27 @@
     }
   }
 
-  function isProtectedTarget(target) {
-    return Boolean(
-      closest(
-        target,
-        "input, textarea, [contenteditable='true'], [contenteditable=''], canvas, webview, .monaco-editor, .CodeMirror, .ace_editor",
-      ),
-    );
+  const editorSelector = "textarea, select, [contenteditable='true' i], [contenteditable=''], " +
+    "[contenteditable='plaintext-only' i], .monaco-editor, .CodeMirror, .cm-editor, .ace_editor";
+
+  // 按事件路径逐节点检查。画布、嵌入视图和按钮类输入仅保留原有的拖拽保护。
+  function isEditorTarget(target) {
+    if (target?.nodeType !== 1) return false;
+    if (target.localName === "input") {
+      return !["button", "submit", "reset", "image"].includes(target.type);
+    }
+    return target.isContentEditable === true || target.matches?.(editorSelector) === true;
+  }
+
+  function isProtectedTarget(target, composedPath = []) {
+    // 插槽所在的编辑器可能只出现在事件路径中，不在分配给插槽的节点的父链上。
+    return Boolean(closest(target, editorSelector + ", input, canvas, webview")) ||
+      (Array.isArray(composedPath) && composedPath.some(isEditorTarget));
   }
 
   function classify(target, selectedText = "", dataTransfer = null, composedPath = []) {
     const actualTarget = eventTarget(target, composedPath);
-    if (!actualTarget || isProtectedTarget(actualTarget)) {
+    if (!actualTarget || isProtectedTarget(actualTarget, composedPath)) {
       return { type: "UNSUPPORTED_NATIVE_DRAG", reason: "protected-target" };
     }
     if (dataTransfer?.files?.length) {
@@ -370,6 +379,7 @@
   globalThis.BrowserToolboxDragContextClassifier = Object.freeze({
     classify,
     safeUrl,
+    isEditorTarget,
     isProtectedTarget,
     isResizeHandle,
     isPannableImage,

@@ -42,6 +42,9 @@ body {
 #selection button,
 .smart-selection-workbench-controls button {
   appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   background: var(--bt-surface-card);
   border: 1px solid var(--bt-border);
   border-radius: 6px;
@@ -175,7 +178,38 @@ body {
   padding-top: 8px;
   border-top: 1px solid var(--bt-border-subtle);
 }
-#selection button[data-action="localSearch"] {
+#selection .stored-notice {
+  margin: 6px 0 0;
+  color: var(--bt-accent-strong);
+  font-size: 12px;
+  font-weight: 600;
+}
+#selection .diff-actions {
+  display: grid;
+  grid-column: 1 / -1;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--bt-border-subtle);
+}
+@media (min-width: 301px) {
+  #selection .diff-actions:has(.stored-notice) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+#selection .diff-actions .stored-notice {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+#selection .diff-actions + button[data-action="back"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  border-color: transparent;
+  color: var(--bt-muted);
+}
+#selection button[data-action="localSearch"],
+#selection button[data-action="compareOriginal"] {
   background: var(--bt-accent-soft);
   border-color: color-mix(in srgb, var(--bt-accent) 36%, var(--bt-border));
   color: var(--bt-accent-strong, var(--bt-text));

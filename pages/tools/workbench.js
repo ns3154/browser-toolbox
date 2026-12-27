@@ -3,6 +3,7 @@ import { mountDiff } from "./diff_workspace.js";
 import { mountId, mountPassword } from "./generator_workspace.js";
 import { mountJson } from "./json_workspace.js";
 import { mountConfig } from "./properties_yaml_view.js";
+import { mountQr } from "./qr_workspace.js";
 import { mountTable } from "./table_workspace.js";
 import { node, t } from "./workbench_view.js";
 
@@ -15,6 +16,7 @@ const views = {
   "page.markdown": async (ctx) => (await import("./markdown_workspace.js")).mountMarkdown(ctx),
   "id.generate": mountId,
   "password.generate": mountPassword,
+  "qr.code": mountQr,
 };
 
 export async function mountWorkbench(descriptor, implementation, params, consumeInput, acknowledgeInput = () => {},
@@ -59,31 +61,74 @@ export async function mountWorkbench(descriptor, implementation, params, consume
     stats(...values) {
       stats.replaceChildren(...values.filter(Boolean).map((value) => node("span", "", value)));
     },
-    async copy(text) {
-      if (!text || signal?.aborted || !isCurrent()) return;
+    async copy(text, { allowEmpty = false } = {}) {
+      if ((!text && !(allowEmpty && text === "")) || signal?.aborted || !isCurrent()) return;
       const success = await globalThis.BrowserToolboxToolRuntime.copyText(text, { signal });
       if (signal?.aborted || !isCurrent()) return false;
       toast(t(success ? "toolCopied" : "toolCopyUnavailable"), !success);
       return success;
     },
   };
+  function ensureCurrent() {
+    if (signal?.aborted || !isCurrent()) throw new Error("CANCELLED");
+  }
   const view = await views[descriptor.id](ctx);
-  if (signal?.aborted || !isCurrent()) throw new Error("CANCELLED");
+  ensureCurrent();
   toolbar.hidden = !toolbar.childElementCount;
   let invalidToken = false;
+  let refreshed = false;
   if (typeof initialInput === "string") {
     if (!view.input?.set) throw new Error("INPUT_UNAVAILABLE");
     view.input.set(initialInput);
   } else if (descriptor.id !== "page.markdown" && params.get("inputToken") && view.input) {
-    const consumed = await consumeInput();
+    // 共享编辑框会在输入、清空和文件导入成功时更新版本。多栏及专用工具由整个视图记录。
+    const currentRevision = () => view.interactionRevision ?? view.input.interactionRevision;
+    const revision = currentRevision();
+    let consumed;
+    try {
+      consumed = await consumeInput();
+    } catch (error) {
+      ensureCurrent();
+      if (currentRevision() !== revision || view.input.pendingFile) return;
+      throw error;
+    }
+    ensureCurrent();
     invalidToken = !consumed || consumed.toolId !== descriptor.id;
+    // 选择文件不等于导入成功。读取失败且没有其他编辑时，仍可使用本次取回的选区。
+    while (!invalidToken && currentRevision() === revision && view.input.pendingFile) {
+      // 正在读一侧的文件时，另一侧的编辑也能结束交接等待，但不取消对方的文件导入。
+      let edited;
+      const change = new Promise((resolve) => edited = resolve);
+      page.addEventListener("input", edited);
+      try {
+        await Promise.race([view.input.pendingFile, change]);
+      } finally {
+        page.removeEventListener("input", edited);
+      }
+      ensureCurrent();
+    }
+    if (currentRevision() !== revision || view.input.pendingFile) {
+      // 智能划词收到确认会尝试激活，双侧对比还会清除标记的原文。未填入时不能确认。
+      // 二维码不参与智能划词，沿用有效选区只确认一次的约定。
+      if (!invalidToken && descriptor.id === "qr.code") {
+        await acknowledgeInput();
+        ensureCurrent();
+      }
+      return;
+    }
     if (!invalidToken) {
       view.input.set(consumed.input ?? "");
-      await acknowledgeInput();
+      const appliedRevision = currentRevision();
+      // 预填就刷新，避免回执迟到阻塞拨时或重置树的搜索位置。二维码继续等确认后才生成。
+      refreshed = descriptor.id !== "qr.code";
+      if (refreshed) await Promise.all([view.refresh(), acknowledgeInput()]);
+      else await acknowledgeInput();
+      ensureCurrent();
+      if (currentRevision() !== appliedRevision) return;
     }
   }
-  await view.refresh();
-  if (signal?.aborted || !isCurrent()) throw new Error("CANCELLED");
+  if (!refreshed) await view.refresh();
+  ensureCurrent();
   const notice = descriptor.id === "page.markdown" ? null : params.get("notice");
   if (invalidToken) ctx.status(t("toolTokenInvalid"), { error: true });
   else if (notice === "empty-selection") ctx.status(t("toolEmptySelection"));

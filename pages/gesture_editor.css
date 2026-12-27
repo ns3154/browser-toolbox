@@ -175,7 +175,7 @@ textarea {
   line-height: 1.45;
 }
 
-.browser-toolbox-nav-item[aria-selected="true"] {
+.browser-toolbox-nav-item[aria-current="page"] {
   background: var(--toolbox-accent-soft);
   color: var(--toolbox-accent-strong);
   font-weight: 680;
@@ -191,9 +191,18 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
+.browser-toolbox-settings-page a:focus-visible,
+.browser-toolbox-settings-page summary:focus-visible,
+.browser-toolbox-settings-page [role="button"]:focus-visible,
 #gesture-canvas:focus-visible {
-  outline: 3px solid var(--toolbox-focus);
+  outline: 2px solid var(--toolbox-focus);
   outline-offset: 2px;
+}
+
+/* 卡片和折叠标题的容器会裁剪外侧轮廓。 */
+.browser-toolbox-settings-page .browser-toolbox-mouse-gesture-card[role="button"]:focus-visible,
+.browser-toolbox-settings-page .browser-toolbox-mouse-advanced summary:focus-visible {
+  outline-offset: -3px;
 }
 
 .browser-toolbox-main {
@@ -228,6 +237,30 @@ textarea:focus-visible,
 }
 dialog:not([open]) {
   display: none;
+}
+.browser-toolbox-import-dialog.is-fallback {
+  display: block;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  z-index: 100;
+  height: fit-content;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  box-shadow: 0 0 0 100vmax rgb(15 23 42 / 45%);
+}
+.browser-toolbox-import-dialog,
+#site-rule-alternatives {
+  overflow-wrap: anywhere;
+}
+#site-rule-alternatives .browser-toolbox-field,
+#site-rule-matching {
+  min-width: 0;
+  max-width: 100%;
+}
+#import-preview-warning {
+  font-weight: 700;
+  color: var(--toolbox-warning);
 }
 dialog::backdrop {
   background: rgb(15 23 42 / 45%);
@@ -327,12 +360,12 @@ button:disabled {
 button.primary {
   background: var(--toolbox-accent);
   border-color: var(--toolbox-accent);
-  color: #fff;
+  color: var(--settings-primary-ink, #fff);
 }
 button.primary:hover:not(:disabled) {
   background: var(--toolbox-accent-strong);
   border-color: var(--toolbox-accent-strong);
-  color: #fff;
+  color: var(--settings-primary-ink, #fff);
 }
 .browser-toolbox-table {
   width: 100%;
@@ -645,9 +678,9 @@ button.primary:hover:not(:disabled) {
   flex: 0 0 auto;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--toolbox-border-strong);
+  border: 1px solid var(--toolbox-muted);
   border-radius: 999px;
-  background: var(--toolbox-border-strong);
+  background: var(--toolbox-muted);
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease;
 }
@@ -660,7 +693,7 @@ button.primary:hover:not(:disabled) {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--toolbox-accent-contrast);
   box-shadow: 0 1px 3px rgb(15 23 42 / 22%);
   transition: transform 140ms ease;
 }
@@ -1034,25 +1067,37 @@ button.primary:hover:not(:disabled) {
   .browser-toolbox-site-rule-card,
   .browser-toolbox-site-rule-test,
   .browser-toolbox-save-bar,
-  input,
+  input:not([type="checkbox"]):not([type="radio"]),
   select,
   textarea,
   #gesture-canvas {
-    border-color: CanvasText;
+    border-color: CanvasText !important;
   }
-  .browser-toolbox-nav-category[aria-expanded="true"],
-  .browser-toolbox-nav-item[aria-selected="true"],
-  .browser-toolbox-nav button:hover {
+  /* 高对比模式下使用系统色，覆盖后方主题的渐变及悬停色。 */
+  html body.browser-toolbox-settings-page {
+    --toolbox-focus: CanvasText;
+  }
+  .browser-toolbox-settings-page .browser-toolbox-sidebar nav.browser-toolbox-nav button:is([aria-current="page"], :hover) {
+    forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+    border-color: HighlightText;
+    box-shadow: none;
+  }
+  .browser-toolbox-settings-page .browser-toolbox-nav button:is([aria-current="page"], :hover) .browser-toolbox-nav-icon {
+    color: inherit;
+  }
+  .browser-toolbox-settings-page nav.browser-toolbox-nav button[aria-current="page"] {
+    border-inline-start: 4px solid HighlightText;
   }
   button.primary {
-    background: ButtonText;
-    color: ButtonFace;
-    border-color: ButtonText;
+    background: ButtonText !important;
+    color: ButtonFace !important;
+    border-color: ButtonText !important;
   }
   .browser-toolbox-switch input[type="checkbox"] {
     border: 1px solid ButtonText;
+    background: ButtonFace;
     forced-color-adjust: none;
   }
   .browser-toolbox-switch input[type="checkbox"]::before {
@@ -1061,22 +1106,20 @@ button.primary:hover:not(:disabled) {
   .browser-toolbox-switch input[type="checkbox"]:checked {
     background: Highlight;
   }
-  .browser-toolbox-note {
-    color: CanvasText;
+  .browser-toolbox-switch input[type="checkbox"]:checked::before {
+    background: HighlightText;
   }
-  .browser-toolbox-search-status {
-    color: CanvasText;
-  }
-  .browser-toolbox-dangerous-warning {
-    color: CanvasText;
-    font-weight: 700;
-  }
-  .browser-toolbox-site-rule-error {
-    color: CanvasText;
-    font-weight: 700;
-  }
+  .browser-toolbox-note,
+  .browser-toolbox-search-status,
+  .browser-toolbox-save-hint,
+  .browser-toolbox-dangerous-warning,
+  .browser-toolbox-site-rule-error,
   .browser-toolbox-site-rule-warning {
-    color: CanvasText;
+    color: CanvasText !important;
+  }
+  .browser-toolbox-dangerous-warning,
+  .browser-toolbox-site-rule-error,
+  .browser-toolbox-site-rule-warning {
     font-weight: 700;
   }
 }
@@ -1095,6 +1138,7 @@ button.primary:hover:not(:disabled) {
 /* 改版 1（三栏流 · Porcelain & Ice-Sky Crystal Glass）完整样式收口 */
 html:has(body.browser-toolbox-settings-page),
 body.browser-toolbox-settings-page {
+  --settings-primary-ink: var(--bt-accent-contrast);
   --toolbox-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   --toolbox-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   font-family: var(--toolbox-font-sans);
@@ -1105,7 +1149,7 @@ body.browser-toolbox-settings-page {
 }
 
 body.browser-toolbox-settings-page {
-  --toolbox-focus: color-mix(in srgb, var(--bt-accent) 35%, transparent);
+  --toolbox-focus: var(--bt-text);
   --toolbox-green: var(--bt-success);
   --toolbox-green-soft: var(--bt-success-soft);
   --toolbox-shadow: 0 2px 10px color-mix(in srgb, var(--bt-text) 5%, transparent);
@@ -1465,7 +1509,7 @@ body.browser-toolbox-settings-page {
 }
 
 /* 冰晶圆角胶囊选中态：用柔和微渐变和细边框代替贴边弯钩，避免与 hover 撞色 */
-.browser-toolbox-settings-page .browser-toolbox-nav-item[aria-selected="true"] {
+.browser-toolbox-settings-page .browser-toolbox-nav-item[aria-current="page"] {
   border-color: var(--toolbox-nav-active-border);
   background: var(--toolbox-nav-active-bg);
   color: var(--toolbox-nav-active-text);
@@ -1473,7 +1517,7 @@ body.browser-toolbox-settings-page {
   font-weight: 620;
 }
 
-.browser-toolbox-settings-page .browser-toolbox-nav-item[aria-selected="true"] .browser-toolbox-nav-icon {
+.browser-toolbox-settings-page .browser-toolbox-nav-item[aria-current="page"] .browser-toolbox-nav-icon {
   color: var(--toolbox-accent);
 }
 
@@ -1493,7 +1537,7 @@ body.browser-toolbox-settings-page {
   stroke-width: 1.75;
 }
 
-.browser-toolbox-settings-page .browser-toolbox-nav button:not([aria-selected="true"]):hover {
+.browser-toolbox-settings-page .browser-toolbox-nav button:not([aria-current="page"]):hover {
   border-color: var(--toolbox-border);
   background: var(--toolbox-surface-subtle);
   color: var(--toolbox-text);
@@ -1521,8 +1565,7 @@ body.browser-toolbox-settings-page {
   min-height: 54px;
   padding: 8px clamp(18px, 2.5vw, 30px);
   border-bottom: 1px solid var(--toolbox-border);
-  background: rgb(255 255 255 / 92%);
-  backdrop-filter: blur(12px);
+  background: var(--bt-surface-card);
 }
 
 .browser-toolbox-settings-page .browser-toolbox-workspace-search {
@@ -1595,17 +1638,34 @@ body.browser-toolbox-settings-page {
 }
 
 .browser-toolbox-settings-page .browser-toolbox-save-hint {
-  display: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  flex: 1 1 18em;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--toolbox-text);
+  font-size: 12.5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .browser-toolbox-settings-page .browser-toolbox-save-hint {
+    /* 窄屏保存栏纵向排列，取消横向布局使用的基准宽度。 */
+    flex: 0 1 auto;
+  }
 }
 
 .browser-toolbox-settings-page #dirty-status {
-  color: #b45309;
+  color: var(--bt-warning-text);
   font-size: 12.5px;
   font-weight: 500;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-save-bar > .browser-toolbox-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin: 0;
@@ -1941,7 +2001,6 @@ body.browser-toolbox-settings-page {
 .browser-toolbox-settings-page .browser-toolbox-mouse-gesture-card[role="button"]:hover,
 .browser-toolbox-settings-page .browser-toolbox-mouse-gesture-card[role="button"]:focus-visible {
   background: var(--toolbox-surface-subtle);
-  outline: none;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-mouse-gesture-card.is-selected {
@@ -2028,7 +2087,6 @@ body.browser-toolbox-settings-page {
 .browser-toolbox-settings-page .browser-toolbox-mouse-advanced summary:focus-visible {
   background: var(--toolbox-accent-soft);
   color: var(--toolbox-accent);
-  outline: none;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-mouse-advanced-body {
@@ -2325,6 +2383,7 @@ body.browser-toolbox-settings-page {
 }
 
 .browser-toolbox-settings-page .browser-toolbox-check > input[type="checkbox"]:checked::after {
+  background: var(--bt-accent-contrast);
   transform: translateX(16px);
 }
 
@@ -2747,7 +2806,11 @@ body.browser-toolbox-settings-page {
   top: 2px;
   width: 4px;
   height: 8px;
-  border: solid #ffffff;
+  /* 表格内的勾选框不继承滑动开关的圆形底色。 */
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  border: solid var(--bt-accent-contrast);
   border-width: 0 2px 2px 0;
   transform: rotate(42deg);
 }
@@ -2787,10 +2850,6 @@ body.browser-toolbox-settings-page {
     --toolbox-nav-active-border: color-mix(in srgb, var(--bt-accent) 38%, transparent);
     --toolbox-nav-active-text: var(--bt-text);
     --toolbox-nav-active-shadow: 0 2px 10px rgb(0 0 0 / 26%);
-  }
-
-  .browser-toolbox-settings-page .browser-toolbox-workspace-bar {
-    background: color-mix(in srgb, var(--bt-surface-card) 92%, transparent);
   }
 
   .browser-toolbox-settings-page .browser-toolbox-canvas-frame {
@@ -3020,6 +3079,15 @@ body.browser-toolbox-settings-page {
 .browser-toolbox-settings-page .browser-toolbox-binding-thumb-cell {
   grid-column: 1;
   grid-row: 1;
+}
+
+/* 缩略图改用原生按钮后，保留原有轨迹绘制空间。 */
+.browser-toolbox-settings-page #mouse-bindings button.browser-toolbox-gesture-thumb {
+  padding: 0;
+}
+
+.browser-toolbox-settings-page #missing-rocker-bindings[hidden] {
+  display: none;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-gesture-thumb {

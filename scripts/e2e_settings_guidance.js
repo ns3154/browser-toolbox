@@ -134,8 +134,12 @@ try {
     if (!vomnibar) await delay(100);
   }
   assert(vomnibar, "普通网页应能通过 o 打开搜索栏");
-  await vomnibar.waitForSelector("#vomnibar-search");
-  await vomnibar.type("#vomnibar-search", "g synthetic query");
+  // 激活时会清空输入框，等搜索栏自行获得焦点后再逐键输入。
+  await vomnibar.waitForFunction(
+    () => document.hasFocus() && document.activeElement?.id === "vomnibar-search",
+    { timeout: 10000 },
+  );
+  await fixture.keyboard.type("g synthetic query");
   await vomnibar.waitForFunction(
     () => document.querySelector("#vomnibar-completions")?.textContent.includes("synthetic query"),
     {
@@ -149,24 +153,52 @@ try {
     `默认搜索输入期间不应请求在线联想：${JSON.stringify(suggestions)}`,
   );
   let submittedSearch = "";
-  const interceptSearch = (request) => {
+  let submittedRequest;
+  let abortCompleted = false;
+  let requestFailed = false;
+  const interceptions = [];
+  const interceptSearch = async (request) => {
     if (request.isNavigationRequest() && request.url().startsWith("https://google.com/search?")) {
+      if (submittedRequest || request.frame() !== fixture.mainFrame()) {
+        errors.push("搜索导航重复或来自子框架");
+        await request.abort();
+        return;
+      }
+      submittedRequest = request;
       submittedSearch = request.url();
-      request.abort();
+      await request.abort();
+      abortCompleted = true;
+    } else if (/^https?:/.test(request.url()) && !request.url().startsWith(fixtureUrl)) {
+      errors.push("搜索页出现未预期的外部请求");
+      await request.abort();
     } else {
-      request.continue();
+      await request.continue();
     }
   };
-  fixture.on("request", interceptSearch);
+  fixture.on("requestfailed", (request) => {
+    if (request === submittedRequest) requestFailed = true;
+  });
+  fixture.on("request", (request) => {
+    const action = interceptSearch(request).catch(() => {
+      errors.push("搜索请求拦截操作失败");
+    });
+    interceptions.push(action);
+    return action;
+  });
   await fixture.setRequestInterception(true);
   await fixture.keyboard.press("Enter");
-  for (let attempt = 0; attempt < 100 && !submittedSearch; attempt++) await delay(100);
+  // 地址、中止调用和同一请求的失败事件共用原来的观察预算。
+  for (let attempt = 0; attempt < 100 && !(abortCompleted && requestFailed); attempt++) {
+    await delay(100);
+  }
   assert(
     submittedSearch && new URL(submittedSearch).searchParams.get("q") === "synthetic query",
     `提交时应打开 Google 搜索地址：${submittedSearch}`,
   );
-  fixture.off("request", interceptSearch);
-  await fixture.setRequestInterception(false);
+  assert(
+    abortCompleted && requestFailed && !submittedRequest.response(),
+    "Google 搜索主框架请求应在本地完成中止且没有响应",
+  );
   await options.bringToFront();
   const oldSearch = "bd: https://www.baidu.com/s?wd=%s 百度";
   await edit("#search-engines", oldSearch);
@@ -238,11 +270,28 @@ try {
   await options.setViewport({ width: 1280, height: 720 });
   await edit("#key-mappings", "map q scrollDown");
   await save();
-  await fixture.goto(fixtureUrl, { waitUntil: "load" });
-  await fixture.bringToFront();
+  // 保留搜索页的离线拦截，避免复用中止导航后可能载入错误文档的标签。
+  const keyboardPage = await browser.newPage();
+  keyboardPage.on("pageerror", (error) => errors.push(error.message));
+  await keyboardPage.bringToFront();
+  const response = await keyboardPage.goto(fixtureUrl, { waitUntil: "load", timeout: 30000 });
+  assert(
+    response?.status() === 200 && response.url() === fixtureUrl &&
+      response.request().isNavigationRequest() &&
+      response.request().frame() === keyboardPage.mainFrame() &&
+      await keyboardPage.evaluate(
+        (url) =>
+          location.href === url && document.readyState === "complete" &&
+          document.title === "键盘导航测试" &&
+          document.querySelector("h1")?.textContent === "本地测试页面",
+        fixtureUrl,
+      ),
+    "键盘测试应载入本轮本地主文档并确认测试页标记",
+  );
+  await keyboardPage.bringToFront();
   await delay(1000);
-  await fixture.keyboard.press("q");
-  await fixture.waitForFunction(() => scrollY > 0, { polling: 100, timeout: 10000 });
+  await keyboardPage.keyboard.press("q");
+  await keyboardPage.waitForFunction(() => scrollY > 0, { polling: 100, timeout: 10000 });
   console.log("通过：键盘三步引导、命令入口和保存后自定义快捷键");
 
   await options.bringToFront();
@@ -317,6 +366,8 @@ try {
     ) => patterns.includes(value)),
     `保存重载后规则应保留：${JSON.stringify(patterns)}`,
   );
+  await fixture.close();
+  await Promise.all(interceptions);
   assert(errors.length === 0, `页面出现未处理错误：${JSON.stringify(errors)}`);
   console.log("通过：桌面与窄视口新增规则定位、编辑及保存");
   console.log(`设置引导 E2E 全部通过：${await browser.version()}`);

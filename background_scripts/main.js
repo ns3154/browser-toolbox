@@ -45,6 +45,8 @@ import { TabFullTextSearchCoordinator } from "./browser_toolbox/tab_full_text_se
 import { TabFullTextDraft } from "./browser_toolbox/tab_full_text_draft.js";
 import { LinkShare } from "./browser_toolbox/link_share.js";
 import { TabListOrigin } from "./browser_toolbox/tab_list_origin.js";
+import "./browser_toolbox/tab_batch.js";
+import { openPageAction } from "./browser_toolbox/page_actions.js";
 import "./browser_toolbox/gesture_frame_coordinator.js";
 import "./browser_toolbox/runtime_maintenance.js";
 import "../content_scripts/mouse/cursor_controller.js";
@@ -1077,6 +1079,13 @@ const GESTURE_PORT_HANDLERS = new Set([
 ]);
 
 const sendRequestHandlers = {
+  "browserToolbox.pageAction"(request, sender) {
+    return openPageAction(request, sender, {
+      origin: globalThis.BrowserToolboxTabListOrigin,
+      capture: browserToolboxMarkdownCapture,
+      repository: browserToolboxSettingsRepository,
+    });
+  },
   "browserToolbox.tabListOrigin"(request, sender) {
     if (request.action === "bind" &&
       Object.keys(request).every((key) => ["handler", "action", "tabId"].includes(key))) {
@@ -1094,6 +1103,12 @@ const sendRequestHandlers = {
     if (request.action === "claim") return globalThis.BrowserToolboxLinkShare.claim(sender);
     if (request.action === "revalidate") return globalThis.BrowserToolboxLinkShare.revalidate(sender);
     return { ok: false, code: "INVALID_OPTIONS" };
+  },
+  "browserToolbox.restartTextSearch"(request, sender) {
+    if (Object.keys(request).some((key) => key !== "handler")) {
+      return { ok: false, code: "INVALID_OPTIONS" };
+    }
+    return browserToolboxTabFullTextSearch.restartExpired(sender);
   },
   "browserToolbox.tabFullTextSearchSelected"(request, sender) {
     if (Object.keys(request).some((key) => !["handler", "items"].includes(key))) {
@@ -1557,11 +1572,36 @@ const sendRequestHandlers = {
       return { ok: false, code: "PERMISSION_DENIED" };
     }
     try {
+      // 分发器会改写 tabId。先根据增强开关的独立编号读取原标签，避免排队后才取得新地址。
+      const { enhancementTabId, enhancementWindowId, enhancementSourceKey } = request;
+      let enhancementTab;
+      if (request.action === "patch" && request.patch?.enabled !== false) {
+        if (!Number.isInteger(enhancementTabId) || enhancementTabId < 0 ||
+          !Number.isInteger(enhancementWindowId) || enhancementWindowId < 0) {
+          return { ok: false, code: "INVALID_OPTIONS" };
+        }
+        const tab = await chrome.tabs.get(enhancementTabId);
+        // 弹窗最后一次核对与后台收到消息之间也可能发生跳转。
+        if (!tab?.url || tab.pendingUrl || tab.windowId !== enhancementWindowId ||
+          enhancementSourceKey !== await BrowserToolboxSettingsPolicy.sessionSourceKey(tab.url)) {
+          return { ok: false, code: "SESSION_UPDATE_FAILED" };
+        }
+        enhancementTab = { id: enhancementTabId, windowId: tab.windowId, url: tab.url };
+      }
       await browserToolboxSettingsRepository.ensureLoaded(BrowserToolboxCommandRegistry);
       if (request.action === "restore") await browserToolboxSettingsRepository.clearSessionOverrides();
       else if (request.action === "patch") {
         const patch = BrowserToolboxSettingsPolicy.validateSessionOverrides(request.patch, { strict: true });
-        await browserToolboxSettingsRepository.updateSessionOverrides((current) => ({ ...current, ...patch }));
+        if (Object.keys(patch).length === 1 && patch.enabled === false) {
+          await browserToolboxSettingsRepository.updateSessionOverrides((current) => ({ ...current, ...patch }));
+        } else {
+          if (!enhancementTab || Object.hasOwn(patch, "enabled")) {
+            return { ok: false, code: "INVALID_OPTIONS" };
+          }
+          await browserToolboxSettingsRepository.updateSessionOverrides((current) => ({ ...current, ...patch }), {
+            enhancementTab, registry: BrowserToolboxCommandRegistry,
+          });
+        }
       } else return { ok: false, code: "INVALID_OPTIONS" };
       return { ok: true };
     } catch (_) {
@@ -1610,15 +1650,31 @@ const sendRequestHandlers = {
       (request.source != null &&
         !globalThis.BrowserToolboxToolContract.SOURCES.includes(request.source))
     ) return null;
-    const consumed = await browserToolboxToolInputTokenStore.consume(
-      request.token,
-      request.toolId,
-      request.source ?? null,
-      (value) => value?.toolId === request.toolId && value?.source === (request.source ?? value.source) &&
-        browserToolboxSmartSelection.authorizeInput(request.token, value, sender),
-    );
-    if (consumed) browserToolboxSmartSelection.received(request.token, sender);
-    return consumed;
+    const { token, toolId, source } = request;
+    const coordinator = browserToolboxSmartSelection;
+    const store = browserToolboxToolInputTokenStore;
+    const pending = coordinator.pending.get(token);
+    let selection = null;
+    const consumed = await store.consume(token, toolId, source ?? null, (value) => {
+      if (value?.toolId !== toolId || (source != null && value.source !== source)) return false;
+      // 原生右键也使用 selection 来源，只有智能划词需要绑定原端口授权。
+      if (value.smartSelection === true) {
+        if (!pending) return false;
+        selection = value;
+      }
+      return coordinator.authorizeInput(token, value, sender);
+    });
+    if (!consumed) return null;
+    if (selection) {
+      // 删除回执在途时来源和工作台都可能失效。双侧对比由 received 单独复核，不能重复授权。
+      if (coordinator.pending.get(token) !== pending) return null;
+      if (!pending.mark && !await coordinator.authorizeInput(token, selection, sender)) return null;
+      if (
+        coordinator.pending.get(token) !== pending || !pending.session.alive || pending.revoked ||
+        pending.documentId || selection.expiresAt <= store.now()
+      ) return null;
+    }
+    return coordinator.received(token, sender, consumed);
   },
   async "browserToolbox.ackToolInput"(request, sender) {
     if (typeof request?.token !== "string") return false;
@@ -1923,6 +1979,12 @@ Utils.addChromeRuntimeOnMessageListener(
       return;
     }
     if (sender.url?.split(/[?#]/)[0] === chrome.runtime.getURL("pages/tab_full_text_search.html")) {
+      if (request.handler === "browserToolbox.restartTextSearch") {
+        return sendRequestHandlers[request.handler](request, sender);
+      }
+      return { ok: false, code: "PERMISSION_DENIED" };
+    }
+    if (request.handler === "browserToolbox.restartTextSearch") {
       return { ok: false, code: "PERMISSION_DENIED" };
     }
     if (sender.url?.split(/[?#]/)[0] === chrome.runtime.getURL("pages/smart_selection_page.html") &&
@@ -1999,6 +2061,7 @@ Utils.addChromeRuntimeOnMessageListener(
         "browserToolbox.commandPanel",
         "browserToolbox.invoke",
         "browserToolbox.markdownAction",
+        "browserToolbox.pageAction",
         "browserToolbox.tabFullTextSearchPopup",
         "browserToolbox.tabListOrigin",
         "browserToolbox.commandRegistry",
@@ -2013,6 +2076,7 @@ Utils.addChromeRuntimeOnMessageListener(
         "browserToolbox.runtimeMaintenance",
         "browserToolbox.message",
         "browserToolbox.tabFullTextSearchSelected",
+        "browserToolbox.pageAction",
         "browserToolbox.tabFullTextSearchPopup",
         "browserToolbox.tabListOrigin",
         "browserToolbox.linkShare",

@@ -3,7 +3,13 @@ html {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scroll-padding: 46px 0 76px;
+  scroll-padding: 46px 0 56px;
+}
+html:has(#browser-toolbox-action-status:not([hidden])) {
+  scroll-padding-top: 98px;
+}
+html:has(#browser-toolbox-footer-status:not([hidden])) {
+  scroll-padding-bottom: 96px;
 }
 
 /* 动作弹窗使用主题语义令牌，内容高度由浏览器按可用空间确定。 */
@@ -216,10 +222,10 @@ html::-webkit-scrollbar-thumb {
   order: 2;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
-  margin: 8px 14px 0;
-  padding: 8px 10px;
+  margin: 5px 14px 0;
+  padding: 5px 8px;
   border: 1px solid var(--bt-border);
   border-radius: 8px;
   background: var(--bt-action-drawer);
@@ -270,19 +276,63 @@ html::-webkit-scrollbar-thumb {
 }
 .browser-toolbox-action-page .browser-toolbox-copy-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 2fr) minmax(max-content, 1fr);
   gap: 6px;
   min-width: 0;
 }
 .browser-toolbox-action-page .browser-toolbox-copy-row button {
   min-width: 0;
-  min-height: 30px;
+  min-height: 27px;
+  padding-block: 3px;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 .browser-toolbox-action-page .browser-toolbox-copy-row button:disabled {
   opacity: .55;
   cursor: not-allowed;
+}
+.browser-toolbox-action-page #page-actions:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.browser-toolbox-action-page #page-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px;
+  color: var(--bt-text);
+  background: var(--bt-surface-card);
+  border: 1px solid var(--bt-border-subtle);
+  border-radius: 6px;
+  box-shadow: none;
+  font: 550 11.5px/1.25 system-ui, sans-serif;
+  text-shadow: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.browser-toolbox-action-page #page-actions svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--bt-accent);
+}
+.browser-toolbox-action-page #page-actions button:hover:not(:disabled) {
+  background: var(--bt-accent-soft);
+  border-color: var(--bt-accent);
+}
+.browser-toolbox-action-page #page-actions button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+@media (max-width: 340px) {
+  .browser-toolbox-action-page #page-actions button {
+    flex-direction: column;
+  }
 }
 .browser-toolbox-action-page .browser-toolbox-format-row {
   display: grid;
@@ -416,6 +466,21 @@ html::-webkit-scrollbar-thumb {
 }
 .browser-toolbox-action-page #browser-toolbox-controls.is-site-disabled {
   border-color: color-mix(in srgb, var(--bt-danger) 30%, var(--bt-border-subtle));
+}
+/* 没有站点额外停用项时，管理按钮与站点同排，不为留空的状态另占一行。 */
+@media (min-width: 300px) {
+  .browser-toolbox-action-page #browser-toolbox-controls:has(.browser-toolbox-site-status:empty) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-site-main:has(.browser-toolbox-site-status:empty) {
+    margin-top: 0;
+  }
+  .browser-toolbox-action-page .browser-toolbox-site-status:empty {
+    display: none;
+  }
 }
 .browser-toolbox-action-page .browser-toolbox-site-heading-row {
   display: flex;
@@ -574,9 +639,6 @@ html::-webkit-scrollbar-thumb {
 .browser-toolbox-action-page .browser-toolbox-restricted-card:not([style*="none"]) {
   display: flex !important;
 }
-.browser-toolbox-action-page:has(.browser-toolbox-restricted-card[style*="block"]) .browser-toolbox-session-controls {
-  order: 3;
-}
 .browser-toolbox-action-page .browser-toolbox-restricted-icon {
   display: grid;
   flex: 0 0 20px;
@@ -605,7 +667,7 @@ html::-webkit-scrollbar-thumb {
   padding: 5px 14px 0;
 }
 .browser-toolbox-action-page #browser-toolbox-tools {
-  order: 4;
+  order: 2;
   padding: 5px 14px 0;
 }
 .browser-toolbox-action-page .browser-toolbox-section-heading {
@@ -628,6 +690,14 @@ html::-webkit-scrollbar-thumb {
   font-size: 11px;
   font-weight: 600;
   line-height: 1.3;
+}
+.browser-toolbox-action-page #browser-toolbox-enhancement-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.browser-toolbox-action-page #browser-toolbox-enhancement-title > span + span {
+  font-weight: 400;
 }
 .browser-toolbox-action-page .browser-toolbox-section-count {
   color: var(--bt-subtle);
@@ -751,15 +821,6 @@ html::-webkit-scrollbar-thumb {
   background: var(--bt-accent-contrast);
 }
 
-.browser-toolbox-action-page .browser-toolbox-text-link {
-  color: var(--bt-accent-strong);
-  font-size: 11px;
-  font-weight: 500;
-  text-decoration: none;
-}
-.browser-toolbox-action-page .browser-toolbox-text-link:hover {
-  text-decoration: underline;
-}
 .browser-toolbox-action-page .browser-toolbox-tool-buttons {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -814,8 +875,8 @@ html::-webkit-scrollbar-thumb {
   z-index: 10;
   order: 5;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px 6px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.25fr) minmax(0, .85fr);
+  gap: 2px 4px;
   margin-top: 6px;
   padding: 5px 12px;
   border-top: 1px solid var(--bt-border-subtle);
@@ -832,11 +893,11 @@ html::-webkit-scrollbar-thumb {
 .browser-toolbox-action-page .browser-toolbox-footer-link {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
+  justify-content: center;
+  gap: 4px;
   min-width: 0;
-  min-height: 24px;
-  padding: 2px 8px;
+  min-height: 28px;
+  padding: 2px 4px;
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
@@ -857,10 +918,11 @@ html::-webkit-scrollbar-thumb {
   overflow-wrap: break-word;
   word-break: normal;
 }
-.browser-toolbox-action-page #browser-toolbox-action-status {
+.browser-toolbox-action-page :is(#browser-toolbox-action-status, #browser-toolbox-tool-status, #browser-toolbox-footer-status) {
   grid-column: 1 / -1;
-  margin: 0 8px;
+  margin: 0;
   color: var(--bt-danger-text, var(--bt-danger));
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 .browser-toolbox-action-page .browser-toolbox-footer-link:hover:not(:disabled),
@@ -892,6 +954,26 @@ html::-webkit-scrollbar-thumb {
   outline: none;
 }
 
+/* 会话范围和较长的译文可以换行。常规弹窗先给文字让出横向空间，保留控件的最小高度。 */
+@media (min-width: 300px) and (max-width: 400px) {
+  .browser-toolbox-action-page #browser-toolbox-controls,
+  .browser-toolbox-action-page .browser-toolbox-session-controls {
+    padding: 3px 7px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-session-heading-row {
+    column-gap: 6px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-action-footer {
+    padding: 3px 10px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-footer-link {
+    padding: 1px 4px;
+    gap: 4px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-tool-buttons {
+    row-gap: 4px;
+  }
+}
 @media (max-width: 360px) {
   .browser-toolbox-action-page .browser-toolbox-action-brand,
   .browser-toolbox-action-page #browser-toolbox-enhancement-summary,
@@ -920,8 +1002,8 @@ html::-webkit-scrollbar-thumb {
     right: 8px;
   }
   .browser-toolbox-action-page .browser-toolbox-tool-card {
-    gap: 6px;
-    padding: 5px 8px;
+    gap: 4px;
+    padding: 3px 5px;
   }
 }
 @media (max-width: 360px), (max-height: 420px) {
@@ -949,6 +1031,18 @@ html::-webkit-scrollbar-thumb {
   }
 }
 @media (max-width: 340px) {
+  /* 全文入口译文较长时，先收窄留白，品牌可按词换行。 */
+  .browser-toolbox-action-page .browser-toolbox-action-brand {
+    gap: 4px;
+    padding-inline: 10px;
+  }
+  .browser-toolbox-action-page .browser-toolbox-brand-copy h1 {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .browser-toolbox-action-page .browser-toolbox-header-search {
+    padding-inline: 5px;
+  }
   /* 窄屏出现滚动条时，保留瓦片文案的完整可用宽度。 */
   .browser-toolbox-action-page #browser-toolbox-enhancement-summary {
     padding-left: 10px;
@@ -966,6 +1060,11 @@ html::-webkit-scrollbar-thumb {
   }
   .browser-toolbox-action-page .browser-toolbox-tool-card-copy strong {
     font-size: 11.5px;
+  }
+}
+@media (max-width: 310px) {
+  .browser-toolbox-action-page .browser-toolbox-action-footer {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 260px) {

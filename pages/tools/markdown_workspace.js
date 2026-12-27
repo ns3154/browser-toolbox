@@ -74,7 +74,7 @@ function localizedText(zh, zhTw, ja, es, en) {
 }
 
 const splitLabel = () => localizedText("双栏", "雙欄", "分割", "Dividido", "Split");
-const assetsTabLabel = () => localizedText("附件清单", "附件清單", "添付ファイル", "Adjuntos", "Assets");
+const assetsTabLabel = () => t("markdownExportAssetsTab");
 const renderModeLabel = () => localizedText("渲染模式", "渲染模式", "レンダリング", "Render", "Live");
 const zoomOutLabel = () => localizedText("缩小预览字号", "縮小預覽字體", "文字を縮小", "Reducir texto", "Zoom out");
 const zoomInLabel = () => localizedText("放大预览字号", "放大預覽字體", "文字を拡大", "Aumentar texto", "Zoom in");
@@ -86,14 +86,7 @@ const imageNetworkNotice = () => localizedText(
   "Al mostrar imágenes originales, se puede conectar con sus sitios.",
   "Displaying original images may contact their hosts.",
 );
-const noAssetsLabel = () =>
-  localizedText(
-    "当前范围未检测到图片或外部附件。",
-    "目前範圍未偵測到圖片或外部附件。",
-    "この範囲に画像や添付ファイルはありません。",
-    "No se detectaron imágenes ni adjuntos.",
-    "No images or attachments in this scope.",
-  );
+const noAssetsLabel = () => t("markdownExportNoAssets");
 
 function filename(title, suffix) {
   const safe = String(title || "selection").replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")

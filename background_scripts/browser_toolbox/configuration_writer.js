@@ -2544,7 +2544,8 @@
       return this.view(this.lastSnapshot);
     }
 
-    async commitQueued(input, backupBeforeImport = false, restoredCursor = null) {
+    async commitQueued(input, importSource = null, restoredCursor = null) {
+      const backupBeforeImport = Boolean(importSource);
       const retry = {};
       await this.readInternal({ retry });
       const previous = await this.recover();
@@ -2583,6 +2584,13 @@
         }
       }
       const preferIncoming = explicitEdits && !retryUpgrade;
+      if (importSource === "file" && input.toolbox !== undefined) {
+        // 文件无权替换或删除存量同名字段。合并前以队列内重读的配置为准，不取页面基线或本机工作区。
+        input.toolbox = globalThis.BrowserToolboxSettingsMigrations.prepareImportedSettings(
+          input.toolbox,
+          source.toolbox,
+        );
+      }
       const plan = this.planCommit(input, source, { backupBeforeImport, preferIncoming });
       if (retryUpgrade && plan.nextToolbox.general.browserSyncEnabled !== false &&
         itemBytes(KEYS.toolbox, plan.nextToolbox) >= itemBytes(KEYS.toolbox, source.toolbox)) {
@@ -2643,7 +2651,11 @@
       } catch (_) {
         return Promise.reject(error("INVALID_CONFIGURATION"));
       }
-      return this.enqueue(() => this.commitQueued(captured, true));
+      // 仅导入键盘时可以省略设置，显式空值不能被迁移成默认配置覆盖存量。
+      if (!record(captured) || (captured.toolbox !== undefined && !record(captured.toolbox))) {
+        return Promise.reject(error("INVALID_CONFIGURATION"));
+      }
+      return this.enqueue(() => this.commitQueued(captured, "file"));
     }
 
     resolve(choice) {
@@ -3411,10 +3423,14 @@
         if (!equal((await this.storage.local.get(key))[key], backup)) {
           throw error("CONFIGURATION_EXTERNAL_CONFLICT");
         }
-        const snapshot = await this.commitQueued({
-          legacyPatch: clone(backup.snapshot.keyboard),
-          toolbox: restoredToolbox,
-        }, true, restoredCursor);
+        const snapshot = await this.commitQueued(
+          {
+            legacyPatch: clone(backup.snapshot.keyboard),
+            toolbox: restoredToolbox,
+          },
+          "backup",
+          restoredCursor,
+        );
         return {
           snapshot,
           restoredFromKey: key,

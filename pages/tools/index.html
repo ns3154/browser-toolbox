@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="../options.css">
     <link rel="stylesheet" href="tools.css">
     <link rel="stylesheet" href="workbench.css">
+    <link rel="stylesheet" href="qr_workspace.css">
     <link rel="stylesheet" href="time_workspace.css">
     <link rel="stylesheet" href="markdown_workspace.css">
     <link rel="stylesheet" href="markdown/template_view.css">
@@ -31,10 +32,12 @@
     <script type="module" src="index.js"></script>
   </head>
   <body class="browser-toolbox-tools-document">
-    <main class="browser-toolbox-tools-page" data-tool-page="true">
+    <main class="browser-toolbox-tools-page" data-tool-page="true" inert>
       <header class="browser-toolbox-tools-header">
-        <div class="browser-toolbox-tool-heading">
-          <p class="browser-toolbox-eyebrow" data-i18n="browserToolbox">Browser Toolbox</p>
+        <nav class="browser-toolbox-tool-heading workbench-breadcrumb" data-i18n-aria-label="toolWorkbenchNavigation">
+          <span class="browser-toolbox-eyebrow" data-i18n="browserToolbox">Browser Toolbox</span>
+          <a href="../mouse_options.html#toolsOverview" data-i18n="allTools"></a>
+          <span class="workbench-slash" aria-hidden="true">/</span>
           <div class="browser-toolbox-tool-title-row">
             <span id="tool-icon" class="browser-toolbox-tool-icon-wrap" aria-hidden="true"></span>
             <div>
@@ -43,7 +46,7 @@
               <p id="tool-description" class="browser-toolbox-note"></p>
             </div>
           </div>
-        </div>
+        </nav>
         <div id="tool-header-toolbar" class="browser-toolbox-tool-header-toolbar">
           <div id="tool-controls" class="browser-toolbox-tool-controls"></div>
           <div class="browser-toolbox-tool-actions">

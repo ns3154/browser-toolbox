@@ -161,6 +161,8 @@ export function inputPane(ctx, {
   onFile,
 }) {
   let revision = 0;
+  const fileRead = runtime.createFileRead();
+  ctx.signal?.addEventListener("abort", () => fileRead.finish(), { once: true });
   let originalInput = null;
   const file = node("input");
   file.id = id === "tool-input" ? "tool-file" : "tool-file-right";
@@ -207,6 +209,7 @@ export function inputPane(ctx, {
   }
   input.addEventListener("input", (event) => {
     if (event !== originalInput?.event) originalInput = null;
+    fileRead.finish();
     revision++;
     choose.removeAttribute("title");
     redraw();
@@ -227,24 +230,39 @@ export function inputPane(ctx, {
     const [selected] = file.files;
     file.value = "";
     if (!selected) return;
-    const request = ++revision;
     if (selected.size > Math.min(ctx.descriptor.maxInputBytes, runtime.MAX_RENDER_BYTES)) {
+      fileRead.finish();
       ctx.toast(t("toolFileTooLarge"), true);
       return;
     }
+    const request = fileRead.start();
     try {
       const text = await readFile(selected);
-      if (request !== revision) return;
+      if (request !== fileRead.pending) return;
       onFile?.(selected);
       set(text);
       choose.title = selected.name;
     } catch (error) {
-      if (request === revision) ctx.toast(t(error.messageKey || "toolWorkbenchFileError"), true);
+      if (request === fileRead.pending) ctx.toast(t(error.messageKey || "toolWorkbenchFileError"), true);
+    } finally {
+      fileRead.finish(request);
     }
   });
   view.element.append(element, file);
   redraw();
-  return { ...view, input, set, redraw, readValue: () => originalInput?.value ?? input.value };
+  return {
+    ...view,
+    input,
+    set,
+    redraw,
+    readValue: () => originalInput?.value ?? input.value,
+    get pendingFile() {
+      return fileRead.pending;
+    },
+    get interactionRevision() {
+      return revision;
+    },
+  };
 }
 
 export function codeResult(headingId) {

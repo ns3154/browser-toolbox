@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 仅使用合成页面、独立无头配置和受控剪贴板替身；输出不包含选区内容。
 import * as path from "@std/path";
+import { finishSelectionState, installSelectionState } from "./selection_state.js";
+import { confirmSelectionViewport } from "./selection_viewport.js";
 import { startBrowser } from "./e2e_quick_tools.js";
 import { auditNetworkLines } from "./audit_network_usage.js";
 
@@ -118,21 +120,15 @@ try {
     "__testObserveSmartClipboard",
     (matches) => copied.push(matches === true),
   );
-  await source.bringToFront();
-  await source.goto(`${origin}/`, { waitUntil: "load" });
-  await source.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
-  await source.bringToFront();
-  const windowGeometry = await source.evaluate(() => ({
-    outerWidth,
-    outerHeight,
-    innerWidth,
-    innerHeight,
-  }));
-  assert(
-    windowGeometry.outerWidth >= windowGeometry.innerWidth &&
-      windowGeometry.outerHeight >= windowGeometry.innerHeight,
-    "无头窗口实际大小不足以容纳测试视口",
-  );
+  await confirmSelectionViewport(source, "智能划词", async (step) => {
+    await step("首次激活", () => source.bringToFront());
+    await step("加载来源页", () => source.goto(`${origin}/`, { waitUntil: "load" }));
+    await step(
+      "设置视口",
+      () => source.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 }),
+    );
+    await step("激活来源页", () => source.bringToFront());
+  });
   await source.evaluate(() => {
     document.querySelector("#long").textContent = `long-${"x".repeat(20000)}-long-end`;
     document.querySelector("#oversize").textContent = "x".repeat(66 * 1024);
@@ -881,23 +877,27 @@ try {
   await stage("S07 合成点击被拒绝及搜索二次确认", async () => {
     const installed = await worker.evaluate(() => {
       if (!chrome.search?.query) return false;
-      globalThis.__originalSmartSearch = chrome.search.query;
       globalThis.__smartSearchProbe = { calls: 0, matches: false };
-      chrome.search.query = async ({ text, tabId }) => {
+      const intercept = async ({ text, tabId }) => {
         globalThis.__smartSearchProbe.calls++;
         globalThis.__smartSearchProbe.matches = text === globalThis.__smartSearchExpected &&
           Number.isInteger(tabId);
       };
-      return chrome.search.query !== globalThis.__originalSmartSearch;
+      // 专用进程退出前始终拦截，断言失败或迟到提交也不得调用真实引擎。
+      chrome.search.query = intercept;
+      return chrome.search.query === intercept;
     });
     assert(installed, "无法安全拦截搜索引擎调用");
+    const previous = new Set(browser.targets());
+    await worker.evaluate(installSelectionState);
+    let frame;
     try {
       await selectAll("#text");
       const expected = await source.evaluate(() => getSelection().toString());
       await worker.evaluate((text) => {
         globalThis.__smartSearchExpected = text;
       }, expected);
-      const frame = await panelOpen();
+      frame = await panelOpen();
       await frame.evaluate(() => document.querySelector('[data-action="more"]').click());
       await sleep(250);
       assert(!await frame.$('[data-action="search"]'), "合成点击误触发浮窗操作");
@@ -905,6 +905,17 @@ try {
       await frame.waitForSelector('[data-action="search"]');
       await clickAction(frame, '[data-action="search"]');
       await frame.waitForSelector('[data-action="confirmSearch"]');
+      await frame.evaluate(() => {
+        const button = document.querySelector('[data-action="confirmSearch"]');
+        const state = globalThis.__smartConfirmInput = { down: false, up: false, clicked: false };
+        for (
+          const [event, key] of [["pointerdown", "down"], ["pointerup", "up"], ["click", "clicked"]]
+        ) {
+          button.addEventListener(event, (e) => {
+            if (e.isTrusted) state[key] = true;
+          }, true);
+        }
+      });
       assert(
         await worker.evaluate(() => globalThis.__smartSearchProbe.calls === 0),
         "确认之前调用了搜索引擎",
@@ -921,16 +932,23 @@ try {
         ),
         "确认后未按预期调用搜索引擎一次",
       );
+    } catch (error) {
+      const input = await frame?.evaluate(() => {
+        const state = globalThis.__smartConfirmInput;
+        return state && {
+          down: state.down === true,
+          up: state.up === true,
+          clicked: state.clicked === true,
+        };
+      }).catch(() => null);
+      console.error("划词确认按钮输入", JSON.stringify(input ?? null));
+      throw error;
     } finally {
-      await worker.evaluate(() => {
-        if (globalThis.__originalSmartSearch) {
-          chrome.search.query = globalThis.__originalSmartSearch;
-        }
-        delete globalThis.__originalSmartSearch;
-        delete globalThis.__smartSearchExpected;
-      });
+      const trace = await worker.evaluate(finishSelectionState).catch(() => null);
+      console.log("划词搜索目标状态", JSON.stringify(trace));
+      await worker.evaluate(() => delete globalThis.__smartSearchExpected);
       for (const page of await browser.pages()) {
-        if (page !== source && page !== options && page.url() === "about:blank") await page.close();
+        if (!previous.has(page.target()) && page.url() === "about:blank") await page.close();
       }
       await source.bringToFront();
       await close();
@@ -978,7 +996,9 @@ try {
           sourceFocused: document.hasFocus(),
         };
       }).catch(() => null);
-      throw new Error(`工具工作台未接收到选区输入：${JSON.stringify(diagnostics)}`, { cause: error });
+      throw new Error(`工具工作台未接收到选区输入：${JSON.stringify(diagnostics)}`, {
+        cause: error,
+      });
     }
     assert(
       await waitForResource(workspaceTarget),
@@ -1200,6 +1220,12 @@ try {
     await settingsControl("toolsOverview", "zh_CN", "settings-tools.png", false);
   }
   assert(blocked.length === 0, `发现 ${blocked.length} 个被阻止的外部请求`);
+  assert(
+    await worker.evaluate(() =>
+      globalThis.__smartSearchProbe.calls === 1 && globalThis.__smartSearchProbe.matches
+    ),
+    "搜索回执之后发生额外调用",
+  );
   checkErrors();
   console.log("无头专项完成；系统原生菜单可视点击、真实系统剪贴板、系统输入法和真实读屏另行验收。");
 } finally {

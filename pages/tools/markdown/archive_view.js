@@ -23,6 +23,7 @@ const fallback = {
   markdownZipSavePartial: "Save partial ZIP",
   markdownZipSeparate: "Separate documents",
   markdownZipMerged: "Merge documents",
+  markdownExportSelected: "Selected",
   markdownZipSaved: "Saved",
   markdownZipFailed: "Not saved",
   markdownZipExcluded: "Excluded",
@@ -199,9 +200,11 @@ export function mountArchiveView(
       ).length;
     const excluded = plan.filter((item) => !item.selected && item.allowed).length;
     const blocked = plan.filter((item) => !item.allowed).length;
-    summary.textContent = `${text("markdownZipSaved")} ${saved}/${selected} · ${
-      text("markdownZipFailed")
-    } ${missing} · ${text("markdownZipExcluded")} ${excluded} · ${
+    // 确认前只统计可勾选项，开始后以本次选中的附件为保存目标。
+    const progress = started
+      ? `${text("markdownZipSaved")} ${saved}/${selected} · ${text("markdownZipFailed")} ${missing}`
+      : `${text("markdownExportSelected")} ${selected}/${plan.length - blocked}`;
+    summary.textContent = `${progress} · ${text("markdownZipExcluded")} ${excluded} · ${
       text("markdownZipBlocked")
     } ${blocked}`;
     for (const item of plan) {

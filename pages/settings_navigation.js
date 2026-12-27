@@ -91,17 +91,14 @@
         const subnav = this.document.createElement("div");
         subnav.id = `browser-toolbox-subnav-${group.id}`;
         subnav.className = "browser-toolbox-nav-items";
-        subnav.setAttribute("role", "tablist");
-        subnav.setAttribute("aria-orientation", "vertical");
+        subnav.setAttribute("role", "group");
         subnav.setAttribute("aria-labelledby", category.id);
-        subnav.dataset.i18nAriaLabel = group.labelKey;
         subnav.hidden = true;
         for (const section of sectionsByGroup.get(group.id) || []) {
           const button = this.document.createElement("button");
           button.className = "browser-toolbox-nav-item";
           button.type = "button";
           button.dataset.section = section.id;
-          button.setAttribute("aria-selected", "false");
           const iconFactory = globalThis.BrowserToolboxToolIcons;
           if (iconFactory?.createIcon) {
             button.appendChild(iconFactory.createIcon(SECTION_ICON_NAMES[section.id], {
@@ -204,15 +201,6 @@
         );
         matchedSections += groupMatchesCount;
       }
-      const visible = this.focusableButtons();
-      const activeIsVisible = visible.includes(this.activeButton);
-      for (const button of this.buttons) {
-        button.setAttribute(
-          "tabindex",
-          button === this.activeButton && activeIsVisible ? "0" : "-1",
-        );
-      }
-      if (!activeIsVisible) visible[0]?.setAttribute("tabindex", "0");
       return { query: this.searchQuery, matchedSections, totalSections: this.buttons.length };
     }
 
@@ -221,15 +209,13 @@
      * @returns {SettingsNavigation} 当前控制器。
      */
     init() {
-      this.root.setAttribute("role", "navigation");
-      this.root.setAttribute("aria-orientation", "vertical");
       this.categories.forEach((category) => this.configureCategory(category));
-      this.buttons.forEach((button, index) => this.configureButton(button, index));
+      this.buttons.forEach((button) => this.configureButton(button));
       const hashButton = this.buttons.find((button) =>
         button.dataset.section === this.sectionFromHash()
       );
       const selectedButton = this.buttons.find((button) =>
-        button.getAttribute("aria-selected") === "true"
+        button.getAttribute("aria-current") === "page"
       );
       this.activate(hashButton || selectedButton || this.buttons[0], { updateHash: false });
       globalThis.addEventListener?.("hashchange", this.handleHashChange);
@@ -253,9 +239,9 @@
           category.focus();
           return;
         }
-          const first = [...(group?.querySelectorAll(
-            ".browser-toolbox-nav-item[data-section]",
-          ) || [])].find((item) => !item.hidden);
+        const first = [...(group?.querySelectorAll(
+          ".browser-toolbox-nav-item[data-section]",
+        ) || [])].find((item) => !item.hidden);
         if (first) this.activate(first, { focus: true });
       });
       category.addEventListener("keydown", (event) => {
@@ -290,21 +276,18 @@
       });
     }
 
-    configureButton(button, index) {
+    configureButton(button) {
       const name = button.dataset.section;
       const panel = this.panels.find((candidate) => candidate.dataset.panel === name);
       const tabId = `browser-toolbox-tab-${name}`;
       const panelId = `browser-toolbox-panel-${name}`;
       button.id = tabId;
+      // 普通导航保留原生 Tab 顺序，隐藏的按钮和折叠的分组由浏览器跳过。
       button.type = "button";
-      button.setAttribute("role", "tab");
       button.setAttribute("aria-controls", panelId);
-      button.setAttribute("tabindex", index === 0 ? "0" : "-1");
       if (panel) {
         panel.id = panelId;
-        panel.setAttribute("role", "tabpanel");
         panel.setAttribute("aria-labelledby", tabId);
-        panel.tabIndex = 0;
       }
       button.addEventListener("click", () => this.activate(button));
       button.addEventListener("keydown", (event) => {
@@ -355,9 +338,8 @@
       button.hidden = false;
       this.expandOnly(group);
       for (const item of this.buttons) {
-        const selected = item === button;
-        item.setAttribute("aria-selected", String(selected));
-        item.setAttribute("tabindex", selected ? "0" : "-1");
+        if (item === button) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
       }
       for (const panel of this.panels) panel.hidden = panel.dataset.panel !== name;
       this.activeButton = button;

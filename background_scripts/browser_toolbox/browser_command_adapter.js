@@ -82,8 +82,8 @@ import * as userSearchEngines from "../user_search_engines.js";
           if (Object.hasOwn(sender || {}, "tabListPanelSender")) {
             const panel = sender.tabListPanelSender;
             return panel?.tab
-              ? await origin.openPanelTab(panel.tab, sender.tabListPanelSource)
-              : await origin.openPanelPopup(panel, sender.tabListPanelSource);
+              ? await origin.openPanelTab(panel.tab, sender.tabListPanelSource, sender.commandPanelView)
+              : await origin.openPanelPopup(panel, sender.tabListPanelSource, sender.commandPanelView);
           }
           if (!sender?.tab && sender?.url?.split(/[?#]/, 1)[0] === chrome.runtime.getURL("pages/action.html")) {
             return await origin.openPopup(sender);
@@ -138,6 +138,7 @@ import * as userSearchEngines from "../user_search_engines.js";
         }
         return await coordinator.openCommand({
           tab, sender: originalSender, ...(popupSource ? { popupSource } : {}),
+          ...(sender?.commandPanelView === "clips" ? { showClips: true } : {}),
         });
       }
       if (invocation.commandName === "BrowserToolbox.openTool" &&

@@ -468,5 +468,14 @@ export function createActionLinks({
     for (const remove of removals.splice(0)) remove();
     copy?.destroy();
   }
-  return { bind, hasValidSource: () => Boolean(source) && !reason && !destroyed, destroy };
+  return {
+    bind,
+    hasValidSource: () => Boolean(source) && !reason && !destroyed,
+    readyForPageAction: async () => {
+      const snapshot = source;
+      if (!snapshot || reason || destroyed || snapshot.incognito !== false) return false;
+      return (await originBinding)?.ok === true && source === snapshot && !reason && !destroyed;
+    },
+    destroy,
+  };
 }

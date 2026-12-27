@@ -9,6 +9,7 @@ import "../../lib/browser_toolbox/value_utils.js";
 import "../../background_scripts/browser_toolbox/settings_storage.js";
 import "../settings_error_formatter.js";
 import {
+  applyOptionsLanguage,
   bindOptionsForm,
   getSettingsFromForm,
   maintainNewTabUrlView,
@@ -104,6 +105,7 @@ export async function startOptionsController() {
   form.inert = true;
   try {
     await BrowserToolboxI18n.applyStoredLocale(document);
+    applyOptionsLanguage();
     document.querySelector("#shortcut-to-save-all").textContent = KeyboardUtils.platform === "Mac"
       ? "Cmd-Enter"
       : "Ctrl-Enter";
@@ -124,12 +126,13 @@ export async function startOptionsController() {
   save.addEventListener("click", saveForm);
   document.addEventListener("keydown", (event) => {
     if (
-      event.isComposing || event.keyCode === 229 || event.repeat ||
-      event.key !== "Enter" || !(event.metaKey || event.ctrlKey)
+      event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.repeat ||
+      event.key !== "Enter" || event.metaKey === event.ctrlKey || event.altKey || event.shiftKey ||
+      document.querySelector('dialog[open], [aria-modal="true"]:not(dialog):not([hidden])')
     ) return;
     event.preventDefault();
     saveForm();
-  }, true);
+  });
   globalThis.addEventListener("beforeunload", (event) => {
     if (dirty || busy) event.preventDefault();
   });

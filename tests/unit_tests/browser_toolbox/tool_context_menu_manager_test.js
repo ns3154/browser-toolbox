@@ -142,44 +142,77 @@ context("BrowserToolbox context menu manager", () => {
     const originalUpdateTab = chrome.tabs.update;
     const originalRepository = globalThis.BrowserToolboxSettingsRepositoryInstance;
     globalThis.BrowserToolboxSettingsRepositoryInstance = { ensureLoaded: async () => ({ tools: { enabled: true } }) };
+    const source = {
+      id: 7, index: 2, windowId: 3, incognito: false, active: true,
+      url: "https://example.test/doc", status: "complete",
+    };
+    const menu = {
+      menuItemId: "browser-toolbox.tool.json.format", pageUrl: source.url, editable: false,
+    };
+    const input = '{"ok":true}';
     const opened = [];
     chrome.runtime.getURL = (path) => `chrome-extension://test/${path}`;
+    let created = 0;
     let blank;
     chrome.tabs.create = async (properties) => {
-      if (properties.url === "about:blank") blank = properties;
-      else opened.push(properties);
-      return { id: 42, windowId: 3, incognito: false };
+      // 模拟首次空白导航已提交，创建回执和后续读取分别返回同一标签的独立快照。
+      const tab = {
+        id: 42 + created++, incognito: source.incognito, status: "complete",
+        pinned: false, discarded: false, highlighted: properties.active, ...properties,
+      };
+      if (tab.url === "about:blank") blank = tab;
+      else opened.push(tab);
+      return { ...tab };
     };
-    chrome.tabs.update = async (_id, properties) => opened.push({ ...blank, ...properties });
-    chrome.tabs.get = async () => ({ id: 42, windowId: 3, incognito: false, active: false, url: "about:blank" });
+    chrome.tabs.get = async (id) => {
+      if (id === source.id) return { ...source };
+      assert.equal(blank.id, id);
+      return { ...blank };
+    };
+    chrome.tabs.update = async (id, properties) => {
+      assert.equal(blank.id, id);
+      const tab = { ...blank, ...properties, highlighted: properties.active };
+      opened.push(tab);
+      return { ...tab };
+    };
     const manager = new BrowserToolboxToolContextMenuManager.ToolContextMenuManager({
       contextMenus: {},
       openSettings: () => {},
     });
     try {
-      await manager.handleClick(
-        {
-          menuItemId: "browser-toolbox.tool.json.format",
-          selectionText: '{"ok":true}',
-        },
-        { id: 7, index: 2, windowId: 3, incognito: false },
-      );
+      await manager.handleClick({ ...menu, selectionText: input }, source);
+      assert.equal(1, opened.length);
+      assert.isFalse(blank.active);
       const selectedUrl = new URL(opened[0].url);
+      assert.equal("json.format", selectedUrl.searchParams.get("tool"));
       assert.equal(selectedUrl.searchParams.get("source"), "selection");
       assert.isTrue(Boolean(selectedUrl.searchParams.get("inputToken")));
       assert.equal(opened[0].index, 3);
+      assert.equal(["inputToken", "source", "tool"], [...selectedUrl.searchParams.keys()].sort());
+      assert.isTrue(opened[0].active);
+      const token = selectedUrl.searchParams.get("inputToken");
+      const store = BrowserToolboxToolInputTokenStoreInstance;
+      const consumed = await store.consume(token, "json.format", "selection", (record) => {
+        const target = record?.target;
+        return target?.tabId === opened[0].id && target.windowId === source.windowId &&
+          target.incognito === source.incognito && target.index === opened[0].index;
+      });
+      assert.isTrue(Boolean(consumed));
+      assert.equal(input, consumed.input);
+      assert.equal(source.id, consumed.tabId);
+      assert.equal(null, await store.consume(token, "json.format", "selection"));
 
-      await manager.handleClick(
-        {
-          menuItemId: "browser-toolbox.tool.json.format",
-          selectionText: "",
-        },
-        { id: 7, index: 2, windowId: 3, incognito: false },
-      );
-      const emptyUrl = new URL(opened[1].url);
-      assert.equal(emptyUrl.searchParams.get("source"), "selection");
-      assert.equal(emptyUrl.searchParams.get("inputToken"), null);
-      assert.equal(emptyUrl.searchParams.get("notice"), "empty-selection");
+      // 无选区时原生菜单可以省略 selectionText，也保留显式空字符串的覆盖。
+      for (const info of [{ ...menu, selectionText: "" }, menu]) {
+        const before = opened.length;
+        await manager.handleClick(info, source);
+        assert.equal(before + 1, opened.length);
+        const emptyUrl = new URL(opened[before].url);
+        assert.equal(emptyUrl.searchParams.get("source"), "selection");
+        assert.equal(emptyUrl.searchParams.get("inputToken"), null);
+        assert.equal(emptyUrl.searchParams.get("notice"), "empty-selection");
+      }
+      assert.equal(3, created);
     } finally {
       chrome.runtime.getURL = originalGetURL;
       chrome.tabs.create = originalCreateTab;

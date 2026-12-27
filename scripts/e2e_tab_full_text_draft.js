@@ -161,8 +161,11 @@ async function waitForDraftReady(page, timeout = 15000) {
 }
 
 async function openDraft(search) {
+  const phase = draftPhase;
   const previous = new Set(browser.targets());
+  draftPhase = `${phase} · 真实点击新建手工稿`;
   await clickReal(search, search, '[data-action="open-draft"]');
+  draftPhase = `${phase} · 等待新工作台目标`;
   const target = await browser.waitForTarget((item) => {
     if (previous.has(item) || item.type() !== "page") return false;
     try {
@@ -174,14 +177,44 @@ async function openDraft(search) {
     } catch (_) {
       return false;
     }
-  }, { timeout: 15000 });
+  }, { timeout: 15000 }).catch(async (cause) => {
+    // 只在原断言失败后采样，不输出标签身份、网址、会话标识或页面内容。
+    const pages = browser.targets().filter((item) => !previous.has(item) && item.type() === "page");
+    const diagnostics = {
+      newPages: pages.length,
+      blankPages: pages.filter((item) => item.url() === "about:blank").length,
+      background: await bounded(
+        worker.evaluate(async () => {
+          const service = globalThis.BrowserToolboxTabFullTextDraftInstance;
+          const tabs = await chrome.tabs.query({ active: true });
+          return {
+            pendingBlank: tabs.some((tab) =>
+              tab.url === "" && tab.pendingUrl === "about:blank" && tab.status === "loading"
+            ),
+            committedBlank: tabs.some((tab) => tab.url === "about:blank" && !tab.pendingUrl),
+            opening: [...(service?.pending || [])].some((entry) => entry.phase === "opening"),
+            navigating: [...(service?.pending || [])].some((entry) => entry.phase === "navigating"),
+            bound: Boolean(service?.targets.size),
+          };
+        }),
+        2000,
+        "后台状态诊断超时",
+      ).catch(() => null),
+    };
+    throw new Error(`未发现新手工稿目标 ${JSON.stringify(diagnostics)}`, { cause });
+  });
+  draftPhase = `${phase} · 获取新目标页面`;
   const page = await target.page();
+  draftPhase = `${phase} · 等待新工作台文档加载`;
   await page.waitForFunction(
     () => document.readyState !== "loading",
     { timeout: 15000, polling: 50 },
   );
+  draftPhase = `${phase} · 启用工作台请求拦截`;
   await observe(page);
+  draftPhase = `${phase} · 等待手工稿编辑器就绪`;
   await waitForDraftReady(page);
+  draftPhase = phase;
   return page;
 }
 
@@ -494,12 +527,49 @@ try {
   );
   console.log("通过：两份独立工作台与真实编辑不覆盖");
 
-  draftPhase = "手工稿交接时编辑冲突";
+  draftPhase = "发送前切回结果页";
   await search.bringToFront();
   await waitFor(
     async () => !await search.$eval('[data-action="open-draft"]', (button) => button.disabled),
     "第二份手工稿接收后未确认",
   );
+  await pauseDelivery();
+  const cancelled = await openDraft(search);
+  await waitFor(
+    () => worker.evaluate(() => typeof globalThis.__draftPauseRelease === "function"),
+    "切换测试未进入受控等待",
+  );
+  // 在签发正文前主动切回。此时只应取消交接，不应误报原文改变或丢掉摘录预览。
+  await search.bringToFront();
+  await waitFor(
+    () => worker.evaluate(() => !globalThis.BrowserToolboxTabFullTextDraftInstance.pending.size),
+    "用户切回结果页后仍在等待签发正文",
+  );
+  await releaseDelivery();
+  await waitFor(
+    () =>
+      search.evaluate(() =>
+        !document.querySelector('[data-action="open-draft"]').disabled ||
+        !document.querySelector("#extract-content").value
+      ),
+    "用户切回后交接没有结束",
+  );
+  assert(
+    await search.evaluate(
+      (expected) =>
+        document.querySelector("#extract-content").value === expected &&
+        !document.querySelector('[data-action="open-draft"]').disabled,
+      preview,
+    ),
+    "发送前切回结果页导致摘录预览丢失或按钮被锁定",
+  );
+  assert(
+    await cancelled.$eval("#markdown-source", (input) => input.value === ""),
+    "切回后仍向未确认的工作台写入了正文",
+  );
+  console.log("通过：发送前切回取消交接，保留摘录且未写入工作台");
+
+  draftPhase = "手工稿交接时编辑冲突";
   await pauseDelivery();
   const conflict = await openDraft(search);
   await waitFor(
@@ -513,10 +583,24 @@ try {
   await clickReal(conflict, conflict, "#markdown-source");
   await conflict.keyboard.type("manual-during-handoff");
   await releaseDelivery();
+  // 确认是工作台明确拒绝覆盖。提前切回会触发另一条取消路径，无法证明编辑保护生效。
+  await conflict.waitForFunction(
+    () =>
+      document.querySelector("#tool-status")?.textContent ===
+        globalThis.BrowserToolboxI18n.message("tabFullTextDraftConflict"),
+    { timeout: 15000, polling: 50 },
+  );
   await search.bringToFront();
   await waitFor(
     async () => !await search.$eval('[data-action="open-draft"]', (button) => button.disabled),
     "编辑冲突后未返回失败状态",
+  );
+  assert(
+    await search.evaluate(() =>
+      document.querySelector("#extract-status")?.textContent ===
+        globalThis.BrowserToolboxI18n.message("tabFullTextDraftConflict")
+    ),
+    "搜索页没有收到工作台拒绝覆盖的明确结果",
   );
   assert(
     await conflict.$eval("#markdown-source", (input) => input.value === "manual-during-handoff"),

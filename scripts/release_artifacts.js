@@ -1,6 +1,6 @@
 // 发布入口共用的产物构建器；构建只读取工作区，所有临时变换发生在独立目录。
 import * as path from "@std/path";
-import JSON5 from "npm:json5";
+import JSON5 from "json5";
 import { synchronizeCatalogs } from "./sync_i18n.js";
 
 const runtimeDirectories = new Set([
@@ -24,11 +24,32 @@ const forbiddenDirectories = new Set([
   "local-development",
 ]);
 const secretFilePattern = /(?:^\.env(?:\.|$)|\.(?:pem|key|p12|pfx)$)/i;
+const privateNamePattern =
+  /^(?:cookies(?:\.sqlite)?|login data|local state|history|profiles?\b.*|(?:secure )?preferences|DevToolsActivePort|credentials(?:\.json)?|auth\.json|id_(?:rsa|ed25519))$/i;
+
+function isExcludedPath(parts) {
+  return parts[0] === "graphify-out" || parts.at(-1) === "AGENTS.md" ||
+    parts.some((part) => forbiddenDirectories.has(part) || part === ".DS_Store") ||
+    secretFilePattern.test(parts.at(-1));
+}
+
+// 归档接收未跟踪源码。日志目录和 Deno 的 npm、远端缓存都可能出现在运行时目录下。
+function isLogOrCache(file) {
+  return /\.logs?(?:\/|$)/i.test(file) ||
+    /(?:^|\/)(?:deno-cache|npm\/registry\.npmjs\.org|remote\/https?)(?:\/|$)/i.test(file);
+}
+
+function isUnsafeInput(file, parts) {
+  return /[\r\n\0\\]/.test(file) ||
+    parts.some((part, index) =>
+      !part || privateNamePattern.test(part) ||
+      (part.startsWith(".") && !(index === 0 && (part === ".github" || file === ".gitignore")))
+    );
+}
 
 export function isRuntimeFile(file) {
   const parts = file.split("/");
-  if (parts.some((part) => part.startsWith(".") || forbiddenDirectories.has(part))) return false;
-  if (secretFilePattern.test(parts.at(-1))) return false;
+  if (isExcludedPath(parts) || isUnsafeInput(file, parts) || isLogOrCache(file)) return false;
   if (["reload.html", "reload.js"].includes(parts.at(-1))) return false;
   if (file.endsWith(".md")) return false;
   return runtimeRootFiles.has(file) || (parts.length > 1 && runtimeDirectories.has(parts[0]));
@@ -36,11 +57,12 @@ export function isRuntimeFile(file) {
 
 export function isSourceFile(file) {
   const parts = file.split("/");
-  // 源码归档也接收未跟踪文件，不能依赖开发机的全局忽略规则过滤协作资料。
-  return parts[0] !== "graphify-out" &&
-    parts.at(-1) !== "AGENTS.md" &&
-    !parts.some((part) => forbiddenDirectories.has(part) || part === ".DS_Store") &&
-    !secretFilePattern.test(parts.at(-1));
+  if (isExcludedPath(parts)) return false;
+  // 在过滤日志和缓存前拒绝危险路径，保持 Linux 快照的报错语义，错误不回显路径。
+  if (isUnsafeInput(file, parts)) {
+    throw new Error("发布输入包含不安全路径、隐藏配置、疑似凭据或浏览器数据");
+  }
+  return !isLogOrCache(file);
 }
 
 export async function commandOutput(command, args, options = {}) {
@@ -87,19 +109,23 @@ export function createFirefoxManifest(source) {
   return manifest;
 }
 
-async function sourceFiles(root) {
-  // 先取得工作区候选，再按 isSourceFile 独立筛选。
-  const files =
-    (await commandOutput("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
-      cwd: root,
-    })).split("\0").filter(Boolean);
+async function workspaceFiles(root) {
+  const args = ["ls-files", "--cached", "--others", "--exclude-standard", "-z"];
+  return (await commandOutput("git", args, { cwd: root })).split("\0").filter(Boolean);
+}
+
+export async function selectSourceFiles(root, files) {
+  root = await Deno.realPath(root);
   const present = [];
   for (const file of new Set(files)) {
     if (!isSourceFile(file)) continue;
-    if (/[\r\n]/.test(file)) throw new Error(`文件名不能包含换行符：${JSON.stringify(file)}`);
+    const input = path.join(root, file);
     try {
-      const stat = await Deno.lstat(path.join(root, file));
-      if (stat.isSymlink) throw new Error(`发布输入不允许符号链接：${file}`);
+      const stat = await Deno.lstat(input);
+      // 仅检查末级文件会漏掉被替换成符号链接的受跟踪父目录。
+      if (stat.isSymlink || await Deno.realPath(input) !== input) {
+        throw new Error("发布输入不允许符号链接");
+      }
       if (stat.isFile) present.push(file);
     } catch (error) {
       if (!(error instanceof Deno.errors.NotFound)) throw error;
@@ -123,16 +149,14 @@ export async function checkReleaseInputs(root = Deno.cwd()) {
   }
   // 本地化生成器使用自身所在仓库；常规发布入口均指向该仓库。
   await synchronizeCatalogs({ check: true });
-  const files =
-    (await commandOutput("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
-      cwd: root,
-    })).split("\0").filter(Boolean);
+  const files = await workspaceFiles(root);
   for (const file of files) {
     if (file.split("/").some((part) => forbiddenDirectories.has(part))) continue;
     if (secretFilePattern.test(path.basename(file))) {
-      throw new Error(`发布输入包含疑似凭据文件：${file}`);
+      throw new Error("发布输入包含疑似凭据文件");
     }
   }
+  await selectSourceFiles(root, files);
   return manifest;
 }
 
@@ -229,7 +253,7 @@ export async function buildArtifacts({ root = Deno.cwd(), output = path.join(roo
   const version = manifest.version;
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error("版本号格式错误，拒绝生成归档路径");
   const outputRelative = path.relative(root, output).split(path.SEPARATOR).join("/");
-  const files = (await sourceFiles(root)).filter((file) =>
+  const files = (await selectSourceFiles(root, await workspaceFiles(root))).filter((file) =>
     file !== outputRelative && !file.startsWith(outputRelative + "/")
   );
   const runtimeFiles = files.filter(isRuntimeFile);
@@ -240,6 +264,10 @@ export async function buildArtifacts({ root = Deno.cwd(), output = path.join(roo
       "LICENSES/MIT-Vimium.txt",
       "LICENSES/MIT-shoulda.txt",
       "LICENSES/ISC-yaml.txt",
+      "LICENSES/MIT-qrcodegen.txt",
+      "LICENSES/Apache-2.0-jsQR.txt",
+      "vendor/qr/qrcodegen.js",
+      "vendor/qr/jsqr.js",
     ]
   ) {
     if (!runtimeFiles.includes(required)) throw new Error(`运行时包缺少必要文件：${required}`);

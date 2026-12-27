@@ -464,15 +464,16 @@ try {
     try {
       await source.mouse.move(x, y);
       await source.mouse.down();
-      if (delayed) await sleep(300);
-      const move = source.mouse.move(x + dx, y + dy, { steps: sixSteps ? 6 : 4 });
-      if (delayed) {
-        await move;
-        await sleep(300);
+      try {
+        if (delayed) await sleep(300);
+        const move = source.mouse.move(x + dx, y + dy, { steps: sixSteps ? 6 : 4 });
+        // CDP 分步发送移动事件。慢速环境下到达 100 毫秒时可能仍未移到终点。
+        if (delayed) {
+          await move;
+          await sleep(300);
+        } else await Promise.all([move, sleep(100)]);
+      } finally {
         await source.mouse.up();
-      } else {
-        await sleep(100);
-        await Promise.all([move, source.mouse.up()]);
       }
       await sleep(180);
     } finally {

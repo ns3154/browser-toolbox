@@ -228,6 +228,13 @@ export function mountTime(ctx) {
     copy(lines.join("\n"), copyAll);
   });
 
+  // 只记录用户对原文的操作。即使原文已空，主动清空也应阻止迟到的选区回填。
+  let interactionRevision = 0;
+  function onLocalEdit() {
+    interactionRevision++;
+    refresh();
+  }
+
   function shift(hours) {
     if (!parsed) return;
     const auto = parseModes.value === "auto";
@@ -245,7 +252,7 @@ export function mountTime(ctx) {
       parseModes.set(parsed.kind);
     }
     input.value = text;
-    refresh();
+    onLocalEdit();
   }
   const renderMatrix = mountMatrix(board.querySelector("#time-world"), copy, shift, dayLabel, ctx.signal);
 
@@ -311,18 +318,24 @@ export function mountTime(ctx) {
     input.value = value;
     input.setSelectionRange(value.length, value.length);
   }
-  input.addEventListener("input", refresh);
+  input.addEventListener("input", onLocalEdit);
   board.querySelector("#time-fill-now").addEventListener("click", () => {
     parseModes.set("auto");
     set(String(Date.now()));
-    refresh();
+    onLocalEdit();
   });
   board.querySelector("#time-clear").addEventListener("click", () => {
     set("");
-    refresh();
+    onLocalEdit();
     input.focus();
   });
   set(ctx.params.has("inputToken") || ctx.params.has("notice") ? "" : String(Date.now()));
   input.focus({ preventScroll: true });
-  return { input: { set }, refresh };
+  return {
+    input: { set },
+    refresh,
+    get interactionRevision() {
+      return interactionRevision;
+    },
+  };
 }

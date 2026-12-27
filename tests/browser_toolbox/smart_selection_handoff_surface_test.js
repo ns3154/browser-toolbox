@@ -19,6 +19,8 @@ function harness(
     mode = "confirm",
     sensitive = false,
     incognito = false,
+    childFrame = false,
+    prerendering = false,
   } = {},
 ) {
   const events = new Map(), windowEvents = new Map();
@@ -52,7 +54,7 @@ function harness(
   const selection = { rangeCount: 1, isCollapsed: false, anchorNode: {}, anchorOffset: 0 };
   const document = {
     hidden: false,
-    prerendering: false,
+    prerendering,
     hasFocus: () => state.focused,
     addEventListener: (name, fn) => add(events, name, fn),
     removeEventListener: (name, fn) => remove(events, name, fn),
@@ -85,6 +87,7 @@ function harness(
           (!selection.isCollapsed || options.allowCollapsed),
       );
     },
+    pointInside: () => true,
     anchor: () => ({ left: 50, top: 100, bottom: 120, selectionTop: 100 }),
     viewport: () => ({ width: 800, height: 600 }),
     watchHandoff(_snapshot, _document, callback) {
@@ -132,7 +135,11 @@ function harness(
   }
   const runtime = {
     id: "test-extension",
-    onMessage: { addListener() {} },
+    onMessage: {
+      addListener(fn) {
+        state.onMessage = fn;
+      },
+    },
     connect() {
       const messages = [], disconnected = [];
       const port = {
@@ -194,7 +201,7 @@ function harness(
     removeEventListener: (name, fn) => remove(windowEvents, name, fn),
   };
   context.window = context;
-  context.top = context;
+  context.top = childFrame ? {} : context;
   context.globalThis = context;
   document.defaultView = context;
   vm.runInNewContext(controller, context, { filename: "smart_selection_surface.js" });
@@ -221,6 +228,8 @@ function harness(
     api,
     open,
     action,
+    events,
+    windowEvents,
     event: (name, value) => emit(events, name, value),
     windowEvent: (name, value) => emit(windowEvents, name, value),
     port: () => state.ports.at(-1),
@@ -232,6 +241,84 @@ function harness(
     },
   };
 }
+
+Deno.test("子帧不安装交互监听或设置订阅，保留鼠标接口和菜单响应", async () => {
+  const h = harness({ childFrame: true });
+  assert(!h.events.size && !h.windowEvents.size && !h.state.settingsListener, "子帧不应订阅");
+  for (
+    const name of [
+      "captureDrag",
+      "cancelDrag",
+      "moveDrag",
+      "finishDrag",
+      "capturePanel",
+      "cancelPanel",
+      "beforePanelFocus",
+      "afterPanelFocus",
+      "open",
+      "close",
+    ]
+  ) {
+    assert(typeof h.api[name] === "function", `子帧缺少接口 ${name}`);
+  }
+  const pointer = {
+    isTrusted: true,
+    pointerId: 1,
+    button: 0,
+    pointerType: "mouse",
+    clientX: 50,
+    clientY: 100,
+  };
+  assert(!h.api.captureDrag(pointer) && !h.api.capturePanel("panel-1"), "子帧不得捕获拖拽或面板");
+  const message = {
+    handler: "browserToolbox.openSmartSelection",
+    trigger: "contextMenu",
+    selectionText: h.state.raw,
+  };
+  const sender = { id: h.context.chrome.runtime.id };
+  let reply;
+  const respond = (value) => {
+    reply = value;
+  };
+  assert(h.state.onMessage(message, sender, respond) === true, "普通菜单请求应保留异步响应");
+  await flush();
+  assert(reply?.ok === false && !h.port(), "子帧应拒绝打开且不传输选区");
+  reply = undefined;
+  const result = h.state.onMessage({ ...message, selectionTooLarge: true }, sender, respond);
+  assert(result === false && reply?.ok === false, "超长选区应同步拒绝");
+
+  // 同一选区和消息在顶层能够打开，排除因输入本身无效而造成的误通过。
+  const main = harness({ raw: h.state.raw });
+  try {
+    assert(main.api.captureDrag(pointer), "顶层应能捕获有效拖拽");
+    main.api.cancelDrag();
+    assert(main.api.capturePanel("panel-1"), "顶层应能捕获面板选区");
+    main.api.cancelPanel("panel-1");
+    reply = undefined;
+    assert(main.state.onMessage(message, sender, respond) === true, "顶层应接受同一菜单消息");
+    await flush();
+    assert(reply?.ok === true && main.state.ui?.showing && main.port(), "顶层应成功打开划词浮窗");
+  } finally {
+    main.api.close();
+  }
+});
+
+Deno.test("顶层预渲染页激活后可打开划词浮窗并响应交互和设置", async () => {
+  const h = harness({ prerendering: true });
+  try {
+    assert(!await h.api.open({ trigger: "keyboard" }) && !h.port(), "预渲染时不得打开或传输选区");
+    h.document.prerendering = false;
+    const ui = await h.open();
+    h.event("pointerdown", { isTrusted: true });
+    assert(!ui.showing, "激活后点击应关闭浮窗");
+    const next = await h.open();
+    h.settings.general.enabled = false;
+    h.state.settingsListener(h.settings);
+    assert(!next.showing, "禁用设置应关闭浮窗");
+  } finally {
+    h.api.close();
+  }
+});
 
 Deno.test("本地搜索只发送原始选区一次，并在确认目标切焦后复核及清理", async () => {
   const h = harness();
@@ -623,6 +710,8 @@ const pageCode = await Deno.readTextFile(
 async function pageHarness(
   {
     raw = "免费额度",
+    diffAvailable = false,
+    hasOriginal = false,
     mode = "auto",
     available = true,
     sensitive = false,
@@ -790,6 +879,8 @@ async function pageHarness(
       incognito,
       sensitive,
       searchAvailable: true,
+      diffAvailable,
+      hasOriginal,
       localSearchAvailable: available,
       localSearchMode: mode,
       focus,
@@ -830,6 +921,59 @@ Deno.test("浮窗普通词先展示原文和本地范围，可信点击一次且
     messages.length === 1 && messages[0].action === "localSearch" && !("text" in messages[0]),
     "只接受可信点击，交接原文由来源端派生",
   );
+});
+
+Deno.test("仅同窗可对比时提示暂存，更多分组提供对比和清除且不能替换", async () => {
+  for (const width of [220, 380]) {
+    const h = await pageHarness({ width, diffAvailable: true, hasOriginal: true });
+    const notices = () => h.nodes((node) => node.className === "stored-notice");
+    const buttons = (action) => h.nodes((node) => node.dataset.action === action);
+    assert(
+      notices().length === 1 && notices()[0].textContent === "selectionStoredInWindow" &&
+        !buttons("clearOriginal").length && !buttons("markOriginal").length,
+      "首层只提示窗口暂存状态，不展示摘要、替换或清除",
+    );
+    await h.handler({
+      data: { name: "smartSelectionGrant", interactionId: "selection-1", ok: true, action: "more" },
+    });
+    const group = notices()[0].parentElement;
+    assert(
+      group.className === "diff-actions" && group.contains(buttons("compareOriginal")[0]) &&
+        group.contains(buttons("clearOriginal")[0]) && !buttons("markOriginal").length,
+      "更多中暂存提示和两个动作应在同一组",
+    );
+    const target = buttons("clearOriginal")[0];
+    h.events.get("click")({ isTrusted: false, target });
+    assert(!h.sent.some((m) => m.name === "smartSelectionAction"), "合成点击不能清除原文");
+    h.events.get("click")({ isTrusted: true, target });
+    const sent = h.sent.filter((message) => message.name === "smartSelectionAction");
+    assert(
+      sent.length === 1 && sent[0].action === "clearOriginal" && !("text" in sent[0]) &&
+        !("markId" in sent[0]),
+      "清除仅接受可信点击且不由浮窗指定正文或标识",
+    );
+  }
+});
+
+Deno.test("无痕、敏感或能力不可用时隐藏暂存，能力撤回后不残留提示", async () => {
+  for (const options of [{ incognito: true }, { sensitive: true }, { diffAvailable: false }, {}]) {
+    const h = await pageHarness({ diffAvailable: true, hasOriginal: true, ...options });
+    const hidden = () =>
+      !h.nodes((node) =>
+        node.className === "stored-notice" || node.className === "diff-actions" ||
+        node.dataset.action === "compareOriginal"
+      ).length;
+    if (!Object.keys(options).length) {
+      await h.handler({
+        data: { name: "smartSelectionLocalCapability", interactionId: "selection-1" },
+      });
+    }
+    assert(hidden(), "首层不能残留暂存提示");
+    await h.handler({
+      data: { name: "smartSelectionGrant", interactionId: "selection-1", ok: true, action: "more" },
+    });
+    assert(hidden(), "更多不能泄露原文暂存状态");
+  }
 });
 
 Deno.test("浮窗隐藏不可用动作，转换候选在更多中展示原文及确认提示", async () => {

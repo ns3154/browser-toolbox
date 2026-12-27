@@ -2769,3 +2769,256 @@ context("BrowserToolbox tab list", () => {
   });
 
 });
+
+context("BrowserToolbox tab list 标题通知", () => {
+  const row = (id) => document.querySelector(`#tabs li[data-tab-id="${id}"]`);
+  const title = (id) => row(id)?.querySelector('[data-action="activate"]').textContent;
+  function checkTitle(id, expected) {
+    assert.equal(expected, title(id));
+    assert.equal(`markdownSelectTab: ${expected}`, row(id).querySelector("input").getAttribute("aria-label"));
+    assert.equal(`tabManageRowActions: ${expected}`, row(id).querySelector("summary").getAttribute("aria-label"));
+  }
+  function rename(page, tab, value) {
+    tab.title = value;
+    page.events.onUpdated.emit(tab.id, { title: value }, { ...tab });
+  }
+
+  // 原替身在查询发起时复制快照，只控制交付顺序。另一行的标记只随快照到达。
+  const pending = [];
+  function holdQueries(page) {
+    const query = page.api.tabs.query;
+    stub(page.api.tabs, "query", () => {
+      const result = query();
+      return new Promise((resolve) => pending.push(() => resolve(result)));
+    });
+  }
+  teardown(() => {
+    document.defaultView.dispatchEvent(new document.defaultView.Event("pagehide"));
+    for (const release of pending.splice(0)) release();
+  });
+
+  should("普通行标题同步更新三处并保留原菜单、节点与焦点", async () => {
+    const page = await makePage(), first = row(1), main = document.querySelector(".tab-list-main");
+    const controls = [...first.querySelectorAll("input, button, details, summary")];
+    checkTitle(1, "一");
+    for (const [raw, visible] of [["  改名  ", "改名"], ["一", "一"]]) {
+      rename(page, page.values[0], raw);
+      checkTitle(1, visible);
+      assert.isFalse(first.querySelector(".tab-row-menu"));
+    }
+    const menu = openRowMenu(first), actions = [...menu.querySelectorAll("button")];
+    const original = [...controls, menu.querySelector(".tab-row-menu"), ...actions];
+    actions[1].focus();
+    assert.isTrue(document.activeElement === actions[1]);
+    main.scrollTop = 120;
+    rename(page, page.values[0], "菜单内改名");
+    checkTitle(1, "菜单内改名");
+    assert.isTrue(row(1) === first && menu.open && document.activeElement === actions[1]);
+    const current = first.querySelectorAll("input, button, details, summary, .tab-row-menu");
+    assert.equal(original.length, current.length);
+    assert.isTrue(original.every((node, i) => node.isConnected && current[i] === node));
+    assert.equal(["copy-url", "copy-title", "copy-markdown"], actions.map((button) => button.dataset.action));
+    assert.equal(["tabManageCopyUrl", "tabManageCopyTitle", "tabManageCopyMarkdown"], actions.map((button) => button.textContent));
+    assert.isTrue(actions.every((button) => button.dataset.tabId === "1" && !button.disabled));
+    assert.isFalse(first.querySelector("input").checked || first.querySelector("input").disabled);
+    assert.equal(page.values[0].url, first.querySelector(".tab-row-url").textContent);
+    assert.equal(120, main.scrollTop);
+    assert.isFalse(row(2).querySelector(".tab-row-menu"));
+  });
+
+  should("通知之后才发起的查询可将三处标题恢复为先前的值", async () => {
+    const page = await makePage(), first = row(1);
+    page.values[1].title = "权威查询已提交";
+    rename(page, { ...page.values[0] }, "暂时标题");
+    checkTitle(1, "暂时标题");
+    await waitForCondition(() => title(2) === "权威查询已提交");
+    assert.isTrue(row(1) === first);
+    checkTitle(1, "一");
+  });
+
+  for (const early of [true, false]) {
+    should(`改名前已在途的快照${early ? "先" : "后"}返回不覆盖新标题`, async () => {
+      const page = await makePage();
+      holdQueries(page);
+      page.values[1].title = "旧查询标记";
+      rename(page, page.values[0], "旧标题");
+      await waitForCondition(() => pending.length === 1);
+      page.values[1].title = "新查询标记";
+      rename(page, page.values[0], "新标题");
+      checkTitle(1, "新标题");
+      await waitForCondition(() => pending.length === 2);
+      if (early) {
+        pending[0]();
+        await waitForCondition(() => title(2) === "旧查询标记");
+        checkTitle(1, "新标题");
+      }
+      pending[1]();
+      await waitForCondition(() => title(2) === "新查询标记");
+      if (!early) { pending[0](); await waitForToggle(); }
+      checkTitle(2, "新查询标记");
+      checkTitle(1, "新标题");
+    });
+  }
+
+  // 同步写入又撤回的值也会留在属性旧值、旧文本或被移除的节点中。
+  async function withoutExposure(pattern, update) {
+    const records = [], observer = new MutationObserver((batch) => records.push(...batch));
+    observer.observe(document.body, { subtree: true, childList: true,
+      characterData: true, characterDataOldValue: true, attributes: true, attributeOldValue: true });
+    try {
+      await update();
+      records.push(...observer.takeRecords());
+    } finally { observer.disconnect(); }
+    assert.isFalse(pattern.test(document.body.outerHTML));
+    for (const record of records) {
+      assert.isFalse(pattern.test(record.oldValue || ""));
+      for (const node of [...record.addedNodes, ...record.removedNodes]) {
+        assert.isFalse(pattern.test(node.outerHTML ?? node.textContent));
+      }
+    }
+  }
+
+  for (const conflict of ["编号", "标题"]) {
+    should(`快照${conflict}冲突时重绘也不显示未核实的标题`, async () => {
+      const page = await makePage();
+      holdQueries(page);
+      const snapshot = { ...page.values[0], title: "未核通知" };
+      if (conflict === "编号") snapshot.id = 2;
+      else snapshot.title = "未核快照";
+      page.values[0].title = "查询确认";
+      await withoutExposure(/未核/, async () => {
+        page.events.onUpdated.emit(1, { title: "未核通知" }, snapshot);
+        assert.isFalse(document.body.outerHTML.includes("未核"));
+        await waitForCondition(() => pending.length === 1);
+        document.querySelector("#group-window").click();
+        assert.isFalse(document.body.outerHTML.includes("未核"));
+        pending[0]();
+        await waitForCondition(() => title(1) === "查询确认");
+        checkTitle(1, "查询确认");
+        checkTitle(2, "二");
+      });
+    });
+  }
+
+  for (const hidden of [true, false]) {
+    should(`标题冲突不能阻止${hidden ? "隐藏" : "待导航"}撤旧，旧查询不能恢复授权`, async () => {
+      const page = await makePage(), tab = page.values[0];
+      row(1).querySelector("input").click();
+      holdQueries(page);
+      page.events.onMoved.emit(2);
+      await waitForCondition(() => pending.length === 1);
+      if (hidden) tab.hidden = true;
+      else tab.pendingUrl = "https://destination.test/new";
+      page.values[1].title = "撤旧后回读";
+      await withoutExposure(/未核|destination\.test/, async () => {
+        page.events.onUpdated.emit(1, { title: "未核通知" }, { ...tab, title: "未核快照" });
+        const checkRevoked = () => {
+          assert.isFalse(document.body.outerHTML.includes("same.test:8443/a") || title(1) === "一");
+          const selection = document.querySelector("#selected-tabs li");
+          if (hidden) { assert.isFalse(row(1)); assert.isFalse(selection); }
+          else assert.equal("true", selection.dataset.excluded);
+        };
+        checkRevoked();
+        pending[0](); await waitForToggle();
+        checkRevoked();
+        await waitForCondition(() => pending.length === 2);
+        pending[1]();
+        await waitForCondition(() => title(2) === "撤旧后回读");
+        checkRevoked();
+        if (!hidden) {
+          checkTitle(1, "untitledTab");
+          assert.equal(3, openRowMenu(row(1)).querySelectorAll("button:disabled").length);
+        }
+      });
+    });
+  }
+
+  should("敏感标题回退到含端口的安全主机，两行重复标识与组数一起撤销和恢复", async () => {
+    const page = await makePage({ extraTabs: [
+      { id: 10, windowId: 1, incognito: false, index: 2, status: "complete", title: "同伴", url: "https://same.test:8443/a" },
+    ] });
+    function checkGroup(value, count) {
+      checkTitle(1, value);
+      assert.equal(`tabManageDuplicates ${count}`, document.querySelector("#view-duplicates").textContent);
+      for (const id of [1, 10]) assert.equal(count, row(id).querySelectorAll('.tab-badge[data-type="duplicate"]').length);
+    }
+    checkGroup("一", 1);
+    await withoutExposure(/不可回显/, async () => {
+      page.values[1].title = "复核完成";
+      rename(page, page.values[0], "不可回显\u202e");
+      if (title(1) === "一") checkGroup("一", 1);
+      else checkGroup("same.test:8443", 0);
+      await waitForCondition(() => title(2) === "复核完成");
+      checkGroup("same.test:8443", 0);
+      page.values[1].title = "恢复完成";
+      rename(page, page.values[0], "已恢复");
+      if (title(1) === "已恢复") checkGroup("已恢复", 1);
+      else checkGroup("same.test:8443", 0);
+      await waitForCondition(() => title(2) === "恢复完成");
+      checkGroup("已恢复", 1);
+    });
+  });
+
+  should("受限页和签名链接改名不泄露原值，保持各自操作权限", async () => {
+    const settings = { id: 10, windowId: 1, incognito: false, index: 2, status: "complete", title: "设置", url: "chrome://settings/" };
+    const signed = { ...settings, id: 11, index: 3, title: "文件", url: "https://files.test/?X-Amz-Signature=FAKE-SIGNATURE" };
+    const page = await makePage({ extraTabs: [settings, signed] });
+    const menu = openRowMenu(row(10));
+    page.values[1].title = "权限复核";
+    await withoutExposure(/chrome:\/\/settings|FAKE-SIGNATURE|签名原文/, async () => {
+      rename(page, settings, settings.url);
+      rename(page, signed, "签名原文");
+      await waitForCondition(() => title(2) === "权限复核");
+      assert.isTrue(row(10).querySelector("input").disabled);
+      assert.isTrue(row(10).querySelector('.tab-site-mark[data-restricted="true"] svg'));
+      assert.isTrue(menu.isConnected && menu.open);
+      assert.equal(3, menu.querySelectorAll("button:disabled").length);
+      assert.isFalse(row(11).querySelector("input").disabled);
+      assert.isTrue(row(11).querySelector('.tab-badge[data-type="signature"]'));
+    });
+  });
+
+  should("已选非活动行改名保留顺序和移除名称，按标题筛选仍可移出再移入", async () => {
+    const page = await makePage(), tab = page.values[0];
+    row(3).querySelector("input").click();
+    row(1).querySelector("input").click();
+    const selected = () => document.querySelector('#selected-tabs button[data-remove-tab-id="1"]');
+    const checkSelection = (value) => {
+      checkTitle(1, value);
+      assert.isTrue(row(1).querySelector("input").checked);
+      assert.equal("#02", row(1).querySelector(".tab-number").textContent);
+      assert.equal(["三", value], [...document.querySelectorAll("#selected-tabs strong")].map((node) => node.textContent));
+      assert.equal(`markdownRemoveSelected: ${value}`, selected().getAttribute("aria-label"));
+    };
+    page.values[1].title = "选择复核";
+    rename(page, tab, "专题初稿");
+    checkSelection(title(1));
+    await waitForCondition(() => title(2) === "选择复核");
+    checkSelection("专题初稿");
+    const query = document.querySelector("#query");
+    query.focus(); query.value = "专题"; query.dispatchEvent(new document.defaultView.Event("input"));
+    assert.equal("1", document.querySelector("#matching-count").textContent);
+    rename(page, tab, "其他");
+    assert.isFalse(row(1));
+    assert.isTrue(selected());
+    assert.equal("0", document.querySelector("#matching-count").textContent);
+    rename(page, tab, "专题定稿");
+    assert.isTrue(document.activeElement === query);
+    assert.equal("1", document.querySelector("#matching-count").textContent);
+    checkTitle(1, "专题定稿");
+    assert.isTrue(row(1).querySelector("input").checked);
+  });
+
+  should("未选活动行改名保持窗口组摘要与行标题一致", async () => {
+    const active = { id: 10, windowId: 1, incognito: false, index: 2, active: true, status: "complete", title: "当前页", url: "https://active.test/" };
+    const page = await makePage({ extraTabs: [active] });
+    const subtitle = () => document.querySelector("#tabs .tab-group-subtitle").textContent;
+    assert.equal(" · Active tab: 当前页", subtitle());
+    page.values[1].title = "活动复核";
+    rename(page, active, "改名后的当前页");
+    assert.equal(` · Active tab: ${title(10)}`, subtitle());
+    await waitForCondition(() => title(2) === "活动复核");
+    checkTitle(10, "改名后的当前页");
+    assert.equal(" · Active tab: 改名后的当前页", subtitle());
+  });
+});

@@ -727,6 +727,8 @@ Deno.test("前后导航失败只显示本地化固定提示并保留返回按钮
     await run.start("目标");
     const hitId = run.chunks()[0].hitIds[0];
     assert((await run.request("locate", { hitId })).ok, "定位失败");
+    const toolbar = captured.querySelector('[role="toolbar"]');
+    assert(toolbar.style.colorScheme === "light dark", "浮条必须支持深浅两种配色");
     const status = captured.querySelector('[data-role="navigation-status"]');
     assert(
       status.hidden && status.getAttribute("aria-live") === "polite",

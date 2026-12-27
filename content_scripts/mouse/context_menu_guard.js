@@ -69,13 +69,13 @@
       this.contextMenuSeen = false;
     }
 
-    armNativeMenuRetry(point, graceMs = 600, now = Date.now()) {
+    armNativeMenuRetry(point, graceMs = 400, now = Date.now()) {
       this.reset();
       this.nativeMenuRetryUntil = now + graceMs;
       this.nativeMenuRetryPoint = { x: point.x, y: point.y };
     }
 
-    consumeNativeMenuRetry(point, maxDistancePx = 12, now = Date.now()) {
+    consumeNativeMenuRetry(point, maxDistancePx = 10, now = Date.now()) {
       const retryPoint = this.nativeMenuRetryPoint;
       const withinTime = retryPoint != null && now <= this.nativeMenuRetryUntil;
       const distance = retryPoint == null

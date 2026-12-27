@@ -72,7 +72,7 @@
     "description": "Browser startup settings"
   },
   "browserStartupEnabled": {
-    "message": "Open a website when Chrome starts",
+    "message": "Open a website when the browser starts",
     "description": "Browser startup toggle"
   },
   "browserStartupNewTabEnabled": {
@@ -88,11 +88,11 @@
     "description": "Browser startup URL placeholder"
   },
   "browserStartupNote": {
-    "message": "Opens this website when Chrome starts without an existing page. No extra page opens when an external link is opened or previous pages are restored. New tab redirection can be enabled separately.",
+    "message": "Opens this website when the browser starts without an existing page. No extra page opens when an external link is opened or previous pages are restored. New tab redirection can be enabled separately.",
     "description": "Browser startup explanation"
   },
   "browserStartupNewTabNote": {
-    "message": "When enabled, new tabs in normal windows open this website. Incognito windows keep Chrome's native new tab page.",
+    "message": "When enabled, new tabs in normal windows open this website. Incognito windows keep the browser's native new tab page.",
     "description": "New tab redirect explanation"
   },
   "browserStartupUrlRequired": {
@@ -340,7 +340,7 @@
     "description": "Action page title"
   },
   "firefoxMissingHostsPermission": {
-    "message": "Vimium is missing the \"all hosts\" permission.",
+    "message": "Browser Toolbox is missing the \"all hosts\" permission.",
     "description": "Firefox permission heading"
   },
   "firefoxPermissionHelp": {
@@ -356,7 +356,7 @@
     "description": "Firefox permission path intro"
   },
   "firefoxPermissionPath": {
-    "message": "about:addons > Vimium > Manage (three-dot menu) > Permissions > enable \"Access your data for all websites\".",
+    "message": "about:addons > Browser Toolbox > Manage (three-dot menu) > Permissions > enable \"Access your data for all websites\".",
     "description": "Firefox permission path"
   },
   "seePermissionsHelp": {
@@ -570,6 +570,9 @@
   "validationSchema": {
     "message": "Unsupported settings schema",
     "description": "Validation error"
+  },
+  "mouseNativeMenuRetryHint": {
+    "message": "Right-click twice quickly in the same spot to open the browser menu."
   },
   "gestureUnrecognized": {
     "message": "Gesture not recognized",
@@ -1158,6 +1161,12 @@
   "system": {
     "message": "System",
     "description": "Settings group"
+  },
+  "actionPopupToolOpenFailed": {
+    "message": "Could not open this tool. Try again."
+  },
+  "actionPopupDirectoryOpenFailed": {
+    "message": "Could not open All tools. Try again."
   },
   "quickTools": {
     "message": "Quick tools",
@@ -3262,11 +3271,11 @@
     "description": "Modifier option"
   },
   "modifierControl": {
-    "message": "Control",
+    "message": "Ctrl",
     "description": "Modifier option"
   },
   "modifierMeta": {
-    "message": "Command / Meta",
+    "message": "Meta",
     "description": "Modifier option"
   },
   "modifierShift": {
@@ -3609,6 +3618,120 @@
   },
   "saveSettings": {
     "message": "Save settings"
+  },
+  "settingsESaveHint": {
+    "message": "Save to apply changes (Ctrl+S or ⌘S)."
+  },
+  "settingsEThemePreview": {
+    "message": "Themes preview immediately. Save to keep the theme and apply the language."
+  },
+  "settingsEAdvancedKeyboard": {
+    "message": "Advanced keyboard settings (English)"
+  },
+  "settingsEKeyboardScope": {
+    "message": "The advanced page controls tabs opened by Vimium commands, keyboard exclusions and keyboard backups. Here you can redirect normal new tabs, manage site rules and back up toolbox and keyboard settings."
+  },
+  "settingsEMappingSyntax": {
+    "message": "Check the command, keys and options on each mapping line."
+  },
+  "settingsESearchSyntax": {
+    "message": "Check each search keyword, colon and URL."
+  },
+  "settingsEGestureHelp": {
+    "message": "Type directions separated by spaces, for example U R for up then right."
+  },
+  "settingsEGestureKeyboard": {
+    "message": "Enter directions with the keyboard"
+  },
+  "settingsEFormatterDescription": {
+    "message": "Format JSON, XML, CSS, JavaScript and Java locally. You can return to the original document."
+  },
+  "settingsEThresholdPreset": {
+    "message": "Automatic formatting threshold"
+  },
+  "settingsECustomBytes": {
+    "message": "Custom (bytes)"
+  },
+  "settingsEWildcardHint": {
+    "message": "An existing rule covers this site. Editing it can affect other sites."
+  },
+  "settingsEMatchingRules": {
+    "message": "Matching rules"
+  },
+  "settingsEEditMatch": {
+    "message": "Edit selected rule"
+  },
+  "settingsECreateExact": {
+    "message": "Add a rule for this site only"
+  },
+  "settingsEDuplicateHint": {
+    "message": "Several rules cover this whole site. The list shows the highest priority first. For each field, check which rule sets it."
+  },
+  "settingsEDraftSaved": {
+    "message": "Importing will also save unsaved changes included in the preview."
+  },
+  "settingsEDraftReplaced": {
+    "message": "Importing will overwrite unsaved changes that differ from the imported settings."
+  },
+  "settingsECursorRetained": {
+    "message": "Your pointer image changes will stay in the draft."
+  },
+  "settingsEImportDirty": {
+    "message": "You have unsaved changes. Importing may overwrite them or save them with the imported settings. Cancel to review your draft first."
+  },
+  "settingsEProfileValues": {
+    "message": "Profile values before module restrictions"
+  },
+  "settingsEProfileInherit": {
+    "message": "Inherit"
+  },
+  "settingsEProfileOn": {
+    "message": "On"
+  },
+  "settingsEProfileOff": {
+    "message": "Off"
+  },
+  "settingsEProfileGlobal": {
+    "message": "Global settings"
+  },
+  "settingsEProfilePriority": {
+    "message": "Each field uses the most specific matching rule that sets it. Later rules win ties. Inherit skips this rule for that field. If no rule sets it, the global setting applies."
+  },
+  "settingsELegacyScope": {
+    "message": "Key mappings and search engines are shared with Browser Toolbox."
+  },
+  "settingsELegacyExclusions": {
+    "message": "These exclusions affect Vimium keys only. Browser Toolbox site rules are separate."
+  },
+  "settingsELegacyNewTab": {
+    "message": "This sets the destination for Vimium’s new tab command. Configure browser new tab redirects in Browser Toolbox."
+  },
+  "settingsELegacyBackup": {
+    "message": "Backup and restore here cover only Vimium settings. Use Browser Toolbox for a toolbox backup."
+  },
+  "settingsESyncItemsExceeded": {
+    "message": "Too many items for browser sync. Reduce the number of synced items and try again."
+  },
+  "settingsESyncFrequencyExceeded": {
+    "message": "Too many sync writes. Wait a while before trying again."
+  },
+  "settingsEExclusions": {
+    "message": "Exclusion rules"
+  },
+  "settingsEBindings": {
+    "message": "Bindings"
+  },
+  "settingsEEntries": {
+    "message": "Entries"
+  },
+  "settingsELines": {
+    "message": "Nonempty lines"
+  },
+  "settingsEOther": {
+    "message": "Other settings"
+  },
+  "settingsEFields": {
+    "message": "Affected fields"
   },
   "saveOnlyOnSave": {
     "message": "Changes take effect after saving."
@@ -4327,7 +4450,7 @@
     "description": "本项目自研模块标题"
   },
   "thirdPartySelfFeatures": {
-    "message": "Independently implemented features: mouse gestures (trail HUD, cancel target, right-click guard, cross-frame bridge), super drag, wheel gestures, rocker gestures, custom pointer cursor, unified command dispatcher and command center, tab list popup, automatic JSON page formatter, 8 offline developer/text/generator/table tools, per-site module rules, configuration schema migration and import recovery, localization, and the unified settings UI.",
+    "message": "Independently implemented features: mouse gestures (trail HUD, cancel target, right-click guard, cross-frame bridge), super drag, wheel gestures, rocker gestures, custom pointer cursor, unified command dispatcher and command center, tab list popup, automatic JSON page formatter, local text and data tools, the QR workspace, per-site module rules, configuration schema migration and import recovery, localization, and the unified settings UI.",
     "description": "浏览器工具箱自研功能清单"
   },
   "command_scrollDown": {
@@ -6475,7 +6598,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextAction": {
-    "message": "Search page text",
+    "message": "Search tab text",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextSearchSelected": {
@@ -6695,7 +6818,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextPreview": {
-    "message": "Preview excerpts",
+    "message": "Preview and edit excerpts",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextEditDraft": {
@@ -7007,7 +7130,7 @@
     "description": "跨标签页全文搜索"
   },
   "tabFullTextExpired": {
-    "message": "The search session ended after a long period of inactivity. Close this page and reopen it from Browser Toolbox.",
+    "message": "The search session expired due to inactivity. Choose a scope again when you start over.",
     "description": "跨标签页全文搜索"
   },
   "tabFullTextMarkdownBatchLimit": {
@@ -7667,7 +7790,7 @@
     "description": "标签页管理与智能链接复制"
   },
   "tabManagePageCountCompact": {
-    "message": "{count} pages",
+    "message": "Pages: {count}",
     "description": "标签页管理与智能链接复制"
   },
   "tabManageSelectedCountCompact": {
@@ -7957,5 +8080,1069 @@
   "tabManagePlainTextLinks": {
     "message": "Plain-text links",
     "description": "标签页管理与智能链接复制"
+  },
+  "tabBatchReasonBusy": {
+    "message": "Another tab task is in progress."
+  },
+  "tabBatchReasonInvalid": {
+    "message": "Check the selection and try again."
+  },
+  "tabBatchReasonLimit": {
+    "message": "Process up to 100 tabs at a time. Select fewer tabs or exclude very long URLs."
+  },
+  "tabBatchReasonChanged": {
+    "message": "The tab or its state changed. Select it again."
+  },
+  "tabBatchReasonUnavailable": {
+    "message": "This action is unavailable."
+  },
+  "tabBatchReasonDisconnected": {
+    "message": "Connection lost. Check the tabs before continuing."
+  },
+  "tabBatchReasonExpired": {
+    "message": "Preview expired. Check the selection again."
+  },
+  "tabBatchReasonUndo": {
+    "message": "There is no recent mute change to undo."
+  },
+  "tabBatchReasonPinned": {
+    "message": "Pinned tab"
+  },
+  "tabBatchReasonActive": {
+    "message": "Active tab in its window"
+  },
+  "tabBatchReasonPlaying": {
+    "message": "Playing audio"
+  },
+  "tabBatchReasonRecent": {
+    "message": "Tab you opened this list from"
+  },
+  "tabBatchReasonGroup": {
+    "message": "In a tab group"
+  },
+  "tabBatchReasonGroupLast": {
+    "message": "At least one tab must stay in this tab group."
+  },
+  "tabBatchReasonSplit": {
+    "message": "In split view"
+  },
+  "tabBatchReasonUnknown": {
+    "message": "The browser could not confirm the protection status."
+  },
+  "tabBatchReasonProtected": {
+    "message": "Protected tab"
+  },
+  "tabBatchReasonLast": {
+    "message": "At least one tab must stay in this window."
+  },
+  "tabBatchReasonTarget": {
+    "message": "Destination window unavailable or changed."
+  },
+  "tabBatchReasonKeep": {
+    "message": "A tab to keep changed. Review this group again."
+  },
+  "tabBatchReasonDuplicate": {
+    "message": "Cannot verify an exact duplicate safely."
+  },
+  "tabBatchReasonRefused": {
+    "message": "The browser rejected the request."
+  },
+  "tabBatchReasonPending": {
+    "message": "Couldn’t confirm whether this tab closed."
+  },
+  "tabBatchReasonUnconfirmed": {
+    "message": "The final state could not be confirmed."
+  },
+  "tabBatchReasonStopped": {
+    "message": "Stopped before this tab"
+  },
+  "tabBatchReasonInFlight": {
+    "message": "An earlier request may still take effect. Respond to any browser prompt or choose other tabs."
+  },
+  "smartSelectionMarkOriginal": {
+    "message": "Mark as original"
+  },
+  "smartSelectionCompareOriginal": {
+    "message": "Compare with original"
+  },
+  "smartSelectionClearOriginal": {
+    "message": "Unmark original"
+  },
+  "smartSelectionMarkedOriginal": {
+    "message": "Original kept for up to 10 minutes. Keep this tab open and select text in another tab in this window."
+  },
+  "smartSelectionClearedOriginal": {
+    "message": "Original unmarked"
+  },
+  "tabFullTextAddClips": {
+    "message": "Add to excerpts"
+  },
+  "tabFullTextClipsCount": {
+    "message": "Excerpt collection · Groups: {count}"
+  },
+  "tabFullTextClipsHint": {
+    "message": "Only in this window. Save your Markdown before closing or reloading the page. The collection clears after 10 minutes of inactivity."
+  },
+  "tabFullTextClipsPreview": {
+    "message": "Preview Markdown"
+  },
+  "tabFullTextClipsNote": {
+    "message": "Add a note"
+  },
+  "tabFullTextClipsMerge": {
+    "message": "Merge with next"
+  },
+  "tabFullTextClipsSplit": {
+    "message": "Split group"
+  },
+  "tabFullTextClipsAdded": {
+    "message": "Added to the collection. You can keep collecting from other pages."
+  },
+  "tabFullTextClipsRevoked": {
+    "message": "Excerpts from pages you can no longer access were removed."
+  },
+  "tabFullTextClipsLimit": {
+    "message": "The collection can hold up to 100 passages and 512 KiB of Markdown. Remove some passages or shorten your notes."
+  },
+  "tabOrganizeBulkCloseNote": {
+    "message": "Tabs selected in bulk are kept by default in this view. Check each tab you want to close."
+  },
+  "tabOrganizePreviousUnconfirmed": {
+    "message": "Only failed items are being reviewed. Earlier unconfirmed requests may still take effect."
+  },
+  "tabOrganizeRestoreRecent": {
+    "message": "Restore last closed item"
+  },
+  "tabOrganizeRestoreScope": {
+    "message": "Restores the last tab or window closed in this browser. It may be unrelated to this batch. You can’t undo the whole batch."
+  },
+  "tabOrganizeRestoreFailed": {
+    "message": "Couldn’t restore the last closed item. Check Recently closed in your browser."
+  },
+  "tabOrganizeRestoreRequested": {
+    "message": "Restore requested. Check which tab or window the browser reopened."
+  },
+  "pageHighlightKeywords": {
+    "message": "Keywords"
+  },
+  "pageHighlightHint": {
+    "message": "Separate up to {limit} words or phrases with commas, semicolons or line breaks. Case is ignored."
+  },
+  "pageHighlightApply": {
+    "message": "Highlight"
+  },
+  "pageHighlightClear": {
+    "message": "Clear all"
+  },
+  "pageHighlightPrevious": {
+    "message": "Previous"
+  },
+  "pageHighlightNext": {
+    "message": "Next"
+  },
+  "pageHighlightJump": {
+    "message": "Go to the next occurrence of “{word}” ({count} found)"
+  },
+  "pageHighlightTooMany": {
+    "message": "Enter no more than {limit} different keywords."
+  },
+  "pageHighlightTooLong": {
+    "message": "Shorten the text. Each keyword can contain up to {limit} characters."
+  },
+  "pageHighlightScanning": {
+    "message": "Looking for matches on this page…"
+  },
+  "pageHighlightNotFound": {
+    "message": "No matches on this page."
+  },
+  "pageHighlightPosition": {
+    "message": "Match {current} of {total}"
+  },
+  "pageHighlightPartial": {
+    "message": "Search limit reached. Results may be incomplete."
+  },
+  "pageHighlightChanged": {
+    "message": "The page changed. Highlight again to refresh the matches."
+  },
+  "pageHighlightUnavailable": {
+    "message": "This match is out of view or covered by the panel."
+  },
+  "pageHighlightFailed": {
+    "message": "Could not highlight this page. Try again when it finishes loading."
+  },
+  "pageHighlightInputTooLong": {
+    "message": "Enter up to {limit} characters in total, including separators."
+  },
+  "pageImagesWidth": {
+    "message": "Min width (px)"
+  },
+  "pageImagesHeight": {
+    "message": "Min height (px)"
+  },
+  "pageImagesFormat": {
+    "message": "Inferred format"
+  },
+  "pageImagesSite": {
+    "message": "Image site"
+  },
+  "pageImagesAny": {
+    "message": "All"
+  },
+  "pageImagesUnknown": {
+    "message": "Unknown"
+  },
+  "pageImagesLocal": {
+    "message": "Data or blob URL"
+  },
+  "pageImagesAll": {
+    "message": "Select all eligible matches"
+  },
+  "pageImagesSummary": {
+    "message": "{matches} of {total} · {count} selected"
+  },
+  "pageImagesReset": {
+    "message": "Reset filters"
+  },
+  "pageImagesRefresh": {
+    "message": "Scan again"
+  },
+  "pageImagesCopy": {
+    "message": "Copy links ({count})"
+  },
+  "pageImagesZip": {
+    "message": "Download ZIP ({count})"
+  },
+  "pageImagesInfo": {
+    "message": "The ZIP contains only still PNG copies of loaded images. Only same-origin image links are copied. Links with query parameters, fragments or potentially sensitive paths are skipped."
+  },
+  "pageImagesLimited": {
+    "message": "Some images were skipped because of size or scan limits."
+  },
+  "pageImagesEmpty": {
+    "message": "No loaded images yet. Scroll the page and scan again."
+  },
+  "pageImagesNoMatch": {
+    "message": "No images match these filters."
+  },
+  "pageImagesInvalid": {
+    "message": "Enter whole pixel values of 0 or more."
+  },
+  "pageImagesBoth": {
+    "message": "PNG and link"
+  },
+  "pageImagesPngOnly": {
+    "message": "PNG only"
+  },
+  "pageImagesLinkOnly": {
+    "message": "Link only · too large"
+  },
+  "pageImagesTooLarge": {
+    "message": "Preview only · too large"
+  },
+  "pageImagesRestricted": {
+    "message": "Preview only · access restricted"
+  },
+  "pageImagesChanged": {
+    "message": "Image changed. Scan again."
+  },
+  "pageImagesUnavailable": {
+    "message": "Preview unavailable"
+  },
+  "pageImagesChoice": {
+    "message": "Image {number} · {description}"
+  },
+  "pageImagesPrev": {
+    "message": "Previous"
+  },
+  "pageImagesNext": {
+    "message": "Next"
+  },
+  "pageImagesPage": {
+    "message": "Page {page} of {pages}"
+  },
+  "pageImagesCopyDone": {
+    "message": "Links copied: {count}. Skipped: {skipped}."
+  },
+  "pageImagesCopyFailed": {
+    "message": "Could not copy. Check clipboard access for this page."
+  },
+  "pageImagesPreparing": {
+    "message": "Preparing PNGs · {current}/{count}"
+  },
+  "pageImagesSaved": {
+    "message": "ZIP download requested with {count} PNGs."
+  },
+  "pageImagesSkipped": {
+    "message": "Skipped {count} images that changed, were restricted or exceeded the limits. Scan again or select fewer images."
+  },
+  "pageImagesZipFailed": {
+    "message": "Could not create the ZIP. Scan again or select fewer images."
+  },
+  "toolJsonTreeSearch": {
+    "message": "Search the JSON tree"
+  },
+  "toolJsonTreeScope": {
+    "message": "Search in"
+  },
+  "toolJsonTreeBoth": {
+    "message": "Keys and values"
+  },
+  "toolJsonTreeKeys": {
+    "message": "Keys only"
+  },
+  "toolJsonTreeValues": {
+    "message": "Values only"
+  },
+  "toolJsonTreeMatches": {
+    "message": "Node {current} of {count}"
+  },
+  "toolJsonTreeCopyOptions": {
+    "message": "More ways to copy this node"
+  },
+  "toolJsonTreeCopyPath": {
+    "message": "Copy field path"
+  },
+  "toolJsonTreeCopyJsonPath": {
+    "message": "Copy JSONPath"
+  },
+  "toolJsonTreeCopyValue": {
+    "message": "Copy raw value"
+  },
+  "toolJsonTreeInvalidPath": {
+    "message": "This key contains an invalid Unicode character and cannot be represented in JSONPath."
+  },
+  "thirdPartyQrFeatures": {
+    "message": "Project Nayuki’s generator turns text into QR codes. jsQR by Cosmo Wolfe and contributors reads codes from selected images. Both run locally."
+  },
+  "pageActionGroup": {
+    "message": "Tools for this page"
+  },
+  "pageActionTables": {
+    "message": "Extract tables"
+  },
+  "pageActionImages": {
+    "message": "Extract images"
+  },
+  "pageActionHighlight": {
+    "message": "Highlight words"
+  },
+  "pageActionRetry": {
+    "message": "The page is unavailable or has changed. Reopen the extension popup on the page you want."
+  },
+  "pageActionPaused": {
+    "message": "Tools are disabled on this site or paused for this session."
+  },
+  "pageActionReload": {
+    "message": "Keyword input is unavailable on this page. Save your work, then reload the page and try again."
+  },
+  "privacyWorkspace": {
+    "message": "When you save a workspace, its name and the full URLs you select stay on this device until you delete them. Workspaces are excluded from settings sync and settings backups. Once you confirm a restore, the browser visits the selected URLs, skipping those detected as open in regular windows."
+  },
+  "privacyPageTools": {
+    "message": "Extracting tables and loaded images, highlighting keywords and processing QR codes all happen locally. Text marked as the original and excerpt collections are kept only in session memory. The original is kept for up to 10 minutes. Save your excerpts before closing or reloading the search page. The collection also clears after 10 minutes of inactivity."
+  },
+  "toolQrCode": {
+    "message": "QR code"
+  },
+  "toolQrCodeDescription": {
+    "message": "Create a QR code from a URL or text, or read one from a local image."
+  },
+  "toolKeywordQr": {
+    "message": "QR code generator scanner"
+  },
+  "toolQrReadImage": {
+    "message": "Read image"
+  },
+  "toolQrChoose": {
+    "message": "Choose image"
+  },
+  "toolQrText": {
+    "message": "URL or text"
+  },
+  "toolQrInputHint": {
+    "message": "Type or paste a URL or text here"
+  },
+  "toolQrFormats": {
+    "message": "Still PNG, JPEG or WebP images · Up to {size} MiB"
+  },
+  "toolQrResult": {
+    "message": "Detected text"
+  },
+  "toolQrPreview": {
+    "message": "QR code preview"
+  },
+  "toolQrCopyImage": {
+    "message": "Copy image"
+  },
+  "toolQrSafety": {
+    "message": "The result is plain text. Links won’t open automatically."
+  },
+  "toolQrBudget": {
+    "message": "UTF-8 · Up to {limit} bytes"
+  },
+  "toolQrAwaitImage": {
+    "message": "Choose an image to read its QR code."
+  },
+  "toolQrAwaitText": {
+    "message": "Your QR code will appear here as you type."
+  },
+  "toolQrProcessing": {
+    "message": "Processing locally…"
+  },
+  "toolQrRead": {
+    "message": "QR code read."
+  },
+  "toolQrCreated": {
+    "message": "QR code generated."
+  },
+  "toolQrTextLimit": {
+    "message": "Text exceeds {limit} UTF-8 bytes. Shorten it to generate a QR code."
+  },
+  "toolQrImageLimit": {
+    "message": "Use an image with at most {pixels} pixels and no side longer than {side} pixels."
+  },
+  "toolQrImageFormat": {
+    "message": "Choose a still PNG, JPEG or WebP image."
+  },
+  "toolQrInvalidImage": {
+    "message": "The image is empty or damaged. Choose another image."
+  },
+  "toolQrNotFound": {
+    "message": "No QR code found. Try a clearer image that shows the entire code."
+  },
+  "toolQrNotText": {
+    "message": "The QR code doesn’t contain readable text in a supported encoding."
+  },
+  "toolQrTimeout": {
+    "message": "Processing timed out. Try a smaller image or shorter text."
+  },
+  "toolQrFailed": {
+    "message": "Couldn’t process the QR code locally. Reload the tool and try again."
+  },
+  "toolQrImageCopyFailed": {
+    "message": "Couldn’t copy the image. Download the PNG instead."
+  },
+  "toolQrDownloadFailed": {
+    "message": "Couldn’t start the download. Try again."
+  },
+  "pageTablesSource": {
+    "message": "Table on this page"
+  },
+  "pageTablesNumber": {
+    "message": "Table {count}"
+  },
+  "pageTablesPick": {
+    "message": "Pick on page"
+  },
+  "pageTablesRefresh": {
+    "message": "Refresh"
+  },
+  "pageTablesCancel": {
+    "message": "Cancel selection"
+  },
+  "pageTablesPickHint": {
+    "message": "Click a table on the page to preview it."
+  },
+  "pageTablesScope": {
+    "message": "Only visible content already loaded on this page is included. No automatic scrolling or page turns."
+  },
+  "pageTablesListLimit": {
+    "message": "The list covers the first {count} tables. Pick other tables directly on the page."
+  },
+  "pageTablesEmpty": {
+    "message": "No visible HTML tables found. Refresh after the page loads."
+  },
+  "pageTablesUnavailable": {
+    "message": "This table is gone or has no visible text. Refresh or choose another table."
+  },
+  "pageTablesLimit": {
+    "message": "The table or its output is too large. Choose a smaller table or a different format."
+  },
+  "pageTablesOverlap": {
+    "message": "Overlapping merged cells make the column order unclear. Choose another table."
+  },
+  "pageTablesPreview": {
+    "message": "Table preview"
+  },
+  "pageTablesSize": {
+    "message": "Rows {rows} · Columns {columns}"
+  },
+  "pageTablesHidden": {
+    "message": "Hidden rows skipped: {count}."
+  },
+  "pageTablesMerged": {
+    "message": "Merged cells: {count}. Each value appears in the top left cell."
+  },
+  "pageTablesClipped": {
+    "message": "Preview limited to {rows} rows and {columns} columns. Long text may be cut short. Open the export text for full values."
+  },
+  "pageTablesFormat": {
+    "message": "Format"
+  },
+  "pageTablesSpreadsheet": {
+    "message": "Spreadsheet (TSV)"
+  },
+  "pageTablesCsv": {
+    "message": "CSV"
+  },
+  "pageTablesMarkdown": {
+    "message": "Markdown"
+  },
+  "pageTablesJson": {
+    "message": "JSON"
+  },
+  "pageTablesSql": {
+    "message": "SQL (MySQL)"
+  },
+  "pageTablesHeader": {
+    "message": "Use first row as headers"
+  },
+  "pageTablesHeaders": {
+    "message": "Combine first {count} header rows"
+  },
+  "pageTablesNoRows": {
+    "message": "SQL needs a data row. Turn off the header option or choose another table."
+  },
+  "pageTablesProtected": {
+    "message": "Added apostrophes before possible formulas in {count} cells. Review before importing."
+  },
+  "pageTablesSqlHint": {
+    "message": "Review the table and column names. Use parameterized queries for database writes."
+  },
+  "pageTablesOutput": {
+    "message": "Export text"
+  },
+  "pageTablesCopy": {
+    "message": "Copy"
+  },
+  "pageTablesCopySheet": {
+    "message": "Copy for spreadsheet"
+  },
+  "pageTablesCopied": {
+    "message": "Copied to clipboard."
+  },
+  "pageTablesManual": {
+    "message": "Clipboard unavailable. Copy the selected text manually."
+  },
+  "pageTablesDownload": {
+    "message": "Download"
+  },
+  "pageTablesDownloading": {
+    "message": "Download requested."
+  },
+  "pageTablesDownloadFailed": {
+    "message": "Download failed. Copy the export text instead."
+  },
+  "tabOrganizeActions": {
+    "message": "Organize selected tabs"
+  },
+  "tabOrganizeActive": {
+    "message": "Active"
+  },
+  "tabOrganizeAppend": {
+    "message": "Current tabs: {count} · Append at the end"
+  },
+  "tabOrganizeClose": {
+    "message": "Close selected"
+  },
+  "tabOrganizeCloseCount": {
+    "message": "Close tabs ({count})"
+  },
+  "tabOrganizeCloseNote": {
+    "message": "Unsaved changes may be lost. The browser may close tabs without asking again."
+  },
+  "tabOrganizeConfirmCount": {
+    "message": "{action} ({count})"
+  },
+  "tabOrganizeDestination": {
+    "message": "Choose a destination window"
+  },
+  "tabOrganizeDiscard": {
+    "message": "Put to sleep"
+  },
+  "tabOrganizeDiscardNote": {
+    "message": "Tabs may reload when you return to them. Unsaved input may be lost, and calls or recordings may be interrupted."
+  },
+  "tabOrganizeDuplicateNote": {
+    "message": "Identical URLs may have different form data. Closing tabs elsewhere at the same time could remove the last copy."
+  },
+  "tabOrganizeExactHint": {
+    "message": "Review all matching copies separately from your selection."
+  },
+  "tabOrganizeFailed": {
+    "message": "Failed"
+  },
+  "tabOrganizeFirstTab": {
+    "message": "Create with the first movable tab"
+  },
+  "tabOrganizeInvalid": {
+    "message": "Reselect"
+  },
+  "tabOrganizeKeep": {
+    "message": "Keep"
+  },
+  "tabOrganizeKeepRule": {
+    "message": "Keep at least one tab per group. Protected tabs must stay open."
+  },
+  "tabOrganizeLastKeep": {
+    "message": "Keep another tab in this group before closing this one."
+  },
+  "tabOrganizeLocate": {
+    "message": "Go to tab"
+  },
+  "tabOrganizeLocked": {
+    "message": "Must keep"
+  },
+  "tabOrganizeManualOnly": {
+    "message": "Select tabs one by one. Compare tracking parameters and section anchors in the URLs. Exact duplicates are excluded."
+  },
+  "tabOrganizeMove": {
+    "message": "Move to window"
+  },
+  "tabOrganizeMoveNote": {
+    "message": "Moving active tabs or tabs playing audio may change focus or interrupt a call."
+  },
+  "tabOrganizeMoveOrder": {
+    "message": "Move in selection order"
+  },
+  "tabOrganizeMute": {
+    "message": "Mute"
+  },
+  "tabOrganizeNewWindow": {
+    "message": "New window"
+  },
+  "tabOrganizeNoDifference": {
+    "message": "No tracking parameters or anchors detected"
+  },
+  "tabOrganizeNoMove": {
+    "message": "Leave in place"
+  },
+  "tabOrganizeNoReady": {
+    "message": "No tabs to process."
+  },
+  "tabOrganizeOptIn": {
+    "message": "Check to close on confirmation"
+  },
+  "tabOrganizePaused": {
+    "message": "Closing paused"
+  },
+  "tabOrganizePausedNote": {
+    "message": "Rechecking won’t resend the close request. The batch resumes if closure is confirmed. Skipping won’t cancel the original request."
+  },
+  "tabOrganizePendingClose": {
+    "message": "To close"
+  },
+  "tabOrganizePin": {
+    "message": "Pin"
+  },
+  "tabOrganizePinNote": {
+    "message": "Tabs may move into or out of the pinned area. Reversing this change may not restore their original order."
+  },
+  "tabOrganizeProtected": {
+    "message": "Protected"
+  },
+  "tabOrganizeReady": {
+    "message": "Eligible"
+  },
+  "tabOrganizeRestoreNote": {
+    "message": "Use “{command}” to reopen the last closed item. You can’t undo the whole batch."
+  },
+  "tabOrganizeRefusedNote": {
+    "message": "The browser refused to close this tab. Rechecking won’t resend the request. Skip this tab or stop."
+  },
+  "tabOrganizeRecheckRefused": {
+    "message": "Recheck status"
+  },
+  "tabOrganizeRecheckContinue": {
+    "message": "Recheck and resume closing"
+  },
+  "tabOrganizeResumeClose": {
+    "message": "Resume closing"
+  },
+  "tabOrganizeResumeNote": {
+    "message": "The last tab was closed. Resuming will recheck and close the remaining eligible tabs."
+  },
+  "tabOrganizeResult": {
+    "message": "Result"
+  },
+  "tabOrganizeReviewDuplicates": {
+    "message": "Review duplicates"
+  },
+  "tabOrganizeReviewFailed": {
+    "message": "Review failed tabs ({count})"
+  },
+  "tabOrganizeRunning": {
+    "message": "Organizing tabs"
+  },
+  "tabOrganizeSatisfied": {
+    "message": "Already set"
+  },
+  "tabOrganizeScopeCheck": {
+    "message": "The selected tabs will be checked again before continuing."
+  },
+  "tabOrganizeSimilar": {
+    "message": "Similar URLs"
+  },
+  "tabOrganizeSkip": {
+    "message": "Skip tab and continue"
+  },
+  "tabOrganizeSkipped": {
+    "message": "Tabs to skip: {count}"
+  },
+  "tabOrganizeStop": {
+    "message": "Stop further actions"
+  },
+  "tabOrganizeStopNote": {
+    "message": "Stopping cannot recall requests already sent."
+  },
+  "tabOrganizeStopped": {
+    "message": "Stopped"
+  },
+  "tabOrganizeSuccess": {
+    "message": "Completed"
+  },
+  "tabOrganizeSuggested": {
+    "message": "Suggested to keep"
+  },
+  "tabOrganizeUnconfirmed": {
+    "message": "Unconfirmed"
+  },
+  "tabOrganizeUnconfirmedNote": {
+    "message": "Some requests are still unconfirmed. Check the tabs before taking further action."
+  },
+  "tabOrganizeUndoMute": {
+    "message": "Undo mute change"
+  },
+  "tabOrganizeUnexecuted": {
+    "message": "Not run"
+  },
+  "tabOrganizeUnmute": {
+    "message": "Unmute"
+  },
+  "tabOrganizeUnpin": {
+    "message": "Unpin"
+  },
+  "tabWorkspaceReviewSkipped": {
+    "message": "Skipped tabs (unavailable or potentially sensitive URL): {count}."
+  },
+  "tabWorkspaceReviewDuplicates": {
+    "message": "Duplicate URLs skipped: {count}."
+  },
+  "tabWorkspaceNew": {
+    "message": "Save selected tabs"
+  },
+  "tabWorkspaceLocal": {
+    "message": "Only workspace names and full URLs are saved on this device, outside settings sync and backups. Page titles, content, forms, scroll positions and sign-in status aren’t saved. Save up to {max} tabs at a time. The original tabs stay open."
+  },
+  "tabWorkspaceEmpty": {
+    "message": "No saved workspaces yet. Select tabs in the tab list, then save them here."
+  },
+  "tabWorkspaceUsage": {
+    "message": "Workspaces {count} / {groups}"
+  },
+  "tabWorkspaceName": {
+    "message": "Workspace name"
+  },
+  "tabWorkspaceDefault": {
+    "message": "Workspace {number}"
+  },
+  "tabWorkspaceCount": {
+    "message": "Tabs: {count}"
+  },
+  "tabWorkspaceReview": {
+    "message": "Full URLs may contain private information. Review them before saving on this device."
+  },
+  "tabWorkspaceSelect": {
+    "message": "Select all available · {count} of {total} selected"
+  },
+  "tabWorkspaceSaved": {
+    "message": "Tabs saved: {count}. Original tabs were left open."
+  },
+  "tabWorkspaceRename": {
+    "message": "Rename"
+  },
+  "tabWorkspaceRenamed": {
+    "message": "Workspace renamed."
+  },
+  "tabWorkspaceDelete": {
+    "message": "Delete workspace"
+  },
+  "tabWorkspaceConfirmDelete": {
+    "message": "Permanently delete this workspace and all its saved URLs ({count})? Open tabs will stay open."
+  },
+  "tabWorkspaceDeleted": {
+    "message": "Workspace deleted."
+  },
+  "tabWorkspaceRestore": {
+    "message": "Restore selected tabs"
+  },
+  "tabWorkspaceRestoreHint": {
+    "message": "Selected pages open in the background in this window. URLs already open in a regular window are skipped. Refresh to check again."
+  },
+  "tabWorkspaceExisting": {
+    "message": "Already open, skipped"
+  },
+  "tabWorkspaceOpening": {
+    "message": "Opening"
+  },
+  "tabWorkspaceOpened": {
+    "message": "Opened"
+  },
+  "tabWorkspaceOpenFailed": {
+    "message": "Could not open"
+  },
+  "tabWorkspaceNotConfirmed": {
+    "message": "Not confirmed"
+  },
+  "tabWorkspaceNotRun": {
+    "message": "Not attempted"
+  },
+  "tabWorkspaceProgress": {
+    "message": "Restoring tabs · {count} / {total}"
+  },
+  "tabWorkspaceResult": {
+    "message": "Opened {opened} · Opening {opening} · Already open {existing} · Failed {failed} · Unconfirmed {unconfirmed} · Not attempted {stopped}"
+  },
+  "tabWorkspacePrivate": {
+    "message": "Workspaces require a regular window."
+  },
+  "tabWorkspaceNoSelection": {
+    "message": "Select tabs in the tab list first."
+  },
+  "tabWorkspaceNoSafeTabs": {
+    "message": "No eligible pages. Select regular HTTP or HTTPS pages whose URLs contain no sensitive information."
+  },
+  "tabWorkspaceTabLimit": {
+    "message": "Select up to {max} tabs at a time."
+  },
+  "tabWorkspaceGroupLimit": {
+    "message": "Limit of {groups} workspaces reached. Delete one before saving more."
+  },
+  "tabWorkspaceSizeLimit": {
+    "message": "Workspaces would exceed 512 KiB. Select fewer tabs or delete an unused workspace."
+  },
+  "tabWorkspaceInvalidName": {
+    "message": "Enter a name of up to {length} characters without URLs or sensitive information."
+  },
+  "tabWorkspaceNameTaken": {
+    "message": "A workspace already has this name."
+  },
+  "tabWorkspaceBusy": {
+    "message": "Another window is using workspaces. Try again shortly."
+  },
+  "tabWorkspaceChanged": {
+    "message": "The workspace changed. Refresh and review it again."
+  },
+  "tabWorkspaceIsolation": {
+    "message": "Workspaces that couldn’t be verified: {count}. You can still view and restore the others. Resolve these entries before creating, renaming or deleting other workspaces."
+  },
+  "tabWorkspaceInvalidGroup": {
+    "message": "Workspace {index} couldn’t be read"
+  },
+  "tabWorkspaceRemoveInvalid": {
+    "message": "Delete unreadable entry"
+  },
+  "tabWorkspaceConfirmRemoveInvalid": {
+    "message": "Permanently delete workspace {index} and all its URLs? This can’t be undone."
+  },
+  "tabWorkspaceInvalidData": {
+    "message": "Local workspace data could not be validated. Nothing was opened or overwritten."
+  },
+  "tabWorkspaceReadFailed": {
+    "message": "Could not check the window or read workspaces. Refresh and try again."
+  },
+  "tabWorkspaceWriteFailed": {
+    "message": "Could not update local workspaces. Check available storage and try again."
+  },
+  "tabWorkspaceUnverified": {
+    "message": "Could not confirm the change. Refresh the list before trying again."
+  },
+  "tabBatchReasonSplitUnknown": {
+    "message": "Skipped because the browser did not confirm whether this tab is in a split view."
+  },
+  "tabBatchReasonGroupUnknown": {
+    "message": "Skipped because the browser did not confirm whether this tab belongs to a group."
+  },
+  "tabWorkspaceReviewContainers": {
+    "message": "Skipped {count} tabs in non-default containers."
+  },
+  "tabFullTextClipsCountdown": {
+    "message": "Excerpts will be cleared in {time}. Keep them here or save a copy."
+  },
+  "tabFullTextClipsKeep": {
+    "message": "Keep excerpts"
+  },
+  "tabFullTextClipsSave": {
+    "message": "Preview and save"
+  },
+  "tabFullTextClipsConfirmRemove": {
+    "message": "Remove this group of excerpts and any notes? This can’t be undone."
+  },
+  "tabFullTextClipsExpand": {
+    "message": "Show full text"
+  },
+  "tabFullTextClipsCollapse": {
+    "message": "Collapse text"
+  },
+  "mouseMultiStepBindings": {
+    "message": "Multi-step gestures",
+    "description": "手势和摇杆设置"
+  },
+  "mousePreviewGesture": {
+    "message": "Preview gesture",
+    "description": "手势和摇杆设置"
+  },
+  "helpProjectGuide": {
+    "message": "Project guide",
+    "description": "帮助和浏览器权限"
+  },
+  "tabFullTextRestart": {
+    "message": "Start over in a new tab",
+    "description": "跨标签页全文搜索"
+  },
+  "toolWorkbenchInputTextRequired": {
+    "message": "Tool input must be text.",
+    "description": "本地工具输入错误"
+  },
+  "cursorFileHelp": {
+    "message": "Static PNG only, ≤256 KiB and ≤128×128 pixels.",
+    "description": "本机自定义指针"
+  },
+  "cursorFileType": {
+    "message": "Unsupported file type. Choose a static PNG.",
+    "description": "本机自定义指针"
+  },
+  "cursorFileSize": {
+    "message": "File too large. Choose a PNG no larger than 256 KiB.",
+    "description": "本机自定义指针"
+  },
+  "cursorFileDimensions": {
+    "message": "Image too large. Width and height must each be 128 pixels or less.",
+    "description": "本机自定义指针"
+  },
+  "cursorFileAnimated": {
+    "message": "Animated PNGs (APNG) are unsupported. Choose a static PNG.",
+    "description": "本机自定义指针"
+  },
+  "cursorFileInvalid": {
+    "message": "Could not decode the image. Choose a valid, complete PNG file.",
+    "description": "本机自定义指针"
+  },
+  "cursorFileRead": {
+    "message": "Could not read the local file. Check that it is accessible and select it again.",
+    "description": "本机自定义指针"
+  },
+  "modifierAltMac": {
+    "message": "Option (⌥)",
+    "description": "平台修饰键显示"
+  },
+  "modifierMetaMac": {
+    "message": "Command (⌘)",
+    "description": "平台修饰键显示"
+  },
+  "modifierControlMac": {
+    "message": "Control (⌃)",
+    "description": "平台修饰键显示"
+  },
+  "modifierMetaWindows": {
+    "message": "Windows key",
+    "description": "平台修饰键显示"
+  },
+  "commandManageWorkspace": {
+    "message": "Manage tab workspaces"
+  },
+  "commandManageDuplicates": {
+    "message": "Review duplicate tabs"
+  },
+  "commandManageClips": {
+    "message": "Open excerpt collection"
+  },
+  "commandManageHint": {
+    "message": "Open the management view only"
+  },
+  "commandManageEmptyClips": {
+    "message": "No excerpts yet. Add selected text from a page or from search results."
+  },
+  "onboardingScenesFirefox": {
+    "message": "Site access in Firefox"
+  },
+  "onboardingScenesPermission": {
+    "message": "If the extension does not respond on a regular web page, check its site access permissions."
+  },
+  "onboardingScenesMouse": {
+    "message": "Review and adjust wheel and rocker gestures in mouse settings."
+  },
+  "onboardingScenesCommands": {
+    "message": "On a regular web page, press : to open the command center. Type ft to search across tabs, md to convert the page to Markdown, or qr for QR codes."
+  },
+  "onboardingScenesPage": {
+    "message": "To extract tables or images or highlight keywords, open the toolbar popup on the page you want to use."
+  },
+  "commandDiscoveryWorkspace": {
+    "message": "workspace 工作区 工作區"
+  },
+  "commandDiscoveryDuplicates": {
+    "message": "duplicate tabs dedupe 去重 重复标签 重複分頁"
+  },
+  "commandDiscoveryClips": {
+    "message": "clips excerpts 摘录集 摘錄集"
+  },
+  "commandDiscoveryCloseLeft": {
+    "message": "close tabs on the left 关闭左侧标签页 關閉左側分頁"
+  },
+  "commandDiscoveryCloseRight": {
+    "message": "close tabs on the right 关闭右侧标签页 關閉右側分頁"
+  },
+  "commandDiscoveryFullText": {
+    "message": "full text search 全文搜索 全文搜尋"
+  },
+  "commandDiscoverySelection": {
+    "message": "smart selection 智能划词 智慧劃詞"
+  },
+  "commandDiscoveryCompare": {
+    "message": "compare text diff 文本对比 差异 文字比對 差異"
+  },
+  "commandDiscoveryMarkdown": {
+    "message": "web page to markdown 网页转 Markdown 網頁轉 Markdown"
+  },
+  "commandDiscoveryQrCode": {
+    "message": "QR code 二维码 二維碼 行動條碼"
+  },
+  "commandDiscoveryJson": {
+    "message": "format validate JSON 格式化 校验 驗證"
+  },
+  "selectionStoredInWindow": {
+    "message": "Original saved temporarily in this window"
+  },
+  "pageImagesPickerFilters": {
+    "message": "Filters"
+  },
+  "pageImagesPickerDownloadPng": {
+    "message": "Download one PNG"
+  },
+  "pageImagesPickerPngRequested": {
+    "message": "PNG download requested."
+  },
+  "pageImagesPickerPngFailed": {
+    "message": "Could not download the PNG. Scan again and retry."
+  },
+  "pageHighlightRefreshApply": {
+    "message": "Highlight again"
+  },
+  "toolReadingJsonWrap": {
+    "message": "Wrap input"
+  },
+  "markdownExportSelected": {
+    "message": "Selected"
+  },
+  "markdownExportAssetsTab": {
+    "message": "Assets"
+  },
+  "markdownExportNoAssets": {
+    "message": "No images or attachments in this scope."
+  },
+  "onboardingDragMac": {
+    "message": "Press ? for keyboard help. Hold Option (⌥) while dragging to use the browser’s native drag behavior.",
+    "description": "平台修饰键显示"
   }
 }

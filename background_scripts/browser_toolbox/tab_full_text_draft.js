@@ -3,6 +3,41 @@
 const PORT = "BrowserToolbox.tabFullTextDraft.v1";
 const MAX_BYTES = 512 * 1024;
 const LIFETIME_MS = 30000;
+const BLANK = "about:blank";
+
+function sent(entry) {
+  return entry.phase === "delivered" || entry.phase === "acknowledging";
+}
+
+function matchesTargetIdentity(tab, entry) {
+  return tab?.id === entry.tabId && tab.windowId === entry.windowId &&
+    tab.incognito === entry.incognito && tab.index === entry.index &&
+    tab.pinned === false && tab.discarded === false && !tab.frozen;
+}
+
+// 发送前必须在前台。发送后用户可切回结果页，仍只认原文档的回执。
+function matchesTarget(tab, entry) {
+  return matchesTargetIdentity(tab, entry) && (tab.active === true || sent(entry));
+}
+
+function isPendingBlank(tab) {
+  return tab.url === "" && tab.pendingUrl === BLANK && tab.status === "loading";
+}
+
+// 激活事件可能晚于创建回执或快照。只在身份和首次空白状态均正确时，将单独失焦归为交接取消。
+function openingError(tab, entry, allowPending) {
+  if (
+    entry.target.taken || !matchesTargetIdentity(tab, entry) ||
+    (tab.url !== BLANK || tab.pendingUrl) && !(allowPending && isPendingBlank(tab))
+  ) return "SOURCE_CHANGED";
+  if (tab.active === false || entry.target.lostFocus) return "DRAFT_UNAVAILABLE";
+  return tab.active === true ? null : "SOURCE_CHANGED";
+}
+
+function matchesDocumentTab(tab, id, url, windowId, incognito) {
+  return tab?.id === id && tab.windowId === windowId && tab.incognito === incognito &&
+    tab.url === url && !tab.pendingUrl && !tab.discarded && !tab.frozen;
+}
 
 export class TabFullTextDraft {
   constructor({ api = chrome, isCurrent, now = Date.now } = {}) {
@@ -11,34 +46,103 @@ export class TabFullTextDraft {
     this.now = now;
     this.pending = new Set();
     this.targets = new Map();
-    api.tabs?.onRemoved?.addListener((tabId) => {
+    // 创建回执可能晚于事件。只暂存各标签的状态标记，移回、切回或取消导航不恢复资格。
+    const observe = (tabId, accept = () => false, sourceChanged = true) => {
       for (const entry of this.pending) {
-        if (entry.source.tab.id === tabId) this.finish(entry, "SOURCE_CHANGED");
-        else if (entry.tabId === tabId) this.finish(entry, "DRAFT_UNAVAILABLE");
+        if (entry.source.tab.id === tabId) {
+          if (sourceChanged) this.finish(entry, "SOURCE_CHANGED");
+        } else if (entry.tabId === tabId) {
+          if (accept(entry, entry.target)) entry.wake?.();
+          else this.finish(entry, "DRAFT_UNAVAILABLE");
+        } else if (entry.creating) {
+          const state = entry.creating.get(tabId) || {};
+          if (entry.creating.size >= 256 && !entry.creating.has(tabId)) {
+            this.finish(entry, "DRAFT_UNAVAILABLE");
+            continue;
+          }
+          if (!accept(entry, state)) state.taken = true;
+          entry.creating.set(tabId, state);
+        }
+      }
+    };
+    const invalidateTab = (tabId) => observe(tabId);
+    api.tabs?.onRemoved?.addListener(invalidateTab);
+    api.tabs?.onDetached?.addListener(invalidateTab);
+    api.tabs?.onAttached?.addListener(invalidateTab);
+    api.tabs?.onMoved?.addListener(invalidateTab);
+    api.tabs?.onReplaced?.addListener((added, removed) => {
+      invalidateTab(removed);
+      invalidateTab(added);
+    });
+    api.tabs?.onActivated?.addListener(({ tabId, windowId }) => {
+      for (const entry of this.pending) {
+        if (entry.windowId !== windowId || sent(entry)) continue;
+        if (entry.creating) entry.activated ??= tabId;
+        const expected = entry.tabId ?? entry.activated ?? entry.source.tab.id;
+        if (tabId !== expected) {
+          // 创建前切走的是来源，创建后失去前台的是目标。后者应停止发送并保留原摘录预览。
+          const openingTarget = entry.tabId != null || entry.creating != null;
+          this.finish(entry, openingTarget ? "DRAFT_UNAVAILABLE" : "SOURCE_CHANGED");
+        }
       }
     });
+    api.tabs?.onUpdated?.addListener((id, change, tab) => {
+      if (!this.pending.size) return;
+      const unavailable = change.discarded || change.frozen || tab?.discarded || tab?.frozen;
+      observe(
+        id,
+        (entry, state) => {
+          const opening = entry.phase === "opening";
+          const expected = opening ? BLANK : this.workspaceUrl();
+          // 发出导航后、工作台提交前，浏览器仍可能报告上一张已提交的空白页。
+          const leavingBlank = !opening && !entry.documentId && tab?.url === BLANK;
+          if (
+            unavailable || change.pinned || tab?.pinned ||
+            tab?.windowId != null && tab.windowId !== entry.windowId ||
+            tab?.incognito != null && tab.incognito !== entry.incognito ||
+            tab?.index != null && entry.index != null && tab.index !== entry.index ||
+            [change.url, change.pendingUrl, tab?.pendingUrl].some((url) =>
+              url && url !== expected
+            ) ||
+            tab?.url && tab.url !== expected && !leavingBlank ||
+            state.complete && change.status === "loading"
+          ) return false;
+          if (tab?.active === false && !sent(entry)) {
+            if (!entry.creating) return false;
+            // 回执到达前还不知道目标编号。先记住失焦，切回也不能恢复交接。
+            state.lostFocus = true;
+          }
+          if (change.status === "complete" && tab?.url === expected) state.complete = true;
+          return true;
+        },
+        unavailable || Boolean(change.url || change.pendingUrl || tab?.pendingUrl) ||
+          change.status === "loading",
+      );
+    });
+    api.webNavigation?.onBeforeNavigate?.addListener(({ tabId, frameId, url }) => {
+      if (frameId !== 0) return;
+      observe(tabId, (entry, state) => {
+        const expected = entry.phase === "opening" ? BLANK : this.workspaceUrl();
+        if (url !== expected || state.started || state.committed || state.complete) return false;
+        state.started = true;
+        return true;
+      });
+    });
     api.webNavigation?.onCommitted?.addListener((details) => {
-      if (details.frameId !== 0) return;
-      for (const entry of this.pending) {
-        if (
-          entry.source.tab.id === details.tabId && details.documentId !== entry.source.documentId
-        ) {
-          this.finish(entry, "SOURCE_CHANGED");
-          continue;
+      const { tabId, frameId, url, documentId, documentLifecycle } = details;
+      if (frameId !== 0) return;
+      observe(tabId, (entry, state) => {
+        if (state.committed || documentLifecycle && documentLifecycle !== "active") return false;
+        state.committed = true;
+        // 只在主动派发导航后接收首个工作台文档，先行到达的同址文档也必须拒绝。
+        if (entry.phase === "opening") return url === BLANK;
+        if (url !== this.workspaceUrl() || typeof documentId !== "string" || !documentId) {
+          return false;
         }
-        if (entry.tabId !== details.tabId) continue;
-        // 新标签先打开空白页，只有首个目标文档可领取；刷新或换页撤销。
-        if (!entry.documentId && details.url === "about:blank") continue;
-        if (
-          !entry.documentId && details.url === this.workspaceUrl() &&
-          typeof details.documentId === "string" && details.documentId
-        ) {
-          entry.documentId = details.documentId;
-          void this.deliver(entry);
-        } else {
-          this.finish(entry, entry.incognito ? "INCOGNITO_UNAVAILABLE" : "DRAFT_UNAVAILABLE");
-        }
-      }
+        entry.documentId = documentId;
+        void this.deliver(entry);
+        return true;
+      });
     });
   }
 
@@ -61,11 +165,7 @@ export class TabFullTextDraft {
   async currentDocument(sender, expectedUrl, windowId, incognito) {
     try {
       const tab = await this.api.tabs.get(sender.tab.id);
-      if (
-        !tab || tab.windowId !== windowId || typeof tab.incognito !== "boolean" ||
-        tab.incognito !== incognito ||
-        tab.url !== expectedUrl
-      ) return false;
+      if (!matchesDocumentTab(tab, sender.tab.id, expectedUrl, windowId, incognito)) return false;
       const frame = await this.api.webNavigation.getFrame({ tabId: tab.id, frameId: 0 }).catch(() =>
         null
       );
@@ -142,46 +242,69 @@ export class TabFullTextDraft {
     this.pending.add(entry);
     entry.timer = setTimeout(() => this.finish(entry, "DRAFT_EXPIRED"), LIFETIME_MS);
     entry.timer?.unref?.();
-    if (!await this.sourceCurrent(entry)) {
-      this.finish(entry, "SOURCE_CHANGED");
-      return result;
+    // 浏览器回执可能迟到，取消和过期必须能直接结束调用并释放正文。
+    void this.openTarget(entry).catch(() =>
+      this.finish(entry, entry.incognito ? "INCOGNITO_UNAVAILABLE" : "DRAFT_UNAVAILABLE")
+    );
+    return await result;
+  }
+
+  async openTarget(entry) {
+    if (!await this.sourceCurrent(entry) || entry.finished) {
+      return this.finish(entry, "SOURCE_CHANGED");
     }
-    try {
-      const tab = await this.api.tabs.create({
-        url: "about:blank",
-        active: true,
-        windowId: entry.windowId,
-      });
-      if (entry.finished) return result;
-      if (
-        !Number.isInteger(tab?.id) || tab.windowId !== entry.windowId ||
-        typeof tab.incognito !== "boolean" || tab.incognito !== entry.incognito
-      ) {
-        this.finish(entry, "SOURCE_CHANGED");
-        return result;
-      }
-      entry.tabId = tab.id;
-      this.targets.set(tab.id, entry);
+    // 搜索页首次核验期间可能已经切走，端口快照和登记后的激活事件都不能证明仍在前台。
+    // 只在创建前要求来源激活。新标签创建后由它接替前台位置。
+    const { tab: source, url } = entry.source;
+    const current = await this.api.tabs.get(source.id).catch(() => null);
+    if (entry.finished) return;
+    if (this.now() >= entry.deadline) return this.finish(entry, "DRAFT_EXPIRED");
+    if (
+      current?.active !== true ||
+      !matchesDocumentTab(current, source.id, url, entry.windowId, entry.incognito)
+    ) return this.finish(entry, "SOURCE_CHANGED");
+    entry.creating = new Map();
+    const tab = await this.api.tabs.create({ url: BLANK, active: true, windowId: entry.windowId });
+    if (entry.finished) return;
+    if (
+      !Number.isInteger(tab?.id) || tab.id === entry.source.tab.id || this.targets.has(tab.id) ||
+      !Number.isInteger(tab.index) || tab.index < 0 ||
+      entry.activated != null && entry.activated !== tab.id
+    ) return this.finish(entry, "SOURCE_CHANGED");
+    entry.tabId = tab.id;
+    entry.index = tab.index;
+    entry.target = entry.creating.get(tab.id) || {};
+    entry.creating = null;
+    const pending = isPendingBlank(tab);
+    const initialError = openingError(tab, entry, pending);
+    if (initialError) return this.finish(entry, initialError);
+    this.targets.set(tab.id, entry);
+    while (!entry.finished) {
       if (!await this.sourceCurrent(entry)) {
-        this.finish(entry, "SOURCE_CHANGED");
-        return result;
+        return this.finish(
+          entry,
+          this.now() >= entry.deadline ? "DRAFT_EXPIRED" : "SOURCE_CHANGED",
+        );
       }
-      const blank = await this.api.tabs.get(tab.id).catch(() => null);
-      if (
-        entry.finished || this.now() >= entry.deadline || !blank || blank.id !== tab.id ||
-        blank.windowId !== entry.windowId || typeof blank.incognito !== "boolean" ||
-        blank.incognito !== entry.incognito ||
-        blank.url !== "about:blank" || blank.pendingUrl && blank.pendingUrl !== "about:blank"
-      ) {
-        this.finish(entry, "SOURCE_CHANGED");
-        return result;
+      if (entry.finished) return;
+      // 先登记再读，避免首次提交在 tabs.get 往返期间丢失。每次唤醒都重新核验来源。
+      const changed = new Promise((resolve) => entry.wake = resolve);
+      const blank = await this.api.tabs.get(tab.id);
+      if (entry.finished) return;
+      if (this.now() >= entry.deadline) return this.finish(entry, "DRAFT_EXPIRED");
+      const error = openingError(blank, entry, pending);
+      if (error) return this.finish(entry, error);
+      if (blank.url === BLANK && !blank.pendingUrl) {
+        entry.wake = null;
+        entry.target = {};
+        entry.phase = "navigating";
+        await this.api.tabs.update(tab.id, { url: this.workspaceUrl() });
+        if (entry.finished) return;
+        entry.phase = "waiting";
+        return this.deliver(entry);
       }
-      entry.phase = "waiting";
-      await this.api.tabs.update(tab.id, { url: this.workspaceUrl() });
-    } catch (_) {
-      this.finish(entry, entry.incognito ? "INCOGNITO_UNAVAILABLE" : "DRAFT_UNAVAILABLE");
+      await changed;
     }
-    return result;
   }
 
   connect(port) {
@@ -189,13 +312,20 @@ export class TabFullTextDraft {
     const sender = port.sender;
     const entry = this.targets.get(sender?.tab?.id);
     if (
-      !entry || entry.finished || entry.port || sender.id !== this.api.runtime.id ||
+      !entry || entry.finished || entry.port ||
+      sender.id !== this.api.runtime.id ||
       sender.frameId !== 0 || sender.url !== this.workspaceUrl() ||
       typeof sender.documentId !== "string" || !sender.documentId ||
       sender.documentLifecycle && sender.documentLifecycle !== "active" ||
       sender.tab.windowId !== entry.windowId || typeof sender.tab.incognito !== "boolean" ||
       sender.tab.incognito !== entry.incognito
     ) {
+      port.disconnect();
+      return true;
+    }
+    // 尚未请求工作台导航就出现了同标签的顶层工作台，不能再接管这个标签。
+    if (entry.phase === "opening") {
+      this.finish(entry, "DRAFT_UNAVAILABLE");
       port.disconnect();
       return true;
     }
@@ -231,20 +361,25 @@ export class TabFullTextDraft {
       );
   }
 
+  async deliveryError(entry) {
+    if (!await this.sourceCurrent(entry)) return "SOURCE_CHANGED";
+    if (!await this.receiverCurrent(entry)) return "DRAFT_UNAVAILABLE";
+    if (!await this.sourceCurrent(entry)) return "SOURCE_CHANGED";
+    // 等待来源复核时工作台可能已被移走，不能只依赖端口建立时的窗口快照。
+    const tab = await this.api.tabs.get(entry.tabId).catch(() => null);
+    if (
+      !matchesTarget(tab, entry) || tab.url !== this.workspaceUrl() || tab.pendingUrl
+    ) return "DRAFT_UNAVAILABLE";
+    return null;
+  }
+
   async deliver(entry) {
     if (entry.finished || entry.phase !== "waiting" || !entry.hello || !entry.documentId) return;
     // 先占用领取状态，重复 HELLO 或导航事件无法并发领取。
     entry.phase = "claiming";
-    if (!await this.sourceCurrent(entry)) {
-      this.finish(entry, "SOURCE_CHANGED");
-      return;
-    }
-    if (!await this.receiverCurrent(entry)) {
-      this.finish(entry, "DRAFT_UNAVAILABLE");
-      return;
-    }
-    if (!await this.sourceCurrent(entry) || entry.finished || this.now() >= entry.deadline) {
-      this.finish(entry, "SOURCE_CHANGED");
+    const error = await this.deliveryError(entry);
+    if (error || entry.finished || this.now() >= entry.deadline) {
+      this.finish(entry, error || "DRAFT_EXPIRED");
       return;
     }
     const markdown = entry.markdown;
@@ -258,14 +393,8 @@ export class TabFullTextDraft {
   }
 
   async acknowledge(entry) {
-    if (
-      !await this.sourceCurrent(entry) || !await this.receiverCurrent(entry) ||
-      !await this.sourceCurrent(entry) || entry.finished || this.now() >= entry.deadline
-    ) {
-      this.finish(entry, "SOURCE_CHANGED");
-      return;
-    }
-    this.finish(entry, null);
+    const error = await this.deliveryError(entry);
+    this.finish(entry, error || (this.now() >= entry.deadline ? "DRAFT_EXPIRED" : null));
   }
 
   cancelSource(tabId) {
@@ -277,16 +406,22 @@ export class TabFullTextDraft {
   finish(entry, code, definitelyRejected = false) {
     if (entry.finished) return;
     // 已发送正文但未收到可信确认时，不能断言对方未应用，也不能自动重放。
-    if (code && !definitelyRejected && ["delivered", "acknowledging"].includes(entry.phase)) {
+    if (code && !definitelyRejected && sent(entry)) {
       code = "RESULT_UNKNOWN";
     }
     entry.finished = true;
     clearTimeout(entry.timer);
+    entry.timer = null;
+    entry.creating = null;
+    entry.target = null;
+    entry.wake?.();
+    entry.wake = null;
     entry.markdown = null;
     this.pending.delete(entry);
     if (this.targets.get(entry.tabId) === entry) this.targets.delete(entry.tabId);
     const port = entry.port;
     entry.port = null;
+    entry.receiver = null;
     if (port) {
       try {
         port.disconnect();

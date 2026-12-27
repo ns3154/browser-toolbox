@@ -330,7 +330,9 @@
           font-size: 13px;
           font-weight: 500;
           line-height: 1.25;
-          white-space: pre;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+          text-align: center;
         }
         .browser-toolbox-cancel {
           display: none;

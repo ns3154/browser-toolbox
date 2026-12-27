@@ -122,6 +122,26 @@ context("标签全文搜索入口", () => {
     const adapter = new BrowserToolboxBrowserCommandAdapter({});
     await adapter.execute(calls.at(-1).invocation, calls.at(-1).sender);
     assert.equal(null, opened.at(-1).tab);
+    assert.isFalse(Object.hasOwn(opened.at(-1), "showClips"));
+    const count = calls.length;
+    for (const [commandName, managementView] of [
+      [name, "workspace"], [name, "images"], [name, "highlight"], [name, "tables"],
+      ["BrowserToolbox.showTabList", "clips"], ["BrowserToolbox.showTabList", "closeDuplicates"],
+      ["closeTabsOnRight", "duplicates"], [name, { view: "clips" }],
+    ]) {
+      const rejected = await handleCommandPanel(
+        { action: "execute", commandName, target, managementView }, embedded, dependencies,
+      );
+      assert.equal("INVALID_OPTIONS", rejected.code);
+    }
+    assert.equal(count, calls.length);
+    await handleCommandPanel(
+      { action: "execute", commandName: name, target, managementView: "clips" }, embedded, dependencies,
+    );
+    assert.equal({}, calls.at(-1).invocation.options);
+    await adapter.execute(calls.at(-1).invocation, calls.at(-1).sender);
+    assert.equal(tab.id, opened.at(-1).tab.id);
+    assert.isTrue(opened.at(-1).showClips);
   });
 
   should("真实 V1 和 V2 键盘消息只携带对应的安全上下文", () => {

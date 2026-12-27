@@ -13,6 +13,7 @@ telemetry or data uploads to a project server.
 ## Feature overview
 
 [Keyboard navigation](#keyboard-navigation) · [Mouse gestures](#mouse-gestures) ·
+[Tab management and workspaces](#tab-management-and-workspaces) · [Page tools](#page-tools) ·
 [Smart selection and full-text search](#smart-selection-and-full-text-search) ·
 [Local tools](#local-tools) · [Webpage to Markdown](#webpage-to-markdown) ·
 [Startup and new tabs](#browser-startup-and-new-tab-website) ·
@@ -97,9 +98,11 @@ segments, duration, trail, and command feedback are configurable.
 | `↓ · → · ↑` / `↑ · → · ↓` | Open a new window / close the current window |
 | `→ · ↓ · ← · ↑`           | Open Browser Toolbox settings                |
 
-When right-button context-menu capture is enabled, hold and move to perform a gesture. Without
-moving, right-click twice quickly in the same location to open the browser's native menu. Normal
-click behavior is preserved when no gesture is recognized.
+With right-button menu capture enabled, hold the right button and move to draw a gesture.
+If the extension blocks an early menu on a light click (no gesture, at most 320 ms and 6 px
+from the starting point), press the right button again within 400 ms of release and within
+10 px of the release point. Only the next right press can open the native menu this way.
+With HUD and command hints enabled, a brief tip appears once per document on the first eligible click.
 
 ### Super drag
 
@@ -142,6 +145,30 @@ normal click or wheel behavior; mouse gestures take priority when features share
 - **Restricted pages**: when the browser blocks content scripts, the popup explains why while
   keeping tool, Settings, and Help entry points available.
 
+## Tab management and workspaces
+
+Choose **Manage tabs** in the popup. Select tabs in order to copy links, search their text, convert
+them to Markdown, mute them, or move them to a window. Open **More** to pin, unpin, or put tabs to
+sleep. A sleeping tab may reload when you return to it.
+
+- **Duplicates** lets you review which copies to keep. Tabs with the same URL can contain different
+  unsaved changes. In **Similar pages**, select each tab individually.
+- **Close selected** shows the affected tabs and protected items. If the browser has not confirmed
+  a closure, the batch pauses. Recheck, skip that tab, or stop the remaining operations.
+- **Workspace** saves only the workspace name and selected URLs on this device. The original tabs
+  stay open. You can preview and select the addresses to reopen later. Page titles, content, form
+  data, scroll positions, and logins are not saved.
+- **If a workspace is flagged**, you can still preview and restore the other valid workspaces.
+  Check the list before deleting a flagged entry. Deletion is permanent. If the list changes,
+  refresh it and review it again.
+
+## Page tools
+
+Open the popup on a supported webpage. **Extract tables** previews HTML tables for a spreadsheet,
+Markdown, JSON, SQL, or CSV. **Extract images** filters images already loaded on the page and saves
+selected images as PNG files in a ZIP archive. **Highlight words** shows multiple terms in color.
+Step through the matches or clear all highlights.
+
 ## Smart selection and full-text search
 
 - **Inspect a selection.** Select text on a page, press `:`, type `sel`, and press Enter. Copy the
@@ -155,6 +182,12 @@ normal click or wheel behavior; mouse gestures take priority when features share
 - **Collect excerpts.** Jump to the original passage to check its context. Return to the results,
   select passages, then choose **Preview excerpts** to copy them, save Markdown, or open a new
   draft.
+- **Add to excerpts** collects selections and search results in the same normal window. Reorder,
+  combine, split, delete, or annotate them before exporting. The collection clears when the search
+  page closes or reloads, or after 10 minutes of inactivity. In the last two minutes, you can
+  extend the session or preview and save your excerpts. Check that the file finished downloading.
+- **Mark as original** keeps a selection for up to 10 minutes. Keep its tab open and choose
+  **Compare with original** on another selection in the same window. You can clear the original.
 
 ## Local tools
 
@@ -163,7 +196,8 @@ a tool from the context menu.
 
 | Tool                                        | Capabilities                                                                                                     |
 | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| JSON formatter                              | Format, compact, validate, sort, and expand escaped JSON; indentation, repair, copy, and download options        |
+| JSON formatter                              | Format, validate, and sort JSON. Search keys and values in the tree. Copy a field path, JSONPath, or raw value. |
+| QR code                                     | Create a code from text or a URL, or read one from a local image without automatically opening links.           |
 | Properties ↔ YAML                           | Convert both ways, with explicit errors for paths, types, nulls, and unsupported syntax                          |
 | Text diff                                   | Compare two local texts and copy the result                                                                      |
 | Codec transform                             | Unicode, Base64, URL/URI, JSON/XML, binary, octal, decimal, ASCII, Data URL, and compatibility digest operations |

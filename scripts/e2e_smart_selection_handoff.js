@@ -299,7 +299,10 @@ async function navigateReturn(page, matchSelector) {
   await waitFor(async () => (await inspect())?.hit, "返回控件未收到真实指针");
   await page.mouse.down();
   await page.mouse.up();
-  await result.waitForFunction(() => document.hasFocus() && !document.hidden, { timeout: 15000 });
+  await result.waitForFunction(() => document.hasFocus() && !document.hidden, { timeout: 15000 })
+    .catch((cause) => {
+      throw new Error("从原页返回后，搜索结果页未同时获得焦点并可见", { cause });
+    });
 }
 async function openDraft(expected) {
   const before = new Set(browser.targets());
@@ -310,14 +313,18 @@ async function openDraft(expected) {
     return `${url.protocol}//${url.host}` === base && url.pathname === "/pages/tools/index.html" &&
       url.searchParams.get("tool") === "page.markdown" &&
       url.searchParams.get("source") === "fullTextDraft";
-  }, { timeout: 15000 });
+  }, { timeout: 15000 }).catch((cause) => {
+    throw new Error("新建手工稿后未找到对应的扩展标签页", { cause });
+  });
   const draft = await target.page();
   await observePage(draft);
   await draft.waitForFunction(
     (value) => document.querySelector("#markdown-source")?.value === value,
     { timeout: 15000 },
     expected,
-  );
+  ).catch((cause) => {
+    throw new Error("手工稿已打开，但正文未与摘录预览完全一致", { cause });
+  });
   return draft;
 }
 async function sendExisting(selector, realMouse = false, confirm = false) {

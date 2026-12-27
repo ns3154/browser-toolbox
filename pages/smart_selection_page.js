@@ -196,15 +196,21 @@ function render({ focus = false, focusAction = null } = {}) {
   header.append(close);
   const content = [header],
     actions = element("div", compactPlain ? "actions local-search-compact-actions" : "actions");
+  const stored = !s.incognito && !s.sensitive && s.diffAvailable && s.hasOriginal;
+  const notice = stored && (s.mode === "main" || s.mode === "more")
+    ? element("p", "stored-notice", t("selectionStoredInWindow"))
+    : null;
+  notice?.setAttribute("role", "status");
   let contextualOriginal = null;
   if (s.mode === "quote") {
     content.push(element("p", "status warning", t("smartSelectionQuoteWarning")));
     if (s.sourceOmitted) content.push(element("p", "status", t("smartSelectionSourceOmitted")));
     content.push(line("smartSelectionQuotePreview", s.quote, true));
-    actions.append(
-      button("confirmCopy", "smartSelectionConfirmCopy", null, true),
-      button("back", "smartSelectionBack"),
-    );
+    actions.append(button("confirmCopy", "smartSelectionConfirmCopy", null, true));
+    if (s.clipAvailable && !s.incognito && !s.sensitive) {
+      actions.append(button("addClip", "tabFullTextAddClips"));
+    }
+    actions.append(button("back", "smartSelectionBack"));
   } else if (s.mode === "search") {
     content.push(element("p", "status warning", t("smartSelectionSearchPreview")));
     content.push(line("smartSelectionOriginal", s.searchText, true));
@@ -275,6 +281,20 @@ function render({ focus = false, focusAction = null } = {}) {
     for (const id of s.analysis?.toolIds || []) {
       if (toolTitles[id]) actions.append(button("openTool", toolTitles[id], id));
     }
+    if (!s.incognito && !s.sensitive) {
+      if (s.clipAvailable) actions.append(button("addClip", "tabFullTextAddClips"));
+      if (s.diffAvailable) {
+        const group = element("div", "diff-actions");
+        if (notice) {
+          group.append(
+            notice,
+            button("compareOriginal", "smartSelectionCompareOriginal"),
+            button("clearOriginal", "smartSelectionClearOriginal"),
+          );
+        } else group.append(button("markOriginal", "smartSelectionMarkOriginal"));
+        actions.append(group);
+      }
+    }
     actions.append(button("back", "smartSelectionBack"));
   } else {
     if (s.sensitive) content.push(element("p", "status warning", t("smartSelectionSensitive")));
@@ -332,13 +352,20 @@ function render({ focus = false, focusAction = null } = {}) {
         actions.append(button("localSearch", "smartSelectionLocalSearch"));
       }
     }
+    if (notice) {
+      content.push(notice);
+      if (!compactPlain) actions.append(button("compareOriginal", "smartSelectionCompareOriginal"));
+    }
     actions.append(button("more", "smartSelectionMore"));
   }
   const unknownOutcome = s.status === "smartSelectionLocalOutcomeUnknown";
   const status = s.status
     ? element("p", unknownOutcome ? "status local-search-outcome" : "status", t(s.status))
     : null;
-  if (status && !unknownOutcome) content.push(status);
+  if (status && !unknownOutcome) {
+    status.setAttribute("role", "status");
+    content.push(status);
+  }
   s.compactActions = s.mode === "main" && innerWidth <= 240;
   s.compactLocal = innerWidth <= 240 && Boolean(contextualOriginal);
   if (s.compactLocal) contextualOriginal.append(actions);
@@ -366,10 +393,12 @@ function send(action, variant) {
   if (!session || session.busy && !["back", "close", "closeWorkbench"].includes(action)) return;
   session.actionVersion++;
   session.busy = true;
-  if (action === "localSearch") {
-    session.status = "smartSelectionLocalPending";
+  if (action === "localSearch" || action === "addClip" || action === "compareOriginal") {
+    session.status = action === "localSearch"
+      ? "smartSelectionLocalPending"
+      : "smartSelectionLoading";
     for (const item of main.querySelectorAll("button[data-action]")) {
-      if (item.dataset.action === "localSearch") item.setAttribute("aria-disabled", "true");
+      if (item.dataset.action === action) item.setAttribute("aria-disabled", "true");
     }
     const status = element("p", "status local-search-pending", t(session.status));
     status.setAttribute("role", "status");
@@ -688,6 +717,9 @@ messenger.registerHandler(async ({ data }) => {
       localSearchAvailable: data.localSearchAvailable === true &&
         ["auto", "confirm", "blocked"].includes(data.localSearchMode),
       localSearchMode: data.localSearchMode,
+      clipAvailable: data.clipAvailable === true,
+      diffAvailable: data.diffAvailable === true,
+      hasOriginal: data.hasOriginal === true,
       mode: "main",
       analysis: null,
       busy: false,
@@ -714,6 +746,9 @@ messenger.registerHandler(async ({ data }) => {
     current.localSearchAvailable = data.available === true &&
       ["auto", "confirm", "blocked"].includes(data.mode);
     current.localSearchMode = data.mode;
+    current.clipAvailable = data.clipAvailable === true;
+    current.diffAvailable = data.diffAvailable === true;
+    current.hasOriginal = data.hasOriginal === true;
     const focused = document.activeElement;
     const focusAction = focused?.dataset?.action
       ? { action: focused.dataset.action, variant: focused.dataset.variant || null }

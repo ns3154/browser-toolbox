@@ -4,6 +4,7 @@
 import puppeteer from "npm:puppeteer";
 import * as path from "@std/path";
 import { assertSafeTestBrowser } from "./test_browser_safety.js";
+import { waitForFirstInstall } from "./tab_full_text_test_helpers.js";
 
 assertSafeTestBrowser({ headless: Deno.env.get("BROWSER_TOOLBOX_E2E_HEADLESS") !== "false" });
 
@@ -97,6 +98,8 @@ try {
     Object.values(identity).every(Boolean),
     `Service Worker 与本次加载的扩展不匹配：${JSON.stringify(identity)}`,
   );
+  // 首次安装引导页也会成为活动标签。等它关闭后再创建合成页，保证真实拖拽发生在前台标签。
+  await waitForFirstInstall(browser, "chrome-extension://" + new URL(workerTarget.url()).hostname);
   const page = await browser.newPage();
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -161,6 +164,10 @@ try {
     if (!ready) await delay(100);
   }
   assert(ready, "扩展输入控制器没有准备好");
+  assert(
+    await page.evaluate(() => document.hasFocus() && document.visibilityState === "visible"),
+    "合成拖拽页没有前台焦点",
+  );
 
   const centerOf = async (selector) => {
     return await page.$eval(selector, (element) => {
@@ -220,7 +227,18 @@ try {
       buttons: 0,
       clickCount: 1,
     });
-    await Promise.race([Promise.allSettled([...pending, release]), delay(3000)]);
+    // 回执先到齐时，撤销本次拖动剩余的超时计时器。
+    let timer;
+    try {
+      await Promise.race([
+        Promise.allSettled([...pending, release]),
+        new Promise((resolve) => {
+          timer = setTimeout(resolve, 3000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
     await delay(140);
   };
 

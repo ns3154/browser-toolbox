@@ -43,6 +43,30 @@ context("Settings policy", () => {
     assert.isFalse(effective.effectiveModules.cursor);
   });
 
+  should("旧会话的启用值不能绕过整站停用，保留窄规则明确恢复的优先级", () => {
+    const settings = BrowserToolboxSettingsSchema.mergeSettings({
+      siteRules: [
+        { pattern: "https://example.com/*", enabled: false },
+        { pattern: "https://example.com/allow/*", enabled: true },
+      ],
+    });
+    const options = { sessionOverrides: { enabled: true, mouse: true, keyboard: true } };
+    const policy = BrowserToolboxSettingsPolicy;
+    const modules = policy.resolveEffectiveModules(settings, "https://example.com/", options);
+    assert.isFalse(modules.enabled);
+    for (const name of BrowserToolboxModuleRegistry.ids({ siteRule: true })) {
+      assert.isFalse(modules[name]);
+    }
+    const allowed = policy.resolveEffectiveModules(settings, "https://example.com/allow/", options);
+    assert.isTrue(allowed.enabled);
+    assert.isTrue(allowed.mouse);
+    const paused = policy.resolveEffectiveModules(settings, "https://example.com/allow/", {
+      sessionOverrides: { enabled: false, mouse: true },
+    });
+    assert.isFalse(paused.enabled);
+    assert.isFalse(paused.mouse);
+  });
+
   should("let the global switch disable every module last", () => {
     const schema = globalThis.BrowserToolboxSettingsSchema;
     const policy = globalThis.BrowserToolboxSettingsPolicy;

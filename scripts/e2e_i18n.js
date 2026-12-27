@@ -36,6 +36,159 @@ async function newPage() {
   return page;
 }
 
+function assertContrastPairs(context, pairs) {
+  for (const [name, fg, bg, minimum] of pairs) {
+    const luminance = (color) => {
+      const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(color);
+      assert(rgb, `${context} ${name} 需要不透明颜色，实际为 ${color}`);
+      return rgb.slice(1).map((c) => Number(c) / 255)
+        .map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    };
+    const [low, high] = [luminance(fg), luminance(bg)].sort((a, b) => a - b);
+    const ratio = (high + 0.05) / (low + 0.05);
+    assert(ratio >= minimum, `${context} ${name} ${fg} / ${bg} 对比度 ${ratio} 低于 ${minimum}`);
+  }
+}
+
+// 直接读取可见轨道和滑块，工具卡片的透明输入框本身不绘制开关。
+async function assertCheckedSlider(page, selector, context) {
+  const slider = await page.$eval(selector, async (track) => {
+    track.getBoundingClientRect();
+    await Promise.all(track.getAnimations({ subtree: true }).map((animation) => animation.finished));
+    const knob = getComputedStyle(track, "::after");
+    const box = track.getBoundingClientRect();
+    const x = parseFloat(knob.left) + new DOMMatrixReadOnly(knob.transform).m41;
+    const width = parseFloat(knob.width);
+    return {
+      painted: track.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+        knob.content !== "none" && knob.display !== "none" && knob.visibility === "visible" &&
+        knob.opacity === "1" && width > 0 && parseFloat(knob.height) > 0 &&
+        x >= box.width / 2 && x + width <= box.width,
+      ink: knob.backgroundColor,
+      background: getComputedStyle(track).backgroundColor,
+    };
+  });
+  assert(slider.painted, `${context} 选中滑块不可见或未移至右侧`);
+  assertContrastPairs(context, [["选中滑块", slider.ink, slider.background, 3]]);
+}
+
+// 让真实内容滚到栏下，核对层叠顺序、顶栏可操作性及滚动后的底色。
+async function assertScrolledBar(page, context, surface) {
+  const result = await page.evaluate(() => {
+    const bar = document.querySelector(".browser-toolbox-workspace-bar");
+    const track = document.querySelector("#tools-enabled + span + i");
+    const before = track.getBoundingClientRect();
+    const y = scrollY;
+    try {
+      scrollBy({ top: before.top + before.height / 2 - bar.offsetHeight / 2, behavior: "instant" });
+      const box = bar.getBoundingClientRect();
+      const hit = (node) => {
+        const rect = node.getBoundingClientRect();
+        return document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      };
+      const style = getComputedStyle(bar);
+      return {
+        pinned: scrollY > y && Math.abs(box.top) <= 1 && bar.contains(hit(track)),
+        clear: ["#settings-section-search", "#dirty-status", "#save-settings"].every((key) => {
+          const node = bar.querySelector(key);
+          return node.contains(hit(node));
+        }),
+        surface: style.backgroundColor,
+        opaque: style.opacity === "1" && style.backgroundImage === "none",
+      };
+    } finally {
+      scrollTo({ top: y, behavior: "instant" });
+    }
+  });
+  assert(result.pinned && result.clear && result.opaque && result.surface === surface,
+    `${context} 滚动后吸顶栏遮挡异常：${JSON.stringify(result)}`);
+}
+
+// 复用首次切换语言产生的真实未保存状态，只预览配色，不写入主题设置。
+async function assertSettingsContrast(page) {
+  const original = await page.evaluate(() => document.documentElement.dataset.btTheme);
+  const backgrounds = new Set();
+  for (const [panel, selector, slider] of [
+    ["wheel", "#wheel-bindings input[type=checkbox]:checked", "#wheel-enabled:checked"],
+    ["toolsOverview", ".browser-toolbox-tool-option > input:checked", "#tools-enabled:checked + span + i"],
+    ["jsonFormatter", "#document-auto-json:checked + span + i", "#document-auto-json:checked + span + i"],
+  ]) {
+    await page.$eval(`button[data-section='${panel}']`, (button) => button.click());
+    await page.waitForSelector(selector, { visible: true });
+    for (const scheme of ["light", "dark"]) {
+      await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
+      for (const theme of ["sage-mist", "cobalt", "paper-ink", "slate"]) {
+        await page.evaluate((name) => { document.documentElement.dataset.btTheme = name; }, theme);
+        await page.hover("#settings-section-search");
+        const context = `${theme}/${scheme}/${panel}`;
+        await assertCheckedSlider(page, slider, context);
+        if (panel === "jsonFormatter") continue;
+        const colors = await page.evaluate(async (selector, scheme) => {
+          const find = (key) => document.querySelector(key);
+          const save = find("#save-settings");
+          const dirty = find("#dirty-status");
+          const check = find(selector);
+          const bar = find(".browser-toolbox-workspace-bar");
+          if (!matchMedia(`(prefers-color-scheme: ${scheme})`).matches || save.disabled ||
+            !dirty.innerText.trim() || !dirty.getClientRects().length || !check.getClientRects().length) {
+            throw new Error("设置页未进入目标配色、未保存或勾选状态");
+          }
+          // 等待真实控件的颜色过渡结束，避免读到上一主题的中间色。
+          await Promise.all([save, check, find("#discard-changes")].flatMap((node) =>
+            node.getAnimations().map((animation) => animation.finished)));
+          const style = (key) => getComputedStyle(find(key));
+          const mark = getComputedStyle(check, "::after");
+          const surface = getComputedStyle(bar).backgroundColor;
+          const search = style("#settings-section-search");
+          const discard = style("#discard-changes");
+          return {
+            surface,
+            sticky: getComputedStyle(bar).position === "sticky",
+            mark: mark.content !== "none" && parseFloat(mark.borderRightWidth) > 0 &&
+              parseFloat(mark.borderBottomWidth) > 0 && mark.borderBottomStyle === "solid" &&
+              mark.borderRightStyle === "solid" && mark.backgroundColor === "rgba(0, 0, 0, 0)" &&
+              mark.visibility === "visible" && mark.opacity === "1" && mark.display !== "none" &&
+              parseFloat(mark.width) > 0 && parseFloat(mark.height) > 0 &&
+              new DOMMatrixReadOnly(mark.transform).b > 0,
+            hover: save.matches(":hover"),
+            pairs: [
+              ["对勾", mark.borderRightColor, getComputedStyle(check).backgroundColor, 3],
+              ["对勾下沿", mark.borderBottomColor, getComputedStyle(check).backgroundColor, 3],
+              ["未保存提示", getComputedStyle(dirty).color, surface, 4.5],
+              ["吸顶栏", getComputedStyle(bar).color, surface, 4.5],
+              ["搜索状态", style("#settings-search-status").color, surface, 4.5],
+              ["保存状态", style("#save-status").color, surface, 4.5],
+              ["搜索框", search.color, search.backgroundColor, 4.5],
+              ["放弃修改", discard.color, discard.backgroundColor, 4.5],
+              ["主按钮", getComputedStyle(save).color, getComputedStyle(save).backgroundColor, 4.5],
+            ],
+          };
+        }, selector, scheme);
+        assert(colors.sticky && colors.mark && !colors.hover, `${context} 吸顶栏、勾选或按钮常态异常`);
+        if (panel === "wheel") {
+          const normal = colors.pairs.at(-1)[2];
+          backgrounds.add(normal);
+          await page.hover("#save-settings");
+          const hover = await page.$eval("#save-settings", async (button) => {
+            await Promise.all(button.getAnimations().map((animation) => animation.finished));
+            const style = getComputedStyle(button);
+            return { active: button.matches(":hover"), text: style.color, bg: style.backgroundColor };
+          });
+          assert(hover.active && hover.bg !== normal, `${context} 主按钮悬停未生效`);
+          colors.pairs.push(["主按钮悬停", hover.text, hover.bg, 4.5]);
+        }
+        assertContrastPairs(context, colors.pairs);
+        if (panel === "toolsOverview") await assertScrolledBar(page, context, colors.surface);
+      }
+    }
+  }
+  assert(backgrounds.size === 8, "设置页未实际应用八种主题配色");
+  await page.emulateMediaFeatures([]);
+  await page.evaluate((name) => { document.documentElement.dataset.btTheme = name; }, original);
+  await page.$eval("button[data-section='general']", (button) => button.click());
+}
+
 async function assertLocale(page, locale) {
   await page.waitForFunction(
     (expected) => document.documentElement.lang === expected && document.body.innerText.length > 30,
@@ -316,6 +469,7 @@ try {
     await options.setViewport({ width: 1280, height: 800 });
     await options.click("button[data-section='general']");
     await options.select("#language", locale);
+    if (locale === "zh_TW") await assertSettingsContrast(options);
     if (await options.$eval("#save-settings", (node) => !node.disabled)) {
       await options.click("#save-settings");
       await options.waitForFunction(
@@ -392,6 +546,27 @@ try {
     console.log(`JSON 工具通过：${locale}`);
     await checkWidth(tool, "json", 1280, locale);
     await checkWidth(tool, "json", 390, locale);
+    const pageLabels = await tool.evaluate(() => ({
+      ...globalThis.BrowserToolboxI18n.pageMessages("pageImages"),
+      ...globalThis.BrowserToolboxI18n.pageMessages("pageHighlight"),
+    }));
+    for (const key of ["pageImagesPickerFilters", "pageImagesPickerDownloadPng",
+      "pageImagesPickerPngRequested", "pageImagesPickerPngFailed", "pageHighlightRefreshApply"]) {
+      assert(pageLabels[key] === catalog[key].message, `${locale} 网页工具缺少对应翻译 ${key}`);
+    }
+    assert(await tool.$eval("#json-wrap", (button) => button.textContent.trim()) ===
+      catalog.toolReadingJsonWrap.message, "JSON 换行按钮语言不一致");
+    await tool.click("#json-wrap");
+    assert(await tool.$eval("#tool-input", (input) =>
+      input.wrap === "soft" && input.value === '{"b":2,"a":"local"}'
+    ), "窄屏换行应保留输入");
+    await tool.goto(`${extensionBase}/pages/tools/index.html?tool=codec.transform`);
+    await assertLocale(tool, locale);
+    await tool.waitForSelector('body[data-tool-ready="true"]');
+    assert(await tool.$eval(".workbench-breadcrumb a", (link) =>
+      link.hash === "#toolsOverview" && link.textContent) === catalog.allTools.message,
+      "编码双板应提供本地化工具目录入口");
+    await checkWidth(tool, "codec", 390, locale);
 
     await tool.emulateTimezone("Asia/Shanghai");
     await tool.goto(`${extensionBase}/pages/tools/index.html?tool=time.convert`);
@@ -480,6 +655,19 @@ try {
 
     await tool.goto(`${extensionBase}/pages/onboarding.html`);
     await assertLocale(tool, locale);
+    await tool.click(".browser-toolbox-firefox-help summary");
+    for (const key of [
+      "onboardingScenesFirefox", "onboardingScenesPermission", "firefoxPermissionPath",
+      "onboardingScenesCommands", "onboardingScenesMouse", "onboardingScenesPage",
+    ]) {
+      const copy = await tool.$eval(`[data-i18n="${key}"]`, (node) => node.innerText);
+      assert(copy === catalog[key].message, `${locale} 入门场景未本地化 ${key}`);
+    }
+    assert(await tool.evaluate(() =>
+      ["command_center.html", "tab_list.html", "mouse_options.html#toolsOverview"].every((href) =>
+        document.querySelector(`a[href="${href}"]`)?.getClientRects().length
+      ) && !document.querySelector("form, input, select")
+    ), "入门页应提供本地入口，不写入偏好");
     assert(
       await tool.$eval("[data-i18n='onboardingPause']", (node) => node.textContent) ===
         catalog.onboardingPause.message,
@@ -520,8 +708,68 @@ try {
         catalog.quickTools.message,
       "弹窗页语言不一致",
     );
+    const brand = catalog.extensionName.message;
+    const permissionKeys = ["firefoxMissingHostsPermission", "firefoxPermissionPath"];
+    const permissionCopy = await action.evaluate((keys) =>
+      Object.fromEntries(keys.map((key) => [key, BrowserToolboxI18n.message(key)])), permissionKeys);
+    for (const key of permissionKeys) {
+      assert(permissionCopy[key] === catalog[key].message, `${locale} 内置 Firefox 权限文案未同步：${key}`);
+      assert(catalog[key].message.includes(brand) && !catalog[key].message.includes("Vimium"),
+        `${locale} Firefox 权限说明品牌不一致：${key}`);
+    }
+    const labels = await action.evaluate(() => {
+      const search = document.querySelector("#browser-toolbox-open-full-text-search");
+      return {
+        brand: document.querySelector(".browser-toolbox-brand-copy h1").textContent.trim(),
+        scope: [...document.querySelectorAll('[data-i18n="sessionAllSites"]')].map((node) => node.innerText.trim()),
+        action: search.textContent.trim(),
+        title: search.title,
+        name: search.getAttribute("aria-label"),
+      };
+    });
+    assert(labels.brand === brand && labels.scope.length === 2 &&
+      labels.scope.every((label) => label === catalog.sessionAllSites.message) &&
+      labels.action === catalog.tabFullTextAction.message && labels.title === catalog.tabFullTextSearch.message &&
+      labels.name === catalog.tabFullTextSearch.message, `${locale} 弹窗品牌、会话范围或全文入口文案异常`);
     await checkWidth(action, "action", 440, locale);
     const popupWidths = [];
+    // 先按低高度视口测实际命中，再做下方的全内容截图与常规高度检查。
+    for (const width of [320, 360, 400]) {
+      await action.setViewport({ width, height: 498, deviceScaleFactor: 1 });
+      const layout = await action.evaluate(async () => {
+        await document.fonts.ready;
+        const header = document.querySelector(".browser-toolbox-action-brand");
+        const footer = document.querySelector(".browser-toolbox-action-footer");
+        const buttons = [...document.querySelectorAll("#browser-toolbox-tool-buttons button[data-tool-id]")];
+        const clear = (node) => {
+          const r = node.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1 &&
+            r.top >= header.getBoundingClientRect().bottom - 1 &&
+            r.bottom <= Math.min(footer.getBoundingClientRect().top, innerHeight) + 1 &&
+            node.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        };
+        const firstRow = scrollY === 0 && buttons.length >= 2 && buttons.slice(0, 2).every(clear);
+        const controls = [...header.querySelectorAll(":scope > :not([hidden])")];
+        const top = controls.length === 4 && controls.every((node) => {
+          const rect = node.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && rect.left >= -1 && rect.right <= innerWidth + 1;
+        }) && controls[2].id === "browser-toolbox-open-full-text-search" &&
+          controls[3].id === "browser-toolbox-settings-link" &&
+          controls[3].getAttribute("aria-label") === BrowserToolboxI18n.message("openSettings");
+        const last = buttons.at(-1);
+        last?.scrollIntoView({ block: "center" });
+        const reachable = last && clear(last);
+        scrollTo(0, 0);
+        return { top, firstRow, reachable, fits: document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth + 1,
+          footerLabels: [...footer.querySelectorAll(".browser-toolbox-footer-link")].map((item) =>
+            item.getBoundingClientRect().height > 0 ? item.innerText.trim().replace(/\s+/g, " ") : "") };
+      });
+      const labels = [catalog.commandCenter.message, catalog.allTools.message, catalog.openHelp.message];
+      assert(layout.top && layout.firstRow && layout.reachable && layout.fits &&
+        layout.footerLabels.join("|") === labels.join("|"),
+        `${locale}/${width} 弹窗首行、末项命中或底栏异常：${JSON.stringify(layout)}`);
+    }
     for (const width of [320, 360, 400]) {
       await checkWidth(action, "action", width, locale);
       const grid = await action.$eval("#browser-toolbox-tool-buttons", (element) => {
@@ -541,10 +789,12 @@ try {
         enhancements[1].left >= enhancements[0].right, `${locale}/${width} 浏览增强未按双列排列`);
       {
         const clipped = await action.$$eval(
+          ".browser-toolbox-brand-copy h1, .browser-toolbox-header-search > [data-i18n], " +
           ".browser-toolbox-enhancement-copy strong, .browser-toolbox-tool-card-copy strong, " +
             ".browser-toolbox-footer-link > span:last-child, .browser-toolbox-session-heading-row h2, " +
             ".browser-toolbox-site-status, .browser-toolbox-session-status, " +
-            ".browser-toolbox-secondary-button, .browser-toolbox-section-heading h2, .browser-toolbox-text-link",
+            ".browser-toolbox-secondary-button, .browser-toolbox-section-heading h2, .browser-toolbox-primary-button, " +
+            ".browser-toolbox-format-row button, #page-actions button",
           (nodes) => nodes.filter((node) => {
             const bounds = node.getBoundingClientRect();
             if (bounds.width === 0 || bounds.height === 0) return false;
@@ -563,7 +813,8 @@ try {
         };
         const collisions = [];
         for (const selector of [
-          ".browser-toolbox-action-brand", ".browser-toolbox-site-heading-row",
+          ".browser-toolbox-action-brand", "#browser-toolbox-enhancement-summary .browser-toolbox-section-heading",
+          ".browser-toolbox-site-heading-row",
           ".browser-toolbox-site-main", ".browser-toolbox-session-heading-row",
           "#browser-toolbox-tools .browser-toolbox-section-heading",
           ".browser-toolbox-enhancement-grid", "#browser-toolbox-tool-buttons",
@@ -582,10 +833,11 @@ try {
         }
         const brokenWords = [];
         for (const element of document.querySelectorAll(
+          ".browser-toolbox-brand-copy h1, .browser-toolbox-header-search > [data-i18n], " +
           ".browser-toolbox-enhancement-copy strong, .browser-toolbox-tool-card-copy strong, " +
             ".browser-toolbox-footer-link > span:last-child, .browser-toolbox-session-status, " +
             ".browser-toolbox-site-status, .browser-toolbox-secondary-button, " +
-            ".browser-toolbox-session-heading-row h2, .browser-toolbox-section-heading h2, .browser-toolbox-text-link",
+            ".browser-toolbox-session-heading-row h2, .browser-toolbox-section-heading h2, .browser-toolbox-primary-button",
         )) {
           if (!visible(element)) continue;
           const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -657,17 +909,29 @@ try {
       (frame) => frame.url().endsWith("/pages/help_dialog_page.html"),
       { timeout: 10000 },
     );
+    // 每轮重新导航，静态模板已有 en 和 Close。应用保存语言后才会写入版本并渲染命令行。
+    const helpTag = locale.replaceAll("_", "-");
     await frame.waitForFunction(
       (tag, label) => document.documentElement.lang === tag &&
-        document.querySelector("#close")?.getAttribute("aria-label") === label,
+        document.querySelector("#close")?.getAttribute("aria-label") === label &&
+        Boolean(document.querySelector("#vimium-version")?.textContent.trim()) &&
+        [...document.querySelectorAll("#commands-section [data-group] > .row")].some((row) =>
+          row.querySelector(".key")?.textContent.trim() &&
+          row.querySelector(".help-description")?.textContent.trim()
+        ),
       { polling: 50, timeout: 10000 },
-      locale.replaceAll("_", "-"),
+      helpTag,
       catalog.close.message,
     );
+    const help = await frame.$eval("#close", (node) => ({
+      tag: node.ownerDocument.documentElement.lang,
+      label: node.getAttribute("aria-label"),
+    }));
     assert(
-      await frame.$eval("#close", (node) => node.getAttribute("aria-label")) ===
-        catalog.close.message,
-      "网页内帮助未使用保存的语言",
+      help.tag === helpTag && help.label === catalog.close.message,
+      `网页内帮助未使用保存的语言：${JSON.stringify({
+        locale, expected: { tag: helpTag, label: catalog.close.message }, actual: help,
+      })}`,
     );
     await content.keyboard.press("Escape");
     results.push({

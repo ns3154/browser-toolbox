@@ -108,10 +108,144 @@
     return [labels[first] || first, ...rest].join(" › ");
   }
 
+  // 只拼接固定标签和统计值。原始差异路径可能含有站点、绑定 ID 或任意用户字段名。
+  const sections = {
+    general: "generalAndTheme",
+    browserStartup: "browserStartup",
+    keyboard: "keyboard",
+    mouse: "mouseGestures",
+    superDrag: "superDrag",
+    wheel: "wheelRocker",
+    rocker: "rocker",
+    cursor: "cursor",
+    siteRules: "siteRules",
+    tools: "shortcutToolsConfig",
+    privacy: "privacyStatement",
+    searchEngines: "searchEngines",
+    exclusionRules: "settingsEExclusions",
+    keyMappings: "keyMappings",
+  };
+
+  // 键盘导入是补丁，只比较明确提供的项，不能把其他键盘偏好预告成删除。
+  function preview(before, after, { message, keyboardBefore = {}, keyboardPatch = {} }) {
+    const result = { added: [], changed: [], removed: [], truncated: false };
+    const counts = new Map();
+    const entries = (value) => isPlainObject(value) ? value : {};
+    const read = (obj, key) => Object.hasOwn(obj, key) ? obj[key] : undefined;
+    function record(label, left, right, mode = "count") {
+      if (equalValues(left, right)) return;
+      const kind = left === undefined ? "added" : right === undefined ? "removed" : "changed";
+      const values = [left, right].filter((value) => value !== undefined);
+      const row = (format) => {
+        const show = (value) => value === undefined ? "—" : format(value);
+        result[kind].push(`${label}: ${show(left)} → ${show(right)}`);
+      };
+      if (mode === "switch" && values.every((value) => typeof value === "boolean")) {
+        row((value) => message(value ? "enabled" : "disabled"));
+      } else if (mode === "distance" && values.every((value) =>
+        Number.isInteger(value) && value >= 1 && value <= 200
+      )) {
+        row(String);
+      } else if (mode === "list" && values.every(Array.isArray)) {
+        row((value) => `${message("settingsEEntries")} ${value.length}`);
+      } else if (mode === "lines" && values.every((value) => typeof value === "string")) {
+        row((value) => {
+          const count = value.split(/\r\n?|\n/).filter(Boolean).length;
+          return `${message("settingsELines")} ${count}`;
+        });
+      } else {
+        // 只统计发生变化的字段，不暴露单个文本的长度、内容或自定义键。
+        const key = `${kind}:${label}`;
+        const group = counts.get(key) || { kind, label, count: 0 };
+        group.count++;
+        counts.set(key, group);
+      }
+    }
+
+    function compare(left, right, keyboard) {
+      const keys = keyboard
+        ? Object.keys(right)
+        : new Set([...Object.keys(left), ...Object.keys(right)]);
+      for (const key of keys) {
+        const oldValue = read(left, key);
+        const newValue = read(right, key);
+        const category = Object.hasOwn(sections, key) ? sections[key] : "settingsEOther";
+        const label = keyboard ? `Vimium › ${message(category)}` : message(category);
+        if (
+          !keyboard && Object.hasOwn(sections, key) &&
+          isPlainObject(oldValue) && isPlainObject(newValue)
+        ) {
+          for (const field of new Set([...Object.keys(oldValue), ...Object.keys(newValue)])) {
+            const mappings = key === "keyboard" && field === "keyMappings";
+            const distance = key === "mouse" && field === "activationDistancePx";
+            const name = mappings
+              ? message("keyMappings")
+              : distance ? `${message("siteProfileActivationDistance")} (activationDistancePx)`
+              : field === "enabled" ? message("enabled")
+              : field === "bindings" ? message("settingsEBindings")
+              : message("settingsEOther");
+            const mode = mappings ? "lines"
+              : distance ? "distance"
+              : field === "enabled" ? "switch"
+              : field === "bindings" ? "list"
+              : "count";
+            record(`${label} › ${name}`, read(oldValue, field), read(newValue, field), mode);
+          }
+        } else {
+          const mode = key === "keyMappings" || key === "searchEngines"
+            ? "lines"
+            : key === "exclusionRules" || key === "siteRules" ? "list"
+            : "count";
+          record(label, oldValue, newValue, mode);
+        }
+      }
+    }
+    compare(entries(before), entries(after), false);
+    compare(entries(keyboardBefore), entries(keyboardPatch), true);
+    for (const { kind, label, count } of counts.values()) {
+      const amount = kind === "added" ? `0 → ${count}` : kind === "removed" ? `${count} → 0` : count;
+      result[kind].push(`${label} › ${message("settingsEFields")}: ${amount}`);
+    }
+    return result;
+  }
+
+  // 以用户打开或保存后的基线判断草稿去向。列表按完整字段提交，不按下标猜测同一项。
+  function draftEffects(saved, current, next) {
+    const effects = { saved: false, replaced: false };
+    function inspect(before, draft, final) {
+      if (effects.saved && effects.replaced || equalValues(before, draft)) return;
+      if (equalValues(draft, final)) {
+        effects.saved = true;
+      } else if (isPlainObject(draft) && isPlainObject(final) &&
+        (isPlainObject(before) || before === undefined)) {
+        for (const key of new Set([...Object.keys(before || {}), ...Object.keys(draft)])) {
+          const get = (object) => object && Object.hasOwn(object, key) ? object[key] : undefined;
+          inspect(get(before), get(draft), get(final));
+        }
+      } else {
+        effects.replaced = true;
+      }
+    }
+    inspect(saved, current, next);
+    return effects;
+  }
+
+  function previewReportFields(fields = []) {
+    if (!fields.length) return [];
+    const names = fields.includes("localAssets") ? ["localAssets"] : [];
+    const remaining = fields.filter((field) => field !== "…" && field !== "localAssets").length;
+    if (remaining) names.push(String(remaining));
+    if (fields.includes("…")) names.push("…");
+    return names;
+  }
+
   globalThis.BrowserToolboxSettingsChangeSummary = Object.freeze({
     MAX_ITEMS,
     equalValues,
     summarize,
+    preview,
+    draftEffects,
+    previewReportFields,
     formatPath,
   });
 })();

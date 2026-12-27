@@ -607,6 +607,28 @@ context("文档身份和组件授权", () => {
     await h.authority.register(h.owner, 2);
     await rejects(h.authority.component(h.child), "UI_NOT_AUTHORIZED");
   });
+  should("高亮输入框需要原网页见证，不能混用划词授权，关闭后不能再读取会话", async () => {
+    const h = harness();
+    h.child.url = h.api.runtime.getURL("pages/highlight_input.html");
+    await h.authority.register(h.owner, 1);
+    await rejects(h.authority.register(h.child, 1), "UI_NOT_AUTHORIZED");
+    const foreign = await h.authority.authorize(
+      "smartSelection", crypto.randomUUID(), h.identity, h.owner,
+    );
+    await rejects(h.authority.claim(foreign, h.child), "PERMISSION_DENIED");
+    const grant = await h.authority.authorize(
+      "highlightInput", crypto.randomUUID(), h.identity, h.owner,
+    );
+    const proof = await h.authority.claim(grant, h.child);
+    await rejects(h.authority.finalize(proof, h.child), "INVALID_UI_GRANT");
+    await h.authority.attest(proof, h.identity, h.owner);
+    const component = await h.authority.finalize(proof, h.child);
+    assert.equal("highlightInput", component.component);
+    assert.equal(h.owner.documentId, component.ownerDocumentId);
+    await h.authority.release(grant.componentId, h.identity, h.owner);
+    await rejects(h.authority.component(h.child), "UI_NOT_AUTHORIZED");
+    await rejects(h.authority.claim(grant, h.child), "INVALID_UI_GRANT");
+  });
   should("所有者换代、缓存状态和过期授权立即失效，不能跨文档沿用身份", async () => {
     const h = harness();
     await h.authority.register(h.owner, 1);

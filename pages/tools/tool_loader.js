@@ -39,6 +39,7 @@
       run: ({ input, options }) => globalThis.BrowserToolboxTableTool.run(input, options),
     }),
     "page.markdown": () => ({}),
+    "qr.code": () => ({}),
   });
 
   const loaderIds = Object.keys(LOADERS).sort();

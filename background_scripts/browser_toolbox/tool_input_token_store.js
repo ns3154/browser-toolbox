@@ -8,7 +8,24 @@
   const CLEANUP_INTERVAL_MS = TTL_MS;
   const MAX_STORAGE_BYTES = 1 * 1024 * 1024;
   const tokenPattern = /^[a-f0-9]{32}$/;
-  const lockedTokens = new Set();
+  const lockedTokens = new Map();
+
+  // 绑定和消费互斥。撤销立即作废同一令牌的在途快照，直到所有操作结束才解锁。
+  function lockToken(token, revoke = false) {
+    let lock = lockedTokens.get(token);
+    if (lock && !revoke) return null;
+    if (!lock) {
+      lock = { users: 0, revoked: false };
+      lockedTokens.set(token, lock);
+    }
+    if (revoke) lock.revoked = true;
+    lock.users++;
+    return lock;
+  }
+
+  function unlockToken(token, lock) {
+    if (--lock.users === 0) lockedTokens.delete(token);
+  }
 
   function createToken() {
     const bytes = crypto.getRandomValues(new Uint8Array(TOKEN_BYTES));
@@ -70,35 +87,50 @@
     async bindTarget(token, target) {
       if (!tokenPattern.test(token || "") || !Number.isInteger(target?.tabId) ||
         !Number.isInteger(target?.windowId) || typeof target?.incognito !== "boolean") return false;
-      if (lockedTokens.has(token)) return false;
-      lockedTokens.add(token);
+      const lock = lockToken(token);
+      if (!lock) return false;
       const key = `${TOKEN_PREFIX}${token}`;
       try {
         const value = (await this.storage.get(key))?.[key];
-        if (!value || value.token !== token || value.target || value.expiresAt <= this.now()) return false;
+        if (lock.revoked || !value || value.token !== token || value.target ||
+          value.expiresAt <= this.now()) return false;
         await this.storage.set({ [key]: { ...value, target: { ...target } } });
+        if (lock.revoked) {
+          // 写入可能在撤销删除之后才生效，解锁前清掉迟到的绑定。
+          await this.storage.remove(key);
+          return false;
+        }
         return true;
       } finally {
-        lockedTokens.delete(token);
+        unlockToken(token, lock);
       }
     }
 
     async discard(token) {
-      if (tokenPattern.test(token || "")) await this.storage.remove(`${TOKEN_PREFIX}${token}`);
+      if (!tokenPattern.test(token || "")) return;
+      const lock = lockToken(token, true);
+      try {
+        await this.storage.remove(`${TOKEN_PREFIX}${token}`);
+      } finally {
+        unlockToken(token, lock);
+      }
     }
 
     async consume(token, toolId, source = null, authorize = null) {
       if (!tokenPattern.test(token || "") || !registry.has(toolId)) return null;
-      if (lockedTokens.has(token)) return null;
-      lockedTokens.add(token);
+      const lock = lockToken(token);
+      if (!lock) return null;
       const key = `${TOKEN_PREFIX}${token}`;
       try {
         const values = await this.storage.get(key);
+        if (lock.revoked) return null;
         const value = values?.[key];
         // 未授权的页面不能消费别人的令牌，也不能以错误请求销毁它。
         if (authorize && !await authorize(value)) return null;
+        if (lock.revoked) return null;
         // 先删除再返回，令牌即使被页面重复提交也不能再次使用。
         await this.storage.remove(key);
+        if (lock.revoked) return null;
         const now = this.now();
         if (!value || typeof value !== "object" || Array.isArray(value)) return null;
         if (
@@ -125,7 +157,7 @@
           tabId: value.tabId,
         };
       } finally {
-        lockedTokens.delete(token);
+        unlockToken(token, lock);
       }
     }
 

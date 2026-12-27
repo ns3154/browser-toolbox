@@ -57,18 +57,40 @@ context("Context menu guard", () => {
     assert.isFalse(guard.contextMenuSeen);
   });
 
-  should("allow only a nearby second right click inside the retry window", () => {
+  should("显式传入的重试范围独立于默认值，仍只能消费一次", () => {
     const guard = new BrowserToolboxContextMenuGuard();
-    guard.armNativeMenuRetry({ x: 20, y: 30 }, 600, 1000);
+    guard.armNativeMenuRetry({ x: 20, y: 30 }, 200, 1000);
+    assert.isTrue(guard.consumeNativeMenuRetry({ x: 23, y: 34 }, 5, 1200));
+    assert.isFalse(guard.consumeNativeMenuRetry({ x: 23, y: 34 }, 5, 1200));
+    guard.armNativeMenuRetry({ x: 20, y: 30 }, 200, 2000);
+    assert.isFalse(guard.consumeNativeMenuRetry({ x: 26, y: 30 }, 5, 2100));
+    guard.armNativeMenuRetry({ x: 20, y: 30 }, 200, 3000);
+    assert.isFalse(guard.consumeNativeMenuRetry({ x: 20, y: 30 }, 5, 3201));
+  });
 
-    assert.isTrue(guard.consumeNativeMenuRetry({ x: 28, y: 34 }, 12, 1500));
-    assert.isFalse(guard.consumeNativeMenuRetry({ x: 28, y: 34 }, 12, 1501));
+  should("在松开后恰好 400 毫秒、距松开位置 10 像素时只放行一次", () => {
+    const guard = new BrowserToolboxContextMenuGuard();
+    guard.armNativeMenuRetry({ x: 20, y: 30 }, undefined, 1000);
 
-    guard.armNativeMenuRetry({ x: 20, y: 30 }, 600, 2000);
-    assert.isFalse(guard.consumeNativeMenuRetry({ x: 40, y: 30 }, 12, 2100));
+    assert.isTrue(guard.consumeNativeMenuRetry({ x: 26, y: 38 }, undefined, 1400));
+    assert.isFalse(guard.consumeNativeMenuRetry({ x: 20, y: 30 }, undefined, 1400));
+  });
 
-    guard.armNativeMenuRetry({ x: 20, y: 30 }, 600, 3000);
-    assert.isFalse(guard.consumeNativeMenuRetry({ x: 20, y: 30 }, 12, 3601));
+  should("距松开位置超过 10 像素即使未超时也消耗重试机会", () => {
+    const guard = new BrowserToolboxContextMenuGuard();
+    guard.armNativeMenuRetry({ x: 20, y: 30 }, undefined, 1000);
+
+    assert.isFalse(guard.consumeNativeMenuRetry({ x: 27, y: 38 }, undefined, 1100));
+    assert.isFalse(guard.consumeNativeMenuRetry({ x: 20, y: 30 }, undefined, 1101));
+  });
+
+  should("松开后 401 毫秒即使原地按下也拒绝并清除重试", () => {
+    const guard = new BrowserToolboxContextMenuGuard();
+    guard.armNativeMenuRetry({ x: 20, y: 30 }, undefined, 1000);
+
+    assert.isFalse(guard.consumeNativeMenuRetry({ x: 20, y: 30 }, undefined, 1401));
+    assert.equal(null, guard.nativeMenuRetryPoint);
+    assert.equal(0, guard.nativeMenuRetryUntil);
   });
 
   should("reset active and delayed suppression after a cancelled session", () => {

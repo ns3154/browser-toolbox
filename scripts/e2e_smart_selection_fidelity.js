@@ -3,6 +3,7 @@
 // 在独立无头浏览器中使用本机合成页面和剪贴板替身，不记录选区或凭据。
 import * as path from "@std/path";
 import { buildArtifacts } from "./release_artifacts.js";
+import { confirmSelectionViewport } from "./selection_viewport.js";
 
 if (
   Deno.env.get("BROWSER_TOOLBOX_E2E_HEADLESS") === "false" ||
@@ -146,6 +147,7 @@ try {
   const source = await browser.newPage();
   await observe(source);
   await source.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+  await confirmSelectionViewport(source, "智能划词选区保真");
   const dimensions = await source.evaluate(() => ({
     outerWidth,
     outerHeight,

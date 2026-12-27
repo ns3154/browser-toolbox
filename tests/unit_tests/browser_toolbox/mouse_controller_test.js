@@ -3,15 +3,19 @@
  * 验证配置请求尚未返回时，首个指针事件也已经进入输入层。
  */
 import "../test_helper.js";
+import * as jsdom from "jsdom";
 import "../../../content_scripts/mouse/context_menu_guard.js";
+import "../../../content_scripts/mouse/drag_context_classifier.js";
 import "../../../content_scripts/mouse/path_sampler.js";
 import "../../../content_scripts/mouse/direction_quantizer.js";
 import "../../../content_scripts/mouse/gesture_session.js";
 import "../../../content_scripts/mouse/rocker_gesture_controller.js";
+import "../../../content_scripts/mouse/wheel_gesture_controller.js";
 
 const ContextMenuGuard = globalThis.BrowserToolboxContextMenuGuard;
 const RealGestureSession = globalThis.BrowserToolboxGestureSession;
 const RealRockerGestureController = globalThis.BrowserToolboxRockerGestureController;
+const RealWheelGestureController = globalThis.BrowserToolboxWheelGestureController;
 
 const previousGlobals = new Map([
   ["BrowserToolboxCommandInvocation", globalThis.BrowserToolboxCommandInvocation],
@@ -235,7 +239,7 @@ context("Mouse controller", () => {
     }
   });
 
-  async function withControllerHarness(fn) {
+  async function withControllerHarness(fn, windowEvents = false) {
     const globals = new Map([
       ["BrowserToolboxCommandInvocation", globalThis.BrowserToolboxCommandInvocation],
       ["BrowserToolboxMessageProtocol", globalThis.BrowserToolboxMessageProtocol],
@@ -262,6 +266,10 @@ context("Mouse controller", () => {
       ["cancelAnimationFrame", globalThis.cancelAnimationFrame],
     ]);
     const document = new TestDocument();
+    if (windowEvents) {
+      document.defaultView.addEventListener = document.addEventListener.bind(document);
+      document.defaultView.removeEventListener = document.removeEventListener.bind(document);
+    }
     const overlayLog = { showCancelCalls: 0, showCalls: 0, drawCalls: [], hideCalls: 0 };
     class TrackingOverlay extends TestOverlay {
       showCancel() {
@@ -365,6 +373,106 @@ context("Mouse controller", () => {
     };
   }
 
+  function prepareUnknownGesture(controller) {
+    controller.settings.general.showHud = true;
+    controller.settings.mouse.showCommandHud = true;
+    globalThis.BrowserToolboxI18n.message = (key) => key;
+    const state = { text: "", trail: false, shown: 0 };
+    controller.overlay.draw = () => state.trail = true;
+    controller.overlay.hide = () => {
+      state.text = "";
+      state.trail = false;
+    };
+    controller.overlay.setHud = (text, visible) => {
+      if (visible) {
+        state.text = text;
+        state.shown++;
+      }
+    };
+    return state;
+  }
+
+  function finishUnknownGesture(controller, ready) {
+    controller.onPointerDown(pointerEvent());
+    if (ready) controller.bridge.waitUntilReady = () => ready;
+    controller.onPointerMove(pointerEvent({ clientX: 160, timeStamp: 1030 }));
+    return controller.onPointerUp(pointerEvent({ buttons: 0, clientX: 160, timeStamp: 1060 }));
+  }
+
+  should("未识别手势抬手立即收起轨迹，文字跨事件循环短显后自动消失", async () => {
+    await withControllerHarness(async ({ controller, pendingRafs }) => {
+      const state = prepareUnknownGesture(controller);
+      const done = finishUnknownGesture(controller);
+      assert.equal(null, controller.gesture);
+      assert.equal(null, controller.gestureTimeoutId);
+      assert.equal(0, pendingRafs.size);
+      assert.isFalse(state.trail);
+      await done;
+      assert.isFalse(controller.guard.active);
+      assert.isTrue(controller.guard.pending);
+      assert.equal("gestureUnrecognized", state.text);
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      await wait(50);
+      assert.equal("gestureUnrecognized", state.text);
+      await wait(1200);
+      assert.equal("", state.text);
+      assert.equal(null, controller.unrecognizedTimer);
+    });
+  });
+
+  should("新手势替换提示，迟到的桥接和旧计时回调不能更改新提示", async () => {
+    await withControllerHarness(async ({ controller }) => {
+      const state = prepareUnknownGesture(controller);
+      let release;
+      const delayed = finishUnknownGesture(controller, new Promise((resolve) => release = resolve));
+      const original = globalThis.setTimeout;
+      let stale;
+      try {
+        globalThis.setTimeout = (callback, delay, ...args) => {
+          if (delay === 1200) stale = callback;
+          return original(callback, delay, ...args);
+        };
+        await finishUnknownGesture(controller);
+      } finally {
+        globalThis.setTimeout = original;
+      }
+      const next = finishUnknownGesture(controller);
+      assert.equal("", state.text);
+      await next;
+      release(true);
+      await delayed;
+      stale();
+      assert.equal(2, state.shown);
+      assert.equal("gestureUnrecognized", state.text);
+    });
+  });
+
+  should("关闭任一提示开关均不显示，取消、失焦、退出及卸载立即清理", async () => {
+    await withControllerHarness(async ({ controller, document }) => {
+      const state = prepareUnknownGesture(controller);
+      controller.settings.general.showHud = false;
+      await finishUnknownGesture(controller);
+      controller.settings.general.showHud = true;
+      controller.settings.mouse.showCommandHud = false;
+      await finishUnknownGesture(controller);
+      assert.equal(0, state.shown);
+      controller.settings.mouse.showCommandHud = true;
+      const escape = pointerEvent({ key: "Escape" });
+      for (const type of ["pointercancel", "blur", "keydown", "pagehide"]) {
+        await finishUnknownGesture(controller);
+        assert.equal("gestureUnrecognized", state.text);
+        document.dispatch(type, type === "keydown" ? escape : pointerEvent());
+        assert.equal("", state.text);
+        assert.equal(null, controller.unrecognizedTimer);
+      }
+      assert.isFalse(escape.defaultPrevented);
+      await finishUnknownGesture(controller);
+      controller.destroy();
+      assert.equal("", state.text);
+      assert.equal(null, controller.unrecognizedTimer);
+    }, true);
+  });
+
   should(
     "defer cancel overlay and pointer capture until activation, and ignore child blur",
     async () => {
@@ -414,6 +522,310 @@ context("Mouse controller", () => {
       });
     },
   );
+
+  should("可重试的早拦轻点每文档只提示一次，放行或关闭短显不消耗机会", async () => {
+    await withControllerHarness(async ({ controller, overlayLog }) => {
+      const hud = prepareUnknownGesture(controller);
+      globalThis.BrowserToolboxI18n.hasMessage = (key) => key === "mouseNativeMenuRetryHint";
+      async function click(x, menu, duration = 70) {
+        controller.onPointerDown(pointerEvent({ clientX: x }));
+        if (menu) controller.onContextMenu(menu);
+        await controller.onPointerUp(pointerEvent({
+          clientX: x, buttons: 0, timeStamp: 1000 + duration,
+        }));
+      }
+      await click(100, null);
+      await click(100, pointerEvent({ preventDefault() {} }));
+      assert.equal(null, controller.guard.nativeMenuRetryPoint);
+      await click(100, pointerEvent(), 321);
+      controller.settings.mouse.showCommandHud = false;
+      await click(100, pointerEvent());
+      assert.equal(0, hud.shown);
+      controller.settings.mouse.showCommandHud = true;
+      controller.settings.general.showHud = false;
+      await click(125, pointerEvent({ clientX: 125 }));
+      assert.equal(0, hud.shown);
+      controller.settings.general.showHud = true;
+      await click(150, pointerEvent({ clientX: 150 }));
+      assert.equal("mouseNativeMenuRetryHint", hud.text);
+      assert.isTrue(controller.unrecognizedTimer != null);
+      assert.equal(0, overlayLog.showCancelCalls);
+      const retry = pointerEvent({ clientX: 150 });
+      await click(150, retry);
+      assert.isFalse(retry.defaultPrevented);
+      assert.equal("", hud.text);
+      assert.equal(null, controller.unrecognizedTimer);
+      controller.destroy();
+      await controller.init();
+      controller.settings = structuredClone(bootstrapSettings);
+      const again = prepareUnknownGesture(controller);
+      await click(100, pointerEvent());
+      assert.isTrue(controller.guard.nativeMenuRetryPoint != null);
+      assert.equal(0, again.shown);
+    });
+  });
+
+  should("早拦后右键滚轮命令或 Escape 取消不登记重试，普通轻点仍能首次提示并放行菜单", async () => {
+    let now = 10000;
+    stub(Date, "now", () => now);
+    for (const kind of ["matched", "escape", "unbound", "cancelled", "belowThreshold", "click"]) {
+      await withControllerHarness(async ({ controller }) => {
+        const hud = prepareUnknownGesture(controller);
+        globalThis.BrowserToolboxI18n.hasMessage = (key) => key === "mouseNativeMenuRetryHint";
+        controller.wheel = new RealWheelGestureController();
+        controller.settings.effectiveModules.wheel = true;
+        controller.settings.wheel = {
+          enabled: true,
+          threshold: 80,
+          cooldownMs: 180,
+          continuousTabSwitching: false,
+          bindings: [{
+            enabled: true, button: "RIGHT_BUTTON", direction: "DOWN", commandName: "scrollToBottom",
+          }],
+        };
+        const calls = [];
+        controller.dispatchBinding = (binding, source) => {
+          calls.push([binding.commandName, source]);
+        };
+        async function press(mode) {
+          const before = calls.length;
+          controller.onPointerDown(pointerEvent({ timeStamp: now }));
+          now += 10;
+          const menu = pointerEvent({ timeStamp: now });
+          controller.onContextMenu(menu);
+          const intercepted = mode !== "retry";
+          assert.equal(intercepted, menu.defaultPrevented);
+          assert.equal(intercepted, menu.propagationStopped);
+          assert.equal(intercepted, controller.guard.earlyContextMenuSuppressed);
+          now += 10;
+          if (mode === "escape") {
+            assert.equal("PENDING", controller.gesture.state);
+            const escape = pointerEvent({ key: "Escape", timeStamp: now });
+            controller.onKeyDown(escape);
+            assert.isFalse(escape.defaultPrevented);
+            assert.isFalse(escape.propagationStopped);
+            assert.equal(null, controller.gesture);
+            assert.equal(null, controller.bridge);
+            assert.isFalse(controller.guard.shouldSuppress());
+          } else if (mode !== "click" && mode !== "retry") {
+            const deltaY = mode === "unbound" ? -80 : mode === "belowThreshold" ? 79 : 80;
+            const wheel = pointerEvent({ button: -1, deltaY, timeStamp: now });
+            if (mode === "cancelled") wheel.preventDefault();
+            controller.onWheel(wheel);
+            assert.equal(mode === "matched" || mode === "cancelled", wheel.defaultPrevented);
+            assert.equal(mode === "matched", wheel.propagationStopped);
+          }
+          assert.equal(before + (mode === "matched" ? 1 : 0), calls.length);
+          now += 50;
+          await controller.onPointerUp(pointerEvent({ buttons: 0, timeStamp: now }));
+          assert.equal(null, controller.gesture);
+          assert.equal(null, controller.bridge);
+          assert.equal(null, controller.gestureTimeoutId);
+          assert.isFalse(controller.guard.shouldSuppress());
+          assert.isFalse(hud.trail);
+        }
+
+        await press(kind);
+        const expected = kind === "matched" ? [["scrollToBottom", "wheel"]] : [];
+        assert.equal(expected, calls);
+        if (kind === "matched" || kind === "escape" || kind === "cancelled") {
+          assert.equal(null, controller.guard.nativeMenuRetryPoint);
+          assert.equal(0, controller.guard.nativeMenuRetryUntil);
+          assert.equal(0, hud.shown);
+          assert.equal(null, controller.unrecognizedTimer);
+          now += 30;
+          await press("click");
+        }
+        assert.equal({ x: 100, y: 100 }, controller.guard.nativeMenuRetryPoint);
+        assert.equal(now + 400, controller.guard.nativeMenuRetryUntil);
+        assert.equal(1, hud.shown);
+        assert.equal("mouseNativeMenuRetryHint", hud.text);
+        now += 30;
+        await press("retry");
+        assert.equal(expected, calls);
+        assert.equal(null, controller.guard.nativeMenuRetryPoint);
+        assert.equal("", hud.text);
+        assert.equal(null, controller.unrecognizedTimer);
+        now += 30;
+        await press("matched");
+        assert.equal([...expected, ["scrollToBottom", "wheel"]], calls);
+        assert.equal(null, controller.guard.nativeMenuRetryPoint);
+        assert.equal(1, hud.shown);
+      });
+    }
+  });
+
+  should("控制器从抬键位置开始重试，提示可见也不延长 400 毫秒或扩大 10 像素", async () => {
+    let now = 10000;
+    stub(Date, "now", () => now);
+    for (const [elapsed, dx, dy, passed] of [[400, 6, 8, true], [401, 0, 0, false], [300, 7, 8, false]]) {
+      await withControllerHarness(async ({ controller, pendingRafs }) => {
+        const hud = prepareUnknownGesture(controller);
+        let draws = 0;
+        controller.overlay.draw = () => draws++;
+        controller.onPointerDown(pointerEvent());
+        controller.onContextMenu(pointerEvent());
+        controller.onPointerMove(pointerEvent({ clientX: 106, timeStamp: 1150 }));
+        await controller.onPointerUp(pointerEvent({ clientX: 106, buttons: 0, timeStamp: 1320 }));
+        assert.equal(1, hud.shown);
+        assert.equal(0, draws);
+        assert.equal(0, pendingRafs.size);
+        assert.equal(null, controller.gesture);
+        assert.equal(null, controller.gestureTimeoutId);
+        assert.equal(null, controller.bridge);
+        assert.equal(now + 400, controller.guard.nativeMenuRetryUntil);
+        now += elapsed;
+        controller.onPointerDown(pointerEvent({ clientX: 106 + dx, clientY: 100 + dy }));
+        assert.equal(passed ? null : "PENDING", controller.gesture?.state ?? null);
+        if (passed) {
+          controller.onMouseDown(pointerEvent({ clientX: 106 + dx, clientY: 100 + dy }));
+          assert.equal(null, controller.inputPointerDown);
+          assert.equal(null, controller.inputMouseDown);
+        }
+        assert.equal(null, controller.guard.nativeMenuRetryPoint);
+        assert.equal("", hud.text);
+      });
+    }
+  });
+
+  should("轻提示计时结束只收起文字，不恢复已过期的重试和手势", async () => {
+    await withControllerHarness(async ({ controller }) => {
+      const hud = prepareUnknownGesture(controller);
+      let finishHint;
+      const original = globalThis.setTimeout;
+      controller.onPointerDown(pointerEvent());
+      controller.onContextMenu(pointerEvent());
+      try {
+        globalThis.setTimeout = (callback, delay, ...args) => {
+          if (delay === 2400) finishHint = callback;
+          return original(callback, delay, ...args);
+        };
+        await controller.onPointerUp(pointerEvent({ buttons: 0, timeStamp: 1080 }));
+      } finally {
+        globalThis.setTimeout = original;
+      }
+      assert.equal(1, hud.shown);
+      const guard = controller.guard;
+      assert.isFalse(guard.consumeNativeMenuRetry({ x: 100, y: 100 }, 10, guard.nativeMenuRetryUntil + 1));
+      finishHint();
+      assert.equal("", hud.text);
+      assert.equal(null, controller.unrecognizedTimer);
+      assert.equal(null, guard.nativeMenuRetryPoint);
+      assert.equal(null, controller.gesture);
+      assert.equal(null, controller.bridge);
+    });
+  });
+
+  should("首次按下移动超过 6 像素再回原点不可重试，也不显示轻点提示", async () => {
+    await withControllerHarness(async ({ controller }) => {
+      const hud = prepareUnknownGesture(controller);
+      controller.onPointerDown(pointerEvent());
+      controller.onContextMenu(pointerEvent());
+      controller.onPointerMove(pointerEvent({ clientX: 107, timeStamp: 1070 }));
+      controller.onPointerMove(pointerEvent({ clientX: 100, timeStamp: 1100 }));
+      await controller.onPointerUp(pointerEvent({ buttons: 0, timeStamp: 1140 }));
+      assert.equal(null, controller.guard.nativeMenuRetryPoint);
+      assert.equal(0, hud.shown);
+    });
+  });
+
+  should("页面取消按下、移动或菜单时，连同截断冒泡的候选一起清理", async () => {
+    await withControllerHarness(async ({ controller }) => {
+      controller.rocker = new RealRockerGestureController();
+      controller.settings.effectiveModules.rocker = true;
+      for (const phase of ["before", "bubble", "pointer", "mouse", "move", "menu"]) {
+        const down = pointerEvent();
+        if (phase === "before") down.preventDefault();
+        controller.onPointerDown(down);
+        if (phase === "bubble" || phase === "pointer") down.preventDefault();
+        if (phase === "bubble") {
+          controller.onPointerDownBubble(down);
+          assert.equal(null, controller.gesture);
+        }
+        const mouse = pointerEvent();
+        controller.onMouseDown(mouse);
+        if (phase === "mouse") mouse.preventDefault();
+        if (phase === "move") {
+          const move = pointerEvent({ clientX: 160 });
+          move.preventDefault();
+          controller.onPointerMove(move);
+          assert.isFalse(move.propagationStopped);
+        }
+        const menu = pointerEvent();
+        if (phase === "menu") menu.preventDefault();
+        controller.onContextMenu(menu);
+        assert.isFalse(menu.propagationStopped);
+        assert.equal(null, controller.gesture);
+        assert.equal(null, controller.bridge);
+        assert.equal(null, controller.gestureTimeoutId);
+        assert.equal(null, controller.rocker.held);
+        assert.isFalse(controller.guard.shouldSuppress());
+        await controller.onPointerUp(pointerEvent({ buttons: 0 }));
+        assert.equal(null, controller.guard.nativeMenuRetryPoint);
+      }
+    });
+  });
+
+  should("编辑器路径和已取消组合不触发摇杆或滚轮，普通画布和链接仍可画轨迹", async () => {
+    await withControllerHarness(async ({ controller }) => {
+      controller.rocker = new RealRockerGestureController();
+      controller.settings.effectiveModules.rocker = true;
+      controller.settings.effectiveModules.wheel = true;
+      controller.settings.rocker.bindings = [
+        { sequence: "HOLD_RIGHT_THEN_CLICK_LEFT", commandName: "goBack" },
+      ];
+      const calls = [];
+      controller.wheel.handle = () => {
+        calls.push("wheel");
+        return null;
+      };
+      controller.dispatchBinding = () => calls.push("rocker");
+      const doc = new jsdom.JSDOM(
+        "<a href='/link'>链接</a><canvas></canvas>" +
+          "<div class='cm-editor'></div><div contenteditable='plaintext-only'></div>",
+      ).window.document;
+      for (const editor of doc.querySelectorAll("div")) {
+        const child = editor.appendChild(doc.createElement("span"));
+        const path = { target: child, composedPath: () => [child, editor, doc.body] };
+        controller.onPointerDown(pointerEvent(path));
+        controller.onMouseDown(pointerEvent(path));
+        assert.equal(null, controller.gesture);
+        assert.equal(null, controller.rocker.held);
+        await controller.onPointerUp(pointerEvent({ buttons: 0 }));
+        controller.onWheel(pointerEvent(path));
+        controller.onPointerDown(pointerEvent());
+        controller.onMouseDown(pointerEvent());
+        const second = pointerEvent({ ...path, button: 0, buttons: 3 });
+        controller.onMouseDown(second);
+        assert.isFalse(second.defaultPrevented);
+        assert.equal(null, controller.rocker.held);
+      }
+      for (const kind of ["wheel", "rocker"]) {
+        controller.onPointerDown(pointerEvent());
+        controller.onMouseDown(pointerEvent());
+        const cancelled = pointerEvent({ button: 0, buttons: 3 });
+        cancelled.preventDefault();
+        if (kind === "wheel") controller.onWheel(cancelled);
+        else controller.onMouseDown(cancelled);
+        assert.isFalse(cancelled.propagationStopped);
+        assert.equal(null, controller.rocker.held);
+      }
+      assert.equal([], calls);
+      for (const target of doc.querySelectorAll("a, canvas")) {
+        controller.onPointerDown(pointerEvent({ target }));
+        controller.onWheel(pointerEvent({ target }));
+        controller.onPointerMove(pointerEvent({ target, clientX: 160 }));
+        assert.equal("ACTIVE", controller.gesture?.state);
+        const extra = pointerEvent({ button: 0, buttons: 3 });
+        controller.onMouseDown(extra);
+        assert.isTrue(extra.defaultPrevented);
+        controller.onPointerMove(pointerEvent({ target, clientX: 180 }));
+        assert.equal("ACTIVE", controller.gesture?.state);
+        controller.cancelAll("test");
+      }
+      assert.equal(["wheel", "wheel"], calls);
+    });
+  });
 
   should(
     "arm native menu retry only for crisp early-suppressed clicks and pass second click through",

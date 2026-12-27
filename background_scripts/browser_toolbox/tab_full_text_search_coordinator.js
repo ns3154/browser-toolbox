@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 搜索数据只在当前端口会话内存中保存；目标由浏览器原生文档身份授权。
+import { SelectionClips } from "./selection_clips.js";
+
 const UI_PORT = "browser-toolbox.tab-full-text-search.v1";
 const SCANNER_PORT = "browser-toolbox.tab-full-text-search.scanner.v1";
 const POPUP_FOCUS_PORT = "browser-toolbox.tab-full-text-search.popup-focus.v1";
 const UI_PAGE = "pages/tab_full_text_search.html";
 const SCANNER = "content_scripts/browser_toolbox/tab_full_text_scanner.js";
 const HANDOFF_LIMIT = 30000;
+// 沿用结果页倒计时的一秒刻度，识别整秒级逆向偏移，不给墙钟期限加时。
+const IDLE_CLOCK_STEP = 1000;
 const MAX_BYTES = 2 * 1024 * 1024, CHUNK_BYTES = 64 * 1024, EXTRACT_BYTES = 512 * 1024;
 const encoder = new TextEncoder();
 const size = (value) =>
@@ -73,6 +77,7 @@ export class TabFullTextSearchCoordinator {
       repository,
       paused = () => false,
       now = Date.now,
+      monotonicNow = () => performance.now(),
       pageTimeout = 3000,
       searchTimeout = 30000,
       idleTimeout = 600000,
@@ -88,6 +93,7 @@ export class TabFullTextSearchCoordinator {
       repository,
       paused,
       now,
+      monotonicNow,
       pageTimeout,
       searchTimeout,
       idleTimeout,
@@ -98,6 +104,7 @@ export class TabFullTextSearchCoordinator {
       handoffTimeout,
     });
     this.pages = new Map();
+    this.expiredDocuments = new Map();
     this.opening = new Map();
     this.openingAttempts = new Set();
     this.waiting = new Map();
@@ -110,16 +117,21 @@ export class TabFullTextSearchCoordinator {
     this.selectionHandoffs = new Map();
     this.selectionSeen = new Map();
     this.selectionSignals = new WeakMap();
+    this.clipRuleIds = new Map();
+    this.clipRuleSequence = 0;
     this.draft = null;
     api.tabs?.onRemoved?.addListener((id) => {
       this.cancelSelectionForTab(id, "SOURCE_CHANGED");
       this.abortOpeningForTab(id);
       this.invalidateTab(id, null, true);
     });
-    api.tabs?.onMoved?.addListener((id) => {
+    api.tabs?.onMoved?.addListener((id, info) => {
       this.cancelSelectionForTab(id, "SOURCE_CHANGED");
       this.abortOpeningForTab(id);
-      this.invalidateTab(id);
+      // 同窗排序不更换已绑定或刚过期的文档。跨窗和未知窗口仍然撤销。
+      const page = this.pages.get(id);
+      const bound = page?.port ? page : this.expiredDocuments.get(id);
+      this.invalidateTab(id, bound && info?.windowId === bound.windowId ? bound : null);
     });
     api.tabs?.onDetached?.addListener((id) => {
       this.cancelSelectionForTab(id, "SOURCE_CHANGED");
@@ -167,7 +179,13 @@ export class TabFullTextSearchCoordinator {
       if (change?.discarded || change?.status === "loading" || change?.url) {
         this.cancelSelectionForTab(id, "SOURCE_CHANGED");
       }
+      // 旧页即使同址刷新后又取消导航，也不能再次取得重开资格。
+      const navigating = tab?.pendingUrl != null || change?.pendingUrl != null;
+      if (navigating) this.expiredDocuments.delete(id);
       for (const opening of this.openingAttempts) {
+        if (navigating && opening.source?.freshSearch && id === opening.sourceTabId) {
+          opening.abort("SOURCE_CHANGED");
+        }
         if (
           id === opening.sourceTabId &&
           (change?.discarded || change?.status === "loading" || change?.url)
@@ -335,6 +353,7 @@ export class TabFullTextSearchCoordinator {
     }
     // 原文只在待领取内存中存在；成功、撤销和超时均立即释放。
     handoff.query = "";
+    handoff.clipText = "";
     if (code) handoff.opening?.abort(code);
     handoff.resolve(code ? { ok: false, code } : { ok: true });
   }
@@ -352,6 +371,10 @@ export class TabFullTextSearchCoordinator {
       this.selectionSnapshot(handoff.source.tabId, handoff.source)
     );
     if (tab.pendingUrl && tab.pendingUrl !== tab.url) throw fail("SOURCE_CHANGED");
+    if (handoff.clipText) {
+      if (!settingsAllow(this.repository.getEffectiveSettings(tab.url))) throw fail("DISABLED");
+      handoff.clipTitle = tab.title;
+    }
     if (requireActive) {
       const window = await handoff.guard(() => this.api.windows.get(tab.windowId));
       if (
@@ -417,22 +440,34 @@ export class TabFullTextSearchCoordinator {
   }
 
   async openSelection(
-    { tab, documentId, selectionId, generation, query, autoStart, verifySource, signal } = {},
+    { tab, documentId, selectionId, generation, query, autoStart, verifySource, signal, clipText } =
+      {},
   ) {
-    const classification = globalThis.BrowserToolboxSmartSelectionCore?.classifyLocalSearch?.(
-      query,
-    );
+    const core = globalThis.BrowserToolboxSmartSelectionCore;
+    if (clipText !== undefined) {
+      // 摘录完整保留原文，不能沿用查询的去空白、自动搜索和短词预算。
+      if (
+        query !== undefined || autoStart !== undefined || typeof clipText !== "string" ||
+        clipText.length > CHUNK_BYTES || !clipText.trim() || size(clipText) > CHUNK_BYTES ||
+        core?.isSensitive?.(clipText) !== false
+      ) return { ok: false, code: "INVALID_OPTIONS" };
+    } else {
+      const classification = core?.classifyLocalSearch?.(query);
+      if (
+        typeof query !== "string" || !query || query !== query.trim() || [...query].length > 512 ||
+        size(query) > 2048 || typeof autoStart !== "boolean" || !classification ||
+        classification.mode === "blocked" || classification.query !== query ||
+        autoStart && classification.mode !== "auto"
+      ) return { ok: false, code: "INVALID_OPTIONS" };
+    }
     if (
       !tab || !Number.isInteger(tab.id) || !Number.isInteger(tab.windowId) ||
       tab.incognito !== false || !validHttp(tab.url) || !validId(documentId) ||
       !validId(selectionId) || !Number.isSafeInteger(generation) || generation < 1 ||
-      typeof query !== "string" || !query || query !== query.trim() || [...query].length > 512 ||
-      size(query) > 2048 || typeof autoStart !== "boolean" || typeof verifySource !== "function" ||
+      typeof verifySource !== "function" ||
       !signal || typeof signal.aborted !== "boolean" ||
       typeof signal.addEventListener !== "function" ||
-      typeof signal.removeEventListener !== "function" || !classification ||
-      classification.mode === "blocked" || classification.query !== query ||
-      autoStart && classification.mode !== "auto"
+      typeof signal.removeEventListener !== "function"
     ) return { ok: false, code: "INVALID_OPTIONS" };
     if (signal.aborted) return { ok: false, code: "RESULT_UNKNOWN" };
     if (
@@ -461,6 +496,7 @@ export class TabFullTextSearchCoordinator {
       selectionId,
       generation,
       query,
+      clipText,
       autoStart,
       verifySource,
       signal,
@@ -474,6 +510,7 @@ export class TabFullTextSearchCoordinator {
       dispatched: false,
     };
     query = "";
+    clipText = "";
     handoff.done = new Promise((resolve) => handoff.resolve = resolve);
     handoff.guard = async (operation) => {
       if (!handoff.alive || signal.aborted || this.now() >= handoff.expiresAt) {
@@ -533,6 +570,31 @@ export class TabFullTextSearchCoordinator {
       }
       await this.verifySelectionTarget(handoff);
       if (this.now() >= handoff.expiresAt) throw fail("RESULT_UNKNOWN");
+      if (this.expireIfIdle(page)) throw fail("TIMEOUT");
+      if (handoff.clipText) {
+        // 点击“加入”已明确授权。独立追加，不替换查询、结果、勾选或编辑中的备注。
+        let value;
+        try {
+          const tab = {
+            id: handoff.source.tabId,
+            title: handoff.clipTitle,
+            url: handoff.source.url,
+            incognito: false,
+          };
+          const piece = this.clipPieceFactory(tab, true)(handoff.clipText);
+          this.revokeClips(page, this.clipRevocationTest());
+          const clips = page.clips ||= new SelectionClips();
+          value = clips.add([piece]);
+        } catch (error) {
+          this.post(page, { type: "clipsFailed", code: codeOf(error) });
+          this.finishSelection(handoff, codeOf(error));
+          return await handoff.done;
+        }
+        if (!this.touch(page)) throw fail("TIMEOUT");
+        const sent = this.post(page, { type: "clipsAdded", value, idleDeadline: page.idleDeadline });
+        this.finishSelection(handoff, sent ? null : "RESULT_UNKNOWN");
+        return await handoff.done;
+      }
       handoff.state = "offered";
       handoff.offered = true;
       if (
@@ -1117,6 +1179,7 @@ export class TabFullTextSearchCoordinator {
   }
 
   async verifyUi(page) {
+    if (this.expireIfIdle(page)) throw fail("TIMEOUT");
     if (!page.alive || !page.port || !page.documentId) throw fail("SESSION_ENDED");
     let tab;
     try {
@@ -1132,11 +1195,33 @@ export class TabFullTextSearchCoordinator {
     }
     await this.extensionDocument(page.tabId, page.documentId, this.api.runtime.getURL(UI_PAGE));
     if (!await this.settings("")) throw fail("DISABLED");
+    if (this.expireIfIdle(page)) throw fail("TIMEOUT");
     if (!page.alive) throw fail("SESSION_ENDED");
     return tab;
   }
 
-  async openCommand({ tab, sender, popupSource } = {}) {
+  async restartExpired(sender) {
+    const tab = sender?.tab, expired = this.expiredDocuments.get(tab?.id);
+    if (
+      !expired || sender.id !== this.api.runtime.id || sender.frameId !== 0 ||
+      sender.documentId !== expired.documentId || sender.url !== this.api.runtime.getURL(UI_PAGE) ||
+      tab.url !== sender.url || tab.incognito !== false || tab.windowId !== expired.windowId ||
+      this.pages.has(tab.id)
+    ) return { ok: false, code: "PERMISSION_DENIED" };
+    // 同步消费一次性入口。后续仍须经过打开流程的原生文档、焦点、设置和新端口校验。
+    this.expiredDocuments.delete(tab.id);
+    if (tab.pendingUrl != null) return { ok: false, code: "PERMISSION_DENIED" };
+    return await this.openPage(null, null, tab.windowId, {
+      tabId: tab.id,
+      windowId: tab.windowId,
+      documentId: sender.documentId,
+      url: sender.url,
+      incognito: false,
+      freshSearch: true,
+    });
+  }
+
+  async openCommand({ tab, sender, popupSource, showClips = false } = {}) {
     if (popupSource !== undefined) {
       if (
         tab != null || !popupSource || typeof popupSource !== "object" ||
@@ -1154,7 +1239,7 @@ export class TabFullTextSearchCoordinator {
         const bound = await this.popupSource(popupSource.source, authority);
         if ((bound.entry ? "extension" : "http") !== popupSource.kind) throw fail("SOURCE_CHANGED");
         if ((bound.entry?.url || bound.url) !== grant.expectedUrl) throw fail("SOURCE_CHANGED");
-        return this.openPage(bound, null, bound.windowId, bound.entry, authority);
+        return this.openPage(bound, null, bound.windowId, bound.entry, authority, null, showClips);
       } catch (error) {
         return { ok: false, code: codeOf(error) };
       }
@@ -1198,7 +1283,7 @@ export class TabFullTextSearchCoordinator {
         return { ok: false, code: "SOURCE_CHANGED" };
       }
     }
-    return this.openPage(source, null, placement, entry);
+    return this.openPage(source, null, placement, entry, null, null, showClips);
   }
 
   async popupContext(sender) {
@@ -1509,6 +1594,7 @@ export class TabFullTextSearchCoordinator {
     } else {
       tab = await this.api.tabs.get(expected.tabId);
       if (
+        expected.freshSearch && (tab?.id !== expected.tabId || tab.pendingUrl != null) ||
         !tab || tab.windowId !== expected.windowId || tab.incognito !== false ||
         tab.url !== expected.url
       ) {
@@ -1521,6 +1607,7 @@ export class TabFullTextSearchCoordinator {
       this.api.windows.get(expected.windowId),
     ]);
     if (
+      expected.freshSearch && (current?.id !== expected.tabId || current.pendingUrl != null) ||
       !current || current.windowId !== expected.windowId || current.incognito !== false ||
       current.url !== expected.url || !window ||
       window.incognito !== false || window.type && window.type !== "normal"
@@ -1554,18 +1641,21 @@ export class TabFullTextSearchCoordinator {
     entry = source?.entry,
     popupAuthority = null,
     selectionHandoff = null,
+    showClips = false,
   ) {
     // 从结果页自身发起时只允许复用本人，不能误激活同窗另一份结果。
     const ownResult = entry?.popupExtension === true &&
         entry.url?.split(/[?#]/)[0] === this.api.runtime.getURL(UI_PAGE)
       ? entry.tabId
       : null;
-    const key = ownResult == null
+    const key = entry?.freshSearch
+      ? Symbol()
+      : ownResult == null
       ? source?.windowId ?? `unbound:${placementWindowId}`
       : `own-result:${ownResult}:${entry.documentId}`;
     const pending = this.opening.get(key);
     if (pending) {
-      if (selectionHandoff) return { ok: false, code: "BUSY" };
+      if (selectionHandoff || showClips) return { ok: false, code: "BUSY" };
       if (!await this.settings("")) return { ok: false, code: "TOOLS_DISABLED" };
       try {
         await this.verifyOpeningSource(source, entry, { allowOwnResult: true, popupAuthority });
@@ -1618,7 +1708,7 @@ export class TabFullTextSearchCoordinator {
       } catch (error) {
         return { ok: false, code: codeOf(error) };
       }
-      for (const page of this.pages.values()) {
+      for (const page of entry?.freshSearch ? [] : this.pages.values()) {
         if (ownResult != null) {
           if (
             !page.alive || page.tabId !== ownResult || page.windowId !== entry.windowId ||
@@ -1628,6 +1718,10 @@ export class TabFullTextSearchCoordinator {
           !page.alive || page.sourceWindowId !== (source?.windowId ?? null) ||
           source?.windowId == null && page.windowId !== placementWindowId
         ) continue;
+        // 未绑定或仍在打开的页面不能接收定位消息，也不能因此提前激活。
+        if (showClips && (page.opening || !page.port || !page.documentId)) {
+          return { ok: false, code: "BUSY" };
+        }
         try {
           if (page.port) await opening.guard(() => this.verifyUi(page));
           else {
@@ -1750,6 +1844,9 @@ export class TabFullTextSearchCoordinator {
         expected = { tabId: tab.id, windowId: tab.windowId, incognito: false, index: tab.index };
         await opening.guard(() => this.verifyOpeningSource(source, entry, { popupAuthority }));
         await this.waitOpeningBlank(opening, expected, source, entry, popupAuthority);
+        if (entry?.freshSearch) {
+          await opening.guard(() => this.verifyOpeningSource(source, entry));
+        }
         // 先让已登记的后台页完成文档和端口绑定，再根据同一次打开的意图激活。
         await opening.guard(() => {
           opening.navigating = true;
@@ -1781,6 +1878,9 @@ export class TabFullTextSearchCoordinator {
             current.pendingUrl && current.pendingUrl !== current.url
           ) throw fail("SOURCE_CHANGED");
         }
+        if (entry?.freshSearch) {
+          await opening.guard(() => this.verifyOpeningSource(source, entry));
+        }
         opening.revealed = true;
         await opening.guard(() => {
           if (selectionHandoff) {
@@ -1804,12 +1904,24 @@ export class TabFullTextSearchCoordinator {
           const focus = await opening.guard(() =>
             this.assertOpeningFocus(opening.source, popupAuthority, target)
           );
-          const [activated, window] = await opening.guard(() =>
+          // 激活后旧页不再是活动标签，放行初始化前仍需核对原文档及待提交导航。
+          if (entry?.freshSearch) {
+            await opening.guard(() =>
+              this.extensionDocument(entry.tabId, entry.documentId, entry.url)
+            );
+          }
+          const [activated, window, previous] = await opening.guard(() =>
             Promise.all([
               this.api.tabs.get(tab.id),
               this.api.windows.get(expected.windowId),
+              ...(entry?.freshSearch ? [this.api.tabs.get(entry.tabId)] : []),
             ])
           );
+          if (
+            entry?.freshSearch &&
+            (previous?.id !== entry.tabId || previous.windowId !== entry.windowId ||
+              previous.incognito !== false || previous.url !== entry.url || previous.pendingUrl != null)
+          ) throw fail("SOURCE_CHANGED");
           if (opening.reason) throw fail(opening.reason);
           if (opening.needsFocusCheck) continue;
           if (
@@ -1829,10 +1941,10 @@ export class TabFullTextSearchCoordinator {
           await opening.guard(() => this.verifySelectionTarget(selectionHandoff));
         }
         // 初次 init 回执在激活成功后放行，避免页面在后台初始化时抢焦点。
-        page.opening = null;
         page.lastRequest = Number(request.id.slice(1));
-        this.touch(page);
-        this.post(page, { id: request.id, ok: true, value });
+        if (!this.touch(page)) throw fail("TIMEOUT");
+        page.opening = null;
+        this.post(page, { id: request.id, ok: true, value, idleDeadline: page.idleDeadline });
         page.openingRevision = (page.openingRevision || 0) + 1;
         record.page = page;
         record.pageRevision = page.openingRevision;
@@ -1849,7 +1961,15 @@ export class TabFullTextSearchCoordinator {
     record.task = task;
     this.opening.set(key, record);
     try {
-      return await task;
+      const result = await task;
+      if (result.ok && showClips) {
+        // 最后一次异步读取也可能跨过期限。通知前同步复核，不续期、不重放。
+        const page = record.page;
+        if (this.expireIfIdle(page) || !this.post(page, { type: "showClips" })) {
+          return { ok: false, code: "SESSION_ENDED" };
+        }
+      }
+      return result;
     } finally {
       if (this.opening.get(key) === record) this.opening.delete(key);
       if (popupAuthority) popupAuthority.cancelled = true;
@@ -1866,13 +1986,49 @@ export class TabFullTextSearchCoordinator {
     }
   }
 
+  idleClock() {
+    // 先读单调时钟再读墙钟。保存基准时顺序相反，避免两次采样间的暂停被误算为回拨。
+    return { ticks: this.monotonicNow(), now: this.now() };
+  }
+
+  expireIfIdle(page, { ticks, now } = this.idleClock()) {
+    if (!page.alive || page.idleDeadline == null) return false;
+    // 先排除明确倒走或相对本轮最大时差落后整秒的情况。迟到的回调也不能补发资格。
+    if (now < page.idleLastWall || now - ticks <= page.idleOffset - IDLE_CLOCK_STEP) {
+      this.closePage(page, "SESSION_ENDED");
+      return true;
+    }
+    // 睡眠期间单调时钟可能停走。唤醒后的第一条消息也必须先核对墙钟期限。
+    if (now >= page.idleDeadline) {
+      this.closePage(page, "TIMEOUT");
+      return true;
+    }
+    page.idleLastWall = now;
+    page.idleOffset = Math.max(page.idleOffset, now - this.monotonicNow());
+    return false;
+  }
+
   touch(page) {
+    const clock = this.idleClock();
+    if (!page.alive || this.expireIfIdle(page, clock)) return false;
+    page.idleDeadline = clock.now + this.idleTimeout;
+    page.idleLastWall = clock.now;
+    page.idleOffset = clock.now - this.monotonicNow();
     clearTimeout(page.timer);
-    page.timer = setTimeout(() => this.closePage(page, "TIMEOUT"), this.idleTimeout);
-    page.timer?.unref?.();
-    // 结果页操作和递增的活动序号同步续期来源。被动心跳不会进入 touch。
+    // 被续期替换的回调不得关闭新会话。当前回调若早到，只等原期限剩余的时间。
+    const arm = (delay) => {
+      const timer = setTimeout(() => {
+        if (!page.alive || page.timer !== timer) return;
+        const sample = this.idleClock();
+        if (!this.expireIfIdle(page, sample)) arm(page.idleDeadline - sample.now);
+      }, delay);
+      page.timer = timer;
+      timer?.unref?.();
+    };
+    arm(this.idleTimeout);
+    // 真实活动或成功追加时，同步续期仍在使用的来源。
     const session = page.session;
-    if (!session || session.dead) return;
+    if (!session || session.dead) return true;
     for (const row of session.pages) {
       if (!row.port) continue;
       try {
@@ -1885,6 +2041,7 @@ export class TabFullTextSearchCoordinator {
         });
       } catch (_) { /* 已断开的来源由端口监听器单独处理。 */ }
     }
+    return true;
   }
   post(page, message) {
     try {
@@ -1916,7 +2073,10 @@ export class TabFullTextSearchCoordinator {
     }
     page.pendingPort = port;
     page.pendingMessages = [];
-    port.onDisconnect.addListener(() => this.closePage(page, "SESSION_ENDED"));
+    port.onDisconnect.addListener(() => {
+      // 页面本地倒计时可能先到，由后台按自己的期限判定是否真正过期。
+      if (!this.expireIfIdle(page)) this.closePage(page, "SESSION_ENDED");
+    });
     port.onMessage.addListener((request) => {
       if (page.port === port) return this.receiveUi(page, request);
       if (
@@ -1973,7 +2133,9 @@ export class TabFullTextSearchCoordinator {
   }
 
   async uiMessage(page, request) {
-    if (!page.alive || !/^r[1-9]\d{0,14}$/.test(request?.id || "")) return;
+    if (!page.alive || this.expireIfIdle(page) || !/^r[1-9]\d{0,14}$/.test(request?.id || "")) {
+      return;
+    }
     const sequence = Number(request.id.slice(1));
     if (!Number.isSafeInteger(sequence) || sequence <= (page.lastRequest || 0)) return;
     page.lastRequest = sequence;
@@ -1995,6 +2157,11 @@ export class TabFullTextSearchCoordinator {
       extract: ["sessionId", "generation", "blockIds"],
       confirmExtract: ["sessionId", "generation", "previewId", "acceptPartial"],
       openDraft: ["sessionId", "generation", "previewId", "acceptPartial"],
+      addClips: ["sessionId", "generation", "previewId", "acceptPartial"],
+      editClips: ["version", "clipId", "command"],
+      previewClips: ["version", "notes"],
+      confirmClips: ["version", "previewId"],
+      openClipsDraft: ["version", "previewId"],
     };
     const fields = Object.hasOwn(schemas, request.action) ? schemas[request.action] : null;
     if (!fields || Object.keys(request).some((key) => !["id", "action", ...fields].includes(key))) {
@@ -2008,9 +2175,11 @@ export class TabFullTextSearchCoordinator {
       }
       if (request.activitySeq > (page.activitySeq || 0)) {
         page.activitySeq = request.activitySeq;
-        this.touch(page);
+        if (!this.touch(page)) return;
       }
-    } else this.touch(page);
+    }
+    // 首次绑定建立期限。后续刷新、自动拒绝交接等消息本身不代表用户操作。
+    if (page.idleDeadline == null && !this.touch(page)) return;
     if (request.action === "cancelStart") {
       const pending = page.pendingStart;
       if (!validId(request.requestId) || !pending || pending.id !== request.requestId) {
@@ -2060,7 +2229,7 @@ export class TabFullTextSearchCoordinator {
       if (pending?.cancelled) throw fail("CANCELLED");
       const { value, after, handoff } = await this.handle(page, request);
       if (pending?.cancelled) throw fail("CANCELLED");
-      if (!page.alive) return;
+      if (!page.alive || this.expireIfIdle(page)) return;
       if (
         handoff && (!handoff.alive || handoff.page !== page || handoff.port !== page.port ||
           this.now() >= handoff.expiresAt)
@@ -2068,7 +2237,11 @@ export class TabFullTextSearchCoordinator {
         this.finishSelection(handoff, "RESULT_UNKNOWN");
         throw fail("RESULT_UNKNOWN");
       }
-      const sent = this.post(page, { id: request.id, ok: true, value });
+      const reply = { id: request.id, ok: true, value };
+      if (["init", "heartbeat", "addClips"].includes(request.action)) {
+        reply.idleDeadline = page.idleDeadline;
+      }
+      const sent = this.post(page, reply);
       if (request.action === "helloHandoff" && sent) {
         page.handoffReady = page.port;
         const waiting = this.selectionHandoffs.get(page.sourceWindowId);
@@ -2205,6 +2378,22 @@ export class TabFullTextSearchCoordinator {
         return { value: await this.confirmExtract(page, request) };
       case "openDraft":
         return { value: await this.openDraft(page, request) };
+      case "addClips":
+        return { value: await this.addClips(page, request) };
+      case "editClips":
+        return { value: this.currentClips(page).edit(request) };
+      case "previewClips":
+        return { value: this.currentClips(page).prepare(request) };
+      case "confirmClips":
+        return { value: this.currentClips(page).confirm(request) };
+      case "openClipsDraft": {
+        const clips = this.currentClips(page);
+        clips.confirm(request);
+        return {
+          value: await this.sendDraft(page, clips.id, clips.version, clips.preview, () =>
+            clips.confirm(request)),
+        };
+      }
       default:
         throw fail("INVALID_OPTIONS");
     }
@@ -2921,12 +3110,22 @@ export class TabFullTextSearchCoordinator {
     for (const handoff of this.selectionHandoffs.values()) {
       if (handoff.page === page) this.finishSelection(handoff, "RESULT_UNKNOWN");
     }
+    // 只保留过期文档身份，不保留端口、来源或任何搜索数据。后台重启后失效。
+    const restartAllowed = reason === "TIMEOUT" && !page.opening && !!page.port &&
+      validId(page.documentId) && page.idleDeadline != null && this.now() >= page.idleDeadline;
+    if (restartAllowed) {
+      this.expiredDocuments.set(page.tabId, {
+        documentId: page.documentId,
+        windowId: page.windowId,
+      });
+    }
     page.opening?.abort(reason);
     this.post(page, {
       type: "sessionEnded",
       sessionId: page.session?.id || null,
       generation: page.session?.generation || 0,
       reason,
+      restartAllowed,
     });
     page.alive = false;
     if (page.pendingStart) {
@@ -2937,8 +3136,11 @@ export class TabFullTextSearchCoordinator {
     clearTimeout(page.timer);
     clearTimeout(page.pendingTimer);
     this.disposeSession(page.session);
+    page.clips?.dispose();
+    page.clips = null;
     this.draft?.cancelSource?.(page.tabId);
     this.pages.delete(page.tabId);
+    if (!this.pages.size) this.clipRuleIds.clear();
     const port = page.port;
     const pendingPort = page.pendingPort;
     page.port = null;
@@ -2982,9 +3184,10 @@ export class TabFullTextSearchCoordinator {
     this.progress(session);
   }
 
-  invalidateTab(tabId, exceptPage = null, permanentlyChanged = false, newUrl = null) {
+  invalidateTab(tabId, exceptDocument = null, permanentlyChanged = false, newUrl = null) {
+    if (this.expiredDocuments.get(tabId) !== exceptDocument) this.expiredDocuments.delete(tabId);
     const own = this.pages.get(tabId);
-    if (own && own !== exceptPage && own.documentId) this.closePage(own, "SOURCE_CHANGED");
+    if (own && own !== exceptDocument && own.documentId) this.closePage(own, "SOURCE_CHANGED");
     for (const page of this.pages.values()) {
       const session = page.session;
       if (!session || session.dead) continue;
@@ -3002,12 +3205,14 @@ export class TabFullTextSearchCoordinator {
     const relevant = origins.length || !Array.isArray(change?.permissions) ||
       change.permissions.includes("scripting");
     if (relevant) {
+      this.expiredDocuments.clear();
       for (const handoff of this.selectionHandoffs.values()) {
         if (matchesRemovedOrigin(handoff.source.url, origins)) {
           this.finishSelection(handoff, "PERMISSION_DENIED");
         }
       }
       for (const page of this.pages.values()) {
+        this.revokeClips(page, (piece) => matchesRemovedOrigin(piece.policyUrl, origins));
         const session = page.session;
         if (!session || session.dead) continue;
         for (const row of session.pages) {
@@ -3031,7 +3236,8 @@ export class TabFullTextSearchCoordinator {
         if (
           !globallyEnabled || this.paused(handoff.source.tabId) ||
           source?.tools?.smartSelection?.enabled !== true ||
-          source?.effectiveModules?.smartSelection !== true
+          source?.effectiveModules?.smartSelection !== true ||
+          handoff.clipText && !settingsAllow(source)
         ) {
           this.finishSelection(handoff, "DISABLED");
         }
@@ -3044,6 +3250,7 @@ export class TabFullTextSearchCoordinator {
           this.closePage(page, "DISABLED");
           continue;
         }
+        this.revokeClips(page, this.clipRevocationTest());
         const session = page.session;
         if (!session || session.dead) continue;
         for (const row of session.pages) {
@@ -3059,6 +3266,9 @@ export class TabFullTextSearchCoordinator {
   }
 
   async settingsChanged() {
+    if (this.expiredDocuments.size && !await this.settings("").catch(() => false)) {
+      this.expiredDocuments.clear();
+    }
     for (const page of [...this.pages.values()]) {
       if (!await this.settings("").catch(() => false)) {
         this.closePage(page, "DISABLED");
@@ -3242,7 +3452,7 @@ export class TabFullTextSearchCoordinator {
     }, row);
   }
 
-  async gather(session, blockIds) {
+  async gather(session, blockIds, clips = null) {
     if (
       !Array.isArray(blockIds) || !blockIds.length || blockIds.length > 100 ||
       blockIds.some((id) => !validId(id)) || new Set(blockIds).size !== blockIds.length
@@ -3284,20 +3494,25 @@ export class TabFullTextSearchCoordinator {
           value.failures.filter((item) => ids.includes(item?.blockId))
             .map((item) => [item.blockId, codeOf({ code: item.reason })]),
         );
+        const makePiece = clips && this.clipPieceFactory(source.tab);
         for (const id of ids) {
           if (!found.has(id)) {
             failures.push({ blockId: id, reason: failed.get(id) || "FAILED" });
             continue;
           }
-          const quote = globalThis.BrowserToolboxSelectionQuote.create(found.get(id), {
-            title: source.tab.title,
-            url: source.tab.url,
-          });
+          const piece = makePiece?.(found.get(id));
+          const quote = piece
+            ? { text: piece.markdown, omitted: !piece.url }
+            : globalThis.BrowserToolboxSelectionQuote.create(found.get(id), {
+              title: source.tab.title,
+              url: source.tab.url,
+            });
           const cost = size(quote.text) + (texts.size ? 2 : 0);
           if (!quote.text || cost > remaining) {
             failures.push({ blockId: id, reason: "LIMIT" });
             continue;
           }
+          if (piece) clips.push(piece);
           remaining -= cost;
           texts.set(id, quote.text);
           validBlockIds.push(id);
@@ -3347,7 +3562,7 @@ export class TabFullTextSearchCoordinator {
     return { previewId, ...result };
   }
 
-  async confirmExtract(page, request) {
+  async confirmExtract(page, request, clips = null) {
     if (!validId(request.previewId) || typeof request.acceptPartial !== "boolean") {
       throw fail("INVALID_OPTIONS");
     }
@@ -3356,7 +3571,7 @@ export class TabFullTextSearchCoordinator {
     if (preview.result.failures.length && request.acceptPartial !== true) {
       throw fail("INVALID_OPTIONS");
     }
-    const result = await this.gather(session, preview.blockIds);
+    const result = await this.gather(session, preview.blockIds, clips);
     if (
       session.dead || page.session !== session || session.preview !== preview ||
       JSON.stringify(result) !== JSON.stringify(preview.result)
@@ -3364,10 +3579,130 @@ export class TabFullTextSearchCoordinator {
     return result;
   }
 
+  clipRuleVersion(siteRules, policyUrl, fromSelection) {
+    // 仅给当前配置中的权限规则编号。摘录只记编号和顺序，不保存原始网址或规则文本。
+    const previous = this.clipRuleIds.get(fromSelection);
+    const current = new Map(), ids = [];
+    const origin = new URL(policyUrl).origin.toLowerCase();
+    for (const rule of siteRules || []) {
+      const search = rule.modules?.tabFullTextSearch;
+      const selection = fromSelection ? rule.modules?.smartSelection : undefined;
+      if (rule.enabled == null && search == null && selection == null) continue;
+      const type = rule.matchType || "glob";
+      const key = JSON.stringify([type, rule.pattern, rule.enabled, search, selection]);
+      const id = current.get(key) ?? previous?.get(key) ?? ++this.clipRuleSequence;
+      current.set(key, id);
+      // 只排除明确属于其他站点的规则。通配域名或正则无法靠脱敏后的地址排除。
+      const fixed = type === "glob" && /^https?:\/\/[^/*?#@]+(?=\/)/i.exec(rule.pattern);
+      if (!fixed || fixed[0].toLowerCase() === origin) ids.push(id);
+    }
+    this.clipRuleIds.set(fromSelection, current);
+    return ids.join(",");
+  }
+
+  clipPieceFactory(tab, fromSelection = false) {
+    const settings = this.repository.getEffectiveSettings(tab.url);
+    if (
+      this.paused(tab.id) || !settingsAllow(settings) ||
+      fromSelection && (settings.tools.smartSelection?.enabled !== true ||
+          settings.effectiveModules.smartSelection !== true)
+    ) throw fail("DISABLED");
+    let version;
+    return (text) => {
+      const piece = SelectionClips.piece(text, tab, fromSelection);
+      if (piece.redacted) {
+        version ??= this.clipRuleVersion(settings.siteRules, piece.policyUrl, fromSelection);
+        piece.policyVersion = version;
+      }
+      return piece;
+    };
+  }
+
+  clipRevocationTest() {
+    // 同一页多个段落只解析一次站点配置。每次操作重新创建，不能跨授权变更缓存。
+    const rules = new Map();
+    let siteRules;
+    return (piece) => {
+      if (this.paused(piece.tabId)) return true;
+      if (!rules.has(piece.policyUrl)) {
+        const settings = this.repository.getEffectiveSettings(piece.policyUrl);
+        siteRules ??= settings?.siteRules || [];
+        rules.set(piece.policyUrl, {
+          search: settingsAllow(settings),
+          selection: settings?.tools?.smartSelection?.enabled === true &&
+            settings?.effectiveModules?.smartSelection === true,
+        });
+      }
+      const rule = rules.get(piece.policyUrl);
+      if (!rule.search || piece.fromSelection && !rule.selection) return true;
+      if (!piece.redacted) return false;
+      // 被删去的路径或参数可能正好命中新规则，无法再证明原地址获准时撤销该片段。
+      const key = piece.fromSelection ? "selectionVersion" : "searchVersion";
+      rule[key] ??= this.clipRuleVersion(siteRules, piece.policyUrl, piece.fromSelection);
+      return piece.policyVersion !== rule[key];
+    };
+  }
+
+  revokeClips(page, revoked) {
+    const clips = page.clips;
+    if (!clips?.groups.length) return;
+    const groups = clips.groups.map((group) => group.filter((piece) => !revoked(piece)))
+      .filter((group) => group.length);
+    if (groups.flat().length === clips.groups.flat().length) return;
+    if (clips.preview?.inFlight) this.draft?.cancelSource?.(page.tabId);
+    clips.preview = null;
+    this.post(page, { type: "clipsRevoked", value: clips.replace(groups) });
+  }
+
+  currentClips(page) {
+    if (this.expireIfIdle(page)) throw fail("TIMEOUT");
+    if (!page.alive || !page.clips || page.sender?.tab?.incognito !== false) {
+      throw fail("SESSION_ENDED");
+    }
+    this.revokeClips(page, this.clipRevocationTest());
+    return page.clips;
+  }
+
+  async addClips(page, request) {
+    const session = this.requireSession(page, request), preview = session.preview;
+    if (!preview || preview.added || preview.adding) throw fail("SOURCE_CHANGED");
+    preview.adding = true;
+    try {
+      const pieces = [];
+      const result = await this.confirmExtract(page, request, pieces);
+      await this.verifyUi(page);
+      const revoked = this.clipRevocationTest();
+      if (
+        !result.markdown || session.preview !== preview || session !== page.session ||
+        pieces.length !== result.validBlockIds.length || pieces.some(revoked)
+      ) {
+        throw fail("SOURCE_CHANGED");
+      }
+      this.revokeClips(page, revoked);
+      const clips = page.clips ||= new SelectionClips();
+      const value = clips.add(pieces);
+      if (!this.touch(page)) throw fail("TIMEOUT");
+      preview.added = true;
+      return value;
+    } finally {
+      preview.adding = false;
+    }
+  }
+
   async draftCurrent({ sender, sessionId, generation, previewId }) {
     const page = this.pages.get(sender?.tab?.id),
       session = page?.session,
       preview = session?.preview;
+    if (page?.clips?.id === sessionId && page.sender?.documentId === sender?.documentId) {
+      try {
+        await this.verifyUi(page);
+        const clips = this.currentClips(page);
+        return clips.preview?.inFlight === true && clips.version === generation &&
+          clips.preview.id === previewId;
+      } catch (_) {
+        return false;
+      }
+    }
     if (
       !page?.alive || page.sender?.documentId !== sender.documentId || !session || session.dead ||
       session.id !== sessionId || session.generation !== generation || preview?.id !== previewId
@@ -3391,17 +3726,26 @@ export class TabFullTextSearchCoordinator {
     if (!this.draft) throw fail("UNSUPPORTED");
     const session = this.requireSession(page, request), preview = session.preview;
     if (!preview || preview.id !== request.previewId) throw fail("SOURCE_CHANGED");
+    return await this.sendDraft(page, session.id, session.generation, preview, async () => {
+      const result = await this.confirmExtract(page, request);
+      if (session.preview !== preview) throw fail("SOURCE_CHANGED");
+      return result;
+    });
+  }
+
+  async sendDraft(page, sessionId, generation, preview, confirm) {
+    if (!this.draft) throw fail("UNSUPPORTED");
     if (preview.unknown) throw fail("RESULT_UNKNOWN");
     if (preview.inFlight) throw fail("BUSY");
     preview.inFlight = true;
     try {
-      const result = await this.confirmExtract(page, request);
-      if (!result.markdown || session.preview !== preview) throw fail("SOURCE_CHANGED");
+      const result = await confirm();
+      if (!result.markdown) throw fail("SOURCE_CHANGED");
       const outcome = await this.draft.open({
         sender: page.sender,
         markdown: result.markdown,
-        sessionId: session.id,
-        generation: session.generation,
+        sessionId,
+        generation,
         previewId: preview.id,
       });
       if (!outcome?.ok) {

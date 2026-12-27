@@ -1,0 +1,115 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+.qr-panes {
+  --qr-height: clamp(344px, 60dvh, 560px);
+}
+
+.tool-workbench .qr-panes :is(.qr-input, .qr-output, .qr-stage) {
+  width: 100%;
+  min-width: 0;
+  height: var(--qr-height);
+  flex: 1 1 auto;
+}
+
+.tool-workbench .qr-panes :is(.qr-input, .qr-output) {
+  display: block;
+  padding: var(--pane-padding);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--bt-text);
+  caret-color: var(--bt-accent-strong);
+  resize: none;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+  font: 15px/1.7 var(--workbench-mono);
+}
+
+.qr-panes .qr-input::placeholder {
+  color: var(--workbench-caption);
+  font: 14px/1.6 system-ui, sans-serif;
+}
+
+.qr-panes .qr-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: var(--pane-padding);
+  gap: 12px;
+}
+
+.qr-panes .qr-hint {
+  display: grid;
+  justify-items: center;
+  max-width: min(100%, 36ch);
+  gap: 14px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--bt-muted);
+  overflow-wrap: anywhere;
+}
+
+.qr-hint svg {
+  width: 54px;
+  height: 54px;
+  padding: 12px;
+  color: var(--bt-accent-strong);
+  background: var(--bt-accent-soft);
+  border-radius: 12px;
+}
+
+.qr-panes canvas {
+  flex: none;
+  max-width: 100%;
+  max-height: calc(var(--qr-height) - 108px);
+  object-fit: contain;
+  forced-color-adjust: none;
+}
+
+.qr-panes #qr-preview {
+  width: min(100%, var(--qr-height) - 60px, 416px);
+  height: auto;
+  max-height: none;
+  image-rendering: pixelated;
+  outline: 1px solid var(--workbench-line);
+}
+
+.qr-panes :is(.pane-caption, .pane-actions, .pane-subtitle),
+.tool-workbench #qr-note {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .qr-panes {
+    --qr-height: clamp(244px, 43dvh, 364px);
+  }
+
+  .tool-workbench .qr-panes .qr-input {
+    height: clamp(132px, 24dvh, 210px);
+  }
+
+  .tool-workbench .qr-panes .qr-output {
+    height: clamp(180px, 32dvh, 286px);
+  }
+}
+
+@media (max-width: 400px) {
+  .tool-workbench [data-segment="qr-mode"] {
+    height: auto;
+    flex-wrap: wrap;
+  }
+
+  .tool-workbench [data-segment="qr-mode"] button,
+  .tool-workbench .qr-panes button.workbench-button {
+    min-height: var(--control-height);
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

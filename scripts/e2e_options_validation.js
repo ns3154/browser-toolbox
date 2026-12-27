@@ -120,10 +120,20 @@ async function run(plan, extensionPath) {
     await page.keyboard.down("Control");
     await page.keyboard.press("Enter");
     await page.keyboard.up("Control");
-    await page.waitForFunction(() => document.querySelector("#save").disabled, {
+    await page.waitForFunction((expected) => {
+      const button = document.querySelector("#save");
+      // 开始保存也会禁用按钮。原页以英文确认，独立控制器须同时确认本地化状态和表单解锁。
+      if (!button.disabled || document.querySelector("#upload-backup").disabled !== false) return false;
+      if (expected === 1) return button.textContent === "Saved";
+      const saved = globalThis.BrowserToolboxI18n.message("saved");
+      return expected === 9 && typeof saved === "string" && saved.trim().length > 0 && saved !== "saved" &&
+        button.textContent === saved &&
+        document.querySelector("#browser-toolbox-options-status")?.textContent === saved &&
+        document.querySelector("#settings-grid-container").inert === false;
+    }, {
       timeout: 10000,
       polling: 50,
-    });
+    }, plan);
     assert(
       await page.$$eval(".validation-error", (items) => items.length) === 0,
       `方案 ${plan} 修正后仍显示错误`,

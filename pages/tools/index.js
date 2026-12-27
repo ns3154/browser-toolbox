@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// 七个工作台与编码转换沿用同一条注册表路由。
+// 各工具工作台与编码转换沿用同一条注册表路由。
 let registry = globalThis.BrowserToolboxToolRegistry;
 let runtime = globalThis.BrowserToolboxToolRuntime;
 const message = (key) => globalThis.BrowserToolboxI18n.message(key);
@@ -327,6 +327,7 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
   function selectCodecType(type) {
     if (state.codecType === type) return;
     state.codecType = type;
+    state.fileError = false;
     state.inputRevision++;
     markCodecSelection();
     clearResult();
@@ -451,7 +452,7 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
     renderCodecResult("encode", encoded);
     renderCodecResult("decode", decoded);
     const converted = Boolean(encoded.result || decoded.result);
-    setStatus(message(converted ? "toolCodecAutoConverted" : "toolInvalid"), !converted);
+    if (!state.fileError) setStatus(message(converted ? "toolCodecAutoConverted" : "toolInvalid"), !converted);
   }
 
   async function copyCodecResult(direction) {
@@ -479,12 +480,14 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
     setStatus(message("toolDownloaded"));
   }
 
+  const fileRead = runtime.createFileRead();
   const state = {
     originalSource: null,
     source: null,
     codecType: CODEC_TYPES[0],
     codecResults: { encode: null, decode: null },
-    fileLoadRevision: 0,
+    // 文件被拒后，旧输入的防抖结果或交接回执不能覆盖错误及其后的复制反馈。
+    fileError: false,
     running: false,
     autoRunTimer: null,
     autoRunPending: false,
@@ -495,7 +498,7 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
     state.autoRunTimer = null;
     state.autoRunPending = false;
     state.inputRevision++;
-    state.fileLoadRevision++;
+    fileRead.finish();
     state.originalSource = null;
     state.source = null;
     state.codecResults = { encode: null, decode: null };
@@ -508,7 +511,7 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
     renderCodecResult("decode", {
       note: state.codecType.decode ? "" : message("toolCodecMd5Hint"),
     });
-    setStatus(message("toolReady"));
+    if (!state.fileError) setStatus(message("toolReady"));
   }
 
   function scheduleAutoRun() {
@@ -526,6 +529,7 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
       if (automatic) state.autoRunPending = true;
       return;
     }
+    if (!automatic) state.fileError = false;
     state.running = true;
     if (state.autoRunTimer) {
       globalThis.clearTimeout(state.autoRunTimer);
@@ -538,7 +542,7 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
     } catch (error) {
       if (revision === state.inputRevision) {
         clearResult();
-        setStatus(error.message || message("toolInvalid"), true);
+        if (!state.fileError) setStatus(error.message || message("toolInvalid"), true);
       }
     } finally {
       state.running = false;
@@ -551,6 +555,8 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
   }
 
   async function restoreInput() {
+    fileRead.finish();
+    state.fileError = false;
     const original = state.originalSource;
     showSource(original ?? {
       text: JSON.stringify(
@@ -578,23 +584,30 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
   async function loadFile(file) {
     if (!file) return;
     const asDataUrl = state.codecType.id === "dataUrl";
-    const fileRevision = ++state.fileLoadRevision;
-    const inputRevision = state.inputRevision;
     const fileLimit = asDataUrl
       ? runtime.MAX_RENDER_BYTES
       : Math.min(descriptor.maxInputBytes, runtime.MAX_RENDER_BYTES);
     if (file.size > fileLimit) {
+      fileRead.finish();
+      state.fileError = true;
       setStatus(message("toolFileTooLarge"), true);
       return;
     }
+    // 换格式只作废计算结果，原文件仍按最新格式转换。编辑、还原或新文件才取消本次读取。
+    state.fileError = false;
+    const request = fileRead.start();
     let bytes;
     try {
       bytes = new Uint8Array(await file.arrayBuffer());
-    } catch (error) {
-      if (fileRevision !== state.fileLoadRevision || inputRevision !== state.inputRevision) return;
-      throw error;
+    } catch (_) {
+      if (request !== fileRead.pending) return;
+      fileRead.finish(request);
+      state.fileError = true;
+      setStatus(message("toolWorkbenchFileError"), true);
+      return;
     }
-    if (fileRevision !== state.fileLoadRevision || inputRevision !== state.inputRevision) return;
+    if (request !== fileRead.pending) return;
+    fileRead.finish(request);
     let text = null;
     const mime = file.type.toLowerCase().split(";")[0];
     const textType = mime
@@ -636,22 +649,6 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
     setIcon("tool-restore-icon", "restore");
     buildCodecLayout();
     buildCodecControls();
-    let tokenInvalid = false;
-    if (typeof initialInput === "string") {
-      state.originalSource = { text: initialInput };
-      showSource(state.originalSource);
-    } else if (params.has("inputToken") && params.get("inputToken")) {
-      const consumed = await consumeInput(params, descriptor.id);
-      tokenInvalid = !consumed || consumed.toolId !== descriptor.id;
-      if (!tokenInvalid) {
-        if (consumed.input) {
-          state.originalSource = { text: consumed.input };
-          showSource(state.originalSource);
-        }
-        await acknowledgeInput(params);
-      }
-    }
-    updateCodecRestoreLabel();
     byId("tool-run").addEventListener("click", () => run());
     byId("tool-restore").addEventListener("click", restoreInput);
     byId("tool-file-trigger").addEventListener("click", () => byId("tool-file").click());
@@ -659,7 +656,11 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
       loadFile(event.target.files?.[0]).catch((error) => setStatus(error.message, true));
       event.target.value = "";
     });
+    let edited = false;
     byId("tool-input").addEventListener("input", () => {
+      edited = true;
+      fileRead.finish();
+      state.fileError = false;
       state.inputRevision++;
       state.source = null;
       updateFileName();
@@ -667,7 +668,48 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
       clearResult();
       scheduleAutoRun();
     });
-    await run(true);
+
+    // 公用占位表单在语言和主题加载期间不可操作。编码工具继续使用它，绑定控件后才开放输入。
+    root.querySelector("main[data-tool-page]").removeAttribute("inert");
+    let tokenInvalid = false, acknowledge = false;
+    if (typeof initialInput === "string") {
+      state.originalSource = { text: initialInput };
+      showSource(state.originalSource);
+    }
+    updateCodecRestoreLabel();
+    if (typeof initialInput !== "string" && params.get("inputToken")) {
+      // 切换编码格式会改变计算版本，但没有替换原文。浏览器恢复的非空文本则需要保留。
+      const keepLocalInput = () => {
+        if (signal?.aborted || edited || state.source) return true;
+        if (!byId("tool-input").value) return false;
+        scheduleAutoRun();
+        return true;
+      };
+      let consumed;
+      try {
+        consumed = await consumeInput(params, descriptor.id);
+      } catch (error) {
+        if (keepLocalInput() || fileRead.pending) return;
+        throw error;
+      }
+      tokenInvalid = !consumed || consumed.toolId !== descriptor.id;
+      while (!tokenInvalid && fileRead.pending && !keepLocalInput()) await fileRead.pending;
+      if (keepLocalInput() || fileRead.pending) return;
+      if (!tokenInvalid) {
+        if (consumed.input) {
+          state.originalSource = { text: consumed.input };
+          showSource(state.originalSource);
+          updateCodecRestoreLabel();
+        }
+        acknowledge = true;
+      }
+    }
+    const revision = state.inputRevision;
+    // 确认在途时仍能使用第一份计算结果。之后的格式变更或编辑由各自的监听器负责刷新。
+    if (acknowledge) await Promise.all([run(true), acknowledgeInput(params)]);
+    else await run(true);
+    if (signal?.aborted || revision !== state.inputRevision || fileRead.pending) return;
+    if (state.fileError) return;
     if (tokenInvalid) setStatus(message("toolTokenInvalid"));
     const notice = params.get("notice");
     if (notice === "empty-selection") setStatus(message("toolEmptySelection"));
@@ -848,6 +890,19 @@ async function init() {
 
 if (isTopLevelToolPage) document.addEventListener("DOMContentLoaded", () =>
   init().catch((error) => {
-    byId("tool-status").textContent = error.message;
+    const status = byId("tool-status");
+    status.textContent = error.message;
+    const placeholder = document.querySelector("main[data-tool-page][inert]");
+    if (placeholder) {
+      // 初始语言或主题失败时，仍要让键盘和辅助技术能读到错误并重试。
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = chrome.i18n.getMessage("command_reload");
+      retry.setAttribute("aria-describedby", status.id);
+      retry.addEventListener("click", () => location.reload());
+      status.setAttribute("role", "alert");
+      placeholder.before(status, retry);
+      placeholder.hidden = true;
+    }
     console.error(error);
   }));

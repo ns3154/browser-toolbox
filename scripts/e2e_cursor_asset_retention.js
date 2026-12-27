@@ -75,7 +75,13 @@ try {
       toolbox.cursor = { enabled: true, localAssetId: id, hotspotX: 0, hotspotY: 0 };
       await writer.commit({ toolbox, baseline: { toolbox: current.toolboxSource.value } });
     }, { id: originalId, asset: dataUrl });
-    if (page) await page.close();
+    // 新建目标失败时不把上一页的过期句柄传给下一项，保留首个协议错误。
+    if (page) {
+      const previous = page;
+      page = null;
+      await previous.close();
+      await until(() => previous.isClosed(), "上一设置页未关闭");
+    }
     page = await browser.newPage();
     page.on("pageerror", (failure) => report.pageErrors.push(failure.message));
     await page.goto(`chrome-extension://${extensionId}/pages/mouse_options.html#appearance`);
@@ -245,6 +251,758 @@ try {
     await page.$eval('button[data-section="backupAbout"]', (element) => element.click());
     return backup.key;
   };
+
+  // 用真实 PNG 解码，只控制完成通知的先后。每次 seed 都创建新页面，隔离拦截器。
+  const startCursorRace = async () => {
+    await seed();
+    await page.evaluate(() => {
+      const decode = globalThis.createImageBitmap.bind(globalThis);
+      const releases = new Map();
+      const bitmaps = new Map();
+      globalThis.createImageBitmap = async (blob) => {
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const url = "data:image/png;base64," + btoa(String.fromCharCode(...bytes));
+        const bitmap = globalThis.__cursorRace.mismatch
+          ? await decode(blob, { resizeWidth: 1, resizeHeight: 1 })
+          : await decode(blob);
+        bitmaps.set(url, bitmap);
+        await new Promise((resolve, reject) => {
+          releases.set(url, (ok) => {
+            releases.delete(url);
+            if (ok) resolve();
+            else {
+              bitmap.close();
+              reject(new Error("合成解码失败"));
+            }
+          });
+        });
+        return bitmap;
+      };
+      globalThis.__cursorRace = {
+        releases,
+        bitmaps,
+        mismatch: false,
+        choose(width) {
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = 2;
+          const url = canvas.toDataURL();
+          const bytes = Uint8Array.from(atob(url.split(",")[1]), (c) => c.charCodeAt(0));
+          const transfer = new DataTransfer();
+          transfer.items.add(new File([bytes], "synthetic.png", { type: "image/png" }));
+          const input = document.querySelector("#cursor-file");
+          input.files = transfer.files;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+          return url;
+        },
+      };
+      const x = document.querySelector("#cursor-hotspot-x");
+      x.value = "7";
+      x.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+  const chooseHeld = async (width) => {
+    const url = await page.evaluate((w) => globalThis.__cursorRace.choose(w), width);
+    await until(
+      () => page.evaluate((src) => globalThis.__cursorRace.releases.has(src), url),
+      "未进入受控解码",
+    );
+    return url;
+  };
+  const releaseDecode = async (src, ok = true) => {
+    await page.evaluate(async (src, ok) => {
+      globalThis.__cursorRace.releases.get(src)(ok);
+      // 等待解码、竞速和事件处理器的微任务全部结束。
+      await new Promise((resolve) => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => {
+          channel.port1.close();
+          channel.port2.close();
+          resolve();
+        };
+        channel.port2.postMessage(null);
+      });
+      const bitmap = globalThis.__cursorRace.bitmaps.get(src);
+      if (bitmap.width || bitmap.height) throw new Error("位图未及时释放");
+    }, src, ok);
+  };
+  const assertDraft = async (src, blocked, error = "") => {
+    assert(
+      await page.evaluate((src, blocked, error) =>
+        document.querySelector("#cursor-preview").src === src &&
+        document.querySelector("#cursor-enabled").checked &&
+        document.querySelector("#cursor-hotspot-x").value === "7" &&
+        document.querySelector("#dirty-status").textContent.length > 0 &&
+        document.querySelector("#save-settings").disabled === blocked &&
+        document.querySelector("#cursor-file-error").textContent ===
+          (error ? BrowserToolboxI18n.message(error) : ""), src, blocked, error),
+      "指针预览、错误、保存状态或其他草稿被覆盖",
+    );
+  };
+
+  const prepareRollbackRace = async () => {
+    await startCursorRace();
+    // 去掉助手预设的热点草稿，防止已有的脏草稿保护掩盖选图竞态。
+    await page.$eval("#discard-changes", (button) => button.click());
+    await until(() => page.evaluate((url) =>
+      !document.querySelector(".browser-toolbox-main").inert &&
+      !document.querySelector("#dirty-status").textContent &&
+      document.querySelector("#cursor-preview").src === url &&
+      document.querySelector("#cursor-hotspot-x").value === "0" &&
+      !document.querySelector("#configuration-rollback").disabled, dataUrl),
+    "未恢复干净的合成设置页");
+    await page.evaluate(async () => {
+      const client = globalThis.BrowserToolboxConfigurationClientInstance;
+      const request = client.request.bind(client);
+      const snapshot = async () => {
+        const { revision, toolboxSource, keyboard } = await client.read();
+        return JSON.stringify([revision, toolboxSource.value, keyboard]);
+      };
+      const before = await snapshot();
+      const gate = globalThis.__cursorRace.rollback = {
+        calls: 0,
+        commits: 0,
+        unchanged: async () => before === await snapshot(),
+      };
+      const held = new Promise((resolve) => gate.release = resolve);
+      client.request = async (action, input) => {
+        // 全程截住回退，包括迟到或重复请求，绝不转发给后台。
+        if (action === "rollback") {
+          gate.calls++;
+          return await held;
+        }
+        if (action === "commit") gate.commits++;
+        return await request(action, input);
+      };
+    });
+  };
+
+  await check("准备兼容回退期间拒绝换图、重置和保存，释放后可换图保存", async () => {
+    await prepareRollbackRace();
+    try {
+      await page.$eval("#configuration-rollback", (button) => button.click());
+      await until(() => page.evaluate(() => globalThis.__cursorRace.rollback.calls === 1),
+        "未进入合成回退请求");
+      assert(await page.evaluate((url) => {
+        const main = document.querySelector(".browser-toolbox-main");
+        const status = document.querySelector("#save-status");
+        const previous = status.textContent;
+        const read = FileReader.prototype.readAsDataURL;
+        let reads = 0;
+        FileReader.prototype.readAsDataURL = function (file) {
+          reads++;
+          return read.call(this, file);
+        };
+        try {
+          if (!main.inert) return false;
+          globalThis.__cursorRace.choose(19);
+          document.querySelector("#reset-cursor").dispatchEvent(new MouseEvent("click"));
+          document.querySelector("#save-settings").dispatchEvent(new MouseEvent("click"));
+          return main.inert && reads === 0 && !document.querySelector("#cursor-file").value &&
+            document.querySelector("#cursor-enabled").checked &&
+            document.querySelector("#cursor-preview").src === url &&
+            !document.querySelector("#dirty-status").textContent &&
+            document.querySelector("#save-settings").disabled && status.textContent === previous;
+        } finally {
+          FileReader.prototype.readAsDataURL = read;
+        }
+      }, dataUrl), "挂起期间未锁定主区或受理了指针操作");
+      assert(await page.evaluate(async () =>
+        await globalThis.__cursorRace.rollback.unchanged() &&
+        document.querySelector(".browser-toolbox-main").inert), "回退提前解锁或写入配置");
+    } finally {
+      await page.evaluate(() => globalThis.__cursorRace.rollback.release());
+    }
+    await until(() => page.evaluate(() =>
+      !document.querySelector(".browser-toolbox-main").inert &&
+      !document.querySelector("#configuration-rollback").disabled), "回退未结束");
+    assert(await page.evaluate(async (url) => {
+      const gate = globalThis.__cursorRace.rollback;
+      return gate.calls === 1 && gate.commits === 0 && await gate.unchanged() &&
+        document.querySelector("#configuration-status").textContent ===
+          BrowserToolboxI18n.message("configurationRollbackPrepared") &&
+        document.querySelector("#cursor-preview").src === url &&
+        document.querySelector("#cursor-enabled").checked &&
+        !document.querySelector("#dirty-status").textContent;
+    }, dataUrl) && await oldAsset() === dataUrl, "回退结束后原配置、原图或状态异常");
+    const next = await chooseHeld(20);
+    await releaseDecode(next);
+    assert(await page.evaluate((src) =>
+      document.querySelector("#cursor-preview").src === src &&
+      !document.querySelector("#save-settings").disabled, next), "回退后换图未成为草稿");
+    await save();
+    const current = await currentCursor();
+    assert(current.id !== originalId && current.value === next && current.cursor.enabled &&
+      current.cursor.hotspotX === 0 && await oldAsset() === dataUrl, "新图未保存或旧图丢失");
+  });
+
+  await check("无其他草稿时，指针解码中也不能发起兼容回退", async () => {
+    await prepareRollbackRace();
+    const next = await chooseHeld(21);
+    try {
+      assert(await page.evaluate(() => {
+        const clean = !document.querySelector("#dirty-status").textContent;
+        document.querySelector("#configuration-rollback").dispatchEvent(new MouseEvent("click"));
+        return clean && globalThis.__cursorRace.rollback.calls === 0 &&
+          !document.querySelector(".browser-toolbox-main").inert;
+      }), "选图中发起了回退或存在其他草稿");
+    } finally {
+      await page.evaluate(() => globalThis.__cursorRace.rollback.release());
+      await releaseDecode(next);
+    }
+    assert(await page.evaluate(async (src) => {
+      const gate = globalThis.__cursorRace.rollback;
+      return await gate.unchanged() && gate.calls === 0 && gate.commits === 0 &&
+        document.querySelector("#cursor-preview").src === src &&
+        !document.querySelector("#save-settings").disabled &&
+        Boolean(document.querySelector("#dirty-status").textContent);
+    }, next) && await oldAsset() === dataUrl, "选图完成后补发了回退、丢失草稿或提前落盘");
+  });
+
+  for (const oldFirst of [false, true]) {
+    const title = oldFirst
+      ? "新文件读取中初始化旧图先返回，不能解除保存限制或取消新选择"
+      : "替换图已成为草稿，初始化旧图迟到不能覆盖预览或保存快照";
+    await check(title, async () => {
+      await seed();
+      // seed 已完成合成数据准备。仅在下一份全新文档的初读交付前暂停。
+      const hook = await page.evaluateOnNewDocument((id, expected) => {
+        if (globalThis !== globalThis.top || location.pathname !== "/pages/mouse_options.html") return;
+        document.addEventListener("DOMContentLoaded", () => {
+          const repo = globalThis.BrowserToolboxSettingsRepositoryInstance;
+          const read = repo.readLocalAsset;
+          repo.readLocalAsset = async function (key) {
+            repo.readLocalAsset = read;
+            const value = await read.call(this, key);
+            if (key !== id || value !== expected) throw new Error("初始化未读取指定合成旧图");
+            await new Promise((resolve) => {
+              globalThis.__releaseInitialCursor = resolve;
+            });
+            return value;
+          };
+        }, { capture: true, once: true });
+      }, originalId, dataUrl);
+      try {
+        await page.reload({ waitUntil: "domcontentloaded" });
+      } finally {
+        await page.removeScriptToEvaluateOnNewDocument(hook.identifier);
+      }
+      await until(
+        () => page.evaluate(() => typeof globalThis.__releaseInitialCursor === "function"),
+        "未截获初始化旧图",
+      );
+      const next = await page.evaluate((holdFile) => {
+        if (document.querySelector("main").dataset.settingsReady === "true") {
+          throw new Error("初读尚未返回却已完成初始化");
+        }
+        const x = document.querySelector("#cursor-hotspot-x");
+        x.value = "7";
+        x.dispatchEvent(new Event("input", { bubbles: true }));
+        if (document.querySelector("#save-settings").disabled) {
+          throw new Error("热点草稿未使保存可用，无法验证新选择的保存限制");
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = 19;
+        canvas.height = 2;
+        const url = canvas.toDataURL("image/png");
+        const bytes = Uint8Array.from(atob(url.split(",")[1]), (c) => c.charCodeAt(0));
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([bytes], "synthetic-next.png", { type: "image/png" }));
+        const input = document.querySelector("#cursor-file");
+        input.files = transfer.files;
+        const inputFile = input.files[0];
+        if (holdFile) {
+          // 只暂停本次读取，放行后仍由原生读取器和真实解码器完成校验。
+          const read = FileReader.prototype.readAsDataURL;
+          FileReader.prototype.readAsDataURL = function (file) {
+            if (file !== inputFile) return read.call(this, file);
+            FileReader.prototype.readAsDataURL = read;
+            globalThis.__releaseCursorFile = () => read.call(this, file);
+          };
+        }
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        return url;
+      }, oldFirst);
+      const assertReading = async () => {
+        assert(await page.evaluate(() =>
+          typeof globalThis.__releaseCursorFile === "function" &&
+          document.querySelector("#save-settings").disabled &&
+          document.querySelector("#cursor-hotspot-x").value === "7" &&
+          Boolean(document.querySelector("#dirty-status").textContent) &&
+          !document.querySelector("#cursor-file-error").textContent
+        ), "读取期间丢失新选择、热点或保存限制");
+      };
+      const waitForDraft = async () => {
+        await until(
+          () => page.$eval("#cursor-preview", (image, url) => image.src === url && !image.hidden, next),
+          "新图未进入预览",
+        );
+        await assertDraft(next, false);
+      };
+      if (oldFirst) await assertReading();
+      else await waitForDraft();
+      await page.evaluate(() => globalThis.__releaseInitialCursor());
+      await until(
+        () => page.evaluate(() => document.querySelector("main").dataset.settingsReady === "true"),
+        "旧图返回后初始化未结束",
+      );
+      if (oldFirst) {
+        await assertReading();
+        assert(await page.evaluate(() => {
+          document.querySelector("#save-settings").dispatchEvent(new MouseEvent("click"));
+          return !document.querySelector(".browser-toolbox-main").hasAttribute("inert");
+        }), "读取期间绕过按钮仍能保存");
+        await page.evaluate(() => globalThis.__releaseCursorFile());
+        await waitForDraft();
+      } else {
+        // 初读完成后立即断言，不能等待旧预览被下一次操作修正。
+        await assertDraft(next, false);
+      }
+      assert(await page.$eval("#cursor-preview", (image) => !image.hidden), "新图被隐藏");
+      const before = await currentCursor();
+      assert(before.id === originalId && before.value === dataUrl && before.cursor.hotspotX === 0,
+        "草稿提前改写原配置或图片");
+      await save();
+      const current = await currentCursor();
+      assert(current.id && current.id !== originalId && current.value === next &&
+        current.cursor.enabled && current.cursor.hotspotX === 7 && current.cursor.hotspotY === 0,
+        "未准确保存新图、启用状态或热点");
+      assert(await oldAsset() === dataUrl, "旧图被删除或覆盖");
+      assert(await page.evaluate((url) =>
+        document.querySelector("#cursor-preview").src === url &&
+        !document.querySelector("#cursor-preview").hidden &&
+        !document.querySelector("#dirty-status").textContent &&
+        !document.querySelector("#settings-error").textContent &&
+        !document.querySelector("#cursor-file-error").textContent, next),
+        "保存后预览、草稿或错误状态异常");
+    });
+  }
+
+  await check("解码时拒绝保存，先选的图片先返回也不能解锁，最新失败保留草稿", async () => {
+    await startCursorRace();
+    const draft = await chooseHeld(12);
+    await releaseDecode(draft);
+    await assertDraft(draft, false);
+    const first = await chooseHeld(13);
+    const last = await chooseHeld(14);
+    await releaseDecode(first);
+    await assertDraft(draft, true);
+    assert(await page.evaluate(() => {
+      document.querySelector("#save-settings").dispatchEvent(new MouseEvent("click"));
+      return !document.querySelector(".browser-toolbox-main").hasAttribute("inert");
+    }), "绕过禁用按钮后仍可保存未校验图片");
+    await releaseDecode(last, false);
+    await assertDraft(draft, false, "cursorFileInvalid");
+    assert((await currentCursor()).id === originalId, "失败后自动提交了草稿");
+    await save();
+    const current = await currentCursor();
+    assert(current.value === draft && current.cursor.hotspotX === 7, "未保存此前草稿");
+    assert(await oldAsset() === dataUrl, "旧指针丢失");
+  });
+
+  await check("选择超时后释放迟到位图，不覆盖原预览和其他草稿", async () => {
+    await startCursorRace();
+    const draft = await chooseHeld(12);
+    await releaseDecode(draft);
+    const started = Date.now();
+    const late = await chooseHeld(13);
+    await until(
+      () => page.$eval("#cursor-file-error", (node) => Boolean(node.textContent)),
+      "超时未提示上传失败",
+    );
+    assert(Date.now() - started < 10000, "上传超时未及时返回");
+    await assertDraft(draft, false, "cursorFileInvalid");
+    await releaseDecode(late);
+    await assertDraft(draft, false, "cursorFileInvalid");
+    assert((await currentCursor()).id === originalId && await oldAsset() === dataUrl,
+      "超时改写了本机指针");
+  });
+
+  await check("读图三秒无响应时中止，旧草稿能保存，迟到读取不影响重新选图", async () => {
+    await startCursorRace();
+    const draft = await chooseHeld(12);
+    await releaseDecode(draft);
+    await assertDraft(draft, false);
+
+    const started = Date.now();
+    const late = await page.evaluate(() => {
+      const race = globalThis.__cursorRace;
+      const read = FileReader.prototype.readAsDataURL;
+      const schedule = globalThis.setTimeout;
+      const state = race.readTimeout = { reads: 0, aborts: 0, deadlines: 0 };
+      // 只观察本次选择设置的真实定时器，保持原延迟和回调。
+      globalThis.setTimeout = function (callback, delay, ...args) {
+        if (delay === 3000) state.deadlines++;
+        return schedule.call(globalThis, callback, delay, ...args);
+      };
+      FileReader.prototype.readAsDataURL = function (file) {
+        state.reads++;
+        // 模拟卡住的读取器，连中止事件也不返回，超时路径必须自行解除保存限制。
+        Object.defineProperty(this, "readyState", { configurable: true, value: FileReader.LOADING });
+        this.abort = () => {
+          state.aborts++;
+          state.elapsed = performance.now() - state.begin;
+        };
+        state.resume = () => new Promise((resolve, reject) => {
+          delete this.readyState;
+          delete this.abort;
+          this.addEventListener("loadend", () => resolve(this.result), { once: true });
+          this.addEventListener("error", () => reject(new Error("迟到读取失败")), { once: true });
+          read.call(this, file);
+        });
+      };
+      try {
+        state.begin = performance.now();
+        return race.choose(13);
+      } finally {
+        FileReader.prototype.readAsDataURL = read;
+        globalThis.setTimeout = schedule;
+      }
+    });
+    await assertDraft(draft, true);
+    await until(
+      () => page.$eval("#cursor-file-error", (node) => Boolean(node.textContent)),
+      "读取无响应时未报错",
+    );
+    assert(Date.now() - started < 10000, "读取超时未及时返回");
+    assert(await page.evaluate(() => {
+      const state = globalThis.__cursorRace.readTimeout;
+      return state.reads === 1 && state.deadlines === 1 && state.aborts === 1 &&
+        state.elapsed >= 3000;
+    }), "读取未按三秒时限中止一次，或发生重复读取");
+    await assertDraft(draft, false, "cursorFileRead");
+    assert((await currentCursor()).id === originalId && await oldAsset() === dataUrl,
+      "读取超时改写了原指针");
+    await save();
+    const saved = await currentCursor();
+    assert(saved.id && saved.id !== originalId && saved.value === draft &&
+      saved.cursor.hotspotX === 7 && await oldAsset() === dataUrl, "旧草稿保存失败或原指针丢失");
+
+    await page.$eval("#cursor-hotspot-y", (input) => {
+      input.value = "1";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const next = await chooseHeld(14);
+    await assertDraft(draft, true);
+    // 在新图仍等待解码时送达旧文件的真实 load，核对旧回调不能提前解锁。
+    const returned = await page.evaluate(() => globalThis.__cursorRace.readTimeout.resume());
+    assert(returned === late, "未送达迟到的合成图片");
+    await assertDraft(draft, true);
+    await releaseDecode(next);
+    await assertDraft(next, false);
+    await save();
+    const current = await currentCursor();
+    assert(current.id && current.id !== saved.id && current.id !== originalId &&
+      current.value === next && current.cursor.hotspotX === 7 && current.cursor.hotspotY === 1,
+      "重新选图后保存了错误的指针");
+    assert(await page.evaluate(async ({ id, draft, late }) => {
+      const race = globalThis.__cursorRace;
+      return race.readTimeout.aborts === 1 && !race.bitmaps.has(late) &&
+        (await chrome.storage.local.get(id))[id] === draft;
+    }, { id: saved.id, draft, late }) && await oldAsset() === dataUrl,
+      "迟到文件进入解码、重复中止或旧资源丢失");
+  });
+
+  for (const reset of [false, true]) {
+    await check(`导入旧键盘备份仍保留${reset ? "重置" : "换图"}草稿，明确保存后才生效`, async () => {
+      await startCursorRace();
+      const draft = await chooseHeld(18);
+      await releaseDecode(draft);
+      await assertDraft(draft, false);
+      if (reset) await page.$eval("#reset-cursor", (element) => element.click());
+      const file = path.join(temporary, `synthetic-keyboard-${reset}.json`);
+      const mapping = reset ? "map x scrollUp" : "map x scrollDown";
+      await Deno.writeTextFile(file, JSON.stringify({ settingsVersion: "2.4.2", keyMappings: mapping }));
+      await (await page.$("#import-settings")).uploadFile(file);
+      await until(() => page.$eval("#import-preview-dialog", (dialog) => dialog.open), "未出现键盘预览");
+      assert(await page.evaluate(() => {
+        const warning = document.querySelector("#import-preview-warning");
+        return document.activeElement.id === "import-preview-cancel" && !warning.hidden &&
+          warning.textContent.includes(BrowserToolboxI18n.message("settingsECursorRetained")) &&
+          !warning.textContent.includes(BrowserToolboxI18n.message("settingsEDraftReplaced"));
+      }), "旧键盘备份预览应明确指针修改仍留在草稿，并默认聚焦取消");
+      await page.$eval("#import-preview-confirm", (element) => element.click());
+      await until(() => page.evaluate((mapping) =>
+        !document.querySelector("#import-preview-dialog").open &&
+        !document.querySelector(".browser-toolbox-main").hasAttribute("inert") &&
+        Settings.get("keyMappings") === mapping, mapping), "键盘导入未完成");
+      const before = await currentCursor();
+      assert(before.id === originalId && before.value === dataUrl && before.cursor.enabled &&
+        before.cursor.hotspotX === 0, "键盘导入提前写入了指针草稿");
+      assert(await page.evaluate((reset, draft) => {
+        const image = document.querySelector("#cursor-preview");
+        return image.hidden === reset && (reset ? !image.hasAttribute("src") : image.src === draft) &&
+          document.querySelector("#cursor-enabled").checked === !reset &&
+          document.querySelector("#cursor-hotspot-x").value === "7" &&
+          Boolean(document.querySelector("#dirty-status").textContent) &&
+          !document.querySelector("#save-status").textContent &&
+          !document.querySelector("#save-settings").disabled;
+      }, reset, draft), "键盘导入覆盖了预览或错误地标记为已保存");
+      await save();
+      const after = await currentCursor();
+      assert(reset ? after.id === null && !after.cursor.enabled :
+        after.id && after.id !== originalId && after.value === draft && after.cursor.enabled &&
+          after.cursor.hotspotX === 7, "保存后的指针与导入后的预览不一致");
+      assert(await oldAsset() === dataUrl, "原本机图片被删除");
+    });
+  }
+
+  await check("后台设置页可直接解码文件，不依赖渲染帧", async () => {
+    await seed();
+    // 在当前独立窗口原生创建后台标签。只接受返回的目标，防止误操作另一个设置页。
+    const existing = new Set(browser.targets());
+    const url = page.url();
+    const id = await page.evaluate(async (url) => {
+      const origin = await chrome.tabs.getCurrent();
+      const tab = await chrome.tabs.create({ active: false, windowId: origin.windowId, url });
+      return tab.id;
+    }, url);
+    const target = await browser.waitForTarget((target) =>
+      !existing.has(target) && target.type() === "page" && target.url() === url,
+    { timeout: 15000 });
+    const hidden = await target.page();
+    hidden.on("pageerror", (failure) => report.pageErrors.push(failure.message));
+    try {
+      await until(() => hidden.evaluate(async (id) => {
+        const tab = await chrome.tabs.getCurrent();
+        return tab.id === id && !tab.active && document.hidden && !document.hasFocus() &&
+          document.querySelector("main")?.dataset.settingsReady === "true" &&
+          document.querySelector("#cursor-enabled")?.checked;
+      }, id), "设置页未在后台就绪");
+      await hidden.evaluate(() => {
+        Image.prototype.decode = () => new Promise(() => {});
+      });
+      const icon = path.fromFileUrl(new URL("../icons/icon16.png", import.meta.url));
+      await (await hidden.$("#cursor-file")).uploadFile(icon);
+      await until(
+        () => hidden.evaluate(() =>
+          !document.querySelector("#save-settings").disabled &&
+          document.querySelector("#cursor-preview").complete
+        ),
+        "后台上传未成为草稿",
+      );
+      assert(await hidden.evaluate(async ({ previous, id }) => {
+        const node = document.querySelector("#cursor-preview");
+        const tab = await chrome.tabs.getCurrent();
+        return tab.id === id && !tab.active && document.hidden && !document.hasFocus() &&
+          node.src !== previous && !node.hidden && node.naturalWidth === 16 &&
+          node.naturalHeight === 16 && !document.querySelector("#cursor-file-error").textContent;
+      }, { previous: dataUrl, id }), "后台上传误判为坏图或未展示");
+    } finally {
+      await hidden.close();
+      await until(() => hidden.isClosed(), "后台设置页未关闭");
+    }
+  });
+
+  await check("解码返回的尺寸不符时保留原预览并释放位图", async () => {
+    await startCursorRace();
+    const draft = await chooseHeld(12);
+    await releaseDecode(draft);
+    await page.evaluate(() => globalThis.__cursorRace.mismatch = true);
+    const wrongSize = await chooseHeld(15);
+    await releaseDecode(wrongSize);
+    await assertDraft(draft, false, "cursorFileInvalid");
+    assert((await currentCursor()).id === originalId && await oldAsset() === dataUrl,
+      "尺寸不符时改写了本机指针");
+  });
+
+  await check("解码期间手动关闭指针，新图片仍可保存但不能自动重新启用", async () => {
+    await startCursorRace();
+    const next = await chooseHeld(17);
+    await page.$eval("#cursor-enabled", (element) => element.click());
+    await releaseDecode(next);
+    assert(await page.evaluate((url) =>
+      document.querySelector("#cursor-preview").src === url &&
+      !document.querySelector("#cursor-enabled").checked &&
+      !document.querySelector("#save-settings").disabled, next), "解码覆盖了手动关闭或图片预览");
+    await save();
+    const current = await currentCursor();
+    assert(!current.cursor.enabled && current.value === next && current.cursor.hotspotX === 7,
+      "保存时丢失了图片、手动关闭或热点位置");
+    assert(await oldAsset() === dataUrl, "旧指针丢失");
+  });
+
+  await check("新图先完成，旧解码迟到及保存中换图均不能改写本次快照", async () => {
+    await startCursorRace();
+    const first = await chooseHeld(15);
+    const last = await chooseHeld(16);
+    await releaseDecode(last);
+    await releaseDecode(first);
+    await assertDraft(last, false);
+    await page.evaluate(() => {
+      const repository = globalThis.BrowserToolboxSettingsRepositoryInstance;
+      const read = repository.readLocalAsset.bind(repository);
+      repository.readLocalAsset = async (id) => {
+        repository.readLocalAsset = read;
+        await new Promise((resolve) => globalThis.__cursorRace.resume = resolve);
+        return await read(id);
+      };
+      document.querySelector("#save-settings").click();
+    });
+    await until(
+      () => page.evaluate(() => Boolean(globalThis.__cursorRace.resume)),
+      "未进入资源键检查",
+    );
+    const ignored = await page.evaluate(() => {
+      const original = FileReader.prototype.readAsDataURL;
+      let reads = 0;
+      FileReader.prototype.readAsDataURL = function (file) {
+        reads++;
+        return original.call(this, file);
+      };
+      try {
+        globalThis.__cursorRace.choose(17);
+        document.querySelector("#reset-cursor").dispatchEvent(new MouseEvent("click"));
+        return reads === 0 && !document.querySelector("#cursor-file").value &&
+          document.querySelector("#cursor-enabled").checked;
+      } finally {
+        FileReader.prototype.readAsDataURL = original;
+        globalThis.__cursorRace.resume();
+      }
+    });
+    await until(
+      () => page.evaluate(() => !document.querySelector(".browser-toolbox-main").hasAttribute("inert")),
+      "保存未释放",
+    );
+    assert(ignored, "保存中接收了迟到的换图或重置");
+    const current = await currentCursor();
+    assert(current.id !== originalId && current.value === last, "保存绑定了错误的图片");
+    assert(current.cursor.hotspotX === 7 && await oldAsset() === dataUrl, "其他设置或旧指针丢失");
+    assert(await page.evaluate((url) =>
+      document.querySelector("#cursor-preview").src === url &&
+      !document.querySelector("#dirty-status").textContent &&
+      !document.querySelector("#settings-error").textContent, last), "保存后的预览或状态错误");
+  });
+
+  await check("指针上传按类型报错，保留原值和未保存的静态图片", async () => {
+    await seed();
+    const translated = await page.evaluate(() => {
+      const keys = [
+        "cursorFileHelp", "cursorFileType", "cursorFileSize", "cursorFileDimensions",
+        "cursorFileAnimated", "cursorFileInvalid", "cursorFileRead",
+      ];
+      return ["zh_CN", "zh_TW", "en", "es", "ja"].every((language) => {
+        const messages = BrowserToolboxI18n.pageMessages("cursorFile", language);
+        return keys.every((key) => messages[key]?.trim() && messages[key] !== key) &&
+          messages.cursorFileHelp.includes("256 KiB") && messages.cursorFileHelp.includes("128×128");
+      });
+    });
+    assert(translated, "五语上传限制或错误提示缺失");
+    // 两帧合成 APNG，与静态 PNG 使用相同的 MIME 类型。
+    const animated =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACGFjVEwAAAACAAAAAPONk3AAAAAaZmNUTAAAAAAAAAABAAAAAQAAAAAAAAAAAAEACgAAWn8w0AAAAA1JREFUeJxjYGBg+A8AAQQBAF/lw0sAAAAaZmNUTAAAAAEAAAABAAAAAQAAAAAAAAAAAAEACgAAwQzaBAAAABFmZEFUAAAAAnicY/jPwPAfAAUAAf+alZNkAAAAAElFTkSuQmCC";
+    const select = async (kind) => {
+      return await page.evaluate(({ kind, animated }) => {
+        const input = document.querySelector("#cursor-file");
+        const canvas = document.createElement("canvas");
+        canvas.width = kind === "wide" ? 129 : 128;
+        canvas.height = kind === "tall" ? 129 : 128;
+        let url = canvas.toDataURL();
+        const encoded = kind === "animated" ? animated : url.split(",")[1];
+        let bytes = Uint8Array.from(atob(encoded), (value) => value.charCodeAt(0));
+        if (["boundary", "fcTL", "fdAT", "acTL", "trailing"].includes(kind)) {
+          // 在合法静态图中插入有正确 CRC 的块。普通附属块中的动画标记不能误判。
+          const boundary = kind === "boundary";
+          const length = boundary ? 256 * 1024 - bytes.length - 12 : 8;
+          const chunk = new Uint8Array(length + 12);
+          const view = new DataView(chunk.buffer);
+          view.setUint32(0, length);
+          const type = boundary ? "btBx" : kind === "trailing" ? "acTL" : kind;
+          chunk.set(new TextEncoder().encode(type), 4);
+          if (boundary) chunk.set(new TextEncoder().encode("acTLfcTLfdAT"), 8);
+          let crc = 0xffffffff;
+          for (const byte of chunk.subarray(4, -4)) {
+            crc ^= byte;
+            for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+          }
+          view.setUint32(length + 8, crc ^ 0xffffffff);
+          const offset = kind === "trailing" ? bytes.length : bytes.length - 12;
+          const combined = new Uint8Array(bytes.length + chunk.length);
+          combined.set(bytes.subarray(0, offset));
+          combined.set(chunk, offset);
+          combined.set(bytes.subarray(offset), offset + chunk.length);
+          bytes = combined;
+          if (boundary) {
+            let binary = "";
+            for (let i = 0; i < bytes.length; i += 8192) {
+              binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+            }
+            url = "data:image/png;base64," + btoa(binary);
+          }
+        }
+        if (kind === "size") bytes = new Uint8Array(256 * 1024 + 1);
+        if (kind === "invalid") bytes = bytes.slice(0, 24);
+        // 保留合法头、尾与 CRC，删除像素数据，必须由解码器拒绝。
+        if (kind === "empty") bytes = new Uint8Array([...bytes.slice(0, 33), ...bytes.slice(-12)]);
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([bytes], "private-pointer.png", {
+          type: kind === "type" ? "image/jpeg" : "image/png",
+        }));
+        input.files = transfer.files;
+        const read = FileReader.prototype.readAsDataURL;
+        try {
+          if (kind === "read") {
+            FileReader.prototype.readAsDataURL = () => {
+              throw new Error("private-pointer.png");
+            };
+          }
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        } finally {
+          FileReader.prototype.readAsDataURL = read;
+        }
+        return url;
+      }, { kind, animated });
+    };
+    const rejectFile = async (kind, key, expected) => {
+      await select(kind);
+      await until(
+        () => page.$eval("#cursor-file-error", (node) => Boolean(node.textContent)),
+        "未提示上传失败",
+      );
+      const preserved = await page.evaluate(({ key, expected }) =>
+        document.querySelector("#cursor-file-error").textContent === BrowserToolboxI18n.message(key) &&
+        !document.querySelector("#cursor-file").value &&
+        !document.body.textContent.includes("private-pointer.png") &&
+        document.querySelector("#cursor-enabled").checked &&
+        document.querySelector("#cursor-preview").src === expected &&
+        !document.querySelector("#cursor-preview").hidden, { key, expected });
+      assert(preserved, "上传失败后提示、隐私或预览异常：" + key);
+    };
+    await rejectFile("type", "cursorFileType", dataUrl);
+    assert(await page.$eval("#save-settings", (node) => node.disabled), "失败选择弄脏了草稿");
+    const expected = await select("valid");
+    await until(
+      () => page.$eval("#cursor-preview", (node, url) => node.src === url, expected),
+      "未接受 128×128 静态 PNG",
+    );
+    await rejectFile("size", "cursorFileSize", expected);
+    await rejectFile("wide", "cursorFileDimensions", expected);
+    await rejectFile("tall", "cursorFileDimensions", expected);
+    await rejectFile("animated", "cursorFileAnimated", expected);
+    for (const chunk of ["acTL", "fcTL", "fdAT"]) {
+      await rejectFile(chunk, "cursorFileAnimated", expected);
+    }
+    await rejectFile("trailing", "cursorFileInvalid", expected);
+    await rejectFile("invalid", "cursorFileInvalid", expected);
+    await rejectFile("empty", "cursorFileInvalid", expected);
+    await rejectFile("read", "cursorFileRead", expected);
+    assert((await currentCursor()).id === originalId, "选择图片提前写入设置");
+    await save();
+    assert((await currentCursor()).value === expected, "上传失败吞掉待保存图片");
+    assert(await oldAsset() === dataUrl, "原始图片被修改或清理");
+    const boundary = await select("boundary");
+    assert(atob(boundary.split(",")[1]).length === 256 * 1024, "边界样本长度错误");
+    await until(
+      () => page.$eval("#cursor-preview", (node, url) => node.src === url, boundary),
+      "恰好 256 KiB 的静态 PNG 被误拒",
+    );
+    await save();
+    assert((await currentCursor()).value === boundary, "边界图片保存不完整");
+    assert(await oldAsset() === dataUrl, "边界图片保存清理了旧资源");
+  });
 
   await check("后台提交成功但页面丢失响应时保留新指针", async () => {
     await seed();
@@ -1024,7 +1782,11 @@ try {
       { actions, key: originalId },
     );
     assert(frameDenied.every((item) => item?.code === "PERMISSION_DENIED"), "子页面获得图片访问权");
+    // 先确认子帧离开目标树，再关闭两个顶层页，避免跨用例的延迟销毁。
+    await page.$eval("#synthetic-cursor-frame", (element) => element.remove());
+    await until(() => !page.frames().includes(frame), "合成子页面未卸载");
     await untrusted.close();
+    await until(() => untrusted.isClosed(), "其他设置页未关闭");
   });
 
   await check("图片解码没有返回时限时结束并保留原始导出", async () => {

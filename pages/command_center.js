@@ -114,7 +114,6 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
       ? `${filtered.length} ${msg("commandCenterResultCount")}`
       : msg("commandCenterNoResults"), !filtered.length);
     const query = input.value.trim();
-    list.classList.toggle("has-query", Boolean(query));
     const match = query && new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
     const items = document.createDocumentFragment();
     filtered.forEach((entry, i) => {
@@ -216,6 +215,7 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
         const result = await send("execute", {
           commandName: entry.kind === "tool" ? "BrowserToolbox.openTool" : entry.commandName,
           toolId: entry.toolId,
+          managementView: entry.managementView,
           desiredTabState: entry.desiredTabState,
           confirmedTabIds: confirmed ? pending?.tabIds : undefined,
         });

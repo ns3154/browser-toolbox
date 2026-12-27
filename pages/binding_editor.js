@@ -483,8 +483,9 @@
     }
 
     // 按方案 B 渲染矢量轨迹缩略图与可点击展开编辑的完整步骤条，避免窄列单行裁切。
-    createPatternVisualField(binding) {
-      const thumb = this.document.createElement("div");
+    createPatternVisualField(binding, canPreview) {
+      const thumb = this.document.createElement(canPreview ? "button" : "div");
+      if (canPreview) thumb.type = "button";
       thumb.className = "browser-toolbox-gesture-thumb";
       const svg = this.svgElement("svg", {
         viewBox: "0 0 44 40",
@@ -547,6 +548,9 @@
         arrowBadge.textContent = arrows || this.message("none");
         const labels = pattern.map((direction) => this.message(DIRECTION_MESSAGE_KEYS[direction]));
         namesLabel.textContent = labels.join(" · ");
+        if (canPreview) {
+          thumb.setAttribute("aria-label", `${this.message("mousePreviewGesture")}: ${namesLabel.textContent || this.message("none")}`);
+        }
         readout.setAttribute("aria-label", input.getAttribute("aria-label") || this.message("pattern"));
       };
 
@@ -597,7 +601,10 @@
     }) {
       const row = this.document.createElement("tr");
       row.className = "browser-toolbox-binding-card-row";
-      const { thumb, patternField, patternInput } = this.createPatternVisualField(binding);
+      const { thumb, patternField, patternInput } = this.createPatternVisualField(
+        binding,
+        inputSource === "mouseGesture",
+      );
       const commandNode = this.commandControl(binding, inputSource, contextType);
       const enabledNode = this.enabledControl(binding, { compact: true });
       const remove = this.removeIconButton("removeBinding", onRemove);
@@ -671,12 +678,13 @@
       row._command = commandNode.select;
     }
 
-    renderMouseBindings() {
+    renderMouseBindings(added = null) {
       const body = this.document.querySelector("#mouse-bindings");
       if (!body) return;
-      body.replaceChildren();
-      for (const binding of this.settings.mouse.bindings) {
-        this.appendVisualBindingRow({
+      // 新增时仅追加一行，保留其他行未完成的参数输入。
+      if (!added) body.replaceChildren();
+      for (const binding of added ? [added] : this.settings.mouse.bindings) {
+        const row = this.appendVisualBindingRow({
           body,
           binding,
           inputSource: "mouseGesture",
@@ -684,7 +692,7 @@
             this.settings.mouse.bindings = this.settings.mouse.bindings.filter((item) =>
               item !== binding
             );
-            this.renderMouseBindings();
+            row.remove();
             this.onBindingsChange("mouse");
             this.markDirty();
           },
@@ -776,11 +784,34 @@
       }
     }
 
-    renderRockerBindings() {
+    syncRockerSequence(row) {
+      const binding = row._binding;
+      const next = row._sequence.value;
+      const previous = binding.sequence;
+      if (next === previous) return;
+      const bindings = this.settings.rocker.bindings;
+      const occupied = bindings.filter((item) => item !== binding && item.sequence === next);
+      const peer = [...row.parentElement.rows].find((item) => item._binding === occupied[0]);
+      // 仅交换唯一可定位的两行。停用行也占方向，旧配置有歧义时允许改到空位。
+      if (!next || !bindings.includes(binding) || (occupied.length &&
+        (occupied.length !== 1 || !peer ||
+          bindings.some((item) => item !== binding && item.sequence === previous)))) {
+        row._sequence.value = previous;
+        return;
+      }
+      if (peer) {
+        peer._sequence.value = previous;
+        peer._binding.sequence = previous;
+      }
+      binding.sequence = next;
+    }
+
+    renderRockerBindings(added = null) {
       const body = this.document.querySelector("#rocker-bindings");
       if (!body) return;
-      body.replaceChildren();
-      for (const binding of this.settings.rocker.bindings) {
+      // 新增时仅追加一行，保留其他行未完成的参数输入。
+      if (!added) body.replaceChildren();
+      for (const binding of added ? [added] : this.settings.rocker.bindings) {
         const row = this.document.createElement("tr");
         row._binding = binding;
         const sequence = this.fieldSelect(binding.sequence, "sequence", [
@@ -793,7 +824,7 @@
           this.settings.rocker.bindings = this.settings.rocker.bindings.filter((item) =>
             item !== binding
           );
-          this.renderRockerBindings();
+          row.remove();
           this.onBindingsChange("rocker");
           this.markDirty();
         });
@@ -856,7 +887,7 @@
         if (row._context) binding.context = row._context.value;
         if (row._button) binding.button = row._button.value;
         if (row._direction) binding.direction = row._direction.value;
-        if (row._sequence) binding.sequence = row._sequence.value;
+        if (row._sequence) this.syncRockerSequence(row);
         if (row._command) binding.commandName = row._command.value;
         if (row._enabled) binding.enabled = row._enabled.checked;
       }

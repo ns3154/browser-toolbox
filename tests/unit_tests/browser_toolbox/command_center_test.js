@@ -55,6 +55,21 @@ context("Command center", () => {
     );
   });
 
+  should("跨字段匹配全部词，连续命中优先，同分维持原顺序", () => {
+    const entries = [
+      { id: "a", title: "Close tabs", description: "On the right" },
+      { id: "b", title: "Right", keywords: ["close"] },
+      { id: "c", title: "Close right now" },
+      { id: "d", title: "Close left" },
+      { id: "e", title: "Right only" },
+    ];
+    const ids = (query) => BrowserToolboxCommandCenter.searchEntries(entries, query).map((item) => item.id);
+    assert.equal(["c", "a", "b"], ids("close right"));
+    assert.equal(["a", "b", "c"], ids("  RIGHT\t　Close  "));
+    assert.equal([], ids("close right left"));
+    assert.equal(["a", "b", "c", "d", "e"], ids("  "));
+  });
+
   should("优先列出常用标签命令，用来源标签的状态显示下一步动作", () => {
     const api = BrowserToolboxCommandCenter;
     const names = ["duplicateTab", "closeTabsOnRight", "toggleMuteTab", "togglePinTab"];
@@ -152,6 +167,21 @@ context("Command center", () => {
         commands, tools: registry.list({ source: "command" }), settings, localize,
       });
       const tabEntry = entries.find((entry) => entry.commandName === "BrowserToolbox.showTabList");
+      for (const [view, key, query, name] of [
+        ["workspace", "commandManageWorkspace", "工作区", "showTabList"],
+        ["duplicates", "commandManageDuplicates", "去重", "showTabList"],
+        ["clips", "commandManageClips", "摘录集", "openTabFullTextSearch"],
+      ]) {
+        const entry = api.searchEntries(entries, localize(key))[0];
+        assert.equal("management:" + view, entry.id);
+        assert.equal(view, entry.managementView);
+        assert.equal("BrowserToolbox." + name, entry.commandName);
+        assert.equal(entry.id, api.searchEntries(entries, query)[0].id);
+        assert.isFalse(entry.dangerous);
+        assert.isTrue(entry.interactive);
+      }
+      assert.equal(3, entries.filter((entry) => entry.managementView).length);
+      assert.equal([], api.createEntries({ commands: [] }).filter((entry) => entry.managementView));
       assert.equal(oldTitle, localize("command_BrowserToolbox_showTabList"));
       assert.equal(localize("tabManageTitle"), tabEntry.title);
       assert.equal(tabEntry.id, api.searchEntries(entries, tabEntry.title)[0].id);
@@ -162,6 +192,17 @@ context("Command center", () => {
         ["ft", "command:BrowserToolbox.openTabFullTextSearch"],
         ["sel", "command:BrowserToolbox.openSmartSelection"],
         ["md", "tool:page.markdown"],
+        ["qr", "tool:qr.code"],
+        ["close right", "command:closeTabsOnRight"],
+        ["左侧 关闭", "command:closeTabsOnLeft"],
+        ["關閉 右側", "command:closeTabsOnRight"],
+        ["compare", "tool:text.diff"],
+        ["对比 text", "tool:text.diff"],
+        ["校验 JSON", "tool:json.format"],
+        ["二维码", "tool:qr.code"],
+        ["网页转 markdown", "tool:page.markdown"],
+        ["全文搜索", "command:BrowserToolbox.openTabFullTextSearch"],
+        ["智能划词", "command:BrowserToolbox.openSmartSelection"],
       ]) assert.equal(id, api.searchEntries(entries, query)[0].id);
       assert.equal(
         api.searchEntries(entries.filter((entry) => entry.commandName !== "BrowserToolbox.copyPageLink"), "cl")

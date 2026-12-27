@@ -35,11 +35,6 @@
   display: none;
 }
 
-#command-center-results.has-query {
-  /* 三行结果，加上两处行距、列表内边距和顶部分隔线。 */
-  max-height: calc(3 * var(--command-row-height) + 4px + 12px + 1px);
-}
-
 #command-center-results li {
   display: grid;
   grid-template-columns: 4.2em minmax(0, 1fr);

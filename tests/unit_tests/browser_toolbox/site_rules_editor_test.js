@@ -164,6 +164,98 @@ context("Site rules editor", () => {
     );
   });
 
+  should("按匹配优先级返回通配规则原对象，已有精确规则时不再提供选择", () => {
+    const { matchingAlternatives } = BrowserToolboxSiteRulesEditor;
+    const origin = "https://docs.example.com";
+    const broad = { pattern: "https://*/*" };
+    const first = { pattern: "https://*.example.com/*", enabled: false };
+    const later = { pattern: first.pattern, matchType: "glob" };
+    const entries = [
+      broad,
+      first,
+      { pattern: "^https://.*", matchType: "regex" },
+      later,
+      { pattern: "https://docs.example.com/private/*" },
+      { pattern: "https://docs.example.com/" },
+    ];
+    const before = JSON.stringify(entries);
+    const result = matchingAlternatives(entries, origin);
+    assert.equal(3, result.length);
+    assert.isTrue(result[0] === later && result[1] === first && result[2] === broad);
+    assert.equal([], matchingAlternatives(entries, origin + "/private"));
+    assert.equal(before, JSON.stringify(entries));
+    entries.push({ pattern: origin + "/*", enabled: false });
+    assert.equal([], matchingAlternatives(entries, origin));
+  });
+
+  should("重复整站规则按原匹配顺序列出，保留暂停规则和更宽规则的编辑路径", () => {
+    const { matchingAlternatives, prepareSiteRuleDraft } = BrowserToolboxSiteRulesEditor;
+    const origin = "https://docs.example.com";
+    const entries = [
+      { id: "wide", pattern: "https://*.example.com/*", enabled: false },
+      { id: "first", pattern: origin + "/*", enabled: false },
+      { id: "last", pattern: origin + "/*", enabled: false },
+    ];
+    const before = JSON.stringify(entries);
+    assert.equal(["last", "first", "wide"], matchingAlternatives(entries, origin).map((r) => r.id));
+    assert.equal("last", prepareSiteRuleDraft(entries, origin).rule.id);
+    assert.equal(before, JSON.stringify(entries));
+  });
+
+  should("配置档的每个布尔字段都可以在继承、开和关之间切换并保留显式关闭", () => {
+    rules = [{ id: "profile", pattern: "*", modules: { mouse: false } }];
+    editor.render();
+    const fields = [...document.querySelectorAll("#site-rules select[data-profile-boolean]")];
+    assert.equal(8, fields.length);
+    for (const field of fields) {
+      const { profileSection: section, profileField: name } = field.dataset;
+      assert.equal("", field.value);
+      assert.equal(["", "true", "false"], [...field.options].map((option) => option.value));
+      for (const value of ["true", "false", "", "false"]) {
+        field.value = value;
+        field.dispatchEvent(new field.ownerDocument.defaultView.Event("change", { bubbles: true }));
+        const profile = rules[0].profile[section];
+        if (value === "") assert.isFalse(Object.hasOwn(profile, name));
+        else assert.equal(value === "true", profile[name]);
+      }
+    }
+    assert.equal({ mouse: false }, rules[0].modules);
+    assert.equal("custom", document.querySelector("#site-rules [data-profile-field=preset]").value);
+    editor.render();
+    const restored = [...document.querySelectorAll("#site-rules select[data-profile-boolean]")];
+    assert.equal(8, restored.length);
+    assert.isTrue(restored.every((field) => field.value === "false"));
+  });
+
+  should("逐字段解释继承、显式关闭和零值，规则文本不能生成元素", () => {
+    const { renderFieldSources } = BrowserToolboxSiteRulesEditor;
+    const url = "https://docs.example.com/";
+    rules = [
+      { pattern: "*", profile: { mouse: { enabled: true }, wheel: { cooldownMs: 0 } } },
+      { pattern: url + "*", profile: { mouse: { enabled: false } } },
+    ];
+    const container = document.createElement("div");
+    const render = () => {
+      const explanation = BrowserToolboxSiteRuleMatcher.explain(rules, url);
+      const effective = { mouse: { showTrail: true, ...explanation.effectiveProfile.mouse } };
+      renderFieldSources(container, explanation, effective, (key) => key);
+    };
+    const source = (key) => container.querySelector(`[data-profile-source="${key}"]`).textContent;
+    render();
+    assert.isTrue(source("mouse.enabled").includes("settingsEProfileOff — siteRuleOrder 2"));
+    assert.isTrue(source("mouse.enabled").includes(url + "*"));
+    assert.isTrue(source("wheel.cooldownMs").includes("0 — siteRuleOrder 1"));
+    assert.isTrue(source("mouse.showTrail").includes("settingsEProfileOn — settingsEProfileGlobal"));
+    delete rules[1].profile.mouse.enabled;
+    rules[0].matchType = "regex";
+    rules[0].pattern = "^https://|<img>";
+    render();
+    assert.isTrue(source("mouse.enabled").includes("settingsEProfileOn — siteRuleOrder 1"));
+    assert.isTrue(source("mouse.enabled").includes("<img>"));
+    assert.equal(null, container.querySelector("img"));
+    assert.equal(3, container.querySelectorAll("[data-profile-source]").length);
+  });
+
   should("render and persist a built-in site profile preset", () => {
     rules = [{
       id: "profile-rule",
@@ -185,11 +277,21 @@ context("Site rules editor", () => {
     assert.equal("editor", rules[0].profile.preset);
     assert.isFalse(rules[0].profile.mouse.enabled);
     assert.isFalse(rules[0].profile.superDrag.enabled);
+    const enabled = document.querySelector(
+      "#site-rules [data-profile-section='mouse'][data-profile-field='enabled']",
+    );
+    assert.equal("false", enabled.value);
     assert.equal(
       "editor",
       document.querySelector("#site-rules [data-profile-field='preset']").value,
     );
 
+    enabled.value = "";
+    enabled.dispatchEvent(new enabled.ownerDocument.defaultView.Event("input", { bubbles: true }));
+    assert.isFalse(Object.hasOwn(rules[0].profile.mouse, "enabled"));
+    assert.isFalse(rules[0].profile.superDrag.enabled);
+    assert.equal("custom", rules[0].profile.preset);
+    assert.isFalse(BrowserToolboxSettingsSchema.SITE_PROFILE_PRESETS.editor.profile.mouse.enabled);
     const triggerButton = document.querySelector(
       "#site-rules [data-profile-section='mouse'][data-profile-field='triggerButton']",
     );
