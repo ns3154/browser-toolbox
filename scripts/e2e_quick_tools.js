@@ -840,7 +840,7 @@ async function checkPopupTabOrder(page, pinned, restricted = false) {
   if (!restricted) expected.push("copy-page", "preview-link", "tables", "images", "highlight");
   expected.push("open-tab-management");
   if (!restricted) expected.push("manage-site");
-  expected.push(...pinned, "disable-session");
+  expected.push("disable-session", ...pinned);
   if (!restricted) expected.push("toggle-mouse", "toggle-keyboard", "toggle-drag", "toggle-wheel");
   expected.push("open-command-center", "all-tools");
   if (!restricted) expected.push("open-help");
@@ -894,6 +894,7 @@ async function testActionPopup(browser, id, baseUrl) {
       const shell = document.querySelector(".browser-toolbox-action-shell");
       return {
         layers: [...shell.children]
+          .flatMap((node) => node.matches(".browser-toolbox-scope-bar") ? [...node.children] : [node])
           .filter((element) => [
             "browser-toolbox-action-brand",
             "browser-toolbox-universal",
@@ -915,8 +916,15 @@ async function testActionPopup(browser, id, baseUrl) {
           formats: [...document.querySelectorAll("#browser-toolbox-universal [data-link-format]")]
             .map((node) => node.dataset.linkFormat),
         },
-        sectionGeometry: ["#browser-toolbox-universal", "#browser-toolbox-controls", "#browser-toolbox-tools",
-          "#browser-toolbox-session-controls", "#browser-toolbox-enhancement-summary"].map((selector) => {
+        scopeButtons: ["#browser-toolbox-manage-site", "#browser-toolbox-disable-session"].map((selector) => {
+          const node = document.querySelector(selector);
+          const rect = node.getBoundingClientRect();
+          const center = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+          return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
+            clickable: !node.disabled && node.contains(center) };
+        }),
+        sectionGeometry: ["#browser-toolbox-universal", ".browser-toolbox-scope-bar", "#browser-toolbox-tools",
+          "#browser-toolbox-enhancement-summary"].map((selector) => {
           const rect = document.querySelector(selector).getBoundingClientRect();
           return { top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
         }),
@@ -992,14 +1000,18 @@ async function testActionPopup(browser, id, baseUrl) {
         "browser-toolbox-action-brand",
         "browser-toolbox-universal",
         "browser-toolbox-controls",
-        "browser-toolbox-tools",
         "browser-toolbox-session-controls",
+        "browser-toolbox-tools",
         "browser-toolbox-enhancement-summary",
         "not-enabled-error",
         "browser-toolbox-action-footer",
       ].join(">"),
-      `快捷工具应紧跟当前站点，位于全站会话和浏览增强之前：${JSON.stringify(state.layers)}`,
+      `站点与全站会话相邻，随后为快捷工具和浏览增强：${JSON.stringify(state.layers)}`,
     );
+    const [site, session] = state.scopeButtons;
+    assert(site.clickable && session.clickable && site.right <= session.left &&
+      site.top < session.bottom && session.top < site.bottom,
+      `站点和会话按钮应并排可点：${JSON.stringify(state.scopeButtons)}`);
     assert(state.sectionGeometry.every((rect, index, sections) => rect.width > 0 && rect.height > 0 &&
       (index === 0 || sections[index - 1].bottom <= rect.top + 1)),
     `弹窗各分区实际显示顺序应与菜单顺序一致：${JSON.stringify(state.sectionGeometry)}`);
@@ -1114,8 +1126,8 @@ async function testActionPopup(browser, id, baseUrl) {
     await restricted.bringToFront();
     await restricted.setViewport({ width: 350, height: 760, deviceScaleFactor: 1 });
     const restrictedOrder = await restricted.evaluate(() => {
-      const sections = ["#browser-toolbox-universal", "#browser-toolbox-tools",
-        "#browser-toolbox-session-controls", "#not-enabled-error", ".browser-toolbox-action-footer"];
+      const sections = ["#browser-toolbox-universal", ".browser-toolbox-scope-bar",
+        "#browser-toolbox-tools", "#not-enabled-error", ".browser-toolbox-action-footer"];
       return sections.map((selector) => {
         const node = document.querySelector(selector);
         const rect = node.getBoundingClientRect();

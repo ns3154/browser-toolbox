@@ -129,6 +129,39 @@ async function selectedIds(page) {
 async function select(page, id) {
   await clickReal(page, page, `#tabs input[data-tab-id="${id}"]`);
 }
+async function checkToolbar(page, locale) {
+  for (const width of [316, 801, 1280, 1440]) {
+    await page.setViewport({ width, height: 700 });
+    const layout = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const main = document.querySelector(".tab-list-main");
+      const header = main.querySelector(".tab-list-header").getBoundingClientRect();
+      const tools = main.querySelector(".tab-list-toolbar").getBoundingClientRect();
+      const fits = ["#window-scope", "#group-window", "#sort-order", "#query", "#site-picker",
+        "#view-all", "#status-filters", "#select-all", "#clear-selection"].every((selector) => {
+        const rect = main.querySelector(selector).getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth + 1;
+      });
+      return { fits, overflow: main.scrollWidth - main.clientWidth, header: header.height, tools: tools.height };
+    });
+    assert(layout.fits && layout.overflow <= 1,
+      `${locale}/${width} 管理页控件缺失或溢出：${JSON.stringify(layout)}`);
+    await clickReal(page, page, "#site-picker summary");
+    await page.waitForSelector("#site-filter-query", { visible: true });
+    assert(await page.$eval(".tab-list-site-popover", (node) => {
+      const rect = node.getBoundingClientRect();
+      const main = node.closest(".tab-list-main").getBoundingClientRect();
+      return rect.left >= main.left && rect.right <= main.right && rect.width > 0;
+    }), `${locale}/${width} 站点菜单超出可视区域`);
+    await page.focus("#site-filter-query");
+    await page.keyboard.press("Escape");
+    if (width >= 1280 && locale === "zh_CN") {
+      assert(layout.header <= 50 && layout.tools <= 50,
+        `${width} 中文桌面管理页应为两行工具栏：${JSON.stringify(layout)}`);
+    }
+  }
+}
+
 // 只检查弹窗或面板总宽度，无法发现标题绘制到相邻的计数上。
 async function checkSelectedHeader(page, id, locale) {
   await select(page, id);
@@ -1944,6 +1977,7 @@ try {
           appearance.locale === locale && appearance.titleMatches && appearance.theme === theme,
           `${locale}/${theme} 管理页首次加载未应用已保存的语言与主题`,
         );
+        await checkToolbar(localized, locale);
         await checkSelectedHeader(localized, first.id, locale);
       } finally {
         await closeAppearancePage(localized);

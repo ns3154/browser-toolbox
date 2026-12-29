@@ -2185,7 +2185,9 @@ async function testOptionsAccessibility(options) {
       panels: panels.length,
       validPanels: panels.every((panel) => !panel.hasAttribute("role") && panel.tabIndex === -1 &&
         document.getElementById(panel.getAttribute("aria-labelledby"))?.dataset.section === panel.dataset.panel),
-      visibleHint: hint.offsetHeight > 0 && getComputedStyle(hint).whiteSpace === "normal",
+      cleanBar: !hint.offsetHeight && !document.querySelector("#save-settings").offsetHeight &&
+        !document.querySelector("#discard-changes").offsetHeight &&
+        document.querySelector("#save-status").offsetHeight > 0,
       unnamed: unnamed.map((control) => control.id || control.outerHTML.slice(0, 80)),
       navCategoryFontSize: Number.parseFloat(
         getComputedStyle(document.querySelector(".browser-toolbox-nav-category")).fontSize,
@@ -2214,7 +2216,7 @@ async function testOptionsAccessibility(options) {
     semantics.panels === 12 && semantics.validPanels,
     `设置页面板应由对应按钮命名：${JSON.stringify(semantics)}`,
   );
-  assert(semantics.visibleHint, "保存提醒应可见并允许换行");
+  assert(semantics.cleanBar, "无修改时保存栏仅显示保存状态");
   assertEqual(
     semantics.unnamed.length,
     0,
@@ -3207,10 +3209,12 @@ async function testOptionsAndBackup(
       result.title === "https://docs.google.com/" && result.textContent.includes("https://docs.google.com/*")),
     "同一网址的主机大小写、默认端口和根路径应得到相同规则诊断");
   }
-  await options.$eval(
-    "#site-rules tr[data-rule-id='builtin-google-docs'] button[data-action='removeRule']",
-    (element) => element.click(),
-  );
+  const docsRow = "#site-rules tr[data-rule-id='builtin-google-docs']";
+  // 旧版指针迁移后，来源标签仍在前台。真实点击需要设置页能接收布局回调。
+  await options.bringToFront();
+  await options.click(docsRow + " [data-action=toggleRuleDetails]");
+  await options.waitForSelector(docsRow + " [data-action=removeRule]", { visible: true, timeout: 5000 });
+  await options.click(docsRow + " [data-action=removeRule]");
   await saveOptions(options);
   const afterDefaultRemoval = await readSettings(options);
   assert(
@@ -3226,7 +3230,8 @@ async function testOptionsAndBackup(
     actionHeader: document.querySelector("section[data-panel='siteRules'] thead th:last-child")
       ?.textContent.trim(),
     addRuleLabel: document.querySelector("#add-site-rule")?.textContent.trim(),
-    order: document.querySelector(".browser-toolbox-rule-priority")?.textContent.trim(),
+    number: document.querySelector(".browser-toolbox-rule-priority")?.textContent,
+    order: document.querySelector(".browser-toolbox-rule-priority")?.title,
   }));
   assert(
     /Actions|操作/.test(siteRuleUi.actionHeader),
@@ -3237,11 +3242,11 @@ async function testOptionsAndBackup(
     `网站规则按钮应使用规则语义文案：${siteRuleUi.addRuleLabel}`,
   );
   assert(
-    /Configuration order: 1|配置顺序: 1/.test(siteRuleUi.order),
+    siteRuleUi.number === "#1" && /Configuration order: 1|配置顺序: 1/.test(siteRuleUi.order),
     `网站规则应显示配置顺序：${siteRuleUi.order}`,
   );
   const siteRulePattern = originRegexPattern(base127);
-  await options.$eval("#site-rules tr:last-child input", (element, pattern) => {
+  await options.$eval("#site-rules tr:last-child input[data-field=pattern]", (element, pattern) => {
     element.value = pattern;
     element.dispatchEvent(new Event("input", { bubbles: true }));
   }, siteRulePattern);

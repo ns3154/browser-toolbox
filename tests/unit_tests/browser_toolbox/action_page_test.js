@@ -188,13 +188,16 @@ context("BrowserToolbox action page", () => {
     BrowserToolboxI18n.setLocale("auto");
   });
 
-  should("工具跟随站点，随后依次为会话和增强", () => {
-    const ids = [...document.querySelector(".browser-toolbox-action-shell").children]
+  should("站点和全站会话共用控制条，随后依次为工具和增强", () => {
+    const scope = document.querySelector(".browser-toolbox-scope-bar");
+    assert.equal(["browser-toolbox-controls", "browser-toolbox-session-controls"],
+      [...scope.children].map((node) => node.id));
+    const ids = [...document.querySelectorAll(".browser-toolbox-action-shell section")]
       .map((node) => node.id)
       .filter((id) => ["browser-toolbox-controls", "browser-toolbox-session-controls",
         "browser-toolbox-enhancement-summary", "browser-toolbox-tools"].includes(id));
-    assert.equal(["browser-toolbox-controls", "browser-toolbox-tools",
-      "browser-toolbox-session-controls", "browser-toolbox-enhancement-summary"], ids);
+    assert.equal(["browser-toolbox-controls", "browser-toolbox-session-controls",
+      "browser-toolbox-tools", "browser-toolbox-enhancement-summary"], ids);
     assert.equal(["browser-toolbox-toggle-mouse", "browser-toolbox-toggle-keyboard",
       "browser-toolbox-toggle-drag", "browser-toolbox-toggle-wheel"],
       [...document.querySelectorAll(".browser-toolbox-enhancement-grid input")].map((node) => node.id));

@@ -11,9 +11,9 @@ body.browser-toolbox-tools-document {
   --toolbox-blue-soft: var(--bt-accent-soft);
   --toolbox-green: var(--bt-success);
   --toolbox-red: var(--bt-danger);
-  --toolbox-radius-sm: 10px;
-  --toolbox-radius-md: 14px;
-  --toolbox-radius-lg: 22px;
+  --toolbox-radius-sm: var(--bt-radius-sm, 6px);
+  --toolbox-radius-md: var(--bt-radius-md, 8px);
+  --toolbox-radius-lg: var(--bt-radius-md, 8px);
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
@@ -62,7 +62,7 @@ body.browser-toolbox-tools-document {
   border: 1px solid var(--toolbox-line);
   border-radius: var(--toolbox-radius-lg);
   background: var(--toolbox-surface);
-  box-shadow: 0 12px 32px rgb(32 63 104 / 7%);
+  box-shadow: none;
 }
 
 .browser-toolbox-tools-document .browser-toolbox-icon-button {
@@ -73,7 +73,7 @@ body.browser-toolbox-tools-document {
   min-height: 38px;
   padding: 7px;
   border: 1px solid var(--toolbox-line);
-  border-radius: 12px;
+  border-radius: var(--bt-radius-sm, 6px);
   background: var(--toolbox-surface-muted);
   color: var(--toolbox-ink);
   text-decoration: none;
@@ -90,14 +90,14 @@ body.browser-toolbox-tools-document {
 
 .browser-toolbox-tools-document .browser-toolbox-icon-button:hover,
 .browser-toolbox-tools-document .browser-toolbox-icon-button:focus-visible {
-  border-color: #a7c3f6;
+  border-color: var(--bt-accent);
   background: var(--toolbox-blue-soft);
   color: var(--toolbox-blue);
   outline: none;
 }
 
 .browser-toolbox-tools-document .browser-toolbox-icon-button:focus-visible {
-  box-shadow: 0 0 0 3px rgb(37 99 235 / 18%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bt-accent) 22%, transparent);
 }
 
 .browser-toolbox-tools-document .browser-toolbox-icon-button:active {
@@ -175,7 +175,7 @@ body.browser-toolbox-tools-document {
   border: 1px solid var(--toolbox-line);
   border-radius: var(--toolbox-radius-lg);
   background: var(--toolbox-surface);
-  box-shadow: 0 14px 34px rgb(32 63 104 / 6%);
+  box-shadow: none;
 }
 
 .browser-toolbox-tools-document .browser-toolbox-workspace-heading {
@@ -195,11 +195,11 @@ body.browser-toolbox-tools-document {
 
 .browser-toolbox-tools-document .browser-toolbox-local-badge {
   padding: 5px 10px;
-  border-radius: 999px;
-  background: #eaf8f2;
+  border-radius: var(--bt-radius-pill, 999px);
+  background: var(--bt-success-soft);
   color: var(--toolbox-green);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -228,9 +228,9 @@ body.browser-toolbox-tools-document {
 .browser-toolbox-tools-document :is(input, select, textarea) {
   border: 1px solid var(--toolbox-line);
   border-radius: var(--toolbox-radius-sm);
-  background: var(--toolbox-surface);
+  background: var(--bt-surface-input);
   color: var(--toolbox-ink);
-  box-shadow: inset 0 1px 2px rgb(32 63 104 / 3%);
+  box-shadow: none;
 }
 
 .browser-toolbox-tools-document :is(input, select) {
@@ -240,7 +240,7 @@ body.browser-toolbox-tools-document {
 
 .browser-toolbox-tools-document :is(input, select, textarea):focus-visible {
   border-color: var(--toolbox-blue);
-  outline: 2px solid rgb(37 99 235 / 18%);
+  outline: 2px solid color-mix(in srgb, var(--bt-accent) 28%, transparent);
   outline-offset: 1px;
 }
 
@@ -296,9 +296,9 @@ body.browser-toolbox-tools-document {
   border: 1px solid var(--toolbox-blue);
   border-radius: var(--toolbox-radius-sm);
   background: var(--toolbox-blue);
-  color: #fff;
+  color: var(--bt-accent-contrast);
   cursor: pointer;
-  font-weight: 750;
+  font-weight: 650;
   text-shadow: none;
 }
 
@@ -342,7 +342,7 @@ body.browser-toolbox-tools-document {
   }
 
   .browser-toolbox-tools-document :is(input, select, textarea) {
-    background: #121c2d;
+    background: var(--bt-surface-input);
     color: var(--toolbox-ink);
   }
 }
@@ -384,9 +384,9 @@ body.browser-toolbox-tools-document {
   --toolbox-blue-soft: var(--bt-accent-soft);
   --toolbox-green: var(--bt-success);
   --toolbox-red: var(--bt-danger);
-  --toolbox-radius-sm: 9px;
-  --toolbox-radius-md: 12px;
-  --toolbox-radius-lg: 17px;
+  --toolbox-radius-sm: var(--bt-radius-sm, 6px);
+  --toolbox-radius-md: var(--bt-radius-md, 8px);
+  --toolbox-radius-lg: var(--bt-radius-md, 8px);
   background: var(--toolbox-bg);
 }
 
@@ -400,12 +400,12 @@ body.browser-toolbox-tools-document {
   gap: 14px;
   padding: 13px 16px;
   border-radius: var(--toolbox-radius-lg);
-  box-shadow: 0 8px 22px rgb(32 63 104 / 6%);
+  box-shadow: none;
 }
 
 .browser-toolbox-tools-document .browser-toolbox-icon-button {
   min-height: 36px;
-  border-radius: 10px;
+  border-radius: var(--bt-radius-sm, 6px);
 }
 
 .browser-toolbox-tools-document .browser-toolbox-eyebrow {
@@ -444,7 +444,7 @@ body.browser-toolbox-tools-document {
   padding: 18px;
   gap: 13px;
   border-radius: var(--toolbox-radius-lg);
-  box-shadow: 0 10px 26px rgb(32 63 104 / 5%);
+  box-shadow: none;
 }
 
 .browser-toolbox-tools-document .browser-toolbox-workspace-heading h2 {
@@ -506,8 +506,8 @@ body.browser-toolbox-tools-document {
 
 .browser-toolbox-tools-document .browser-toolbox-tool-actions button.primary {
   min-height: 37px;
-  border-radius: 9px;
-  box-shadow: 0 4px 10px rgb(31 95 231 / 17%);
+  border-radius: var(--bt-radius-sm, 6px);
+  box-shadow: none;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -773,7 +773,7 @@ body.browser-toolbox-tools-document {
 
 .browser-toolbox-tools-document .browser-toolbox-file-trigger:hover,
 .browser-toolbox-tools-document .browser-toolbox-file-trigger:focus-visible {
-  border-color: #a7c3f6;
+  border-color: var(--bt-accent);
   background: var(--toolbox-blue-soft);
   color: var(--toolbox-blue);
   outline: none;
@@ -840,7 +840,7 @@ body.browser-toolbox-tools-document {
 .browser-toolbox-tool-is-codec .browser-toolbox-eyebrow {
   margin: 0;
   color: var(--toolbox-muted);
-  font-size: 13.5px;
+  font-size: var(--bt-text-sm, 13px);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -870,7 +870,7 @@ body.browser-toolbox-tools-document {
   background: transparent;
   box-shadow: none;
   color: var(--toolbox-muted);
-  font-size: 12.5px;
+  font-size: var(--bt-text-xs, 12px);
   font-weight: 400;
 }
 
@@ -937,9 +937,9 @@ body.browser-toolbox-tools-document {
   max-width: 100%;
   padding-inline: 11px;
   border-color: transparent;
-  border-radius: 5px;
+  border-radius: var(--bt-radius-sm, 6px);
   background: transparent;
-  font-size: 13.5px;
+  font-size: var(--bt-text-sm, 13px);
 }
 
 .browser-toolbox-tool-is-codec .browser-toolbox-codec-button svg {
@@ -975,7 +975,7 @@ body.browser-toolbox-tools-document {
   max-width: 380px;
   margin: 0;
   color: var(--toolbox-muted);
-  font-size: 12.5px;
+  font-size: var(--bt-text-xs, 12px);
   text-align: end;
 }
 
@@ -1045,7 +1045,7 @@ body.browser-toolbox-tools-document {
 .browser-toolbox-tool-is-codec .browser-toolbox-codec-pane-heading h2 {
   margin: 0;
   color: var(--toolbox-ink);
-  font-size: 13.5px;
+  font-size: var(--bt-text-sm, 13px);
   font-weight: 650;
 }
 
@@ -1092,7 +1092,7 @@ body.browser-toolbox-tools-document {
 .browser-toolbox-codec-output {
   margin: 0;
   color: var(--toolbox-ink);
-  font: 14.5px/1.75 ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", monospace;
+  font: 14px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1125,7 +1125,7 @@ body.browser-toolbox-tools-document {
 .browser-toolbox-codec-result-note {
   margin: 0;
   color: var(--codec-caption);
-  font-size: 13.5px;
+  font-size: var(--bt-text-sm, 13px);
   overflow-wrap: anywhere;
 }
 

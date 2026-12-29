@@ -495,7 +495,7 @@ body.vimium-body:has(#wrapper) #settings-grid-container {
   margin-top: 14px;
   margin-bottom: 108px;
   border: 1px solid var(--bt-border-subtle);
-  border-radius: 16px;
+  border-radius: var(--bt-radius-md, 8px);
   background: var(--bt-surface-card);
 }
 
@@ -511,7 +511,7 @@ body.vimium-body:has(#wrapper) input[type="number"],
 body.vimium-body:has(#wrapper) textarea,
 body.vimium-body:has(#wrapper) #exclusion-scroll-box {
   border: 1px solid var(--bt-border-strong);
-  border-radius: 10px;
+  border-radius: var(--bt-radius-sm, 6px);
   background: var(--bt-surface-card);
   color: var(--bt-text);
 }
@@ -536,7 +536,7 @@ body.vimium-body:has(#wrapper) button {
   min-height: 34px;
   padding: 6px 14px;
   border: 1px solid var(--bt-border-strong);
-  border-radius: 9px;
+  border-radius: var(--bt-radius-sm, 6px);
   background: var(--bt-surface-card);
   background-image: none;
   box-shadow: none;

@@ -93,8 +93,9 @@ body {
   padding: 0 3px;
 }
 #selection button.close:hover {
-  background: transparent;
+  background: var(--bt-surface-subtle);
   border: 0;
+  border-radius: var(--bt-radius-xs, 4px);
   color: var(--bt-accent-strong);
 }
 #selection .actions {
@@ -231,16 +232,10 @@ body {
     grid-column: 1 / -1;
   }
   #selection[data-mode="main"] .actions:not(.local-search-compact-actions):has(> :nth-child(5):last-child) {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  #selection[data-mode="main"] .actions:not(.local-search-compact-actions):has(> :nth-child(5):last-child) > :nth-child(1),
-  #selection[data-mode="main"] .actions:not(.local-search-compact-actions):has(> :nth-child(5):last-child) > :nth-child(2) {
-    grid-column: span 3;
-  }
-  #selection[data-mode="main"] .actions:not(.local-search-compact-actions):has(> :nth-child(5):last-child) > :nth-child(n + 3) {
-    grid-column: span 2;
-    padding-inline: 4px;
-    font-size: 12px;
+  #selection[data-mode="main"] .actions:not(.local-search-compact-actions):has(> :nth-child(5):last-child) > :first-child {
+    grid-column: 1 / -1;
   }
   #selection[data-mode="more"] .actions {
     display: grid;

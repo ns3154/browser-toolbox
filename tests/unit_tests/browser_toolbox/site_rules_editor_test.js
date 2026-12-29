@@ -79,6 +79,77 @@ context("Site rules editor", () => {
     });
   });
 
+  should("带配置档的规则默认收起，移动另一行保留手动展开和收起状态", () => {
+    rules = [
+      { id: "a", pattern: "https://a.example/*", profile: { preset: "custom" }, modules: {} },
+      { id: "b", pattern: "https://b.example/*", modules: {} },
+    ];
+    editor.render();
+    const row = (id) => document.querySelector('#site-rules [data-rule-id="' + id + '"]');
+    const click = (id, action) => row(id).querySelector('[data-action="' + action + '"]').click();
+    const check = (id, expanded) => {
+      assert.equal(String(expanded), row(id).dataset.expanded);
+      const toggle = row(id).querySelector(".browser-toolbox-rule-toggle");
+      assert.equal(String(expanded), toggle.getAttribute("aria-expanded"));
+      for (const part of toggle.getAttribute("aria-controls").split(" ")) {
+        assert.isTrue(row(id).contains(document.getElementById(part)));
+      }
+    };
+    check("a", false);
+    click("a", "toggleRuleDetails");
+    click("b", "moveUp");
+    check("a", true);
+    click("a", "toggleRuleDetails");
+    click("b", "moveDown");
+    check("a", false);
+    click("b", "duplicateRule");
+    check(rules[2].id, true);
+    check("a", false);
+  });
+
+  should("按键覆盖可逐项恢复继承，左键的零值不会被当作继承", () => {
+    editor.render();
+    const choose = (field, value) => {
+      field.value = value;
+      field.dispatchEvent(new window.Event("change", { bubbles: true }));
+    };
+    const trigger = document.querySelector("[data-profile-field=triggerButton]");
+    const bypass = document.querySelector("[data-profile-field=nativeBypassModifier]");
+    for (const field of [trigger, bypass, document.querySelector("[data-profile-field=preset]")]) {
+      assert.equal("settingsEProfileInherit", field.selectedOptions[0].textContent);
+      assert.equal(1, field.querySelectorAll('option[value=""]').length);
+    }
+    choose(trigger, "0");
+    choose(bypass, "Shift");
+    assert.equal(0, rules[0].profile.mouse.triggerButton);
+    choose(trigger, "");
+    assert.isFalse(Object.hasOwn(rules[0].profile.mouse, "triggerButton"));
+    assert.equal("Shift", rules[0].profile.superDrag.nativeBypassModifier);
+    choose(bypass, "");
+    assert.isFalse(Object.hasOwn(rules[0].profile.superDrag, "nativeBypassModifier"));
+  });
+
+  should("摘要实时反映网址、类型和停用模块，保留纯文本", () => {
+    editor.render();
+    const row = document.querySelector("#site-rules tr");
+    row.querySelector(".browser-toolbox-rule-toggle").click();
+    const pattern = row.querySelector("[data-field=pattern]");
+    pattern.value = "https://example.com/<img>/*";
+    pattern.dispatchEvent(new window.Event("input", { bubbles: true }));
+    const type = row.querySelector("[data-field=matchType]");
+    type.value = "glob";
+    type.dispatchEvent(new window.Event("change", { bubbles: true }));
+    const mouse = row.querySelector("[data-module=mouse]");
+    mouse.click();
+    const summary = row.querySelector(".browser-toolbox-rule-overview");
+    assert.isTrue(summary.textContent.includes(pattern.value));
+    assert.equal(null, summary.querySelector("img"));
+    assert.isTrue(summary.textContent.includes("siteRuleGlob"));
+    assert.isTrue(summary.textContent.includes("siteRuleDisabledModules"));
+    mouse.click();
+    assert.isFalse(summary.textContent.includes("siteRuleDisabledModules"));
+  });
+
   should("show a localized complexity error while editing an unsafe regex", () => {
     editor.render();
     const input = document.querySelector("#site-rules input[data-field='pattern']");

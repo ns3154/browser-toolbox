@@ -118,6 +118,8 @@
     const saveButton = document.querySelector("#save-settings");
     const discardButton = document.querySelector("#discard-changes");
     const dirtyStatus = document.querySelector("#dirty-status");
+    const saveBar = document.querySelector(".browser-toolbox-save-bar");
+    if (saveBar) saveBar.dataset.dirty = String(dirty);
     if (saveButton) saveButton.disabled = operationInProgress || Boolean(cursorSelection) || !dirty;
     if (discardButton) discardButton.disabled = operationInProgress || !dirty;
     if (dirtyStatus) dirtyStatus.textContent = dirty ? message("unsavedChanges") : "";
@@ -158,9 +160,9 @@
 
   function readSidebarExpanded() {
     try {
-      return globalThis.localStorage?.getItem(SIDEBAR_EXPANDED_KEY) === "true";
+      return globalThis.localStorage?.getItem(SIDEBAR_EXPANDED_KEY) !== "false";
     } catch {
-      return false;
+      return true;
     }
   }
 
@@ -193,24 +195,37 @@
   function setupSidebarToggle() {
     const toggle = document.querySelector("#browser-toolbox-sidebar-toggle");
     const search = document.querySelector("#settings-section-search");
+    const desktop = globalThis.matchMedia("(min-width: 1100px)");
     let preference = readSidebarExpanded();
+    let narrowExpanded = false;
     let searching = false;
-    const syncSearch = () => {
-      const active = Boolean(search.value.trim());
-      if (active === searching) return;
-      searching = active;
-      applySidebarExpanded(searching || preference);
+    const sync = () => {
+      applySidebarExpanded(searching || (desktop.matches ? preference : narrowExpanded));
     };
-    applySidebarExpanded(preference);
+    // 搜索和窄窗的临时展开都不改写桌面偏好。跨断点后重新按当前宽度布局。
+    desktop.addEventListener("change", () => {
+      narrowExpanded = false;
+      sync();
+    });
+    const syncSearch = () => {
+      searching = Boolean(search.value.trim());
+      sync();
+    };
     syncSearch();
     search.addEventListener("input", syncSearch);
     toggle?.addEventListener("click", () => {
-      const next = !document.querySelector(".browser-toolbox-layout")?.classList.contains(
-        "is-sidebar-expanded",
-      );
+      const next = toggle.getAttribute("aria-expanded") !== "true";
+      if (searching) {
+        applySidebarExpanded(next);
+        return;
+      }
+      if (desktop.matches) {
+        preference = next;
+        writeSidebarExpanded(next);
+      } else {
+        narrowExpanded = next;
+      }
       applySidebarExpanded(next);
-      preference = next;
-      writeSidebarExpanded(next);
     });
   }
 
@@ -675,6 +690,7 @@
   }
 
   function focusSiteRule(id) {
+    siteRulesEditor?.setRuleExpanded?.(id, true);
     const row = [...document.querySelectorAll("#site-rules [data-rule-id]")]
       .find((element) => element.dataset.ruleId === id);
     row?.querySelector("[data-field=pattern]")?.focus();
@@ -2665,6 +2681,7 @@
         modules: {},
       };
       settings.siteRules.push(rule);
+      siteRulesEditor?.setRuleExpanded?.(rule.id, true);
       renderSiteRules();
       markDraftDirty();
       const row = [...document.querySelectorAll("#site-rules [data-rule-id]")]

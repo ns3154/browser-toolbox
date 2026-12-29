@@ -35,6 +35,26 @@
   --bt-code-key: #215574;
   --bt-code-literal: #5945a1;
   --bt-code-string: var(--bt-success);
+  /* 统一字阶与圆角令牌（供新旧页面渐进收敛） */
+  --bt-text-2xl: 24px;
+  --bt-text-xl: 20px;
+  --bt-text-lg: 16px;
+  --bt-text-base: 14px;
+  --bt-text-sm: 13px;
+  --bt-text-xs: 12px;
+  --bt-radius-xs: 4px;
+  --bt-radius-sm: 6px;
+  --bt-radius-md: 8px;
+  --bt-radius-lg: 12px;
+  --bt-radius-pill: 999px;
+  --bt-surface-input: var(--bt-surface-card);
+  --bt-danger-solid: #b42341;
+  --bt-danger-solid-hover: #9f1239;
+  --bt-danger-contrast: #ffffff;
+  --bt-danger-border: #f0c4ce;
+  --bt-info: #24506b;
+  --bt-info-bg: #edf4f8;
+  --bt-info-border: #c5d9e6;
 }
 
 @supports (color: color-mix(in srgb, black, white)) {
@@ -101,6 +121,10 @@
   --bt-crystal-border: #d8cbb6;
   --bt-danger: #b91c1c;
   --bt-danger-soft: #fef2f2;
+  --bt-danger-solid: #b91c1c;
+  --bt-danger-solid-hover: #991b1b;
+  --bt-danger-contrast: #ffffff;
+  --bt-danger-border: #fecaca;
   --bt-success: #15803d;
   --bt-success-soft: #eaf5ee;
   --bt-warning-bg: #fff9eb;
@@ -134,6 +158,10 @@
   --bt-crystal-border: #d4d4d8;
   --bt-danger: #be123c;
   --bt-danger-soft: #fff1f2;
+  --bt-danger-solid: #be123c;
+  --bt-danger-solid-hover: #9f1239;
+  --bt-danger-contrast: #ffffff;
+  --bt-danger-border: #f0c4ce;
   --bt-success: #15803d;
   --bt-success-soft: #ecfdf5;
   --bt-warning-bg: #fffbeb;
@@ -175,6 +203,14 @@
     --bt-warning-border: #78350f;
     --bt-warning-text: #fde68a;
     --bt-scrim: rgba(2, 6, 12, 0.62);
+    --bt-surface-input: var(--bt-surface-subtle);
+    --bt-danger-solid: #be123c;
+    --bt-danger-solid-hover: #9f1239;
+    --bt-danger-contrast: #ffffff;
+    --bt-danger-border: #6e293b;
+    --bt-info: #93c5fd;
+    --bt-info-bg: #162433;
+    --bt-info-border: #28415c;
   }
 
   .browser-toolbox-themed:is([data-bt-theme="cobalt"], [data-bt-theme="cobalt"] *) {
@@ -233,6 +269,10 @@
     --bt-crystal-border: #3b3429;
     --bt-danger: #fca5a5;
     --bt-danger-soft: #421a1e;
+    --bt-danger-solid: #b91c1c;
+    --bt-danger-solid-hover: #991b1b;
+    --bt-danger-contrast: #ffffff;
+    --bt-danger-border: #7f1d1d;
     --bt-success: #6ee7b7;
     --bt-success-soft: rgba(22, 55, 44, 0.75);
     --bt-warning-bg: #312512;

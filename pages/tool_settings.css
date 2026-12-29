@@ -4,9 +4,9 @@
   --toolbox-line: var(--bt-border-subtle);
   --toolbox-ink: var(--bt-text);
   --toolbox-green: var(--bt-accent);
-  --toolbox-radius-sm: 8px;
-  --toolbox-radius-md: 14px;
-  --toolbox-radius-lg: 16px;
+  --toolbox-radius-sm: var(--bt-radius-sm, 6px);
+  --toolbox-radius-md: var(--bt-radius-md, 8px);
+  --toolbox-radius-lg: var(--bt-radius-md, 8px);
 }
 
 .browser-toolbox-settings-page .browser-toolbox-page-kicker {
@@ -27,29 +27,29 @@
 
 .browser-toolbox-settings-page .browser-toolbox-tool-list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px 12px;
   max-width: 100%;
-  margin: 12px 0 0;
+  margin: 10px 0 0;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-tool-option {
   position: relative;
   display: grid;
-  grid-template-columns: 18px 34px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  min-height: 62px;
-  padding: 12px 14px;
-  border: 1px solid var(--toolbox-line);
-  border-radius: var(--toolbox-radius-md);
-  background: var(--toolbox-surface);
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--toolbox-radius-sm);
+  background: transparent;
   cursor: pointer;
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-tool-option:hover {
-  border-color: var(--toolbox-accent);
+  border-color: var(--toolbox-line);
   background: var(--toolbox-surface-muted);
 }
 
@@ -87,16 +87,19 @@
   display: none;
 }
 
-.browser-toolbox-settings-page .browser-toolbox-tool-option .browser-toolbox-tool-icon,
+.browser-toolbox-settings-page .browser-toolbox-tool-option .browser-toolbox-tool-icon {
+  display: none;
+}
+
 .browser-toolbox-settings-page .browser-toolbox-tool-directory-item .browser-toolbox-tool-icon,
 .browser-toolbox-settings-page .browser-toolbox-capability-card .browser-toolbox-tool-icon {
-  width: 34px;
-  height: 34px;
-  padding: 7px;
+  width: 26px;
+  height: 26px;
+  padding: 5px;
   box-sizing: border-box;
-  border-radius: 10px;
-  background: var(--toolbox-blue-soft);
-  color: var(--toolbox-blue);
+  border-radius: var(--toolbox-radius-sm);
+  background: var(--toolbox-surface-muted);
+  color: var(--toolbox-muted);
 }
 
 .browser-toolbox-settings-page .browser-toolbox-tool-option-copy,
@@ -372,11 +375,11 @@
 .browser-toolbox-settings-page .browser-toolbox-tool-directory-item,
 .browser-toolbox-settings-page .browser-toolbox-capability-card {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) auto;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
-  padding: 12px 14px;
+  padding: 10px 12px;
   border: 1px solid var(--toolbox-line);
   border-radius: var(--toolbox-radius-md);
   background: var(--toolbox-surface);
@@ -498,13 +501,12 @@
     --toolbox-green: var(--bt-accent);
   }
 
-  /* 暗色模式下区分外层分组子卡与内层选项/目录卡的层级明度 */
+  /* 暗色模式下保持无框工具勾选行和目录卡清晰的明度层次 */
   .browser-toolbox-settings-page .browser-toolbox-settings-subcard,
   .browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles {
     background: var(--bt-surface);
   }
 
-  .browser-toolbox-settings-page .browser-toolbox-tool-option,
   .browser-toolbox-settings-page .browser-toolbox-tool-directory-item,
   .browser-toolbox-settings-page .browser-toolbox-capability-card {
     background: color-mix(in srgb, var(--bt-surface-card) 92%, #ffffff 8%);

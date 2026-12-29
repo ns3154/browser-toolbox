@@ -250,9 +250,39 @@ try {
   ), "原默认入口和反向高级设置入口必须共存");
   const toggle = "#browser-toolbox-sidebar-toggle";
   const search = "#settings-section-search";
+  const expanded = () => page.$eval(toggle, (node) => node.getAttribute("aria-expanded") === "true");
+  const preference = () => page.evaluate(() => localStorage.getItem("browserToolboxSidebarExpanded"));
+  const resizeSidebar = async (width, expected) => {
+    await page.setViewport({ width, height: 800 });
+    await page.waitForFunction((selector, state) =>
+      document.querySelector(selector).getAttribute("aria-expanded") === String(state),
+      {}, toggle, expected);
+    requireState(await page.evaluate(() =>
+      [".browser-toolbox-nav-category", ".browser-toolbox-nav-item"].every((selector) =>
+        parseFloat(getComputedStyle(document.querySelector(selector)).fontSize) >= 15
+      )
+    ), "展开和收起状态的导航字号均应至少为 15px");
+  };
+  requireState(await expanded() && await preference() === null, "首次桌面打开应自动展开");
+  await resizeSidebar(1099, false);
+  await resizeSidebar(1100, true);
+  await page.click(toggle);
+  await resizeSidebar(885, false);
+  await resizeSidebar(1280, false);
+  requireState(await preference() === "false", "自动切换不得覆盖手动收起偏好");
+  await page.click(toggle);
+  await resizeSidebar(885, false);
+  await resizeSidebar(1280, true);
+  requireState(await preference() === "true", "返回桌面应恢复展开偏好");
   const initialLanguage = await value("#language");
   for (const language of ["ja", "es"]) {
     await chooseLanguage(language);
+    requireState(await page.evaluate(() => {
+      const hint = document.querySelector(".browser-toolbox-save-hint");
+      return hint.offsetHeight > 0 && getComputedStyle(hint).whiteSpace === "normal" &&
+        document.querySelector("#save-settings").offsetHeight > 0 &&
+        document.querySelector("#discard-changes").offsetHeight > 0;
+    }), "修改后应显示可换行的提示和保存、放弃按钮");
     await save();
     await page.setViewport({ width: 390, height: 844 });
     await reload();
@@ -286,6 +316,19 @@ try {
         );
     }, language);
     requireState(visible, "窄屏滚到常规标题后，每行文字应完整可见且命中标题");
+    await section("siteRules");
+    const firstRow = "#site-rules tr:first-child";
+    await page.click(firstRow + " .browser-toolbox-rule-toggle");
+    await page.click(firstRow + " details summary");
+    requireState(await page.$eval(firstRow, (row) => {
+      const fields = [...row.querySelectorAll(".browser-toolbox-site-profile-field")];
+      const unchecked = row.querySelector("[data-module]:not(:checked)");
+      return unchecked && getComputedStyle(unchecked, "::after").content === "none" &&
+        fields.length > 0 && fields.every((node) =>
+          node.clientWidth > 0 && node.scrollWidth <= node.clientWidth + 1
+        );
+    }) && await clean(), "窄屏配置档文字不得越界，未选复选框不应残留滑块，展开不应创建草稿");
+    await section("general");
     await chooseLanguage(initialLanguage);
     await page.focus(search);
     for (const id of ["discard-changes", "save-settings", "general-enabled"]) {
@@ -306,8 +349,6 @@ try {
     await page.setViewport({ width: 1280, height: 800 });
     await reload();
   }
-  const expanded = () => page.$eval(toggle, (node) => node.getAttribute("aria-expanded") === "true");
-  const preference = () => page.evaluate(() => localStorage.getItem("browserToolboxSidebarExpanded"));
   for (const target of [false, true]) {
     if (await expanded() !== target) await page.click(toggle);
     const saved = await preference();
@@ -462,6 +503,14 @@ try {
   await page.click("#site-rule-create-exact");
   requireState(await value(pattern) === "https://docs.example.invalid/*", "明确选择才创建精确规则");
   await page.click("#site-rules tr:last-child details summary");
+  for (const [name, value] of [["triggerButton", "0"], ["nativeBypassModifier", "Alt"]]) {
+    const field = "#site-rules tr:last-child [data-profile-field=" + name + "]";
+    await page.select(field, value);
+    await page.select(field, "");
+    requireState(await page.$eval(field, (node) =>
+      node.selectedOptions[0]?.textContent === BrowserToolboxI18n.message("settingsEProfileInherit")
+    ), "站点配置应能单独恢复继承 " + name);
+  }
   await page.select(profile, "false");
   await save();
   await reload();
@@ -473,6 +522,11 @@ try {
     item.innerText.includes("https://docs.example.invalid/*") &&
     item.innerText.includes(BrowserToolboxI18n.message("settingsEProfileOff"))
   ), "精确规则显式关闭应优先于宽规则");
+  const toggleRule = "#site-rules tr:last-child .browser-toolbox-rule-toggle";
+  requireState(await page.$eval(pattern, (node) => !node.getClientRects().length),
+    "重载后带配置档的规则默认只显示摘要");
+  await page.click(toggleRule);
+  await page.waitForSelector(profile, { visible: true });
   await page.select(profile, "");
   await field("#site-rule-test-url", "https://docs.example.invalid/");
   await page.click("#test-site-rules");

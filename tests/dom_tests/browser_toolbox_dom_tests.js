@@ -14,9 +14,8 @@ context("BrowserToolbox DOM integration", () => {
       [
         "browser-toolbox-action-brand",
         "browser-toolbox-universal",
-        "browser-toolbox-controls",
+        "browser-toolbox-scope-bar",
         "browser-toolbox-tools",
-        "browser-toolbox-session-controls",
         "browser-toolbox-enhancement-summary",
         "not-enabled-error",
         "firefox-missing-permissions-error",
@@ -24,6 +23,11 @@ context("BrowserToolbox DOM integration", () => {
       ],
       [...popup.querySelector("main").children]
         .map((element) => element.id || element.className),
+    );
+
+    assert.equal(
+      ["browser-toolbox-controls", "browser-toolbox-session-controls"],
+      [...popup.querySelector(".browser-toolbox-scope-bar").children].map((node) => node.id),
     );
 
     const universal = popup.querySelector("#browser-toolbox-universal");
@@ -95,14 +99,14 @@ context("BrowserToolbox DOM integration", () => {
         "browser-toolbox-site-status",
         "browser-toolbox-manage-site",
       ]],
-      ["#browser-toolbox-tools", [
-        "browser-toolbox-tool-buttons",
-        "browser-toolbox-tool-status",
-      ]],
       ["#browser-toolbox-session-controls", [
         "browser-toolbox-session-title",
         "browser-toolbox-disable-session",
         "browser-toolbox-session-status",
+      ]],
+      ["#browser-toolbox-tools", [
+        "browser-toolbox-tool-buttons",
+        "browser-toolbox-tool-status",
       ]],
       ["#browser-toolbox-enhancement-summary", [
         "browser-toolbox-toggle-mouse",

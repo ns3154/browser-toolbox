@@ -135,7 +135,7 @@ async function assertSettingsContrast(page) {
             throw new Error("设置页未进入目标配色、未保存或勾选状态");
           }
           // 等待真实控件的颜色过渡结束，避免读到上一主题的中间色。
-          await Promise.all([save, check, find("#discard-changes")].flatMap((node) =>
+          await Promise.all([bar, save, check, find("#discard-changes")].flatMap((node) =>
             node.getAnimations().map((animation) => animation.finished)));
           const style = (key) => getComputedStyle(find(key));
           const mark = getComputedStyle(check, "::after");
@@ -155,6 +155,7 @@ async function assertSettingsContrast(page) {
             pairs: [
               ["对勾", mark.borderRightColor, getComputedStyle(check).backgroundColor, 3],
               ["对勾下沿", mark.borderBottomColor, getComputedStyle(check).backgroundColor, 3],
+              ["保存快捷键", style(".browser-toolbox-save-hint").color, surface, 4.5],
               ["未保存提示", getComputedStyle(dirty).color, surface, 4.5],
               ["吸顶栏", getComputedStyle(bar).color, surface, 4.5],
               ["搜索状态", style("#settings-search-status").color, surface, 4.5],

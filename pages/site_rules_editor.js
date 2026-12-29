@@ -169,6 +169,7 @@
       this.message = message;
       this.onChange = onChange;
       this.document = documentRef;
+      this.expandedRuleIds = new Set();
       this.body.addEventListener("input", (event) => this.handleField(event));
       this.body.addEventListener("change", (event) => this.handleField(event));
       this.body.addEventListener("click", (event) => this.handleAction(event));
@@ -176,6 +177,49 @@
 
     ensureIds() {
       for (const rule of this.getRules()) rule.id ||= newId();
+    }
+
+    updateSummary(row, rule) {
+      const pattern = row.querySelector(".browser-toolbox-rule-url");
+      pattern.textContent = rule.pattern || this.message("urlPattern");
+      pattern.title = pattern.textContent;
+      row.querySelector(".browser-toolbox-rule-match").textContent = this.message(
+        rule.matchType === "regex" ? "siteRuleRegex" : "siteRuleGlob",
+      );
+      const names = moduleRegistry.entries({ siteRule: true })
+        .filter((module) => rule.modules?.[module.id] === false)
+        .map((module) => this.message(module.labelKey));
+      const summary = row.querySelector(".browser-toolbox-rule-module-summary");
+      const parts = [];
+      if (names.length) {
+        const locale = this.document.documentElement.lang || "en";
+        if (this.listLocale !== locale) {
+          this.listFormat = new Intl.ListFormat(locale);
+          this.listLocale = locale;
+        }
+        const list = this.listFormat.format(names);
+        parts.push(this.message("siteRuleDisabledModules") + ": " + list);
+      }
+      if (rule.profile) parts.push(this.message("siteRuleProfile"));
+      summary.textContent = parts.join(" · ");
+      summary.title = summary.textContent;
+    }
+
+    setRuleExpanded(id, expanded = true) {
+      if (!id) return;
+      if (expanded) this.expandedRuleIds.add(id);
+      else this.expandedRuleIds.delete(id);
+      const row = [...this.body.querySelectorAll("tr[data-rule-id]")]
+        .find((candidate) => candidate.dataset.ruleId === id);
+      if (!row) return;
+      row.dataset.expanded = expanded ? "true" : "false";
+      const toggle = row.querySelector("button[data-action='toggleRuleDetails']");
+      if (toggle) {
+        const label = this.message(expanded ? "toolCollapse" : "toolExpand");
+        toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+        toggle.setAttribute("aria-label", label);
+        toggle.textContent = label;
+      }
     }
 
     ruleFor(element) {
@@ -271,13 +315,10 @@
       if (isSelect) {
         if (type === "boolean") input.dataset.profileBoolean = "true";
         const choices = type === "boolean"
-          ? [
-            ["", "settingsEProfileInherit"],
-            ["true", "settingsEProfileOn"],
-            ["false", "settingsEProfileOff"],
-          ]
+          ? [["true", "settingsEProfileOn"], ["false", "settingsEProfileOff"]]
           : options.options;
-        for (const [optionValue, optionLabel] of choices) {
+        // 每个下拉框都能单独撤销覆盖。数值 0 仍是明确选择的左键。
+        for (const [optionValue, optionLabel] of [["", "settingsEProfileInherit"], ...choices]) {
           const option = this.document.createElement("option");
           option.value = optionValue;
           option.textContent = this.message(optionLabel);
@@ -309,7 +350,6 @@
       meta.append(
         this.profileField("siteRuleProfile", "meta", "preset", "select", profile.preset, {
           options: [
-            ["", "settingsEProfileInherit"],
             ...Object.entries(schema?.SITE_PROFILE_PRESETS || {}).map(([value, preset]) => [
               value,
               preset.labelKey,
@@ -472,6 +512,11 @@
     render() {
       this.ensureIds();
       const rules = this.getRules();
+      // 整份导入、恢复或放弃草稿时，清理已消失的规则，排序不改变展开状态。
+      const ids = new Set(rules.map((rule) => rule.id));
+      for (const id of this.expandedRuleIds) {
+        if (!ids.has(id)) this.expandedRuleIds.delete(id);
+      }
       const diagnostics = matcher?.diagnose?.(rules) || rules.map((_, index) => ({
         index,
         duplicateIndexes: [],
@@ -498,6 +543,8 @@
       const row = this.document.createElement("tr");
       row.className = "browser-toolbox-site-rule-card";
       row.dataset.ruleId = rule.id;
+      const isExpanded = this.expandedRuleIds.has(rule.id);
+      row.dataset.expanded = isExpanded ? "true" : "false";
       const matchType = this.document.createElement("select");
       matchType.dataset.field = "matchType";
       matchType.setAttribute("aria-label", this.message("siteRuleMatchType"));
@@ -538,7 +585,6 @@
       patternLabel.textContent = this.message("urlPattern");
       const patternCell = this.cell(pattern, "browser-toolbox-rule-pattern-cell");
       patternCell.prepend(patternLabel);
-      patternCell.append(patternError, patternWarning);
 
       const enabledLabel = this.document.createElement("label");
       enabledLabel.className = "browser-toolbox-switch";
@@ -547,11 +593,8 @@
       enabled.dataset.field = "enabled";
       enabled.checked = rule.enabled !== false;
       enabled.setAttribute("aria-label", this.message("siteRuleEnabled"));
-      enabledLabel.append(
-        enabled,
-        this.document.createTextNode(this.message("siteRuleEnabled")),
-      );
-      const enabledCell = this.cell(enabledLabel, "browser-toolbox-rule-enabled-cell");
+      enabledLabel.title = this.message("siteRuleEnabled");
+      enabledLabel.append(enabled);
 
       const modules = this.document.createElement("div");
       modules.className = "browser-toolbox-site-rule-modules";
@@ -576,26 +619,42 @@
       modules.append(modulesTitle, moduleOptions, this.renderProfile(rule));
       const modulesCell = this.cell(modules, "browser-toolbox-rule-modules-cell");
 
-      const priority = this.document.createElement("div");
-      priority.className = "browser-toolbox-rule-actions";
+      const overview = this.document.createElement("div");
+      overview.className = "browser-toolbox-rule-overview";
       const rank = this.document.createElement("span");
       rank.className = "browser-toolbox-rule-priority";
-      rank.textContent = `${this.message("siteRuleOrder")}: ${index + 1}`;
-      priority.append(
-        rank,
+      rank.textContent = "#" + (index + 1);
+      rank.title = this.message("siteRuleOrder") + ": " + (index + 1);
+      const url = this.document.createElement("bdi");
+      url.className = "browser-toolbox-rule-url";
+      const type = this.document.createElement("span");
+      type.className = "browser-toolbox-rule-match";
+      const moduleSummary = this.document.createElement("span");
+      moduleSummary.className = "browser-toolbox-rule-module-summary";
+      const toggle = this.button(isExpanded ? "toolCollapse" : "toolExpand", "toggleRuleDetails");
+      toggle.classList.add("browser-toolbox-rule-toggle");
+      toggle.setAttribute("aria-expanded", String(isExpanded));
+      // 序号仅用于本次渲染，避免把导入的规则标识当成空格分隔的 ARIA 引用。
+      url.id = "browser-toolbox-rule-url-" + index;
+      enabled.setAttribute("aria-describedby", url.id);
+      toggle.setAttribute("aria-describedby", url.id);
+      overview.append(rank, url, type, moduleSummary, enabledLabel, toggle);
+      const summaryCell = this.cell(overview, "browser-toolbox-rule-summary-cell");
+      summaryCell.append(patternError, patternWarning);
+      const actions = this.document.createElement("div");
+      actions.className = "browser-toolbox-rule-actions";
+      actions.append(
         this.button("moveUp", "moveUp", index === 0),
         this.button("moveDown", "moveDown", index === count - 1),
         this.button("duplicateRule", "duplicateRule"),
         this.button("removeRule", "removeRule"),
       );
-      const actionCell = this.cell(priority, "browser-toolbox-rule-action-cell");
-      row.append(
-        matchTypeCell,
-        patternCell,
-        enabledCell,
-        modulesCell,
-        actionCell,
-      );
+      const actionCell = this.cell(actions, "browser-toolbox-rule-action-cell");
+      const fields = [matchTypeCell, patternCell, modulesCell, actionCell];
+      fields.forEach((cell, part) => cell.id = "browser-toolbox-rule-" + index + "-" + part);
+      toggle.setAttribute("aria-controls", fields.map((cell) => cell.id).join(" "));
+      row.append(summaryCell, ...fields);
+      this.updateSummary(row, rule);
       row._pattern = pattern;
       row._patternError = patternError;
       row._patternWarning = patternWarning;
@@ -635,6 +694,7 @@
         this.profileInput(field, section, name, value);
         const preset = field.closest("tr")?.querySelector("[data-profile-field='preset']");
         if (preset) preset.value = "custom";
+        this.updateSummary(field.closest("tr"), rule);
         this.onChange({ type: "profile", rule });
         return;
       }
@@ -654,6 +714,7 @@
         if (field.checked) rule.modules[field.dataset.module] = false;
         else delete rule.modules[field.dataset.module];
       }
+      this.updateSummary(field.closest("tr"), rule);
       if (field.dataset.field === "pattern" || field.dataset.field === "matchType") {
         this.updatePatternValidation(field.closest("tr"), rule);
         this.updateDuplicateWarnings();
@@ -671,9 +732,16 @@
       if (!button || button.disabled) return;
       const rule = this.ruleFor(button);
       if (!rule) return;
+      if (button.dataset.action === "toggleRuleDetails") {
+        this.setRuleExpanded(rule.id, !this.expandedRuleIds.has(rule.id));
+        return;
+      }
       const rules = this.getRules();
       const index = rules.indexOf(rule);
-      if (button.dataset.action === "removeRule") rules.splice(index, 1);
+      if (button.dataset.action === "removeRule") {
+        this.expandedRuleIds.delete(rule.id);
+        rules.splice(index, 1);
+      }
       if (button.dataset.action === "moveUp" && index > 0) {
         [rules[index - 1], rules[index]] = [rules[index], rules[index - 1]];
       }
@@ -683,6 +751,7 @@
       if (button.dataset.action === "duplicateRule") {
         const copy = clone(rule);
         copy.id = newId();
+        this.expandedRuleIds.add(copy.id);
         rules.splice(index + 1, 0, copy);
       }
       this.render();

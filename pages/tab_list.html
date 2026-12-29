@@ -25,50 +25,52 @@
           </div>
           <div id="workspace-actions"></div>
           <div class="tab-list-window-controls"><span id="window-summary"></span><label><span class="sr-only" data-i18n="tabManageWindowScope">Window scope</span><select id="window-scope"></select></label></div>
-        </header>
-        <div class="tab-list-toolbar">
-          <label class="tab-list-search"><span class="sr-only" data-i18n="search">Search</span><span class="tab-list-search-icon" aria-hidden="true"></span><input id="query" type="search" autofocus data-i18n-placeholder="tabManageSearchPlaceholder" data-i18n-aria-label="search" placeholder="Search titles, URLs or domains"><span id="tab-list-total" aria-live="polite"></span></label>
-          <details class="tab-list-site-picker" id="site-picker">
-            <summary><span id="site-filter-label" data-i18n="tabManageWebsite">Website</span></summary>
-            <div class="tab-list-site-popover">
-              <div class="tab-list-site-popover-head"><strong data-i18n="tabManageWebsite">Website</strong><span id="site-filter-total"></span></div>
-              <label><span class="sr-only" data-i18n="search">Search</span><input id="site-filter-query" type="search" data-i18n-placeholder="tabManageFilterDomainPlaceholder" placeholder="Filter domains"></label>
-              <div id="site-filter" role="listbox" tabindex="0" data-i18n-aria-label="tabManageWebsite" aria-label="Website" aria-describedby="site-filter-help"></div>
-              <p id="site-filter-empty" hidden></p>
-              <small id="site-filter-help"><kbd>↑</kbd> <kbd>↓</kbd> <span data-i18n="tabManageSiteMove">Move</span> · <kbd>Enter</kbd> <span data-i18n="tabManageSiteApply">Apply</span> · <kbd>Esc</kbd> <span data-i18n="cancel">Cancel</span></small>
-            </div>
-          </details>
           <div class="tab-list-segment" role="group" data-i18n-aria-label="tabManageGrouping">
             <button type="button" id="group-window" data-i18n="tabManageByWindow">By window</button><button type="button" id="group-site" data-i18n="tabManageBySite">By website</button>
           </div>
           <label><span class="sr-only" data-i18n="tabManageSort">Sort</span><select id="sort-order">
             <option value="default" data-i18n="tabManageSortDefault">Tab order</option><option value="count" data-i18n="tabManageSortCount">Website count</option><option value="recent" data-i18n="tabManageSortRecent">Recently visited</option><option value="oldest" data-i18n="tabManageSortOldest">Least recently visited</option>
           </select></label>
-        </div>
-        <div class="tab-list-filters">
-          <div class="tab-list-segment" role="group" data-i18n-aria-label="tabManageView">
-            <button type="button" id="view-all" data-i18n="tabManageAll">All</button>
-            <button type="button" id="view-duplicates" data-i18n="tabManageDuplicates">Duplicates</button>
-            <button type="button" id="view-similar" data-i18n="tabOrganizeSimilar">Similar URLs</button>
-          </div>
-          <div id="status-filters" role="group" data-i18n-aria-label="tabManageStatusFilters">
-            <button type="button" data-status="audible" data-i18n="tabManagePlaying">Playing</button><button type="button" data-status="muted" data-i18n="tabManageMuted">Muted</button><button type="button" data-status="pinned" data-i18n="tabManagePinned">Pinned</button><button type="button" data-status="discarded" data-i18n="tabManageSleeping">Sleeping</button><button type="button" data-status="grouped" data-i18n="tabManageGrouped">Grouped</button>
-          </div>
-          <button type="button" id="clear-filters" data-i18n="tabManageClearFilters">Clear filters</button>
           <span id="eligible-count" aria-live="polite"></span>
+        </header>
+        <div class="tab-list-toolbar">
+          <div class="tab-list-search-controls">
+            <label class="tab-list-search"><span class="sr-only" data-i18n="search">Search</span><span class="tab-list-search-icon" aria-hidden="true"></span><input id="query" type="search" autofocus data-i18n-placeholder="tabManageSearchPlaceholder" data-i18n-aria-label="search" placeholder="Search titles, URLs or domains"><span id="tab-list-total" aria-live="polite"></span></label>
+            <details class="tab-list-site-picker" id="site-picker">
+              <summary><span id="site-filter-label" data-i18n="tabManageWebsite">Website</span></summary>
+              <div class="tab-list-site-popover">
+                <div class="tab-list-site-popover-head"><strong data-i18n="tabManageWebsite">Website</strong><span id="site-filter-total"></span></div>
+                <label><span class="sr-only" data-i18n="search">Search</span><input id="site-filter-query" type="search" data-i18n-placeholder="tabManageFilterDomainPlaceholder" placeholder="Filter domains"></label>
+                <div id="site-filter" role="listbox" tabindex="0" data-i18n-aria-label="tabManageWebsite" aria-label="Website" aria-describedby="site-filter-help"></div>
+                <p id="site-filter-empty" hidden></p>
+                <small id="site-filter-help"><kbd>↑</kbd> <kbd>↓</kbd> <span data-i18n="tabManageSiteMove">Move</span> · <kbd>Enter</kbd> <span data-i18n="tabManageSiteApply">Apply</span> · <kbd>Esc</kbd> <span data-i18n="cancel">Cancel</span></small>
+              </div>
+            </details>
+          </div>
+          <div class="tab-list-filters">
+            <div class="tab-list-segment" role="group" data-i18n-aria-label="tabManageView">
+              <button type="button" id="view-all" data-i18n="tabManageAll">All</button>
+              <button type="button" id="view-duplicates" data-i18n="tabManageDuplicates">Duplicates</button>
+              <button type="button" id="view-similar" data-i18n="tabOrganizeSimilar">Similar URLs</button>
+            </div>
+            <div id="status-filters" role="group" data-i18n-aria-label="tabManageStatusFilters">
+              <button type="button" data-status="audible" data-i18n="tabManagePlaying">Playing</button><button type="button" data-status="muted" data-i18n="tabManageMuted">Muted</button><button type="button" data-status="pinned" data-i18n="tabManagePinned">Pinned</button><button type="button" data-status="discarded" data-i18n="tabManageSleeping">Sleeping</button><button type="button" data-status="grouped" data-i18n="tabManageGrouped">Grouped</button>
+            </div>
+            <button type="button" id="clear-filters" data-i18n="tabManageClearFilters">Clear filters</button>
+          </div>
+          <div class="tab-list-selection-bar">
+            <label><input id="select-all" type="checkbox" aria-describedby="selection-hint"> <span data-i18n="tabManageSelectMatching">Select matching</span> <span id="matching-count"></span></label>
+            <button type="button" id="invert-selection" data-i18n="tabManageInvert">Invert</button>
+            <button type="button" id="clear-selection" data-i18n="tabManageClearSelection">Clear selection</button>
+            <span id="selection-summary" aria-live="polite"></span>
+            <span class="sr-only" id="selection-hint" data-i18n="tabManageSelectionHint">Select checkboxes to choose multiple tabs; select a title to switch tabs.</span>
+            <button type="button" id="show-selected" hidden aria-controls="selected-panel" data-i18n="tabManageShowSelected">Show selected</button>
+            <button type="button" id="undo-tab-mute" hidden data-i18n="tabOrganizeUndoMute">Undo mute change</button>
+          </div>
         </div>
         <div id="duplicate-tools" hidden>
           <span id="duplicate-hint"></span>
           <button type="button" id="review-duplicates" aria-haspopup="dialog" data-i18n="tabOrganizeReviewDuplicates">Review duplicates</button>
-        </div>
-        <div class="tab-list-selection-bar">
-          <label><input id="select-all" type="checkbox"> <span data-i18n="tabManageSelectMatching">Select matching</span> <span id="matching-count"></span></label>
-          <button type="button" id="invert-selection" data-i18n="tabManageInvert">Invert</button>
-          <button type="button" id="clear-selection" data-i18n="tabManageClearSelection">Clear selection</button>
-          <span id="selection-summary" aria-live="polite"></span>
-          <span id="selection-hint" data-i18n="tabManageSelectionHint">Select checkboxes to choose multiple tabs; select a title to switch tabs.</span>
-          <button type="button" id="show-selected" hidden aria-controls="selected-panel" data-i18n="tabManageShowSelected">Show selected</button>
-          <button type="button" id="undo-tab-mute" hidden data-i18n="tabOrganizeUndoMute">Undo mute change</button>
         </div>
         <p id="tab-list-status" role="status" aria-live="polite"></p>
         <ul id="tabs" aria-label="Tabs" data-i18n-aria-label="tabs"></ul>

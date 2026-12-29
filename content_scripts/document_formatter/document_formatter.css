@@ -24,8 +24,8 @@ body.browser-toolbox-document-formatted *::after {
   gap: 12px;
   width: 100%;
   min-width: 0;
-  min-height: 60px;
-  padding: 10px 18px;
+  min-height: 48px;
+  padding: 6px 16px;
   overflow-x: auto;
   overflow-y: hidden;
   border-bottom: 1px solid var(--bt-border-subtle);
@@ -75,13 +75,8 @@ body.browser-toolbox-document-formatted *::after {
 }
 
 .browser-toolbox-document-status::before {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin: 0 6px 1px 0;
-  border-radius: 50%;
-  background: currentColor;
-  content: "";
+  display: none;
+  content: none;
 }
 
 .browser-toolbox-document-actions {

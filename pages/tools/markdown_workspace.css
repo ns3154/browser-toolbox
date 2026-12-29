@@ -1969,13 +1969,13 @@ html:has(body.tool-workbench-document[data-tool-id="page.markdown"]),
 
 .markdown-page button.md-dialog-btn.is-danger {
   border-color: transparent;
-  background: var(--bt-danger);
-  color: #ffffff;
+  background: var(--bt-danger-solid);
+  color: var(--bt-danger-contrast);
 }
 
 .markdown-page button.md-dialog-btn.is-danger:hover {
-  background: color-mix(in srgb, var(--bt-danger) 84%, #000000);
-  color: #ffffff;
+  background: var(--bt-danger-solid-hover);
+  color: var(--bt-danger-contrast);
 }
 
 .markdown-page :is(.markdown-archive, .markdown-template-view) :is(p, fieldset) {
