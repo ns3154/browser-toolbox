@@ -146,6 +146,7 @@ async function popup(action, { expectedFailure = "" } = {}) {
       assert(!await panel(), "被拒绝时仍向网页挂载了面板");
       await session.send("Runtime.evaluate", { expression: "globalThis.close()" }).catch(() => {});
       await waitFor(() => !browser.targets().includes(target), "拒绝后无法关闭弹窗");
+      await focusAfterPopup(action, false);
       return;
     }
     await waitFor(
@@ -219,10 +220,41 @@ async function click(selector) {
   await source.mouse.click(point.x, point.y);
 }
 
+// 无头 Chrome 关闭原生弹窗后，活动标签仍可见，但键盘焦点可能停在工具栏。
+// 只在原合成页确实仍是活动标签时用真实点击接回焦点，不能切回被替换的标签。
+async function focusAfterPopup(action, hasPanel) {
+  const deadline = performance.now() + 8000;
+  const remaining = () => Math.max(1, deadline - performance.now());
+  const restore = async () => {
+    const state = await source.evaluate(() => ({
+      visible: !document.hidden,
+      focused: document.hasFocus(),
+    }));
+    assert(state.visible, action + " 弹窗关闭后来源页被隐藏");
+    if (!state.focused) {
+      const active = await worker.evaluate(async (url) => {
+        const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+        return tab?.url === url;
+      }, source.url());
+      assert(active, action + " 弹窗关闭后活动标签已改变");
+      await source.bringToFront();
+      // 标题没有业务动作。拒绝打开时没有面板，点击合成页预留的空白边距。
+      if (hasPanel) await click("#bt-heading");
+      else await source.mouse.click(1, 1);
+      console.log(action + " 弹窗关闭后已点击原页面，等待焦点确认");
+    }
+    await source.waitForFunction(() => document.hasFocus() && !document.hidden, {
+      timeout: remaining(),
+      polling: 50,
+    });
+  };
+  await bounded(restore(), 8000, action + " 弹窗关闭后来源页未恢复原生焦点");
+}
+
 async function open(action) {
   await popup(action);
   await waitFor(panel, "弹窗关闭后未出现工具面板 " + action, 8000);
-  await source.waitForFunction(() => document.hasFocus() && !document.hidden, { timeout: 8000 });
+  await focusAfterPopup(action, true);
   const state = await inside((root) => {
     const shell = root.querySelector(".bt-shell"), main = root.querySelector("main");
     const box = shell.getBoundingClientRect(), viewport = root.ownerDocument.documentElement;
