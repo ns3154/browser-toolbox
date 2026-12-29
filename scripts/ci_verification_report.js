@@ -20,7 +20,9 @@ export function publicVerification(report) {
     counts[status]++;
     if (status !== "skipped") continue;
     const match = /^按用户要求不启动有头专项：scripts\/e2e_([a-z_]+)_canary\.js$/.exec(reason);
-    const label = match && Object.hasOwn(headedChecks, match[1])
+    const label = reason === "本次改动未涉及"
+      ? "按改动范围排除"
+      : match && Object.hasOwn(headedChecks, match[1])
       ? `有界面对照 · ${headedChecks[match[1]]}`
       : "其他未执行阶段";
     skipped[label] = (skipped[label] || 0) + 1;
@@ -33,7 +35,15 @@ export function publicVerification(report) {
     (status !== "failed" &&
       (typeof store?.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(store.sha256)))
   ) throw new Error("缺少有效的提交或候选包摘要");
+  const scope = report.scope;
+  if (scope !== undefined && !["full", "targeted", "basic"].includes(scope)) {
+    throw new Error("验证范围无效");
+  }
+  if ((scope === "targeted" || scope === "basic") && status === "passed") {
+    throw new Error("局部验证不能标为全量通过");
+  }
   return {
+    ...(scope ? { scope } : {}),
     commit: report.commit,
     status,
     counts,
@@ -47,8 +57,10 @@ if (import.meta.main) {
   const result = publicVerification(JSON.parse(await Deno.readTextFile(input)));
   const { status, counts, skipped } = result;
   const title = { passed: "自动化全部通过", partial: "仅完成部分验证", failed: "验证失败" }[status];
-  const line =
-    `${title}（${status}），${counts.passed} 项通过，${counts.failed} 项失败，${counts.skipped} 项跳过`;
+  const mode = { full: "全量无头验证", targeted: "按改动验证", basic: "基础验证" }[result.scope];
+  const line = `${
+    mode ? mode + " · " : ""
+  }${title}（${status}），${counts.passed} 项通过，${counts.failed} 项失败，${counts.skipped} 项跳过`;
   const details = Object.entries(skipped).map(([label, number]) => `- ${label}，跳过 ${number} 项`);
   await Deno.writeTextFile(output, JSON.stringify(result, null, 2) + "\n");
   await Deno.writeTextFile(summary, [`### ${line}`, "", ...details, ""].join("\n"), {

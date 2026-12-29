@@ -3,11 +3,19 @@ name: 验证
 on:
   push:
     branches: [main]
+    tags: ["v*"]
+  schedule:
+    - cron: "23 19 * * *"
   pull_request:
   workflow_dispatch:
     inputs:
+      mode:
+        description: 验证范围（按需模式比较所选提交与第一父提交）
+        type: choice
+        options: [full, auto]
+        default: full
       store_package:
-        description: 保存无失败的 Chrome 商店候选包及验证范围（可能含跳过项）
+        description: 强制全量无头验证并保存 Chrome 商店候选包
         type: boolean
         default: false
 
@@ -15,11 +23,51 @@ permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # 仅同一分支或 PR 的日常检查互相替代，发版和定时验证独立完成。
+  group: verify-${{ github.event_name }}-${{ github.ref }}-${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch') }}
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      base: ${{ steps.history.outputs.base }}
+      skip: ${{ steps.history.outputs.skip }}
+    steps:
+      - name: 找到上次验证的提交
+        id: history
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          MODE: ${{ inputs.mode }}
+          STORE: ${{ inputs.store_package }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/verify.yml/runs"
+          base=""
+          case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
+            push:refs/heads/main)
+              # 上次推送可能被取消，累计上次成功以来的全部改动。
+              base=$(gh api "$runs?event=push&branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') || base=""
+              ;;
+            pull_request:*) base="$PR_BASE" ;;
+            workflow_dispatch:refs/heads/*)
+              if [[ "$MODE" == auto && "$STORE" == false ]]; then base=parent; fi
+              ;;
+            schedule:*)
+              last=$(gh api "$runs?event=schedule&status=completed&per_page=1" --jq '.workflow_runs[0] | select(.conclusion == "success" or .conclusion == "failure") | .head_sha') || last=""
+              if [[ "$last" == "$GITHUB_SHA" && "$GITHUB_RUN_ATTEMPT" == 1 ]]; then
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+                echo "上次定时验证后没有新提交，跳过本轮。" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              ;;
+          esac
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+
   verify:
+    needs: plan
+    if: needs.plan.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -55,9 +103,19 @@ jobs:
       - name: 独立无头自动化验证（不运行原生有界面对照）
         id: verify
         env:
+          BASE: ${{ needs.plan.outputs.base }}
           KEEP_STORE_PACKAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.store_package }}
         run: |
           verify_args=(--report local-development/tracking/ci-verification.json)
+          base_sha="$BASE"
+          if [[ "$BASE" == parent ]]; then
+            base_sha=$(git rev-parse --verify HEAD^ 2>/dev/null) || base_sha=""
+          fi
+          if [[ "$KEEP_STORE_PACKAGE" == true || "$GITHUB_REF_TYPE" == tag || -z "$base_sha" ]]; then
+            verify_args+=(--require-full)
+          else
+            verify_args+=(--changed-since "$base_sha")
+          fi
           if [[ "$KEEP_STORE_PACKAGE" == "true" ]]; then
             verify_args+=(--store-zip-output "$RUNNER_TEMP/browser-toolbox-store")
           fi

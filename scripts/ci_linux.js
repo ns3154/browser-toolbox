@@ -12,14 +12,8 @@ import { createHash } from "node:crypto";
 import { stripVTControlCharacters } from "node:util";
 import { commandOutput, isSourceFile } from "./release_artifacts.js";
 import { publicVerification } from "./ci_verification_report.js";
-import {
-  checkVerify,
-  headed,
-  privateField,
-  redactLogIds,
-  redactPrivateFields,
-  requiredChecks,
-} from "./ci_preflight.js";
+import { checkVerify, privateField, redactLogIds, redactPrivateFields } from "./ci_preflight.js";
+export { verifyScope } from "./ci_preflight.js";
 import { checkEnvironment, checkGeometry, eventPrefix, targetFor } from "./ci_linux/runner.js";
 import { browserDigest as policyHash } from "./ci_linux/prepare_seccomp.js";
 
@@ -266,36 +260,6 @@ async function dockerClient(temporary, report) {
   };
   report.platform.translated = checkPlatform(name, report.platform);
   return { options, prefix, imageId, policy };
-}
-
-// 兼容只查看阶段摘要的调用方。正式判定由 readContainer 对落盘证据调用 checkVerify。
-export function verifyScope(report, commit) {
-  const summary = publicVerification(report);
-  if (report.commit !== commit || report.artifacts?.commit !== commit) {
-    throw new Error("Linux 报告提交不匹配");
-  }
-  const names = new Set();
-  for (const stage of report.stages) {
-    if (!stage.name || names.has(stage.name)) throw new Error("验证阶段缺名或重复");
-    names.add(stage.name);
-    if (
-      stage.retries || stage.retryReason || stage.runtimeFirstAttemptReport || stage.timedOut ||
-      stage.error || stage.status === "failed"
-    ) throw new Error("存在失败、超时或重试的验证阶段");
-    if (stage.status === "skipped") {
-      const id = headed.get(stage.name);
-      if (!id || stage.reason !== `按用户要求不启动有头专项：scripts/e2e_${id}_canary.js`) {
-        throw new Error("不允许跳过该验证阶段");
-      }
-    }
-  }
-  if (summary.status !== "partial" || summary.counts.skipped !== 14) {
-    throw new Error("有头跳过范围不符");
-  }
-  if (!requiredChecks.every((name) => names.has(name))) {
-    throw new Error("Linux 统一验证缺少必要阶段");
-  }
-  return summary;
 }
 
 export function evidencePath(file) {

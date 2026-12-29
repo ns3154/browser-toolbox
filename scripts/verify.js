@@ -1,4 +1,6 @@
 // 所有阶段均实际执行并记录状态；局部检查中的跳过项目不会写成通过。
+import { changedE2e } from "./ci_scope.js";
+import { requiredChecks, verifyScope } from "./ci_preflight.js";
 import * as path from "@std/path";
 import { buildArtifacts, commandOutput } from "./release_artifacts.js";
 import puppeteer from "npm:puppeteer";
@@ -11,6 +13,8 @@ Deno.chdir(root);
 // 统一预检保留首次失败。单独运行时沿用原有的瞬时 CDP 断开处理。
 const allowCdpRetry = Deno.env.get("BROWSER_TOOLBOX_VERIFY_NO_RETRY") !== "true";
 let skipE2e = false;
+let changedSince;
+let requireFull = false;
 let reportFile;
 let storeZipOutput;
 for (let index = 0; index < Deno.args.length; index++) {
@@ -19,13 +23,23 @@ for (let index = 0; index < Deno.args.length; index++) {
     skipE2e = true;
     continue;
   }
-  if (arg !== "--report" && arg !== "--store-zip-output") throw new Error(`未知参数：${arg}`);
+  if (arg === "--require-full") {
+    requireFull = true;
+    continue;
+  }
+  if (!["--report", "--store-zip-output", "--changed-since"].includes(arg)) {
+    throw new Error(`未知参数：${arg}`);
+  }
   const value = Deno.args[++index];
   if (!value || value.startsWith("--")) throw new Error(`${arg} 后必须提供路径`);
   if (arg === "--report") reportFile = path.resolve(value);
+  else if (arg === "--changed-since") changedSince = value;
   else storeZipOutput = path.resolve(value);
 }
-if (skipE2e && storeZipOutput) throw new Error("保存已验证的商店 ZIP 需要运行浏览器端到端测试");
+if (storeZipOutput) requireFull = true;
+if (Number(skipE2e) + Number(requireFull) + Number(Boolean(changedSince)) > 1) {
+  throw new Error("强制全量、按改动验证、跳过 E2E 不能混用，商店包必须全量验证");
+}
 if (reportFile) await Deno.mkdir(path.dirname(reportFile), { recursive: true });
 const reportPathWithSuffix = (suffix) => reportFile
   ? `${reportFile.endsWith(".json") ? reportFile.slice(0, -5) : reportFile}${suffix}.json`
@@ -40,6 +54,12 @@ const report = {
   status: "running",
   stages: [],
 };
+const selected = changedSince && !report.dirty ? await changedE2e(changedSince) : null;
+report.scope = skipE2e ? "basic" : selected ? "targeted" : "full";
+const excluded = "本次改动未涉及";
+console.log(selected
+  ? `按改动验证（${changedSince}）：${[...selected].join("、") || "仅基础阶段"}`
+  : skipE2e ? "仅基础阶段" : changedSince ? "无法安全缩小范围，执行全量无头验证" : "全量无头验证");
 const executable = Deno.env.get("PUPPETEER_EXECUTABLE_PATH") || puppeteer.executablePath();
 const headedOnlyScripts = new Set([
   "scripts/e2e_vomnibar_canary.js",
@@ -360,74 +380,7 @@ async function runRuntime(plan, extensionPath) {
   }
 }
 
-try {
-  let artifacts;
-  await stage("产物构建与归档校验", async () => {
-    artifacts = await buildArtifacts({ root, output: temporary });
-    report.artifacts = artifacts;
-  });
-  const defaultExtension = !skipE2e && artifacts && report.browser
-    ? path.join(temporary, "browser-toolbox")
-    : null;
-  if (!defaultExtension) {
-    report.stages.push({
-      name: "冻结旧运行时性能基线",
-      status: "skipped",
-      reason: "浏览器/E2E 或产物未就绪",
-    });
-  }
-  for (
-    const [name, script] of [
-      ["快捷工具 E2E", "scripts/e2e_quick_tools.js"],
-      ["本地二维码和 JSON 树 E2E", "scripts/e2e_local_tools.js"],
-      ["标签管理与智能链接复制 E2E", "scripts/e2e_tab_management.js"],
-      ["标签整理、关闭保护和工作区 E2E", "scripts/e2e_tab_organization.js"],
-      ["当前网页表格、图片和关键词 E2E", "scripts/e2e_page_actions.js"],
-      ["智能划词 E2E", "scripts/e2e_smart_selection.js"],
-      ["智能划词同 ID 升级 E2E", "scripts/e2e_smart_selection_upgrade.js"],
-      ["智能划词来源与开关 E2E", "scripts/e2e_smart_selection_guards.js"],
-      ["智能划词选区保真 E2E", "scripts/e2e_smart_selection_fidelity.js"],
-      ["智能划词授权与生命周期 E2E", "scripts/e2e_smart_selection_lifecycle.js"],
-      ["智能划词与全文搜索交接 E2E", "scripts/e2e_smart_selection_handoff.js"],
-      ["跨网页摘录与划词对比 E2E", "scripts/e2e_selection_clips.js"],
-      ["跨标签正文搜索 E2E", "scripts/e2e_tab_full_text_search.js"],
-      ["跨标签正文搜索生命周期 E2E", "scripts/e2e_tab_full_text_lifecycle.js"],
-      ["跨标签正文搜索摘录手稿 E2E", "scripts/e2e_tab_full_text_draft.js"],
-      ["跨标签正文搜索性能 E2E", "scripts/e2e_tab_full_text_performance.js"],
-      ["网页转 Markdown E2E", "scripts/e2e_markdown.js"],
-      ["网页转 Markdown 编辑器 E2E", "scripts/e2e_markdown_editor.js"],
-      ["网页转 Markdown 模板 E2E", "scripts/e2e_markdown_templates.js"],
-      ["网页转 Markdown 附件合成响应专项", "scripts/e2e_markdown_archive.js"],
-      ["BrowserToolbox E2E", "scripts/e2e_browser_toolbox.js"],
-      ["设置引导与站点规则 E2E", "scripts/e2e_settings_guidance.js"],
-      ["超级拖拽尺寸调整 E2E", "scripts/e2e_super_drag_resize.js"],
-      ["超级拖拽放大图片平移 E2E", "scripts/e2e_super_drag_image_pan.js"],
-      ["超级拖拽提示 E2E", "scripts/e2e_super_drag_feedback.js"],
-      ["配置同 ID 升级与持久恢复 E2E", "scripts/e2e_configuration_migration.js"],
-      ["命令身份、组件授权与文档恢复 E2E", "scripts/e2e_command_runtime.js"],
-    ]
-  ) {
-    if (!defaultExtension) {
-      report.stages.push({
-        name,
-        status: "skipped",
-        reason: skipE2e ? "用户指定 --skip-e2e" : "浏览器或产物准备失败",
-      });
-    } else {
-      await stage(name, () =>
-        run(["run", "-A", script], {
-          BROWSER_TOOLBOX_E2E_EXTENSION_PATH: defaultExtension,
-          BROWSER_TOOLBOX_E2E_HEADLESS: "true",
-          // 统一验证不写入手工指定的专项截图目录。
-          BROWSER_TOOLBOX_E2E_ARTIFACT_DIR: "",
-          // 完整门禁始终创建隔离浏览器，不继承日常或人工验收的 CDP 会话。
-          BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
-          BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
-          BROWSER_TOOLBOX_CONFIGURATION_REPORT: reportPathWithSuffix("-configuration"),
-          BROWSER_TOOLBOX_COMMAND_RUNTIME_REPORT: reportPathWithSuffix("-command-runtime"),
-        }));
-    }
-  }
+async function runCanaries(defaultExtension) {
   let inputCanary;
   if (defaultExtension) {
     await stage("输入 Canary 隔离构建", async () => {
@@ -844,6 +797,99 @@ try {
   }
   if (findCanary) await Deno.remove(path.dirname(findCanary.extensionPath), { recursive: true });
   if (inputCanary) await Deno.remove(path.dirname(inputCanary.extensionPath), { recursive: true });
+}
+
+try {
+  let artifacts;
+  await stage("产物构建与归档校验", async () => {
+    artifacts = await buildArtifacts({ root, output: temporary });
+    report.artifacts = artifacts;
+  });
+  const defaultExtension = !skipE2e && artifacts && report.browser
+    ? path.join(temporary, "browser-toolbox")
+    : null;
+  if (!defaultExtension) {
+    report.stages.push({
+      name: "冻结旧运行时性能基线",
+      status: "skipped",
+      reason: "浏览器/E2E 或产物未就绪",
+    });
+  }
+  const businessChecks = [
+    ["快捷工具 E2E", "scripts/e2e_quick_tools.js"],
+    ["本地二维码和 JSON 树 E2E", "scripts/e2e_local_tools.js"],
+    ["标签管理与智能链接复制 E2E", "scripts/e2e_tab_management.js"],
+    ["标签整理、关闭保护和工作区 E2E", "scripts/e2e_tab_organization.js"],
+    ["当前网页表格、图片和关键词 E2E", "scripts/e2e_page_actions.js"],
+    ["智能划词 E2E", "scripts/e2e_smart_selection.js"],
+    ["智能划词同 ID 升级 E2E", "scripts/e2e_smart_selection_upgrade.js"],
+    ["智能划词来源与开关 E2E", "scripts/e2e_smart_selection_guards.js"],
+    ["智能划词选区保真 E2E", "scripts/e2e_smart_selection_fidelity.js"],
+    ["智能划词授权与生命周期 E2E", "scripts/e2e_smart_selection_lifecycle.js"],
+    ["智能划词与全文搜索交接 E2E", "scripts/e2e_smart_selection_handoff.js"],
+    ["跨网页摘录与划词对比 E2E", "scripts/e2e_selection_clips.js"],
+    ["跨标签正文搜索 E2E", "scripts/e2e_tab_full_text_search.js"],
+    ["跨标签正文搜索生命周期 E2E", "scripts/e2e_tab_full_text_lifecycle.js"],
+    ["跨标签正文搜索摘录手稿 E2E", "scripts/e2e_tab_full_text_draft.js"],
+    ["跨标签正文搜索性能 E2E", "scripts/e2e_tab_full_text_performance.js"],
+    ["网页转 Markdown E2E", "scripts/e2e_markdown.js"],
+    ["网页转 Markdown 编辑器 E2E", "scripts/e2e_markdown_editor.js"],
+    ["网页转 Markdown 模板 E2E", "scripts/e2e_markdown_templates.js"],
+    ["网页转 Markdown 附件合成响应专项", "scripts/e2e_markdown_archive.js"],
+    ["BrowserToolbox E2E", "scripts/e2e_browser_toolbox.js"],
+    ["设置引导与站点规则 E2E", "scripts/e2e_settings_guidance.js"],
+    ["超级拖拽尺寸调整 E2E", "scripts/e2e_super_drag_resize.js"],
+    ["超级拖拽放大图片平移 E2E", "scripts/e2e_super_drag_image_pan.js"],
+    ["超级拖拽提示 E2E", "scripts/e2e_super_drag_feedback.js"],
+    ["配置同 ID 升级与持久恢复 E2E", "scripts/e2e_configuration_migration.js"],
+    ["命令身份、组件授权与文档恢复 E2E", "scripts/e2e_command_runtime.js"],
+  ];
+  const knownScripts = new Set(businessChecks.map(([, script]) => script));
+  if (selected && [...selected].some((script) => !knownScripts.has(script))) {
+    throw new Error("选测清单引用了未登记的 E2E 脚本");
+  }
+  for (const [name, script] of businessChecks) {
+    if (selected && !selected.has(script)) {
+      report.stages.push({ name, status: "skipped", reason: excluded });
+      continue;
+    }
+    if (!defaultExtension) {
+      report.stages.push({
+        name,
+        status: "skipped",
+        reason: skipE2e ? "用户指定 --skip-e2e" : "浏览器或产物准备失败",
+      });
+    } else {
+      await stage(name, () =>
+        run(["run", "-A", script], {
+          BROWSER_TOOLBOX_E2E_EXTENSION_PATH: defaultExtension,
+          BROWSER_TOOLBOX_E2E_HEADLESS: "true",
+          // 统一验证不写入手工指定的专项截图目录。
+          BROWSER_TOOLBOX_E2E_ARTIFACT_DIR: "",
+          // 完整门禁始终创建隔离浏览器，不继承日常或人工验收的 CDP 会话。
+          BROWSER_TOOLBOX_E2E_BROWSER_URL: "",
+          BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
+          BROWSER_TOOLBOX_CONFIGURATION_REPORT: reportPathWithSuffix("-configuration"),
+          BROWSER_TOOLBOX_COMMAND_RUNTIME_REPORT: reportPathWithSuffix("-command-runtime"),
+        }));
+    }
+  }
+  if (selected) {
+    // 未选择的对照也逐项留在报告里，禁止把按需验证当作全量通过。
+    const recorded = new Set(report.stages.map(({ name }) => name));
+    for (const name of requiredChecks) {
+      if (!recorded.has(name)) report.stages.push({ name, status: "skipped", reason: excluded });
+    }
+  } else {
+    await runCanaries(defaultExtension);
+  }
+  const fullGate = requireFull || (changedSince && !selected);
+  if (fullGate && !report.stages.some((s) => s.status === "failed")) {
+    await stage("核对全量无头验证范围", () => {
+      const status = report.stages.some((s) => s.status === "skipped") ? "partial" : "passed";
+      verifyScope({ ...report, status }, report.commit);
+    });
+  }
   if (storeZipOutput && !report.stages.some(({ status }) => status === "failed")) {
     await stage("保留已验证的 Chrome 应用商店 ZIP", async () => {
       const passed = new Set(report.stages.filter(({ status }) => status === "passed").map(({ name }) => name));

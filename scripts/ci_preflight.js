@@ -450,6 +450,37 @@ export const requiredChecks = [
   ...headed.keys(),
 ];
 
+// GitHub CI 和 Linux 共用无头阶段清单。完整预检还会用 checkVerify 核对落盘证据。
+export function verifyScope(report, commit) {
+  if (report.scope !== undefined && report.scope !== "full") throw new Error("要求全量无头验证");
+  const summary = publicVerification(report);
+  if (report.commit !== commit || report.artifacts?.commit !== commit) {
+    throw new Error("报告提交不匹配");
+  }
+  const names = new Set();
+  for (const stage of report.stages) {
+    if (!stage.name || names.has(stage.name)) throw new Error("验证阶段缺名或重复");
+    names.add(stage.name);
+    if (
+      stage.retries || stage.retryReason || stage.runtimeFirstAttemptReport || stage.timedOut ||
+      stage.error || stage.status === "failed"
+    ) throw new Error("存在失败、超时或重试的验证阶段");
+    if (stage.status === "skipped") {
+      const id = headed.get(stage.name);
+      if (!id || stage.reason !== `按用户要求不启动有头专项：scripts/e2e_${id}_canary.js`) {
+        throw new Error("不允许跳过该验证阶段");
+      }
+    }
+  }
+  if (summary.status !== "partial" || summary.counts.skipped !== 14) {
+    throw new Error("有头跳过范围不符");
+  }
+  if (!requiredChecks.every((name) => names.has(name))) {
+    throw new Error("统一验证缺少必要阶段");
+  }
+  return summary;
+}
+
 // 在两种环境都读取本批次的 18 份原始记录。每组三个候选必须按方案顺序共用同一组冻结数据。
 function verifyEvidence(dir, data, version) {
   const sets = data.runtimeBaselineGroups;
