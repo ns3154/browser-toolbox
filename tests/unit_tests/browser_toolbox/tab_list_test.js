@@ -24,8 +24,17 @@ function fakeEvent() {
   const listeners = [];
   return { addListener(fn) { listeners.push(fn); }, emit(...args) { for (const fn of listeners) fn(...args); } };
 }
+// jsdom 替换全局文档时不会触发 pagehide。先让旧列表撤销定时刷新并作废在途查询。
+let pageWindow;
+function unloadPage() {
+  if (!pageWindow) return;
+  pageWindow.dispatchEvent(new pageWindow.Event("pagehide"));
+  pageWindow = null;
+}
 async function makePage(options = {}) {
+  unloadPage();
   await jsdomStub("pages/tab_list.html");
+  pageWindow = window;
   let setViewportWidth = () => {};
   if (options.viewportWidth != null) {
     let width = options.viewportWidth;
@@ -91,7 +100,23 @@ context("BrowserToolbox tab list", () => {
     restoreClipboard = () => original ? Object.defineProperty(target, "clipboard", original) : delete target.clipboard;
     Object.defineProperty(target, "clipboard", { configurable: true, writable: true, value });
   }
-  teardown(() => { restoreClipboard?.(); restoreClipboard = null; });
+  teardown(() => {
+    unloadPage();
+    restoreClipboard?.();
+    restoreClipboard = null;
+  });
+
+  should("替换模拟页面前取消上一页尚未触发的刷新", async () => {
+    const previous = await makePage();
+    let queries = 0;
+    const query = previous.api.tabs.query;
+    previous.api.tabs.query = () => { queries++; return query(); };
+    previous.events.onMoved.emit(1, { windowId: 1 });
+    await makePage();
+    await waitForRefresh();
+    assert.equal(0, queries);
+    assert.equal(3, document.querySelectorAll("#tabs .tab-row").length);
+  });
 
   should("rank a 50-tab result set without using the extension ID", () => {
     const tabs = Array.from({ length: 50 }, (_, index) => ({
@@ -2793,7 +2818,7 @@ context("BrowserToolbox tab list 标题通知", () => {
     });
   }
   teardown(() => {
-    document.defaultView.dispatchEvent(new document.defaultView.Event("pagehide"));
+    unloadPage();
     for (const release of pending.splice(0)) release();
   });
 

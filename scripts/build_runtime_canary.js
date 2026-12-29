@@ -16,6 +16,21 @@ const compileFlags = [
 
 const contentBundle = "content_scripts/browser_toolbox/canary_runtime_bundle.js";
 
+// 只合并相邻的独立闭包，保留工具函数、配置预读、模式声明和前端启动的执行边界。
+const sharedBundles = [
+  ["definitions", "lib/browser_toolbox/content_i18n.js", "background_scripts/browser_toolbox/settings_migrations.js"],
+  ["settings", "background_scripts/browser_toolbox/settings_storage.js", "lib/browser_toolbox/ui_authorization.js"],
+  ["mouse", "content_scripts/mouse/path_sampler.js", "content_scripts/mouse/mouse_controller.js"],
+];
+
+async function writeBundle(destination, entry, files) {
+  const sources = await Promise.all(files.map((file) => Deno.readTextFile(path.join(destination, file))));
+  const bundle = sources.map((source, index) =>
+    `// 内容脚本来源：${files[index]}\n${source}\n;\n`
+  ).join("");
+  await Deno.writeTextFile(path.join(destination, entry), bundle, { createNew: true });
+}
+
 function requireSingle(text, needle, label) {
   if (text.split(needle).length !== 2) {
     throw new Error(`隔离构建入口异常：${label}`);
@@ -248,23 +263,7 @@ ${legacyHints}`,
   const contentModules = modules.filter((file) => file !== inputFile);
   let contentEntries = contentModules;
   if (contentModules.length > 1) {
-    const bundleFile = path.join(destination, contentBundle);
-    try {
-      await Deno.lstat(bundleFile);
-      throw new Error(`隔离构建合并入口已存在：${contentBundle}`);
-    } catch (error) {
-      if (!(error instanceof Deno.errors.NotFound)) throw error;
-    }
-    // 这些模块原本相邻且各自封闭；只合并网页入口，页面模块导入和预读时序保持原样。
-    const sources = await Promise.all(
-      contentModules.map((file) => Deno.readTextFile(path.join(destination, file))),
-    );
-    await Deno.writeTextFile(
-      bundleFile,
-      sources.map((source, index) =>
-        `// 内容脚本来源：${contentModules[index]}\n${source}\n;\n`
-      ).join(""),
-    );
+    await writeBundle(destination, contentBundle, contentModules);
     contentEntries = [contentBundle];
   }
   scripts.splice(scripts.indexOf("content_scripts/vimium_frontend.js"), 0,
@@ -278,10 +277,6 @@ ${legacyHints}`,
     : find
     ? "浏览器工具箱查找 Canary"
     : "浏览器工具箱输入 Canary";
-  await Deno.writeTextFile(
-    path.join(destination, "manifest.json"),
-    JSON.stringify(manifest, null, 2) + "\n",
-  );
   const planFile = path.join(destination, "lib/browser_toolbox/runtime_plan.js");
   const plan = await Deno.readTextFile(planFile);
   if (!plan.includes("const COMPILED_CANARY = false;")) throw new Error("默认编译标志异常");
@@ -308,6 +303,20 @@ ${legacyHints}`,
         "const COMPILED_PAGES_CANARY = false;",
         `const COMPILED_PAGES_CANARY = ${pages};`,
       ),
+  );
+  // 使用已经写入本方案开关的脚本，扩展页面仍按原文件逐个导入。
+  for (const [name, first, last] of sharedBundles) {
+    const start = scripts.indexOf(first), end = scripts.indexOf(last);
+    const entry = `content_scripts/browser_toolbox/canary_${name}_bundle.js`;
+    if (start < 0 || end <= start || scripts.includes(entry)) {
+      throw new Error(`隔离构建合并范围异常：${name}`);
+    }
+    const files = scripts.splice(start, end - start + 1, entry);
+    await writeBundle(destination, entry, files);
+  }
+  await Deno.writeTextFile(
+    path.join(destination, "manifest.json"),
+    JSON.stringify(manifest, null, 2) + "\n",
   );
   const pageFile = path.join(destination, "pages/all_content_scripts.js");
   const page = await Deno.readTextFile(pageFile);

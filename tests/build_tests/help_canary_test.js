@@ -255,6 +255,28 @@ Deno.test("所有已登记依赖组在隔离包中成套接入且默认源码不
       const manifest = JSON.parse(await read("manifest.json"));
       const scripts = manifest.content_scripts[0].js;
       const settings = scripts.indexOf("lib/settings.js");
+      // 逐字核对脚本顺序和编译开关，防止合并跨越初始化边界或重复注入。
+      const original = originalManifest.content_scripts[0].js;
+      for (const [name, before, after] of [
+        ["definitions", null, "lib/utils.js"],
+        ["settings", "lib/utils.js", "lib/types.js"],
+        ["mouse", "content_scripts/vimium_frontend.js", null],
+      ]) {
+        const entry = `content_scripts/browser_toolbox/canary_${name}_bundle.js`;
+        const files = original.slice(before ? original.indexOf(before) + 1 : 0,
+          after ? original.indexOf(after) : original.length);
+        const index = scripts.indexOf(entry);
+        const sources = await Promise.all(files.map(read));
+        const expected = sources.map((source, i) =>
+          `// 内容脚本来源：${files[i]}\n${source}\n;\n`
+        ).join("");
+        if (index < 0 || (scripts[index - 1] ?? null) !== before ||
+          (scripts[index + 1] ?? null) !== after || files.some((file) => scripts.includes(file)) ||
+          await read(entry) !== expected) {
+          throw new Error(`共享内容脚本顺序或内容异常：${version} ${name}`);
+        }
+        new vm.Script(expected, { filename: entry });
+      }
       const compat = scripts.indexOf("lib/browser_toolbox/compat_runtime.js");
       const frontend = scripts.indexOf("content_scripts/vimium_frontend.js");
       const input = scripts.indexOf(
