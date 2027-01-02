@@ -289,7 +289,8 @@ export async function startBrowser(excludedPort, extraArgs = [], connector = pup
     signal.throwIfAborted();
     userDataDir = await Deno.makeTempDir({ prefix: "browser-toolbox-quick-tools-profile-" });
     signal.throwIfAborted();
-    // Linux 下 Chromium 的 chrome.i18n.getUILanguage() 读取 LANGUAGE/LANG 而非 --lang 参数。
+    // Linux 下 Chromium 的 chrome.i18n.getUILanguage() 读取 LANGUAGE；
+    // 不覆写未编译的 LANG/LC_MESSAGES，避免最小容器内 setlocale 退回 ASCII C 破坏中文文件名。
     const langArg = extraArgs.find((arg) => typeof arg === "string" && arg.startsWith("--lang="));
     const langCode = langArg ? langArg.slice("--lang=".length).trim() : "";
     const linuxLocaleEnv =
@@ -299,9 +300,6 @@ export async function startBrowser(excludedPort, extraArgs = [], connector = pup
           const base = posix.split("_")[0];
           return {
             LANGUAGE: base !== posix ? `${posix}:${base}` : posix,
-            LANG: `${posix}.UTF-8`,
-            LC_MESSAGES: `${posix}.UTF-8`,
-            LC_ALL: "",
           };
         })()
         : undefined;

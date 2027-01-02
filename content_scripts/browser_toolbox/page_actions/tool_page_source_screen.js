@@ -66,13 +66,23 @@
     const { signal } = s.control;
     const invalidate = () => s.dirty = true;
     const expected = JSON.stringify(viewGeometry(initial));
-    // 仅针对顶层文档滚动或窗口 resize 失效，避免页面内局部可滚动容器误杀选区。
+    // 仅针对顶层文档滚动或视口坐标系实际变化的窗口 resize 失效，避免局部滚动容器或切页同尺寸空 resize 误杀选区。
     for (const type of ["scroll", "resize"]) {
       globalThis.addEventListener(type, (e) => {
+        if (!e.isTrusted) return;
+        if (type === "resize") {
+          let changed = true;
+          try {
+            changed = expected !== JSON.stringify(viewGeometry(metrics()));
+          } catch {
+            changed = true;
+          }
+          if (changed) invalidate();
+          return;
+        }
         if (
-          e.isTrusted &&
-          (type === "resize" || e.target === document ||
-            e.target === document.scrollingElement || e.target === globalThis)
+          e.target === document || e.target === document.scrollingElement ||
+          e.target === globalThis
         ) invalidate();
       }, { signal, capture: true });
     }

@@ -75,6 +75,7 @@ export async function run(ctx) {
     [["page.capture", "ready"]],
     "仅有合并副本",
   );
+  await wait(".s20-before canvas");
   const png = await page.$eval(".s20-before canvas", (c) => c.toDataURL().split(",")[1]);
   await checkOrder(ctx, original, merged.bytes, Uint8Array.from(atob(png), (c) => c.charCodeAt(0)));
   const webp = await ctx.download(() => click("[data-s20=download]"));

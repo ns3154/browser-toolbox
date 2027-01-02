@@ -273,7 +273,16 @@ Deno.test("局部容器可信滚动不中断选区，顶层滚动与窗口缩放
       await call("close");
 
       assert.equal((await call("begin")).ok, true);
+      // 同尺寸空 resize（如切页/合成器同步）不误杀当前选区。
       dispatch("resize", w);
+      const sameSizeStatus = await call("status");
+      assert.equal(sameSizeStatus.ok, true);
+      assert.equal(sameSizeStatus.value.authorized, false);
+
+      // 视口尺寸真实变化触发 resize 后永久失效，即使随后还原原尺寸也不能恢复。
+      w.innerWidth = 1200;
+      dispatch("resize", w);
+      w.innerWidth = 1440;
       assert.equal((await call("status")).code, "SOURCE_CHANGED");
     },
     "region",
