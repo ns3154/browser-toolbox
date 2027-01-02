@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { calculate, defaults, occupied, receive } from "../../../pages/tools/studio/03/model.js";
+import { calculate, defaults, occupied, receive } from "../../../pages/tools/studio/text_batch/model.js";
 import {
   columnSlice,
   MISSING,
@@ -163,7 +163,7 @@ Deno.test("03 限额和空自定义分隔符不截取", () => {
 
 Deno.test("03 实际模块 Worker 在上限完成计算，超一项明确失败", async () => {
   const worker = new Worker(
-    new URL("../../../pages/tools/studio/03/worker.js", import.meta.url).href,
+    new URL("../../../pages/tools/studio/text_batch/worker.js", import.meta.url).href,
     { type: "module" },
   );
   const run = (text) =>

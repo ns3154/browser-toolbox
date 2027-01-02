@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { auditNetworkLines } from "../../../scripts/release/audit_network_usage.js";
 
 Deno.test("命令面板的固定本地模板仅允许一个指定调用点", () => {
-  const file = "pages/command_panel_page.js";
+  const file = "pages/command_center/command_panel_page.js";
   const line =
     'fetch(chrome.runtime.getURL("pages/command_center.html")).then((response) => response.text()),';
   assert.equal(auditNetworkLines(file, line).findings.length, 0);
-  assert.ok(auditNetworkLines("pages/action.js", line).findings.length);
+  assert.ok(auditNetworkLines("pages/popup/action.js", line).findings.length);
   assert.ok(
     auditNetworkLines(file, line.replace("pages/command_center.html", "other.html")).findings
       .length,
@@ -18,7 +18,7 @@ Deno.test("命令面板的固定本地模板仅允许一个指定调用点", () 
 });
 
 Deno.test("既有静态帮助链接不允许变形或附带额外请求", () => {
-  const file = "pages/popup_renderer.js";
+  const file = "pages/popup/popup_renderer.js";
   const line = 'link.href = "https://github.com/ns3154/browser-toolbox/blob/main/docs/permissions.md";';
   assert.equal(auditNetworkLines(file, line).findings.length, 0);
   assert.ok(auditNetworkLines("pages/tab_list.html", line).findings.length);
@@ -29,7 +29,7 @@ Deno.test("既有静态帮助链接不允许变形或附带额外请求", () => 
 Deno.test("全文搜索页和扫描器不得绕过网络审计", () => {
   for (
     const file of [
-      "pages/tab_full_text_search.js",
+      "pages/tab_full_text_search/tab_full_text_search.js",
       "content_scripts/browser_toolbox/tabs/tab_full_text_scanner.js",
     ]
   ) {

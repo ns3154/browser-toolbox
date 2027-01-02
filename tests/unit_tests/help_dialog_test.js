@@ -203,7 +203,7 @@ context("工具箱帮助入口", () => {
     await import("../../lib/browser_toolbox/tools/tool_icons.js");
     await import("../../lib/browser_toolbox/settings/settings_schema.js");
     await import("../../lib/browser_toolbox/shared/popup_blocks.js");
-    await import("../../pages/popup_renderer.js");
+    await import("../../pages/popup/popup_renderer.js");
     globalThis.BrowserToolboxPopupRenderer.renderPopupSurface(
       document.getElementById("bt-popup-root"),
       { firefoxPermissionMissing: true, message: (key) => key },

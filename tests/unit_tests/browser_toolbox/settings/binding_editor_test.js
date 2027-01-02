@@ -6,7 +6,7 @@ import "../../test_helper.js";
 import * as testHelper from "../../test_helper.js";
 import "../../../../lib/browser_toolbox/shared/value_utils.js";
 import "../../../../content_scripts/mouse/direction_quantizer.js";
-import "../../../../pages/binding_editor.js";
+import "../../../../pages/settings/binding_editor.js";
 
 context("Binding editor", () => {
   let editor;

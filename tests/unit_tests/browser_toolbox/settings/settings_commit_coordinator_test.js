@@ -4,7 +4,7 @@
  */
 import "../../test_helper.js";
 import "../../../../lib/browser_toolbox/shared/value_utils.js";
-import "../../../../pages/settings_commit_coordinator.js";
+import "../../../../pages/settings/settings_commit_coordinator.js";
 
 context("Settings commit coordinator", () => {
   const api = () => globalThis.BrowserToolboxSettingsCommitCoordinator;

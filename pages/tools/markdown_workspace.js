@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { action, node, segments, t } from "./workbench_view.js";
-import { mountReading, sendButton } from "./studio/01/reading.js";
+import { mountReading, sendButton } from "./studio/markdown_edit/reading.js";
 import { createMarkdownClient } from "./markdown/client.js";
 import { createMarkdownConverter } from "./markdown/worker_client.js";
 import { createMarkdownDrafts } from "./markdown/drafts.js";

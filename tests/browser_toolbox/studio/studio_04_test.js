@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { runRegex } from "../../../pages/tools/studio/shared/regex/index.js";
-import { blank, editText, history, scan, validate } from "../../../pages/tools/studio/04/model.js";
-import { mount } from "../../../pages/tools/studio/04/index.js";
+import { blank, editText, history, scan, validate } from "../../../pages/tools/studio/regex_test/model.js";
+import { mount } from "../../../pages/tools/studio/regex_test/index.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { KeyMappingsParser } from "../background_scripts/commands.js";
-import { parseConfig } from "../background_scripts/user_search_engines.js";
+import { KeyMappingsParser } from "../../background_scripts/commands.js";
+import { parseConfig } from "../../background_scripts/user_search_engines.js";
 
 // 两页沿用 Vimium 语法。只解析草稿，不初始化命令或更新运行中的搜索引擎。
 function errorsFor(value, parse, fallback) {

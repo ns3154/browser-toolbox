@@ -1,4 +1,4 @@
-import { ExclusionRulesEditor } from "./exclusion_rules_editor.js";
+import { ExclusionRulesEditor } from "../exclusion_rules_editor.js";
 import { syntaxErrors } from "./settings_syntax.js";
 
 const options = {

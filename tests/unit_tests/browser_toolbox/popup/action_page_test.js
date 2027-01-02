@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import * as testHelper from "../../test_helper.js";
 import { JSDOM } from "jsdom";
-import { ActionPage } from "../../../../pages/action.js";
-import { createCommandPanel } from "../../../../pages/command_center.js";
+import { ActionPage } from "../../../../pages/popup/action.js";
+import { createCommandPanel } from "../../../../pages/command_center/command_center.js";
 import { capturePopupSource, connectPopupFocusProof } from "../../../../pages/tab_full_text_search/popup_source.js";
 
 function chromeEvent() {
@@ -101,8 +101,8 @@ function proofFixture({ extensionSource = false } = {}) {
 
 context("BrowserToolbox action popup V6 width constraints", () => {
   should("根文档与主体锁定 284px 首选宽度并保留根文档滚动", async () => {
-    const css = await Deno.readTextFile(new URL("../../../../pages/action.css", import.meta.url));
-    const layoutCss = await Deno.readTextFile(new URL("../../../../pages/popup_layout.css", import.meta.url));
+    const css = await Deno.readTextFile(new URL("../../../../pages/popup/action.css", import.meta.url));
+    const layoutCss = await Deno.readTextFile(new URL("../../../../pages/popup/popup_layout.css", import.meta.url));
     const dom = new JSDOM("<!doctype html><html><head></head><body></body></html>");
     const style = dom.window.document.createElement("style");
     style.textContent = css + "\n" + layoutCss;
@@ -1550,7 +1550,7 @@ context("BrowserToolbox action page V6", () => {
 
   // P2-2/P2-3/P2-4 单元回归：SiteRulesEditor viewKeyFor 与 PopupLayoutBuilder 校验/高亮/撤销。
   should("P2-2: SiteRulesEditor uses unique view keys for missing/duplicate IDs without mutating rule.id", async () => {
-    await import("../../../../pages/site_rules_editor.js");
+    await import("../../../../pages/settings/site_rules_editor.js");
     const rules = [
       { matchType: "glob", pattern: "https://noid.test/*", enabled: true, modules: {} },
       { id: "dup", matchType: "glob", pattern: "https://a.test/*", enabled: true, modules: {} },
@@ -1575,8 +1575,8 @@ context("BrowserToolbox action page V6", () => {
 
   should("P2-3 & P2-4 & UI-03: PopupLayoutBuilder blocks 25-codepoint/control-char labels, syncs table row highlight, and clears history on save", async () => {
     await import("../../../../lib/browser_toolbox/shared/popup_blocks.js");
-    await import("../../../../pages/popup_renderer.js");
-    await import("../../../../pages/popup_layout_builder.js");
+    await import("../../../../pages/popup/popup_renderer.js");
+    await import("../../../../pages/popup/popup_layout_builder.js");
     const host = document.createElement("div");
     document.body.append(host);
     const localSettings = BrowserToolboxSettingsSchema.clone(BrowserToolboxSettingsSchema.DEFAULT_SETTINGS);

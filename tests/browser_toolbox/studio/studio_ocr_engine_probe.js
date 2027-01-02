@@ -44,7 +44,7 @@ async function browserCheck() {
   }
   const script = fontsOnly
     ? "pages/tools/markdown/worker.js"
-    : "pages/tools/studio/21/engine/worker.js";
+    : "pages/tools/studio/image_ocr/engine/worker.js";
   await Deno.stat(extension + "/" + script);
   const profile = await Deno.makeTempDir({ prefix: "browser-toolbox-ocr-" });
   let browser;

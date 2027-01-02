@@ -133,8 +133,8 @@ if (lazyCoreIdx < 0 || lazyCtrlIdx < 0 || lazyCoreIdx >= lazyCtrlIdx) {
 }
 
 const pageDependencyOrder = [
-  "pages/action.js",
-  "pages/tab_list.js",
+  "pages/popup/action.js",
+  "pages/tab_list/tab_list.js",
 ];
 for (const file of pageDependencyOrder) {
   const source = await Deno.readTextFile(file);
@@ -146,7 +146,7 @@ for (const file of pageDependencyOrder) {
 }
 
 // Browser Toolbox 集成页只能通过适配层访问 Vimium 设置，避免重新引入全局耦合。
-for (const file of ["pages/action.js", "pages/mouse_options.js"]) {
+for (const file of ["pages/popup/action.js", "pages/settings/mouse_options.js"]) {
   const source = await Deno.readTextFile(file);
   if (!source.includes("BrowserToolboxVimiumSettingsAdapterInstance")) {
     errors.push(`Browser Toolbox 集成页缺少 Vimium 设置适配层: ${file}`);

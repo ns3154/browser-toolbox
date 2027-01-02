@@ -1,5 +1,5 @@
-import "../lib/i18n.js";
-import { allCommands } from "../background_scripts/all_commands.js";
+import "../../lib/i18n.js";
+import { allCommands } from "../../background_scripts/all_commands.js";
 
 function commandDescription(command) {
   const key = `command_${command.name.replaceAll(".", "_")}`;

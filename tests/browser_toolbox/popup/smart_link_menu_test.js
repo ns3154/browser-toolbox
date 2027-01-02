@@ -321,7 +321,7 @@ Deno.test("无输入的扩展提示页展示既有来源不可用文案", async 
   service.finishWaiting(42, null);
   const result = await claim;
   assert.equal(result.ok, false);
-  const source = (await Deno.readTextFile(new URL("../../../pages/link_share.js", import.meta.url)))
+  const source = (await Deno.readTextFile(new URL("../../../pages/popup/link_share.js", import.meta.url)))
     .replace(/^import .*;\n/gm, "");
   const dom = new JSDOM('<p id="status"></p><button id="review" hidden></button>');
   const message = "来源不可用或已变化，请从原页面重新发起。";

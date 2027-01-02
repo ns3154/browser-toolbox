@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
-import { mount } from "../../../pages/tools/studio/07/index.js";
+import { mount } from "../../../pages/tools/studio/json_extract/index.js";
 import * as ui from "../../../pages/tools/studio/shared/ui.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
 import { guard, inspectTransfer } from "../../../pages/tools/studio/shared/dialogs.js";
@@ -381,7 +381,7 @@ Deno.test("07a 直达多组冲突逐组核对，取消或应用前不改变原�
 
 Deno.test("07 → 03 新实例先出现空名单，接收结构化列后只读且原序完整", () =>
   exercise(async ({ ctx, view, click, sent, slice, options }) => {
-    const { mount: mountBatch } = await import("../../../pages/tools/studio/03/index.js");
+    const { mount: mountBatch } = await import("../../../pages/tools/studio/text_batch/index.js");
     assert.equal(view.acceptInput(slice, options()), true);
     click("run");
     await wait(40);

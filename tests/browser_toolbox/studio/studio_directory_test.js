@@ -58,8 +58,8 @@ Deno.test("00 目录六组逐项有序，31 个工具、34 个入口和 40 个�
   assert.deepEqual(Object.keys(factories), registry.STUDIO_IDS);
   assert.deepEqual(Object.keys(styles), registry.STUDIO_IDS);
   const source = Deno.readTextFileSync("pages/tools/studio/shared/modules.js");
-  for (const [n, id] of registry.STUDIO_IDS.entries()) {
-    const folder = String(n + 1).padStart(2, "0");
+  for (const id of registry.STUDIO_IDS) {
+    const folder = id.replace(".", "_");
     assert.equal(styles[id], "studio/" + folder + "/style.css");
     assert.ok(
       source.split("\n").some((line) =>
@@ -71,7 +71,7 @@ Deno.test("00 目录六组逐项有序，31 个工具、34 个入口和 40 个�
     assert.equal(tool.maxInputBytes, INPUT_BYTES[id] ?? 0);
     assert.equal(typeof BrowserToolboxToolLoader.load(id).mount, "function");
     if (!registry.isActive(id)) continue;
-    const path = "pages/tools/studio/" + String(n + 1).padStart(2, "0");
+    const path = "pages/tools/studio/" + folder;
     assert.match(
       Deno.readTextFileSync(path + "/index.js"),
       /export\s+(?:async\s+)?function\s+mount\s*\(/,

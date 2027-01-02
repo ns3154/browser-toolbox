@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { compare, confirmedCsv, report } from "../../../pages/tools/studio/06/compare.js";
+import { compare, confirmedCsv, report } from "../../../pages/tools/studio/json_diff/compare.js";
 const A =
   '\u007b\n  "orders": [\n    { "id": 1042, "amount": 120 },\n    { "id": 1048, "amount": 80 }\n  ]\n}';
 const B =

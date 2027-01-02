@@ -1,6 +1,6 @@
 import "./all_content_scripts.js";
 import "../lib/browser_toolbox/shared/theme.js";
-import "./settings_error_formatter.js";
+import "./settings/settings_error_formatter.js";
 import { Commands } from "../background_scripts/commands.js";
 import {
   bindOptionsForm,
@@ -9,7 +9,7 @@ import {
   maintainNewTabUrlView,
   setFormFromSettings,
   showValidationErrors,
-} from "./options_form.js";
+} from "./settings/options_form.js";
 import {
   formatLegacyBackupFields,
   formatLegacyBackupPreview,

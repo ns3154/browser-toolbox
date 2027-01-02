@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { workspace } from "../../../pages/tools/studio/15/index.js";
+import { workspace } from "../../../pages/tools/studio/link_extract/index.js";
 import { createFrame, t } from "../../../pages/tools/studio/shared/ui.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
 import { parseTable } from "../../../pages/tools/studio/shared/data/index.js";

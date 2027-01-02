@@ -8,7 +8,7 @@ import "../../../../lib/browser_toolbox/settings/site_rule_matcher.js";
 import "../../../../lib/browser_toolbox/settings/settings_policy.js";
 import "../../../../lib/browser_toolbox/settings/settings_migrations.js";
 import "../../../../content_scripts/mouse/direction_quantizer.js";
-import "../../../../pages/binding_editor.js";
+import "../../../../pages/settings/binding_editor.js";
 
 context("智能划词设置与主动绑定", () => {
   const schema = BrowserToolboxSettingsSchema;

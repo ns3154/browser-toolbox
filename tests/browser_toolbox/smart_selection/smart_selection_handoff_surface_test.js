@@ -772,7 +772,7 @@ Deno.test("目标切焦只允许先前记录的同一折叠，新的折叠位置
 });
 
 const pageCode = await Deno.readTextFile(
-  new URL("../../../pages/smart_selection_page.js", import.meta.url),
+  new URL("../../../pages/smart_selection/smart_selection_page.js", import.meta.url),
 );
 
 async function pageHarness(

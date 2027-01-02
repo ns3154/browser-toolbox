@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import "../../unit_tests/test_chrome_stubs.js";
-import { createPage } from "../../../pages/tab_list.js";
+import { createPage } from "../../../pages/tab_list/tab_list.js";
 import { WORKSPACE_KEY } from "../../../pages/tab_list/workspace_data.js";
 import { inspectDisplayLink } from "../../../lib/browser_toolbox/links/smart_links.js";
 import { batchProtection } from "../../../pages/tab_list/batch_client.js";

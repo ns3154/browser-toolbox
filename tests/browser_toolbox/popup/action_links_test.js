@@ -2,8 +2,8 @@
 // 仅使用内存 DOM、合成标签和浏览器 API 替身，不启动浏览器或触碰剪贴板。
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import { createActionLinks } from "../../../pages/action_links.js";
-import { createLinkCopy } from "../../../pages/link_copy.js";
+import { createActionLinks } from "../../../pages/popup/action_links.js";
+import { createLinkCopy } from "../../../pages/popup/link_copy.js";
 import { visibleTab } from "../../../pages/tab_list/model.js";
 
 function event() {

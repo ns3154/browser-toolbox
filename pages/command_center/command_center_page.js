@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 工具栏直接在弹窗内切换视图；旧的独立命令中心地址仍可打开。
 import { captureFullTextPopupSource, createCommandPanel } from "./command_center.js";
-import { connectPopupFocusProof } from "./tab_full_text_search/popup_source.js";
+import { connectPopupFocusProof } from "../tab_full_text_search/popup_source.js";
 
 const params = new URLSearchParams(location.search);
 if (params.has("popup")) document.documentElement.classList.add("command-popup");

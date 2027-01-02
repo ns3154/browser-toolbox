@@ -4,7 +4,7 @@
  */
 import "../../test_helper.js";
 import "../../../../lib/browser_toolbox/shared/value_utils.js";
-import "../../../../pages/settings_draft.js";
+import "../../../../pages/settings/settings_draft.js";
 
 context("BrowserToolbox settings draft", () => {
   should("separate mutable edits from the saved snapshot", () => {

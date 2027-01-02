@@ -1,4 +1,4 @@
-import * as completionEngines from "../background_scripts/completion/search_engines.js";
+import * as completionEngines from "../../background_scripts/completion/search_engines.js";
 
 function cleanUpRegexp(re) {
   return re.toString()

@@ -101,7 +101,7 @@ async function fixture({ scopes = ["current", "all", "selected"] } = {}) {
   for (const [key, value] of Object.entries(globals)) {
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   }
-  await import(`../../../pages/tab_full_text_search.js?handoff-ui-${++fixtureNumber}`);
+  await import(`../../../pages/tab_full_text_search/tab_full_text_search.js?handoff-ui-${++fixtureNumber}`);
   await waitFor(() => calls.some((item) => item.action === "helloHandoff"));
   return {
     doc,

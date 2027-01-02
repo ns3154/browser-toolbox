@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 仅供 Q 单独排队。本机已审定的固定路径，无安装、无用户输入、无生成代码执行。
 import assert from "node:assert/strict";
-import { generate, version } from "../../../../pages/tools/studio/08/generate.js";
-import { infer } from "../../../../pages/tools/studio/08/infer.js";
+import { generate, version } from "../../../../pages/tools/studio/json_entity/generate.js";
+import { infer } from "../../../../pages/tools/studio/json_entity/infer.js";
 import { fixes, multi, unusual } from "./fixtures.js";
 
 if (import.meta.main) {

@@ -8,10 +8,10 @@ import "../../../lib/browser_toolbox/tools/tool_registry.js";
 import "../../../lib/browser_toolbox/tools/tool_icons.js";
 import "../../../lib/browser_toolbox/settings/settings_schema.js";
 import "../../../lib/browser_toolbox/shared/popup_blocks.js";
-import "../../../pages/popup_renderer.js";
-import "../../../pages/popup_layout_builder.js";
+import "../../../pages/popup/popup_renderer.js";
+import "../../../pages/popup/popup_layout_builder.js";
 import "../../../lib/browser_toolbox/tools/tool_catalog.js";
-import "../../../pages/tool_settings.js";
+import "../../../pages/settings/tool_settings.js";
 import { mountTemplateView } from "../../../pages/tools/markdown/template_view.js";
 
 function page(file = "mouse_options.html", width) {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
-import { mount } from "../../../pages/tools/studio/06/index.js";
+import { mount } from "../../../pages/tools/studio/json_diff/index.js";
 import * as ui from "../../../pages/tools/studio/shared/ui.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
 import { guard, inspectTransfer } from "../../../pages/tools/studio/shared/dialogs.js";

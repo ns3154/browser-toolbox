@@ -38,7 +38,7 @@ const uuid = () => crypto.randomUUID();
 
 // 发送和重组均使用 02 的同一生成器核对完整文本，避免结构已脱敏而代码另附原值。
 async function verifyPython(slice) {
-  const { generatePython } = await import("../../02/python.js");
+  const { generatePython } = await import("../../code_format/python.js");
   check(generatePython(slice.request) === slice.text, "REVIEW_REQUIRED");
 }
 

@@ -14,7 +14,7 @@ import { createHost } from "../../../pages/tools/studio/shared/host.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
 import { guard, transferLabel } from "../../../pages/tools/studio/shared/dialogs.js";
 import { readText, safeFilename } from "../../../pages/tools/studio/shared/files.js";
-import { indexText, insert } from "../../../pages/tools/studio/01/edit.js";
+import { indexText, insert } from "../../../pages/tools/studio/markdown_edit/edit.js";
 import { createHistory } from "../../../pages/tools/studio/shared/history.js";
 
 const url = "https://fixture.invalid/pages/tools/index.html";
@@ -438,10 +438,10 @@ Deno.test("31 项静态声明严格对齐，21 个按需工厂只允许本地固
   );
   assert.equal(Object.keys(factories).length, 21);
   assert.deepEqual(Object.keys(styles), Object.keys(factories));
-  for (const [index, id] of Object.keys(factories).entries()) {
-    const nn = String(index + 1).padStart(2, "0");
-    assert.equal(styles[id], "studio/" + nn + "/style.css");
-    assert.ok(String(factories[id]).includes("../" + nn + "/index.js"));
+  for (const id of Object.keys(factories)) {
+    const folder = id.replace(".", "_");
+    assert.equal(styles[id], "studio/" + folder + "/style.css");
+    assert.ok(String(factories[id]).includes("../" + folder + "/index.js"));
     assert.equal(activeTool(id), registry.isActive(id));
     assert.equal(registry.list().some((item) => item.id === id), registry.isActive(id));
   }
@@ -782,7 +782,7 @@ Deno.test("共享等宽字栈保持 02 输入、预览、测量同一字号与�
   );
   assert.match(css, /:focus-visible\s*\{\s*outline: 2px solid var\(--accent\)/);
   assert.match(
-    await read("02/style.css"),
+    await read("code_format/style.css"),
     /\.s02-board :is\(\.s02-source,\.s02-result,\.s02-overlay,\.s02-mirror,\.s02-gutter\)\s*\{\s*font: 13.5px\/26px var\(--mono\)/,
   );
 });

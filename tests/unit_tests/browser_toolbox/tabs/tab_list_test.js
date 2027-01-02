@@ -3,7 +3,7 @@
  * 测试输入为模拟 tabs API 数据，输出为排序和扩展 URL 过滤断言。
  */
 import { jsdomStub } from "../../test_helper.js";
-import { createPage } from "../../../../pages/tab_list.js";
+import { createPage } from "../../../../pages/tab_list/tab_list.js";
 import { duplicateGroups, groupInDisplayOrder, invalidateSnapshot, matchesSnapshot, snapshot, updateSelection, visibleTab } from "../../../../pages/tab_list/model.js";
 
 const waitForRefresh = () => new Promise((resolve) => setTimeout(resolve, 80));
@@ -940,7 +940,7 @@ context("BrowserToolbox tab list", () => {
     assert.isTrue(document.querySelector("#selected-tabs strong").textContent.includes(title));
 
     const style = document.createElement("style");
-    style.textContent = await Deno.readTextFile("pages/tab_list.css");
+    style.textContent = await Deno.readTextFile("pages/tab_list/tab_list.css");
     document.head.append(style);
     const rules = [...style.sheet.cssRules];
     const rule = (list, selector) => list.find((item) => item.selectorText === selector);

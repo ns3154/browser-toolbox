@@ -7,9 +7,9 @@ const files = new Map();
 for (
   const path of [
     "pages/tab_full_text_search.html",
-    "pages/tab_full_text_search.css",
+    "pages/tab_full_text_search/tab_full_text_search.css",
     "pages/theme_tokens.css",
-    "pages/tab_full_text_search.js",
+    "pages/tab_full_text_search/tab_full_text_search.js",
     "pages/tab_full_text_search/state.js",
     "lib/browser_toolbox/tools/smart_selection.js",
     "lib/browser_toolbox/shared/value_utils.js",

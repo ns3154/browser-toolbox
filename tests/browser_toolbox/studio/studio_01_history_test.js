@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { createHistory } from "../../../pages/tools/studio/shared/history.js";
-import { createDraft } from "../../../pages/tools/studio/02/draft.js";
-import { draft, output } from "../../../pages/tools/studio/21/document.js";
+import { createDraft } from "../../../pages/tools/studio/code_format/draft.js";
+import { draft, output } from "../../../pages/tools/studio/image_ocr/document.js";
 
 Deno.test("W3 差量保留前后选区方向，预算拒绝不改检查点和重做，重置清除方向", () => {
   const initial = { text: "abc", start: 0, end: 2, direction: "backward" };

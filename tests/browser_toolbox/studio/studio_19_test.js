@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { deepStrictEqual as eq, ok, rejects, throws } from "node:assert/strict";
-import { describe, fromHex } from "../../../pages/tools/studio/19/color.js";
-import { receiver } from "../../../pages/tools/studio/19/receive.js";
+import { describe, fromHex } from "../../../pages/tools/studio/color_pick/color.js";
+import { receiver } from "../../../pages/tools/studio/color_pick/receive.js";
 import { imagePoint, pixelBudget } from "../../../pages/tools/studio/shared/image/index.js";
 
 Deno.test("19 同一组通道、色相回绕、黑白灰与原值分级", () => {

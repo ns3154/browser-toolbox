@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { calculate, extract } from "../../../pages/tools/studio/07/extract.js";
+import { calculate, extract } from "../../../pages/tools/studio/json_extract/extract.js";
 import { LIMITS } from "../../../pages/tools/studio/shared/limits.js";
 const text =
   '{"orders":[{"id":1042,"amount":120,"status":"PAID"},{"id":1048,"status":"PENDING"},{"id":1042,"amount":null,"status":"REFUND"},{"id":1051,"amount":0,"status":"PAID"}]}';
@@ -129,7 +129,7 @@ Deno.test("07 CSV 表头、控制字符、引号、原值与预算", () => {
   });
 });
 Deno.test("07 到 03 真实收件模型保留单条空值、缺失、换行和去重后源行", async () => {
-  const { receive } = await import("../../../pages/tools/studio/03/model.js");
+  const { receive } = await import("../../../pages/tools/studio/text_batch/model.js");
   const incoming = (r) =>
     receive(
       { ...r.slice, kind: "column", slot: "A", sourceTool: "json.extract", count: r.rows.length },

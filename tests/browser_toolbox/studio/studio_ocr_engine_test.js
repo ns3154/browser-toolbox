@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { deepStrictEqual as equal, ok, rejects, throws } from "node:assert/strict";
 import { samples, unpack } from "./studio_ocr_engine_pixels.js";
-import { loadModel } from "../../../pages/tools/studio/21/engine/model.js";
-import { MODEL_DATA } from "../../../pages/tools/studio/21/engine/model_data.js";
-import { readPixels } from "../../../pages/tools/studio/21/engine/reader.js";
+import { loadModel } from "../../../pages/tools/studio/image_ocr/engine/model.js";
+import { MODEL_DATA } from "../../../pages/tools/studio/image_ocr/engine/model_data.js";
+import { readPixels } from "../../../pages/tools/studio/image_ocr/engine/reader.js";
 import {
   createOcrEngine,
   OCR_LIMITS,
   validateRegion,
-} from "../../../pages/tools/studio/21/engine/index.js";
+} from "../../../pages/tools/studio/image_ocr/engine/index.js";
 import { LIMITS } from "../../../pages/tools/studio/shared/limits.js";
 const match = await loadModel();
 

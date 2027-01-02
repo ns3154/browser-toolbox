@@ -7,9 +7,9 @@ import "../../../../lib/browser_toolbox/tools/tool_icons.js";
 import "../../../../lib/browser_toolbox/runtime/module_registry.js";
 import "../../../../lib/browser_toolbox/settings/settings_schema.js";
 import "../../../../lib/browser_toolbox/shared/popup_blocks.js";
-import "../../../../pages/settings_draft.js";
-import "../../../../pages/popup_renderer.js";
-import "../../../../pages/popup_layout_builder.js";
+import "../../../../pages/settings/settings_draft.js";
+import "../../../../pages/popup/popup_renderer.js";
+import "../../../../pages/popup/popup_layout_builder.js";
 import { JSDOM } from "jsdom";
 import assert from "node:assert/strict";
 

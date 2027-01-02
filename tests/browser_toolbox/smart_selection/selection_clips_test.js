@@ -715,7 +715,7 @@ async function withClipsPage(run) {
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   }
   try {
-    await import("../../../pages/tab_full_text_search.js?selection-clips=" + crypto.randomUUID());
+    await import("../../../pages/tab_full_text_search/tab_full_text_search.js?selection-clips=" + crypto.randomUUID());
     await wait(() => h.page.handoffReady);
     $("#search-query").value = "未提交的查询";
     const add = async (text) => {

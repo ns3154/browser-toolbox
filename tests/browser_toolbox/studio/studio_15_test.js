@@ -8,7 +8,7 @@ import {
   markdown,
   navigate,
   readLinks,
-} from "../../../pages/tools/studio/15/links.js";
+} from "../../../pages/tools/studio/link_extract/links.js";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
 import { prepareTransfer, summarize } from "../../../pages/tools/studio/shared/handoff/slice.js";

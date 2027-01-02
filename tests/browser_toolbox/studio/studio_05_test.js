@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { convert, parse, predict } from "../../../pages/tools/studio/05/cron.js";
+import { convert, parse, predict } from "../../../pages/tools/studio/cron_expression/cron.js";
 
 const sh = { zone: "Asia/Shanghai", start: "2027-01-01 09:01" };
 const ny = { zone: "America/New_York", start: "2027-03-01 00:00" };

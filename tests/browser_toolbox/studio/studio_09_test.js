@@ -8,7 +8,7 @@ import {
   fromPage,
   money,
   readBoth,
-} from "../../../pages/tools/studio/09/compare.js";
+} from "../../../pages/tools/studio/table_compare/compare.js";
 import { parseTable } from "../../../pages/tools/studio/shared/data/index.js";
 import { byteLength, LIMITS } from "../../../pages/tools/studio/shared/limits.js";
 const t = (k) => k;

@@ -2070,7 +2070,7 @@
 
   async function inspectKeyboardBackup(input) {
     const { inspectLegacyBackup, formatLegacyBackupFields } = await import(
-      "./browser_toolbox/legacy_settings_backup.js"
+      "../browser_toolbox/legacy_settings_backup.js"
     );
     try {
       return inspectLegacyBackup(JSON.stringify(input));

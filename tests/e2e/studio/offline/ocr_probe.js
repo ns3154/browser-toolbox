@@ -5,7 +5,7 @@ import { ok } from "node:assert/strict";
 import { samples, unpack } from "../../../browser_toolbox/studio/studio_ocr_engine_pixels.js";
 import { damagedSource, peaks } from "./recovery.js";
 
-const engine = "pages/tools/studio/21/engine/";
+const engine = "pages/tools/studio/image_ocr/engine/";
 const sample = samples.find((s) => s.language === "mixed");
 const field = "#s21-text";
 

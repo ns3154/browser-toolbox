@@ -5,8 +5,8 @@ import "../../unit_tests/test_chrome_stubs.js";
 import "../../../lib/utils.js";
 import "../../../lib/i18n.js";
 import * as engines from "../../../background_scripts/user_search_engines.js";
-import "../../../pages/settings_syntax.js";
-import { applyOptionsLanguage, showValidationErrors } from "../../../pages/options_form.js";
+import "../../../pages/settings/settings_syntax.js";
+import { applyOptionsLanguage, showValidationErrors } from "../../../pages/settings/options_form.js";
 
 const { validate, originalIfUnchanged } = globalThis.BrowserToolboxSettingsSyntax;
 const valid = { keyMappings: true, searchEngines: true };

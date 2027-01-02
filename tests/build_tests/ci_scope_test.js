@@ -46,7 +46,7 @@ Deno.test("仅文档或单测保留基础阶段，混合业务变更取并集并
   );
   for (
     const file of [
-      "pages/smart_selection_page.js",
+      "pages/smart_selection/smart_selection_page.js",
       "background_scripts/browser_toolbox/tabs/tab_full_text_draft.js",
     ]
   ) {
@@ -118,7 +118,8 @@ Deno.test("Git 差异覆盖多次提交、删除、含换行文件名和跨模�
     await git("commit", "-qm", "fixture");
     const base = await git("rev-parse", "HEAD");
     assert.equal(await changedE2e(base, cwd), null);
-    await Deno.rename(file, join(cwd, "pages/tab_list.js"));
+    await Deno.mkdir(join(cwd, "pages/tab_list"), { recursive: true });
+    await Deno.rename(file, join(cwd, "pages/tab_list/tab_list.js"));
     await git("add", "-A");
     await git("commit", "-qm", "rename");
     await Deno.writeTextFile(join(cwd, "README.md"), "2");

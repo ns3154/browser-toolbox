@@ -5,7 +5,7 @@ import * as ui from "../../../pages/tools/studio/shared/ui.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
 import { base64, encode } from "../../../pages/tools/studio/shared/page/wire.js";
 import { parseTable } from "../../../pages/tools/studio/shared/data/index.js";
-import { mount } from "../../../pages/tools/studio/09/index.js";
+import { mount } from "../../../pages/tools/studio/table_compare/index.js";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 async function until(done) {

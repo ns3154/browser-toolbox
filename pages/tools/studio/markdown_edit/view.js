@@ -2,7 +2,7 @@
 import { renderEditedMarkdown } from "../../markdown/editor_preview.js";
 import { safeHref } from "../../markdown/serialize.js";
 import { LIMITS } from "../shared/limits.js";
-import { highlight } from "../02/highlight.js";
+import { highlight } from "../code_format/highlight.js";
 import { interpolate } from "./edit.js";
 
 function color(node, text, language, budget) {

@@ -3,7 +3,7 @@
  * 测试输入为表单字段元数据和 DOM 值，输出为设置快照断言。
  */
 import "../../test_helper.js";
-import "../../../../pages/settings_sections.js";
+import "../../../../pages/settings/settings_sections.js";
 
 context("Settings section registry", () => {
   const sections = () => globalThis.BrowserToolboxSettingsSections;

@@ -4,7 +4,7 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import * as ui from "../../../pages/tools/studio/shared/ui.js";
 import { guard } from "../../../pages/tools/studio/shared/dialogs.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
-import { mount } from "../../../pages/tools/studio/10/index.js";
+import { mount } from "../../../pages/tools/studio/url_parse/index.js";
 
 const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 const sample =

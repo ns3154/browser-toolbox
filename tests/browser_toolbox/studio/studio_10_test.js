@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { changeRows, draft, edit, parse } from "../../../pages/tools/studio/10/model.js";
+import { changeRows, draft, edit, parse } from "../../../pages/tools/studio/url_parse/model.js";
 const source =
   "https://example.com:8443/orders?tag=paid&tag=refund&q=%E8%AE%A2%E5%8D%95&empty=&utm_source=mail#today";
 Deno.test("10 仅移除跟踪项，重名独立改值、改名、单项还原", () => {

@@ -696,7 +696,7 @@ Deno.test("网络审计只允许一个固定位置，阻止其他文件和第二
     auditNetworkLines("background_scripts/main.js", `const url = arbitrary;\n${cssRequest}`)
       .findings.length,
   );
-  assert.ok(auditNetworkLines("pages/action.js", `${cssSource}\n${cssRequest}`).findings.length);
+  assert.ok(auditNetworkLines("pages/popup/action.js", `${cssSource}\n${cssRequest}`).findings.length);
   assert.ok(
     auditNetworkLines(
       "background_scripts/main.js",

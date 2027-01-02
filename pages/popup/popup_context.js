@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 弹窗原始来源上下文：在等待设置加载之前同步捕获并监听失效，与复制块/全文搜索块/抽屉解耦。
-import { capturePopupSource, connectPopupFocusProof } from "./tab_full_text_search/popup_source.js";
+import { capturePopupSource, connectPopupFocusProof } from "../tab_full_text_search/popup_source.js";
 
 function computeSourceReason(tab) {
   if (

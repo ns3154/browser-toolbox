@@ -8,7 +8,7 @@ import { guard, inspectTransfer } from "../../../pages/tools/studio/shared/dialo
 import { apply, prepare } from "../../../pages/tools/studio/shared/transfer.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
 import { LIMITS } from "../../../pages/tools/studio/shared/limits.js";
-import { mount } from "../../../pages/tools/studio/08/index.js";
+import { mount } from "../../../pages/tools/studio/json_entity/index.js";
 import { fixes, multi, sample } from "../../e2e/studio/08/fixtures.js";
 const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 async function exercise(test) {

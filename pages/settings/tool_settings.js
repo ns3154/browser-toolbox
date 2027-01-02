@@ -70,7 +70,7 @@
   async function openPageAction(id) {
     const status = document.querySelector("#browser-tool-directory-status");
     try {
-      const page = await import("./tools/studio/shared/page/page_source.js");
+      const page = await import("../tools/studio/shared/page/page_source.js");
       const result = await page.openPageActionFromDirectory(id);
       if (!result.ok) status.textContent = result.message || message("commandCenterExecuteFailed");
     } catch {
@@ -187,7 +187,7 @@
         const container = root.querySelector("#markdown-template-settings");
         if (!container) return;
         try {
-          const module = await import("./tools/markdown/template_view.js");
+          const module = await import("../tools/markdown/template_view.js");
           container.browserToolboxTemplateView ||= module.mountTemplateView(container, { mode: "settings" });
           await container.browserToolboxTemplateView.open();
         } catch (_) {

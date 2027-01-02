@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import * as ui from "../../../pages/tools/studio/shared/ui.js";
-import { mount } from "../../../pages/tools/studio/02/index.js";
+import { mount } from "../../../pages/tools/studio/code_format/index.js";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
 async function setup(test) {

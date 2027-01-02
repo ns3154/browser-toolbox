@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { exportLog, indexLog } from "../../../pages/tools/studio/12/model.js";
+import { exportLog, indexLog } from "../../../pages/tools/studio/log_view/model.js";
 import { JSDOM } from "jsdom";
 import * as files from "../../../pages/tools/studio/shared/files.js";
 import { LIMITS } from "../../../pages/tools/studio/shared/limits.js";

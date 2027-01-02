@@ -9,8 +9,8 @@ import {
   outputOptions,
   transition,
   visibleMasks,
-} from "../../../pages/tools/studio/18/editor.js";
-import { mount } from "../../../pages/tools/studio/18/index.js";
+} from "../../../pages/tools/studio/page_capture/editor.js";
+import { mount } from "../../../pages/tools/studio/page_capture/index.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
 import { createFrame, t } from "../../../pages/tools/studio/shared/ui.js";
 import { imagePoint, pixelBudget } from "../../../pages/tools/studio/shared/image/index.js";
@@ -574,7 +574,7 @@ Deno.test("18 DOM 受控平台夹具，键盘编辑、未激活拦截、复核�
 
 Deno.test("18 暗色映射静态契约，提示、进度、徽标与阴影使用工作台语义色和外容器", async () => {
   const css = await Deno.readTextFile(
-    new URL("../../../pages/tools/studio/18/style.css", import.meta.url),
+    new URL("../../../pages/tools/studio/page_capture/style.css", import.meta.url),
   );
   for (
     const token of [

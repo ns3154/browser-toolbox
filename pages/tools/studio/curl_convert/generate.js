@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { generatePython } from "../02/python.js";
+import { generatePython } from "../code_format/python.js";
 import { checkedCode, prepareTransfer } from "../shared/handoff/slice.js";
 import { assertInputBudget } from "../shared/limits.js";
 import { address, jsonBody, MASK, requireSafe, safePair, sensitive } from "./privacy.js";

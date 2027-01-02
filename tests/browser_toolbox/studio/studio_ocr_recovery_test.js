@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { deepStrictEqual as equal, rejects, throws } from "node:assert/strict";
-import { createOcrEngine } from "../../../pages/tools/studio/21/engine/index.js";
-import { loadModel } from "../../../pages/tools/studio/21/engine/model.js";
-import { MODEL_DATA } from "../../../pages/tools/studio/21/engine/model_data.js";
+import { createOcrEngine } from "../../../pages/tools/studio/image_ocr/engine/index.js";
+import { loadModel } from "../../../pages/tools/studio/image_ocr/engine/model.js";
+import { MODEL_DATA } from "../../../pages/tools/studio/image_ocr/engine/model_data.js";
 import { LIMITS } from "../../../pages/tools/studio/shared/limits.js";
 import { damagedSource, peaks } from "../../e2e/studio/offline/recovery.js";
 

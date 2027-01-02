@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { detect, format, runFormat } from "../../../pages/tools/studio/02/format.js";
-import { adapters, highlight } from "../../../pages/tools/studio/02/highlight.js";
+import { detect, format, runFormat } from "../../../pages/tools/studio/code_format/format.js";
+import { adapters, highlight } from "../../../pages/tools/studio/code_format/highlight.js";
 import { placeholderOffsets, scanMysql } from "../../../pages/tools/studio/shared/mysql/index.js";
-import { checkTarget, createDraft } from "../../../pages/tools/studio/02/draft.js";
+import { checkTarget, createDraft } from "../../../pages/tools/studio/code_format/draft.js";
 
 const method = "// 计算订单合计\nint sum(int a,int b){return a+b;}";
 const cases = {
@@ -159,7 +159,7 @@ Deno.test("02 SQL 单词边界、负数、变量与命名参数保真，未知�
   }
 });
 
-import { generatePython, reflowPython } from "../../../pages/tools/studio/02/python.js";
+import { generatePython, reflowPython } from "../../../pages/tools/studio/code_format/python.js";
 Deno.test("02 Python 仅复排完全一致的占位符样例，保留有序重复参数和转义", () => {
   const request = {
     method: "POST",
@@ -210,7 +210,7 @@ Deno.test("02 XML 不接收未声明实体和损坏属性，Java 保留泛型注
 });
 
 Deno.test("02a 只标出同一方法实际新增的单个形参", async () => {
-  const { addedParameter } = await import("../../../pages/tools/studio/02/options.js");
+  const { addedParameter } = await import("../../../pages/tools/studio/code_format/options.js");
   assert.equal(addedParameter(method, "int sum(int a, int c, int b){return a+b+c;}"), "c");
   assert.equal(addedParameter("void f(){}", "void f(String title){}"), "title");
   for (

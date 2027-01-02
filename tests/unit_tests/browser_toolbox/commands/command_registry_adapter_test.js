@@ -14,7 +14,7 @@ import "../../../../lib/browser_toolbox/settings/settings_migrations.js";
 import "../../../../lib/browser_toolbox/settings/settings_storage.js";
 import "../../../../lib/browser_toolbox/settings/vimium_settings_adapter.js";
 import "../../../../lib/browser_toolbox/settings/settings_repository.js";
-import "../../../../pages/binding_editor.js";
+import "../../../../pages/settings/binding_editor.js";
 
 context("Command registry adapter", () => {
   should("执行契约独立声明，旧隐式标记不能改变执行位置", () => {

@@ -31,7 +31,7 @@ export function inspect(row) {
   const id = main?.dataset.toolId;
   const loaded = [...document.querySelectorAll("link[data-studio-style]")].some((link) =>
     link.dataset.studioStyle === row.id &&
-    link.href.endsWith("/studio/" + row.key + "/style.css") && link.sheet?.cssRules.length
+    link.href.endsWith("/studio/" + row.id.replace(".", "_") + "/style.css") && link.sheet?.cssRules.length
   );
   check(
     loaded && id === row.id && main.querySelector("#tool-workspace")?.childElementCount,

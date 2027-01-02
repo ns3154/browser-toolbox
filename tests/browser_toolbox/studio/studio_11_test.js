@@ -2,9 +2,9 @@
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
 import assert from "node:assert/strict";
-import { parseCurl } from "../../../pages/tools/studio/11/parse.js";
-import { edited, generate, MASK, reconcile, rows } from "../../../pages/tools/studio/11/generate.js";
-import { generatePython, reflowPython } from "../../../pages/tools/studio/02/python.js";
+import { parseCurl } from "../../../pages/tools/studio/curl_convert/parse.js";
+import { edited, generate, MASK, reconcile, rows } from "../../../pages/tools/studio/curl_convert/generate.js";
+import { generatePython, reflowPython } from "../../../pages/tools/studio/code_format/python.js";
 import { prepareTransfer } from "../../../pages/tools/studio/shared/handoff/slice.js";
 const languages = ["javascript", "python", "java"];
 const run = (s, lang = "javascript") => generate(parseCurl(s), new Map(), lang);
@@ -133,8 +133,8 @@ Deno.test("11 重名行的冲突位置、修订和恢复", () => {
 });
 
 import { checkedCode } from "../../../pages/tools/studio/shared/handoff/slice.js";
-import { review } from "../../../pages/tools/studio/11/generate.js";
-import { runFormat } from "../../../pages/tools/studio/02/format.js";
+import { review } from "../../../pages/tools/studio/curl_convert/generate.js";
+import { runFormat } from "../../../pages/tools/studio/code_format/format.js";
 Deno.test("11 同一份完整请求通过 B 独立检查及 02 真实排版，改坏任何出口拒绝", () => {
   for (const language of languages) {
     const parsed = parseCurl(sample);
@@ -247,7 +247,7 @@ Deno.test("11 常见头、双敏感 Cookie 名、重名有序合并及分号滥�
   }
 });
 Deno.test("11 三语占位请求按 02 真实模块 Worker 消息格式排版，拒绝 Python 改稿", async () => {
-  const worker = new Worker(new URL("../../../pages/tools/studio/02/worker.js", import.meta.url), {
+  const worker = new Worker(new URL("../../../pages/tools/studio/code_format/worker.js", import.meta.url), {
     type: "module",
   });
   function format(slice) {
@@ -334,7 +334,7 @@ import {
   offsets,
   retained,
   translate,
-} from "../../../pages/tools/studio/11/source.js";
+} from "../../../pages/tools/studio/curl_convert/source.js";
 Deno.test("11V 前后多处遮盖、换行、不同长度与选区差量", () => {
   const raw =
     "curl 'https://example.test/?token=abc&limit=2&password=123456789012345' \\\n -H 'Authorization: Bearer xyz'";
@@ -369,7 +369,7 @@ Deno.test("11V 没有输入前通知也保留修改区域外的前缀和后缀",
   });
 });
 
-import { applyKeyEdit, keyEdit } from "../../../pages/tools/studio/11/source.js";
+import { applyKeyEdit, keyEdit } from "../../../pages/tools/studio/curl_convert/source.js";
 Deno.test("11W 只用数字和布尔坐标往返公开键，拒绝跨入新旧任一遮盖段", () => {
   const before = "curl 'https://example.test/?limit=20&token=abc='";
   const at = before.indexOf("limit");

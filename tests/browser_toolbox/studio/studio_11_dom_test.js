@@ -4,8 +4,8 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
 import * as ui from "../../../pages/tools/studio/shared/ui.js";
-import { mount } from "../../../pages/tools/studio/11/index.js";
-import { mount as mount02 } from "../../../pages/tools/studio/02/index.js";
+import { mount } from "../../../pages/tools/studio/curl_convert/index.js";
+import { mount as mount02 } from "../../../pages/tools/studio/code_format/index.js";
 const tick = () => new Promise((r) => setTimeout(r, 10));
 const fixture = (n = 2) =>
   "curl 'https://name:Z9m5Q6@example.test/orders?limit=" + n +

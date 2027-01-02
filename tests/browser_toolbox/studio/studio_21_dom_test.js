@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import * as ui from "../../../pages/tools/studio/shared/ui.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
-import { mount } from "../../../pages/tools/studio/21/index.js";
+import { mount } from "../../../pages/tools/studio/image_ocr/index.js";
 import { pixelBudget } from "../../../pages/tools/studio/shared/image/index.js";
 const tick = () => new Promise((resolve) => setTimeout(resolve, 8));
 const raw = "订单编号 ORD-1O42\n订单金额 ¥ 120.00", correct = raw.replace("1O42", "1042");

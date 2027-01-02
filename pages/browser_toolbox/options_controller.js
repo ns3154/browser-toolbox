@@ -7,7 +7,7 @@ import "../../lib/browser_toolbox/settings/configuration_client.js";
 import "../../lib/i18n.js";
 import "../../lib/browser_toolbox/shared/value_utils.js";
 import "../../lib/browser_toolbox/settings/settings_storage.js";
-import "../settings_error_formatter.js";
+import "../settings/settings_error_formatter.js";
 import {
   applyOptionsLanguage,
   bindOptionsForm,
@@ -15,7 +15,7 @@ import {
   maintainNewTabUrlView,
   setFormFromSettings,
   showValidationErrors,
-} from "../options_form.js";
+} from "../settings/options_form.js";
 import {
   formatLegacyBackupFields,
   formatLegacyBackupPreview,

@@ -2,7 +2,7 @@
 import { deepStrictEqual as eq, ok, rejects } from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { crc32, deflateSync } from "node:zlib";
-import { mount } from "../../../pages/tools/studio/19/index.js";
+import { mount } from "../../../pages/tools/studio/color_pick/index.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
 import * as ui from "../../../pages/tools/studio/shared/ui.js";
 import { pixelBudget } from "../../../pages/tools/studio/shared/image/index.js";

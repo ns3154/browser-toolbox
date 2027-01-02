@@ -9,7 +9,7 @@ import "../../../../lib/browser_toolbox/shared/regex_safety.js";
 import "../../../../lib/browser_toolbox/runtime/module_registry.js";
 import "../../../../lib/browser_toolbox/settings/settings_schema.js";
 import "../../../../lib/browser_toolbox/settings/site_rule_matcher.js";
-import "../../../../pages/site_rules_editor.js";
+import "../../../../pages/settings/site_rules_editor.js";
 
 context("Site rules editor", () => {
   let editor;

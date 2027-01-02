@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 公开页面仅在完成父文档授权后处理短期选区，动作均等待来源文档逐次许可。
-import "../lib/i18n.js";
-import "../lib/browser_toolbox/shared/theme.js";
-import * as messenger from "./ui_component_messenger.js";
+import "../../lib/i18n.js";
+import "../../lib/browser_toolbox/shared/theme.js";
+import * as messenger from "../ui_component_messenger.js";
 
 const main = document.getElementById("selection");
 const i18n = globalThis.BrowserToolboxI18n;
@@ -415,12 +415,12 @@ function send(action, variant) {
 async function ensureCore() {
   if (!loadPromise) {
     loadPromise = (async () => {
-      await import("../lib/browser_toolbox/tools/document_formatters.js");
-      await import("./tools/json_tool.js");
-      await import("./tools/codec_tool.js");
-      await import("./tools/time_tool.js");
-      await import("../lib/browser_toolbox/tools/smart_selection.js");
-      await import("../lib/browser_toolbox/tools/selection_quote.js");
+      await import("../../lib/browser_toolbox/tools/document_formatters.js");
+      await import("../tools/json_tool.js");
+      await import("../tools/codec_tool.js");
+      await import("../tools/time_tool.js");
+      await import("../../lib/browser_toolbox/tools/smart_selection.js");
+      await import("../../lib/browser_toolbox/tools/selection_quote.js");
     })();
   }
   return loadPromise;
@@ -508,7 +508,7 @@ async function openWorkbench(data) {
   };
   const current = () => session === s && s.workbench === workbench;
   try {
-    const module = await import("./tools/index.js");
+    const module = await import("../tools/index.js");
     if (!current()) return;
     workbench.module = module;
     const ok = await module.mountSelectionWorkbench({

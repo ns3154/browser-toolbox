@@ -171,7 +171,7 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
       "background_scripts/browser_toolbox/markdown/markdown_capture.js": "// 合成授权模块",
       "background_scripts/browser_toolbox/markdown/markdown_jobs.js": "// 合成任务模块",
       "lib/browser_toolbox/tools/markdown_contract.js": "// 合成契约",
-      "pages/tab_list.css": "/* 合成标签列表样式 */",
+      "pages/tab_list/tab_list.css": "/* 合成标签列表样式 */",
       "LICENSE": "GPL-3.0-or-later",
       "LICENSES/MIT-Vimium.txt": "MIT",
       "LICENSES/MIT-shoulda.txt": "MIT",
@@ -254,7 +254,7 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
         const manifest = JSON.parse(manifestText);
         for (
           const file of Object.keys(files).filter((file) =>
-            file.includes("markdown") || file === "pages/tab_list.css"
+            file.includes("markdown") || file === "pages/tab_list/tab_list.css"
           )
         ) {
           assert(entries.includes(file), `运行时包缺少 Markdown 文件：${file}`);

@@ -4,7 +4,7 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { lines } from "../../e2e/studio/12/fixture.js";
 import * as ui from "../../../pages/tools/studio/shared/ui.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
-import { mount } from "../../../pages/tools/studio/14/index.js";
+import { mount } from "../../../pages/tools/studio/data_mask/index.js";
 
 const secret = "lin@example.com";
 const text = [lines[11], ...lines.slice(17, 22)].join("\n");

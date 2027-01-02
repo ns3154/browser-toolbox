@@ -702,7 +702,7 @@ Deno.test({
     });
     try {
       const css = await Deno.readTextFile(
-        new URL("../../../pages/smart_selection_page.css", import.meta.url),
+        new URL("../../../pages/smart_selection/smart_selection_page.css", import.meta.url),
       );
       const page = await browser.newPage();
       await page.setViewport({ width: 190, height: 500, deviceScaleFactor: 1 });
@@ -814,7 +814,7 @@ Deno.test({
         new URL("../../../pages/vomnibar_page.css", import.meta.url),
       );
       const command = await Deno.readTextFile(
-        new URL("../../../pages/command_center.css", import.meta.url),
+        new URL("../../../pages/command_center/command_center.css", import.meta.url),
       );
       const messages = {};
       for (const locale of ["en", "zh_CN", "zh_TW", "ja", "es"]) {

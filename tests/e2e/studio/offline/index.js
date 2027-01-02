@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { orderPage } from "../18/fixture.js";
 import { corrections } from "../21/correction.js";
+import { toolId } from "../shared/plan.js";
 
-const engine = "/pages/tools/studio/21/engine/";
-const heavy = /\/studio\/(?:\d\d\/|shared\/(?:mysql|image)\/)|\.(?:wasm|traineddata)$/;
+const engine = "/pages/tools/studio/image_ocr/engine/";
+const heavy = /\/studio\/(?:shared\/(?:mysql|image)\/|(?!shared\/|catalog\/)[a-z][a-z0-9_]*\/)|\.(?:wasm|traineddata)$/;
 
 async function recognize(ctx, png) {
   const { page } = ctx;
@@ -119,16 +120,16 @@ export async function run(ctx) {
       offline: !navigator.onLine,
       populated: !!document.querySelector(".studio-board")?.childElementCount,
       styles: [...document.styleSheets].filter((s) => s.href).map((s) => new URL(s.href).pathname)
-        .filter((p) => /\/studio\/\d\d\/style\.css$/.test(p)),
+        .filter((p) => /\/studio\/(?!shared\/|catalog\/)[a-z][a-z0-9_]*\/style\.css$/.test(p)),
     }));
-    const prefix = "/pages/tools/studio/" + id + "/";
+    const prefix = "/pages/tools/studio/" + toolId(id).replace(".", "_") + "/";
     ctx.equal(
       state,
       { offline: true, populated: true, styles: [prefix + "style.css"] },
       id + " 离线工作台与专属样式",
     );
     ctx.equal(
-      requests.filter((p) => /\/studio\/\d\d\/index\.js$/.test(p)),
+      requests.filter((p) => /\/studio\/(?!shared\/|catalog\/)[a-z][a-z0-9_]*\/index\.js$/.test(p)),
       [prefix + "index.js"],
       id + " 只加载当前工具入口",
     );

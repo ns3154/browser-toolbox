@@ -28,7 +28,7 @@ const menuPattern = 'documentUrlPatterns: ["http://*/*", "https://*/*"],';
 if (
   auditNetworkLines("background_scripts/browser_toolbox/tools/tool_context_menu_manager.js", menuPattern)
     .findings.length ||
-  !auditNetworkLines("pages/smart_selection_page.js", menuPattern).findings.length ||
+  !auditNetworkLines("pages/smart_selection/smart_selection_page.js", menuPattern).findings.length ||
   !auditNetworkLines(
     "background_scripts/browser_toolbox/tools/tool_context_menu_manager.js",
     `${menuPattern} fetch(other);`,
@@ -40,7 +40,7 @@ const embeddedTemplate =
   'const response = await fetch(chrome.runtime.getURL("pages/tools/index.html"), { signal: session.controller.signal });';
 if (
   auditNetworkLines("pages/tools/index.js", embeddedTemplate).findings.length ||
-  !auditNetworkLines("pages/smart_selection_page.js", embeddedTemplate).findings.length ||
+  !auditNetworkLines("pages/smart_selection/smart_selection_page.js", embeddedTemplate).findings.length ||
   !auditNetworkLines(
     "pages/tools/index.js",
     embeddedTemplate.replace("pages/tools/index.html", "other.html"),

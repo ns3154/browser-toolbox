@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
-import { mount } from "../../../pages/tools/studio/03/index.js";
+import { mount } from "../../../pages/tools/studio/text_batch/index.js";
 import * as ui from "../../../pages/tools/studio/shared/ui.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
 import { guard, inspectTransfer } from "../../../pages/tools/studio/shared/dialogs.js";
@@ -538,7 +538,7 @@ Deno.test("03V 自定义单名单保留独立复制、实际步骤、未应用�
   }));
 
 Deno.test("03V 用 07 真实提取列分别接收至 A、B，保留列号和原序", async () => {
-  const { extract } = await import("../../../pages/tools/studio/07/extract.js");
+  const { extract } = await import("../../../pages/tools/studio/json_extract/extract.js");
   const { slice } = extract({
     text: JSON.stringify({ orders: [1042, 1048, 1042, 1051].map((id, i) => ({ other: i, id })) }),
     paths: ["$.orders[*].other", "$.orders[*].id"],

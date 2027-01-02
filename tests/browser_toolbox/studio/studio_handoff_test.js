@@ -548,9 +548,9 @@ Deno.test("列交接保留缺失、空字符串、空值、原始行号和长整
 import {
   defaults as batchDefaults,
   receive as receiveColumn,
-} from "../../../pages/tools/studio/03/model.js";
+} from "../../../pages/tools/studio/text_batch/model.js";
 import { columnSlice, MISSING } from "../../../pages/tools/studio/shared/data/json.js";
-import { generatePython } from "../../../pages/tools/studio/02/python.js";
+import { generatePython } from "../../../pages/tools/studio/code_format/python.js";
 
 for (const value of [null, "", "甲\r乙", "甲\n乙", "甲\r\n乙"]) {
   Deno.test("D 单项列保真 " + JSON.stringify(value), () => {

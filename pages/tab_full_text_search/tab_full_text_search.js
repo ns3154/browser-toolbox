@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import "../lib/browser_toolbox/tools/smart_selection.js";
+import "../../lib/browser_toolbox/tools/smart_selection.js";
 import {
   acceptPage,
   beginRetry,
@@ -14,7 +14,7 @@ import {
   stopSession,
   validateQuery,
   visibleBlocks,
-} from "./tab_full_text_search/state.js";
+} from "./state.js";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];

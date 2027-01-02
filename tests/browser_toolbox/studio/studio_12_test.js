@@ -11,9 +11,9 @@ import {
   lineAt,
   readRows,
   selection,
-} from "../../../pages/tools/studio/12/model.js";
-import { readSource } from "../../../pages/tools/studio/12/reader.js";
-import { mount } from "../../../pages/tools/studio/12/index.js";
+} from "../../../pages/tools/studio/log_view/model.js";
+import { readSource } from "../../../pages/tools/studio/log_view/reader.js";
+import { mount } from "../../../pages/tools/studio/log_view/index.js";
 import { LIMITS } from "../../../pages/tools/studio/shared/limits.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
 import * as ui from "../../../pages/tools/studio/shared/ui.js";

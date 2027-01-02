@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { mount } from "../../../pages/tools/studio/05/index.js";
+import { mount } from "../../../pages/tools/studio/cron_expression/index.js";
 import * as ui from "../../../pages/tools/studio/shared/ui.js";
 import { guard } from "../../../pages/tools/studio/shared/dialogs.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";

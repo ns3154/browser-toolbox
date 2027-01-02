@@ -7,9 +7,9 @@ import {
   draft,
   lengthOf,
   output,
-} from "../../../pages/tools/studio/21/document.js";
-import { readPixels } from "../../../pages/tools/studio/21/engine/reader.js";
-import { loadModel } from "../../../pages/tools/studio/21/engine/model.js";
+} from "../../../pages/tools/studio/image_ocr/document.js";
+import { readPixels } from "../../../pages/tools/studio/image_ocr/engine/reader.js";
+import { loadModel } from "../../../pages/tools/studio/image_ocr/engine/model.js";
 import { samples, unpack } from "./studio_ocr_engine_pixels.js";
 
 Deno.test("21 真模型与固定像素，四种语言模式，不经过替身", async () => {

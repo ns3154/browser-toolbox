@@ -1,22 +1,22 @@
-import "../lib/browser_toolbox/shared/value_utils.js";
-import "../lib/browser_toolbox/tools/tool_contract.js";
-import "../lib/browser_toolbox/tools/tool_registry.js";
-import "../lib/browser_toolbox/tools/tool_registry_validator.js";
-import "../lib/browser_toolbox/settings/settings_schema.js";
-import "../lib/browser_toolbox/shared/regex_safety.js";
-import "../lib/browser_toolbox/runtime/module_registry.js";
-import "../lib/browser_toolbox/settings/settings_validator.js";
-import "../lib/browser_toolbox/settings/site_rule_matcher.js";
-import "../lib/browser_toolbox/settings/settings_policy.js";
-import "../lib/browser_toolbox/settings/settings_migrations.js";
-import "../lib/browser_toolbox/settings/settings_storage.js";
-import "../lib/browser_toolbox/settings/vimium_settings_adapter.js";
-import "../lib/browser_toolbox/settings/settings_repository.js";
-import { buildLinkOutput, inspectDisplayLink } from "../lib/browser_toolbox/links/smart_links.js";
-import { loadLinkPreferences, saveLinkPreferences } from "../lib/browser_toolbox/links/link_preferences.js";
-import { createLinkCopy } from "./link_copy.js";
-import { canKeepLoadingRow, duplicateGroups, groupInDisplayOrder, invalidateSnapshot, loadingPlaceholder, matchesSnapshot, selectableTab, selectedScope, similarGroups, snapshot, updateSelection, visibleTab } from "./tab_list/model.js";
-import { mountWorkspace } from "./tab_list/workspace.js";
+import "../../lib/browser_toolbox/shared/value_utils.js";
+import "../../lib/browser_toolbox/tools/tool_contract.js";
+import "../../lib/browser_toolbox/tools/tool_registry.js";
+import "../../lib/browser_toolbox/tools/tool_registry_validator.js";
+import "../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../lib/browser_toolbox/shared/regex_safety.js";
+import "../../lib/browser_toolbox/runtime/module_registry.js";
+import "../../lib/browser_toolbox/settings/settings_validator.js";
+import "../../lib/browser_toolbox/settings/site_rule_matcher.js";
+import "../../lib/browser_toolbox/settings/settings_policy.js";
+import "../../lib/browser_toolbox/settings/settings_migrations.js";
+import "../../lib/browser_toolbox/settings/settings_storage.js";
+import "../../lib/browser_toolbox/settings/vimium_settings_adapter.js";
+import "../../lib/browser_toolbox/settings/settings_repository.js";
+import { buildLinkOutput, inspectDisplayLink } from "../../lib/browser_toolbox/links/smart_links.js";
+import { loadLinkPreferences, saveLinkPreferences } from "../../lib/browser_toolbox/links/link_preferences.js";
+import { createLinkCopy } from "../popup/link_copy.js";
+import { canKeepLoadingRow, duplicateGroups, groupInDisplayOrder, invalidateSnapshot, loadingPlaceholder, matchesSnapshot, selectableTab, selectedScope, similarGroups, snapshot, updateSelection, visibleTab } from "./model.js";
+import { mountWorkspace } from "./workspace.js";
 
 // 旧搜索入口继续使用相同的模糊算法；界面只对已隔离和安全处理的字段调用它。
 function fuzzyScoreNormalized(source, needle) {
@@ -1415,7 +1415,7 @@ export function createPage(api, options = {}) {
       if (!organizer) {
         loadingOrganizer = true;
         try {
-          const { createOrganizer } = await import("./tab_list/organize.js");
+          const { createOrganizer } = await import("./organize.js");
           if (owner !== context || destroyed || guard?.changed) return;
           organizer = createOrganizer({
             api, generation, message, windowLabel, safeFor, element, localIcon, organize, locateSource,

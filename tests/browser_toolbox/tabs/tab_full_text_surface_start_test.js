@@ -102,7 +102,7 @@ Deno.test("启动中可停止，迟到回复不影响新启动，失败不复活
       new dom.window.Event("submit", { bubbles: true, cancelable: true }),
     );
   try {
-    await import("../../../pages/tab_full_text_search.js?surface-start-test");
+    await import("../../../pages/tab_full_text_search/tab_full_text_search.js?surface-start-test");
     await waitFor(() =>
       calls.some((item) => item.action === "init") &&
       doc.querySelector("#search-scope").value === "current" &&
@@ -253,7 +253,7 @@ async function focusFixture(name, { focused = true, visible = true, delayed = fa
   for (const [key, value] of Object.entries(globals)) {
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   }
-  await import(`../../../pages/tab_full_text_search.js?focus-test-${name}`);
+  await import(`../../../pages/tab_full_text_search/tab_full_text_search.js?focus-test-${name}`);
   await waitFor(() => Boolean(respondInit));
   return {
     doc,

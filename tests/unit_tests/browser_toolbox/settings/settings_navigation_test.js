@@ -4,8 +4,8 @@
  */
 import * as testHelper from "../../test_helper.js";
 import "../../../../lib/i18n.js";
-import "../../../../pages/settings_sections.js";
-import "../../../../pages/settings_navigation.js";
+import "../../../../pages/settings/settings_sections.js";
+import "../../../../pages/settings/settings_navigation.js";
 
 context("BrowserToolbox settings navigation", () => {
   let navigation;

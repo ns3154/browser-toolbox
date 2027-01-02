@@ -10,9 +10,9 @@ import {
   delta,
   files,
   resize,
-} from "../../../pages/tools/studio/20/model.js";
-import { receiver } from "../../../pages/tools/studio/20/receive.js";
-import { mount } from "../../../pages/tools/studio/20/index.js";
+} from "../../../pages/tools/studio/image_compress/model.js";
+import { receiver } from "../../../pages/tools/studio/image_compress/receive.js";
+import { mount } from "../../../pages/tools/studio/image_compress/index.js";
 import * as ui from "../../../pages/tools/studio/shared/ui.js";
 import { createLifecycle } from "../../../pages/tools/studio/shared/lifecycle.js";
 import { checkBatch, pixelBudget } from "../../../pages/tools/studio/shared/image/index.js";

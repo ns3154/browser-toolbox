@@ -19,47 +19,47 @@ const roots = [
   "content_scripts/vomnibar.js",
   "content_scripts/marks.js",
   "pages/vomnibar_page.js",
-  "pages/action.js",
+  "pages/popup/action.js",
   "pages/action.html",
-  "pages/action.css",
-  "pages/action_links.js",
-  "pages/popup_context.js",
-  "pages/popup_renderer.js",
-  "pages/popup_layout.css",
-  "pages/popup_layout_builder.js",
-  "pages/command_center.js",
+  "pages/popup/action.css",
+  "pages/popup/action_links.js",
+  "pages/popup/popup_context.js",
+  "pages/popup/popup_renderer.js",
+  "pages/popup/popup_layout.css",
+  "pages/popup/popup_layout_builder.js",
+  "pages/command_center/command_center.js",
   "pages/command_center.html",
-  "pages/command_center.css",
-  "pages/command_center_page.js",
+  "pages/command_center/command_center.css",
+  "pages/command_center/command_center_page.js",
   "pages/command_panel_page.html",
-  "pages/command_panel_page.js",
+  "pages/command_center/command_panel_page.js",
   "pages/smart_selection_page.html",
-  "pages/smart_selection_page.js",
-  "pages/smart_selection_page.css",
+  "pages/smart_selection/smart_selection_page.js",
+  "pages/smart_selection/smart_selection_page.css",
   "pages/highlight_input.html",
   "pages/highlight_input.js",
   "pages/tab_full_text_search.html",
-  "pages/tab_full_text_search.css",
-  "pages/tab_full_text_search.js",
+  "pages/tab_full_text_search/tab_full_text_search.css",
+  "pages/tab_full_text_search/tab_full_text_search.js",
   "pages/tab_full_text_search",
-  "pages/tool_settings.js",
-  "pages/tool_settings.css",
-  "pages/binding_editor.js",
+  "pages/settings/tool_settings.js",
+  "pages/settings/tool_settings.css",
+  "pages/settings/binding_editor.js",
   "pages/browser_toolbox",
   "pages/ui_component_messenger.js",
   "pages/hud_page.js",
-  "pages/mouse_options.js",
+  "pages/settings/mouse_options.js",
   "pages/mouse_options.html",
-  "pages/gesture_editor.css",
-  "pages/tab_list.js",
+  "pages/settings/gesture_editor.css",
+  "pages/tab_list/tab_list.js",
   "pages/tab_list.html",
-  "pages/tab_list.css",
+  "pages/tab_list/tab_list.css",
   "pages/tab_list",
-  "pages/link_copy.js",
-  "pages/link_copy.css",
-  "pages/link_share.js",
+  "pages/popup/link_copy.js",
+  "pages/popup/link_copy.css",
+  "pages/popup/link_share.js",
   "pages/link_share.html",
-  "pages/link_share.css",
+  "pages/popup/link_share.css",
   "pages/tools",
   "vendor/yaml.js",
   "vendor/qr",
@@ -77,17 +77,17 @@ const patterns = [
 // deno-fmt-ignore
 const allowed = [
   // 既有帮助链接、搜索示例和 SVG 命名空间只是静态内容，不属于网络调用。
-  { file: "pages/popup_renderer.js", text: "link.href = \"https://github.com/ns3154/browser-toolbox/blob/main/docs/permissions.md\";" },
+  { file: "pages/popup/popup_renderer.js", text: "link.href = \"https://github.com/ns3154/browser-toolbox/blob/main/docs/permissions.md\";" },
   { file: "pages/mouse_options.html", text: "<p data-i18n=\"searchStep1Desc\">One entry per line as \"keyword: search_url [name]\" (e.g. g: https://google.com/search?q=%s Google), then click Save settings.</p>" },
   { file: "pages/mouse_options.html", text: "placeholder=\"g: https://google.com/search?q=%s Google\"></textarea>" },
   { file: "pages/mouse_options.html", text: "<dd data-i18n=\"searchSyntaxFormatDesc\">Format: keyword: URL [display name] (e.g. g: https://google.com/search?q=%s Google). %s is replaced with the URL-encoded query, %S keeps the raw query, or it is appended if omitted.</dd>" },
-  { file: "pages/binding_editor.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
-  { file: "pages/tab_list.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
-  { file: "pages/gesture_editor.css", text: "background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%238D96AA' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E\");" },
+  { file: "pages/settings/binding_editor.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
+  { file: "pages/tab_list/tab_list.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
+  { file: "pages/settings/gesture_editor.css", text: "background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%238D96AA' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E\");" },
   { file: "background_scripts/browser_toolbox/tools/tool_context_menu_manager.js", text: 'documentUrlPatterns: ["http://*/*", "https://*/*"],' },
   // 原生菜单的匹配条件和受限页标题的本地校验占位地址均不会发起请求。
   { file: "background_scripts/browser_toolbox/tools/tool_context_menu_manager.js", text: 'documentUrlPatterns: ["http://*/*", "https://*/*"] }));' },
-  { file: "pages/tab_list.js", text: 'const checked = buildLinkOutput([{ title: tab.title, url: "https://restricted.invalid/" }], { format: "url", stripTracking: false, merge: false }).rows?.[0];' },
+  { file: "pages/tab_list/tab_list.js", text: 'const checked = buildLinkOutput([{ title: tab.title, url: "https://restricted.invalid/" }], { format: "url", stripTracking: false, merge: false }).rows?.[0];' },
   { file: "background_scripts/browser_toolbox/compat/completion_suggestions.js", text: "constructor({ fetcher = fetch, engines = adapters, now = Date.now, delay = null } = {}) {" },
   { file: "background_scripts/browser_toolbox/compat/completion_suggestions.js", text: "const response = await this.fetcher(engine.getUrl(sent), { signal: controller.signal });" },
   { file: "content_scripts/ui_component.js", text: "const response = await fetch(chrome.runtime.getURL(\"content_scripts/vimium.css\"));" },
@@ -109,9 +109,9 @@ const allowed = [
   { file: "lib/browser_toolbox/tools/tool_icons.js", text: "const svg = documentRef.createElementNS(\"http://www.w3.org/2000/svg\", \"svg\");" },
   { file: "lib/browser_toolbox/tools/tool_icons.js", text: "const path = documentRef.createElementNS(\"http://www.w3.org/2000/svg\", \"path\");" },
   { file: "content_scripts/document_formatter/document_formatter.js", text: "const HTML_NAMESPACE = \"http://www.w3.org/1999/xhtml\";" },
-  { file: "pages/mouse_options.js", text: "const svg = document.createElementNS(\"http://www.w3.org/2000/svg\", \"svg\");" },
-  { file: "pages/mouse_options.js", text: "const path = document.createElementNS(\"http://www.w3.org/2000/svg\", \"path\");" },
-  { file: "pages/mouse_options.js", text: "pattern: \"https://example.com/*\"," },
+  { file: "pages/settings/mouse_options.js", text: "const svg = document.createElementNS(\"http://www.w3.org/2000/svg\", \"svg\");" },
+  { file: "pages/settings/mouse_options.js", text: "const path = document.createElementNS(\"http://www.w3.org/2000/svg\", \"path\");" },
+  { file: "pages/settings/mouse_options.js", text: "pattern: \"https://example.com/*\"," },
 ];
 const archiveRequestFile = "pages/tools/markdown/attachments.js";
 // deno-fmt-ignore
@@ -125,12 +125,12 @@ const legacyCssFetch = "fetch(url).then(async (response) => {";
 const embeddedWorkbenchFile = "pages/tools/index.js";
 // deno-fmt-ignore
 const embeddedWorkbenchFetch = 'const response = await fetch(chrome.runtime.getURL("pages/tools/index.html"), { signal: session.controller.signal });';
-const commandPanelFile = "pages/command_panel_page.js";
+const commandPanelFile = "pages/command_center/command_panel_page.js";
 const commandPanelFetch =
   'fetch(chrome.runtime.getURL("pages/command_center.html")).then((response) => response.text()),';
 
 // 只允许编辑器插入无主机的 Markdown 模板。连同本地包装函数和分支边界精确匹配。
-const markdownEdit = "pages/tools/studio/01/edit.js";
+const markdownEdit = "pages/tools/studio/markdown_edit/edit.js";
 const linkTemplate = [
   "  const wrap = (a, b = a) => edit(start, end, a + fill + b, a.length, fill.length);",
   '  if (kind === "Bold") return wrap("**");',
@@ -166,7 +166,7 @@ function fetchCode(r, url, headers, body) {
 function javaCode(r, url, headers, body) {`.split("\n");
 
 function exampleLine(file, lines) {
-  if (file !== "pages/tools/studio/11/generate.js") return -1;
+  if (file !== "pages/tools/studio/curl_convert/generate.js") return -1;
   const start = lines.indexOf(requestExample[0]);
   if (start < 0 || !requestExample.every((line, offset) => lines[start + offset] === line)) {
     return -1;
@@ -186,7 +186,7 @@ export function auditNetworkLines(file, contents) {
   // 仅编辑器工具栏的单个 SVG 元素使用此命名空间，重复声明仍须审计。
   const iconNamespace =
     'const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");';
-  const iconLine = file === "pages/tools/studio/01/index.js"
+  const iconLine = file === "pages/tools/studio/markdown_edit/index.js"
     ? lines.findIndex((line) => line.trim() === iconNamespace)
     : -1;
   if (file === markdownEdit) {

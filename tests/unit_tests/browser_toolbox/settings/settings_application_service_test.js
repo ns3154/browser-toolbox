@@ -6,7 +6,7 @@ import "../../test_helper.js";
 import "../../../../lib/browser_toolbox/shared/value_utils.js";
 import "../../../../lib/browser_toolbox/settings/settings_schema.js";
 import "../../../../lib/browser_toolbox/settings/settings_migrations.js";
-import "../../../../pages/settings_commit_coordinator.js";
+import "../../../../pages/settings/settings_commit_coordinator.js";
 import "../../../../lib/browser_toolbox/settings/settings_application_service.js";
 
 context("Settings application service", () => {

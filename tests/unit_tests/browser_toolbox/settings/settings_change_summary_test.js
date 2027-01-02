@@ -3,7 +3,7 @@
  * 测试输入为新旧设置快照，输出为稳定的差异路径和摘要断言。
  */
 import "../../test_helper.js";
-import "../../../../pages/settings_change_summary.js";
+import "../../../../pages/settings/settings_change_summary.js";
 
 context("Settings change summary", () => {
   const summary = () => globalThis.BrowserToolboxSettingsChangeSummary;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { highlight } from "../02/highlight.js";
+import { highlight } from "../code_format/highlight.js";
 import { LIMITS } from "../shared/limits.js";
 export const languages = {
   javascript: "JavaScript Fetch",

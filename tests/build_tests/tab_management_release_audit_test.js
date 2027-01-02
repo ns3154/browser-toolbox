@@ -9,12 +9,12 @@ const newFiles = [
   "background_scripts/browser_toolbox/tabs/tab_list_origin.js",
   "lib/browser_toolbox/links/link_preferences.js",
   "lib/browser_toolbox/links/smart_links.js",
-  "pages/action_links.js",
-  "pages/link_copy.css",
-  "pages/link_copy.js",
-  "pages/link_share.css",
+  "pages/popup/action_links.js",
+  "pages/popup/link_copy.css",
+  "pages/popup/link_copy.js",
+  "pages/popup/link_share.css",
   "pages/link_share.html",
-  "pages/link_share.js",
+  "pages/popup/link_share.js",
   "pages/tab_list/model.js",
 ];
 
@@ -46,7 +46,7 @@ Deno.test("菜单匹配和受限标题占位只放行指定文件中的完整行
       original: "https://*/*",
     },
     {
-      file: "pages/tab_list.js",
+      file: "pages/tab_list/tab_list.js",
       line:
         'const checked = buildLinkOutput([{ title: tab.title, url: "https://restricted.invalid/" }], { format: "url", stripTracking: false, merge: false }).rows?.[0];',
       changed: "https://unexpected.invalid/",
@@ -57,7 +57,7 @@ Deno.test("菜单匹配和受限标题占位只放行指定文件中的完整行
     const source = await Deno.readTextFile(file);
     assert.ok(source.split("\n").some((current) => current.trim() === line), file);
     assert.deepEqual(auditNetworkLines(file, line).findings, []);
-    assert.ok(auditNetworkLines("pages/action_links.js", line).findings.length);
+    assert.ok(auditNetworkLines("pages/popup/action_links.js", line).findings.length);
     assert.ok(auditNetworkLines(file, line.replace(original, changed)).findings.length);
     assert.ok(auditNetworkLines(file, `${line} fetch("/unexpected");`).findings.length);
     assert.ok(auditNetworkLines(file, `${line}\nfetch("/unexpected");`).findings.length);

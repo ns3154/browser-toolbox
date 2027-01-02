@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { infer } from "../../../pages/tools/studio/08/infer.js";
-import { archive, generate, version } from "../../../pages/tools/studio/08/generate.js";
+import { infer } from "../../../pages/tools/studio/json_entity/infer.js";
+import { archive, generate, version } from "../../../pages/tools/studio/json_entity/generate.js";
 import { LIMITS } from "../../../pages/tools/studio/shared/limits.js";
 import { fixes, multi, sample, unusual } from "../../e2e/studio/08/fixtures.js";
 function repaired(model) {

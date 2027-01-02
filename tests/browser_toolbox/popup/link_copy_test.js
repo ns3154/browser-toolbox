@@ -2,7 +2,7 @@
 // 所有来源、DOM 和剪贴板均为内存替身；不启动浏览器或触碰系统剪贴板。
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import { createLinkCopy } from "../../../pages/link_copy.js";
+import { createLinkCopy } from "../../../pages/popup/link_copy.js";
 
 const messages = {
   linkCopyCopied: "已复制 {count} 条{format}链接，已去除 {removed} 个跟踪参数。",

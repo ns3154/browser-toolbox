@@ -48,7 +48,7 @@ const mouse = [
 ];
 const rules = [
   // 单个工具也可能是联动的上游或下游。共享加载、设置和路由仍回退全量。
-  [/^pages\/tools\/studio\/(?:0[1-9]|1[0-9]|2[01])\//, [
+  [/^pages\/tools\/studio\/(?!shared\/|catalog\/)[a-z][a-z0-9_]*\//, [
     "studio",
     "quick_tools",
     "local_tools",
@@ -65,9 +65,9 @@ const rules = [
   [/^pages\/tools\/markdown[\/_]/, markdownFlows],
   [/^(?:background_scripts|content_scripts)\/browser_toolbox\/markdown\//, markdownFlows],
   [/^lib\/browser_toolbox\/tools\/markdown_/, markdownFlows],
-  [/^pages\/(?:tab_list[.\/]|link_(?:copy|share)\.)/, tabs],
+  [/^pages\/(?:tab_list[.\/]|popup\/link_(?:copy|share)\.)/, tabs],
   [/^background_scripts\/browser_toolbox\/(?:tabs\/(?:tab_batch[._]|tab_list_origin\.)|page_actions\/link_share\.)/, tabs],
-  [/^pages\/(?:smart_selection_page\.|tab_full_text_search[.\/])/, selection],
+  [/^pages\/(?:smart_selection_page\.|smart_selection\/|tab_full_text_search[.\/])/, selection],
   [
     /^(?:background_scripts|content_scripts)\/browser_toolbox\/(?:smart_selection\/|tabs\/tab_full_text_)/,
     selection,
@@ -80,7 +80,7 @@ const rules = [
   ]],
   [/^content_scripts\/mouse\//, mouse],
   [/^background_scripts\/browser_toolbox\/compat\/gesture_frame_coordinator\./, mouse],
-  [/^lib\/browser_toolbox\/shared\/gesture_lab\.|^pages\/gesture_editor\./, mouse],
+  [/^lib\/browser_toolbox\/shared\/gesture_lab\.|^pages\/settings\/gesture_editor\./, mouse],
 ];
 const docs =
   /^(?:(?:README(?:\.zh-CN)?|CONTRIBUTING|CHANGELOG|SECURITY|PRIVACY|TRADEMARK|PROJECT_CHARTER)\.md|docs\/.+\.md)$/;

@@ -3,7 +3,7 @@ import "../../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../../lib/browser_toolbox/tools/tool_registry.js";
 import "../../../../lib/browser_toolbox/protocol/command_definitions.js";
 import "../../../../lib/browser_toolbox/protocol/command_center.js";
-import "../../../../pages/settings_sections.js";
+import "../../../../pages/settings/settings_sections.js";
 
 context("Command center", () => {
   should("同词命中时保留命令与设置前缀顺序，工具别名优先于工具前缀", () => {

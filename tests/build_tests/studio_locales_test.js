@@ -14,7 +14,7 @@ import "../../lib/browser_toolbox/settings/settings_schema.js";
 import "../../pages/tools/tool_loader.js";
 import { validateLaunch } from "../../pages/tools/studio/shared/handoff/transaction.js";
 import { factories, styles } from "../../pages/tools/studio/shared/modules.js";
-import { format } from "../../pages/tools/studio/01/edit.js";
+import { format } from "../../pages/tools/studio/markdown_edit/edit.js";
 import { t } from "../../pages/tools/studio/shared/ui.js";
 
 const studio = "pages/tools/studio/";
@@ -58,7 +58,7 @@ Deno.test("五语逐键切换，核对注册表、页面按需目录、占位符
 });
 
 Deno.test("Markdown 无主机链接和图片仅写入正文，网络规则拒绝变体", async () => {
-  const file = studio + "01/edit.js";
+  const file = studio + "markdown_edit/edit.js";
   const source = await Deno.readTextFile(file);
   for (const kind of ["Link", "Image"]) {
     assert.equal(
@@ -68,7 +68,7 @@ Deno.test("Markdown 无主机链接和图片仅写入正文，网络规则拒绝
   }
   const check = (text) => auditNetworkLines(file, text).findings.length;
   assert.equal(check(source), 0);
-  assert(auditNetworkLines(studio + "02/edit.js", source).findings.length);
+  assert(auditNetworkLines(studio + "code_format/edit.js", source).findings.length);
   for (
     const other of [
       source.replace("https://", "https://example.test"),
@@ -115,31 +115,31 @@ Deno.test("工具资源、按需模块和 Worker 在审计及两个归档范围�
   }
   for (
     const name of [
-      "05/cron.js",
-      "06/compare.js",
-      "06/editor.js",
-      "06/results.js",
-      "06/window.js",
-      "06/worker.js",
-      "08/infer.js",
-      "08/generate.js",
-      "08/view.js",
-      "08/worker.js",
-      "12/index_worker.js",
-      "12/list.js",
-      "12/model.js",
-      "12/reader.js",
-      "11/source.js",
-      "13/worker.js",
-      "14/task.js",
-      "14/worker.js",
-      "17/index.js",
-      "20/receive.js",
-      "20/view.js",
-      "02/worker.js",
+      "cron_expression/cron.js",
+      "json_diff/compare.js",
+      "json_diff/editor.js",
+      "json_diff/results.js",
+      "json_diff/window.js",
+      "json_diff/worker.js",
+      "json_entity/infer.js",
+      "json_entity/generate.js",
+      "json_entity/view.js",
+      "json_entity/worker.js",
+      "log_view/index_worker.js",
+      "log_view/list.js",
+      "log_view/model.js",
+      "log_view/reader.js",
+      "curl_convert/source.js",
+      "sql_restore/worker.js",
+      "data_mask/task.js",
+      "data_mask/worker.js",
+      "page_outline/index.js",
+      "image_compress/receive.js",
+      "image_compress/view.js",
+      "code_format/worker.js",
       "shared/regex/worker.js",
-      "21/engine/worker.js",
-      "21/engine/model_data.js",
+      "image_ocr/engine/worker.js",
+      "image_ocr/engine/model_data.js",
       "shared/handoff/slice.js",
     ]
   ) requireFile(studio + name);
@@ -168,9 +168,9 @@ Deno.test("工具资源、按需模块和 Worker 在审计及两个归档范围�
       "local-development/验收/记录.json",
       studio + "local-development/input.json",
       studio + "capture.log",
-      studio + "18/capture.png",
-      studio + "21/input.txt",
-      studio + "01/draft.md",
+      studio + "page_capture/capture.png",
+      studio + "image_ocr/input.txt",
+      studio + "markdown_edit/draft.md",
       studio + "shared/image/debug.json",
     ]
   ) {
@@ -183,7 +183,7 @@ Deno.test("工具资源、按需模块和 Worker 在审计及两个归档范围�
 });
 
 Deno.test("编辑器图标只使用唯一的 SVG 命名空间声明，网络调用和其他路径仍拒绝", async () => {
-  const file = studio + "01/index.js";
+  const file = studio + "markdown_edit/index.js";
   const source = await Deno.readTextFile(file);
   const declaration = 'const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");';
   assert(source.includes(declaration));
@@ -197,7 +197,7 @@ Deno.test("编辑器图标只使用唯一的 SVG 命名空间声明，网络调�
       source.replace('"svg");', '"image");'),
     ]
   ) assert(auditNetworkLines(file, variant).findings.length);
-  assert(auditNetworkLines(studio + "02/index.js", source).findings.length);
+  assert(auditNetworkLines(studio + "code_format/index.js", source).findings.length);
 });
 
 Deno.test("五语动态选项、计数和网页提取面板按需下发", async () => {
@@ -251,11 +251,11 @@ Deno.test("五语动态选项、计数和网页提取面板按需下发", async 
 });
 
 Deno.test("请求转换的输出模板不能替代真实调用、换址或移至其他位置", async () => {
-  const file = studio + "11/generate.js";
+  const file = studio + "curl_convert/generate.js";
   const source = (await Deno.readTextFile(file)).replaceAll("\r\n", "\n");
   assert.deepEqual(auditNetworkLines(file, source).findings, []);
-  const { parseCurl } = await import("../../pages/tools/studio/11/parse.js");
-  const { generate } = await import("../../pages/tools/studio/11/generate.js");
+  const { parseCurl } = await import("../../pages/tools/studio/curl_convert/parse.js");
+  const { generate } = await import("../../pages/tools/studio/curl_convert/generate.js");
   const { slice } = generate(
     parseCurl("curl https://example.test/orders"),
     new Map(),
@@ -292,7 +292,7 @@ Deno.test("请求转换的输出模板不能替代真实调用、换址或移至
   check(source.replace("function fetchCode(", "function other("));
   check(source.replace(output, 'return "";') + "\n" + output);
   check(source + "\n" + output);
-  assert(auditNetworkLines(studio + "11/index.js", source).findings.length);
+  assert(auditNetworkLines(studio + "curl_convert/index.js", source).findings.length);
 });
 
 Deno.test("插入、代码美化、字段提取、请求和日志的五语动态值与控件", async () => {
@@ -426,10 +426,10 @@ Deno.test("Cron、JSON 对比与实体生成、日志使用本地分片，编译
   const modules = await Deno.readTextFile(studio + "shared/modules.js");
   for (
     const [id, folder] of Object.entries({
-      "cron.expression": "05",
-      "json.diff": "06",
-      "json.entity": "08",
-      "log.view": "12",
+      "cron.expression": "cron_expression",
+      "json.diff": "json_diff",
+      "json.entity": "json_entity",
+      "log.view": "log_view",
     })
   ) {
     assert.equal(styles[id], "studio/" + folder + "/style.css");

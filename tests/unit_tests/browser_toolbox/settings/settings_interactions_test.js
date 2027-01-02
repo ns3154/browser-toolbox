@@ -19,20 +19,20 @@ import "../../../../lib/browser_toolbox/settings/site_rule_matcher.js";
 import "../../../../lib/browser_toolbox/settings/settings_policy.js";
 import "../../../../lib/browser_toolbox/settings/settings_migrations.js";
 import "../../../../content_scripts/mouse/direction_quantizer.js";
-import "../../../../pages/settings_draft.js";
-import "../../../../pages/settings_commit_coordinator.js";
+import "../../../../pages/settings/settings_draft.js";
+import "../../../../pages/settings/settings_commit_coordinator.js";
 import "../../../../lib/browser_toolbox/settings/settings_application_service.js";
-import "../../../../pages/settings_sections.js";
-import "../../../../pages/popup_renderer.js";
-import "../../../../pages/popup_layout_builder.js";
+import "../../../../pages/settings/settings_sections.js";
+import "../../../../pages/popup/popup_renderer.js";
+import "../../../../pages/popup/popup_layout_builder.js";
 import "../../../../lib/browser_toolbox/tools/tool_catalog.js";
-import "../../../../pages/tool_settings.js";
-import "../../../../pages/settings_navigation.js";
-import "../../../../pages/settings_change_summary.js";
-import "../../../../pages/settings_error_formatter.js";
-import "../../../../pages/site_rules_editor.js";
-import "../../../../pages/binding_editor.js";
-import "../../../../pages/settings_syntax.js";
+import "../../../../pages/settings/tool_settings.js";
+import "../../../../pages/settings/settings_navigation.js";
+import "../../../../pages/settings/settings_change_summary.js";
+import "../../../../pages/settings/settings_error_formatter.js";
+import "../../../../pages/settings/site_rules_editor.js";
+import "../../../../pages/settings/binding_editor.js";
+import "../../../../pages/settings/settings_syntax.js";
 
 context("设置页交互", () => {
   const origin = "https://docs.example.test";
@@ -152,7 +152,7 @@ context("设置页交互", () => {
       commit: async (request) => publish("save", request),
     });
     // 让每份独立文档都走一次真实脚本初始化，避免复用前一次的闭包、路由和草稿。
-    await import("../../../../pages/mouse_options.js?settings-test=" + ++pageNumber);
+    await import("../../../../pages/settings/mouse_options.js?settings-test=" + ++pageNumber);
     document.dispatchEvent(new win.Event("DOMContentLoaded"));
     await waitFor(() => find('[data-settings-ready="true"]'));
     await tick();

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { analyze, receive, renderOutput } from "../../../pages/tools/studio/14/model.js";
+import { analyze, receive, renderOutput } from "../../../pages/tools/studio/data_mask/model.js";
 import { lines } from "../../e2e/studio/12/fixture.js";
 import { INPUT_BYTES } from "../../../pages/tools/studio/shared/limits.js";
 
@@ -158,7 +158,7 @@ Deno.test("14 文本与日志双引号内转义及空格、同名凭证、未闭
   assert.equal(renderOutput(c, new Set([0])).output, 'note,x\r\n"one\r\ntwo",1\r\n已删,2');
   assert.deepEqual(c.hits.map((h) => h.line), [2, 4]);
 });
-import { calculate } from "../../../pages/tools/studio/14/task.js";
+import { calculate } from "../../../pages/tools/studio/data_mask/task.js";
 import { parseTable } from "../../../pages/tools/studio/shared/data/index.js";
 Deno.test("14 真实隔离线程重编码 CSV 和 TSV 合法替代值、双引号和制表符、主动中止", async () => {
   for (const [format, delimiter] of [["Csv", ","], ["Tsv", "\t"]]) {

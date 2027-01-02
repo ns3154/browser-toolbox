@@ -1066,7 +1066,7 @@ try {
       JSON.stringify(await selectedIds(list)) === JSON.stringify([first.id]),
     `复制成功应保留选择和列表位置，只显示无障碍轻提示：${JSON.stringify({ beforeCopy, afterCopy })}`);
     const oversized = await list.evaluate(async () => {
-      const { createLinkCopy } = await import(chrome.runtime.getURL("pages/link_copy.js"));
+      const { createLinkCopy } = await import(chrome.runtime.getURL("pages/popup/link_copy.js"));
       const instance = createLinkCopy({ scope: "single", incognito: false });
       const items = [{
         title: "长地址",
@@ -1098,7 +1098,7 @@ try {
       "超过 1 MiB 必须阻止复制且不得静默截断",
     );
     const risk = await list.evaluate(async () => {
-      const { createLinkCopy } = await import(chrome.runtime.getURL("pages/link_copy.js"));
+      const { createLinkCopy } = await import(chrome.runtime.getURL("pages/popup/link_copy.js"));
       const instance = createLinkCopy({ scope: "single", incognito: false });
       const items = [
         { title: "正常", url: "https://example.test/ok" },

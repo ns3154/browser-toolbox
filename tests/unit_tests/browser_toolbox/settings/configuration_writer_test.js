@@ -12,7 +12,7 @@ import "../../../../lib/browser_toolbox/shared/regex_safety.js";
 import "../../../../lib/browser_toolbox/runtime/module_registry.js";
 import "../../../../lib/browser_toolbox/settings/settings_validator.js";
 import "../../../../lib/browser_toolbox/shared/popup_blocks.js";
-import "../../../../pages/popup_layout_builder.js";
+import "../../../../pages/popup/popup_layout_builder.js";
 import "../../../../lib/browser_toolbox/settings/settings_migrations.js";
 import "../../../../content_scripts/mouse/cursor_controller.js";
 import "../../../../lib/browser_toolbox/settings/settings_storage.js";

@@ -146,7 +146,7 @@ globalThis.requestAnimationFrame = () => ++requestAnimationFrameCalls;
 
 await import("../../content_scripts/mouse/gesture_overlay.js");
 await import("../../content_scripts/mouse/mouse_controller.js");
-await import("../../pages/tab_list.js");
+await import("../../pages/tab_list/tab_list.js");
 
 const metrics = {};
 const controller = new BrowserToolboxMouseController(firstDocument.document);

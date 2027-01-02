@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import "../lib/i18n.js";
-import "../lib/browser_toolbox/shared/theme.js";
+import "../../lib/i18n.js";
+import "../../lib/browser_toolbox/shared/theme.js";
 import { createLinkCopy } from "./link_copy.js";
 
 const status = document.getElementById("status");

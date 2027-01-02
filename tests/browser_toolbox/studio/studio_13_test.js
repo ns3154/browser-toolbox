@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { output, parameters, restore } from "../../../pages/tools/studio/13/restore.js";
-import { documents, incoming } from "../../../pages/tools/studio/13/document.js";
+import { output, parameters, restore } from "../../../pages/tools/studio/sql_restore/restore.js";
+import { documents, incoming } from "../../../pages/tools/studio/sql_restore/document.js";
 import {
   ambiguous,
   complex,
@@ -11,7 +11,7 @@ import {
   sql,
 } from "../../e2e/studio/13/fixture.js";
 import { lines } from "../../e2e/studio/12/fixture.js";
-import { indexLog, selection } from "../../../pages/tools/studio/12/model.js";
+import { indexLog, selection } from "../../../pages/tools/studio/log_view/model.js";
 import { LIMITS } from "../../../pages/tools/studio/shared/limits.js";
 
 const run = (a, b) => restore("Preparing: " + a + "\nParameters: " + b).groups[0];

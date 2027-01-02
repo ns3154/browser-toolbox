@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import "../../unit_tests/test_chrome_stubs.js";
 import { withView } from "../../e2e/studio/journeyChecks/view.js";
-import { mount } from "../../../pages/tools/studio/02/index.js";
+import { mount } from "../../../pages/tools/studio/code_format/index.js";
 import { receiveSelection } from "../../../pages/tools/studio/shared/transfer.js";
 
 globalThis.isUnitTests = true;

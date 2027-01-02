@@ -4,7 +4,7 @@ import "../../../../lib/browser_toolbox/settings/settings_schema.js";
 import "../../../../lib/browser_toolbox/runtime/module_registry.js";
 import "../../../../lib/browser_toolbox/settings/settings_validator.js";
 import "../../../../lib/browser_toolbox/settings/settings_migrations.js";
-import "../../../../pages/settings_change_summary.js";
+import "../../../../pages/settings/settings_change_summary.js";
 
 context("Settings migrations", () => {
   should("migrate three schema generations sequentially", () => {

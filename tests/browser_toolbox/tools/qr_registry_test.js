@@ -22,7 +22,7 @@ import "../../../background_scripts/browser_toolbox/tools/tool_launcher.js";
 import "../../../background_scripts/browser_toolbox/tools/tool_context_menu_manager.js";
 import { SmartSelectionCoordinator } from "../../../background_scripts/browser_toolbox/smart_selection/smart_selection_coordinator.js";
 import "../../../lib/browser_toolbox/tools/tool_catalog.js";
-import "../../../pages/tool_settings.js";
+import "../../../pages/settings/tool_settings.js";
 import "../../../pages/tools/tool_runtime.js";
 import "../../../pages/tools/json_tool.js";
 import "../../../pages/tools/tool_loader.js";

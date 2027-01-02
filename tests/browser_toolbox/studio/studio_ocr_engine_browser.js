@@ -16,7 +16,7 @@ export async function checkOcr(page, probe) {
   }
   const report = await page.evaluate(async (inputs) => {
     const { createOcrEngine } = await import(
-      chrome.runtime.getURL("pages/tools/studio/21/engine/index.js")
+      chrome.runtime.getURL("pages/tools/studio/image_ocr/engine/index.js")
     );
     const engine = createOcrEngine();
     const decode = ({ width, height, rgba }) => ({

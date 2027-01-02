@@ -10,7 +10,7 @@ import "../../../../background_scripts/browser_toolbox/commands/command_registry
 import "../../../../background_scripts/browser_toolbox/commands/browser_command_adapter.js";
 import "../../../../background_scripts/browser_toolbox/commands/command_dispatcher.js";
 import "../../../../background_scripts/browser_toolbox/commands/document_authority.js";
-import "../../../../pages/tab_list.js";
+import "../../../../pages/tab_list/tab_list.js";
 import "../../../../lib/settings.js";
 import "../../../../lib/keyboard_utils.js";
 import "../../../../content_scripts/mode.js";
@@ -21,7 +21,7 @@ import "../../../../content_scripts/vomnibar.js";
 import "../../../../content_scripts/mode_normal.js";
 import { defaultKeyMappings, KeyMappingsParser } from "../../../../background_scripts/commands.js";
 import { handleCommandPanel } from "../../../../background_scripts/browser_toolbox/commands/command_panel.js";
-import { captureFullTextPopupSource } from "../../../../pages/command_center.js";
+import { captureFullTextPopupSource } from "../../../../pages/command_center/command_center.js";
 
 context("标签全文搜索入口", () => {
   should("精确 ft 排序、自定义映射与严格命令上下文", () => {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 公开的 iframe 只在已核验的私有端口发来激活消息后加载面板。
-import * as messenger from "./ui_component_messenger.js";
+import * as messenger from "../ui_component_messenger.js";
 
 let interactionId, closingId, panel, loading, lastHeight;
 async function createPanel() {

@@ -1,5 +1,5 @@
 import "../../test_helper.js";
-import "../../../../pages/settings_error_formatter.js";
+import "../../../../pages/settings/settings_error_formatter.js";
 
 context("Settings error formatter", () => {
   should("本机备份和扩展存储配额不足时显示对应提示", () => {
