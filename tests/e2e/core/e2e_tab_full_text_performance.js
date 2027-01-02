@@ -946,10 +946,22 @@ try {
   failure = error;
 } finally {
   report.finishedAt = new Date().toISOString();
-  await Promise.race([
-    server.shutdown().catch(() => {}),
-    pause(5000).then(() => serverAbort.abort()),
-  ]);
+  let shutdownTimer;
+  try {
+    await Promise.race([
+      server.shutdown().catch(() => {}),
+      new Promise((resolve) => {
+        shutdownTimer = setTimeout(() => {
+          try {
+            serverAbort.abort();
+          } catch (_) { /* 服务已关闭。 */ }
+          resolve();
+        }, 5000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(shutdownTimer);
+  }
   if (reportPath) {
     await Deno.writeTextFile(reportPath, `${JSON.stringify(report, null, 2)}\n`, {
       createNew: true,

@@ -80,7 +80,8 @@ jobs:
       - name: 安装归档工具和 Chrome for Testing 依赖
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl zip unzip xvfb fonts-noto-cjk libnss3 libatk-bridge2.0-0 libx11-xcb1 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libasound2t64
+          sudo apt-get install -y curl zip unzip xvfb locales fonts-noto-cjk libnss3 libatk-bridge2.0-0 libx11-xcb1 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libasound2t64
+          sudo locale-gen zh_CN.UTF-8
           CFT_VERSION="153.0.8010.52"
           CFT_DIR="$HOME/.cache/puppeteer/chrome/linux-${CFT_VERSION}"
           CFT_ZIP="$(mktemp -t chrome-linux64.XXXXXX.zip)"

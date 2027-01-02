@@ -12,9 +12,9 @@ context("BrowserToolbox DOM integration", () => {
     const popup = await loadMarkup("../../pages/action.html");
     const main = popup.querySelector("main#bt-popup-root");
     assert.isTrue(Boolean(main));
-    assert.isTrue(Boolean(popup.querySelector('link[href="popup_layout.css"]')));
-    assert.isTrue(Boolean(popup.querySelector('link[href="action.css"]')));
-    assert.isTrue(Boolean(popup.querySelector('script[src="action.js"][type="module"]')));
+    assert.isTrue(Boolean(popup.querySelector('link[href="popup/popup_layout.css"]')));
+    assert.isTrue(Boolean(popup.querySelector('link[href="popup/action.css"]')));
+    assert.isTrue(Boolean(popup.querySelector('script[src="popup/action.js"][type="module"]')));
     assert.isTrue(popup.querySelector("#browser-toolbox-site-details") === null);
     assert.isTrue(popup.querySelector("#exclusion-rule-template") === null);
   });

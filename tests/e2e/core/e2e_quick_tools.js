@@ -289,7 +289,24 @@ export async function startBrowser(excludedPort, extraArgs = [], connector = pup
     signal.throwIfAborted();
     userDataDir = await Deno.makeTempDir({ prefix: "browser-toolbox-quick-tools-profile-" });
     signal.throwIfAborted();
+    // Linux 下 Chromium 的 chrome.i18n.getUILanguage() 读取 LANGUAGE/LANG 而非 --lang 参数。
+    const langArg = extraArgs.find((arg) => typeof arg === "string" && arg.startsWith("--lang="));
+    const langCode = langArg ? langArg.slice("--lang=".length).trim() : "";
+    const linuxLocaleEnv =
+      Deno.build.os === "linux" && /^[a-zA-Z]{2,3}(?:[-_][a-zA-Z0-9]{2,4})*$/.test(langCode)
+        ? (() => {
+          const posix = langCode.replaceAll("-", "_");
+          const base = posix.split("_")[0];
+          return {
+            LANGUAGE: base !== posix ? `${posix}:${base}` : posix,
+            LANG: `${posix}.UTF-8`,
+            LC_MESSAGES: `${posix}.UTF-8`,
+            LC_ALL: "",
+          };
+        })()
+        : undefined;
     process = new Deno.Command(executablePath, {
+      ...(linuxLocaleEnv ? { env: linuxLocaleEnv } : {}),
       args: [
         ...(headless ? ["--headless=new"] : []),
         ...extraArgs,

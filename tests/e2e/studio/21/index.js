@@ -318,7 +318,7 @@ async function controlled(ctx, click, wait, shot, value, select) {
       globalThis.Worker = class extends Native {
         constructor(url, opts) {
           super(url, opts);
-          if (!String(url).endsWith("/21/engine/worker.js")) return;
+          if (!String(url).endsWith("/image_ocr/engine/worker.js")) return;
           super.terminate();
           this.postMessage = () =>
             queueMicrotask(() => {
