@@ -3,7 +3,7 @@
  * 测试输入为模块元数据，输出为模块清单和默认状态断言。
  */
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/module_registry.js";
+import "../../../../lib/browser_toolbox/runtime/module_registry.js";
 
 context("BrowserToolbox module registry", () => {
   should("keep site-rule and session capabilities aligned", () => {

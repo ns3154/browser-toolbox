@@ -1,12 +1,12 @@
 import "../lib/chrome_api_stubs.js";
 import "../lib/utils.js";
 import "../lib/dom_utils.js";
-import "../lib/browser_toolbox/configuration_client.js";
+import "../lib/browser_toolbox/settings/configuration_client.js";
 import "../lib/settings.js";
 import "../lib/keyboard_utils.js";
 import "../lib/find_mode_history.js";
-import "../lib/browser_toolbox/runtime_plan.js";
-import "../lib/browser_toolbox/theme.js";
+import "../lib/browser_toolbox/runtime/runtime_plan.js";
+import "../lib/browser_toolbox/shared/theme.js";
 import * as UIComponentMessenger from "./ui_component_messenger.js";
 
 let findMode = null;
@@ -30,7 +30,7 @@ async function prepareFindHistory() {
   await BrowserToolboxUIAuthorization.ready;
   if (usesOwnModule("ui")) return;
   if (usesIndependentFind()) {
-    await import("../lib/browser_toolbox/find_history.js");
+    await import("../lib/browser_toolbox/runtime/find_history.js");
     findHistory = new BrowserToolboxFindHistory();
     globalThis.addEventListener("pagehide", () => findHistory.destroy(), { once: true });
   }

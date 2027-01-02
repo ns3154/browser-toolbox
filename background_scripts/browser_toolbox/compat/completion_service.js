@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 组件身份由调用边界提供；退出后的缓存仅由同一存活Native所有者重新租用。
-import * as model from "../../lib/browser_toolbox/completion_model.js";
-import { parseConfig } from "../user_search_engines.js";
+import * as model from "../../../lib/browser_toolbox/runtime/completion_model.js";
+import { parseConfig } from "../../user_search_engines.js";
 import { Suggestions } from "./completion_suggestions.js";
 
 export class CompletionSession {

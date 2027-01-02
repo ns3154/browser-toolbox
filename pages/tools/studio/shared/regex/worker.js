@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import "../../../../../lib/browser_toolbox/regex_safety.js";
+import "../../../../../lib/browser_toolbox/shared/regex_safety.js";
 import { byteLength, diagnostic, LIMITS } from "../limits.js";
 
 // 只在补一个右圆括号即可编译且能唯一定位的情况下给出修复建议。

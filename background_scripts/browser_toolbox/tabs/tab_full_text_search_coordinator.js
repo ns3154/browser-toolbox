@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 搜索数据只在当前端口会话内存中保存；目标由浏览器原生文档身份授权。
-import { SelectionClips } from "./selection_clips.js";
+import { SelectionClips } from "../smart_selection/selection_clips.js";
 
 const UI_PORT = "browser-toolbox.tab-full-text-search.v1";
 const SCANNER_PORT = "browser-toolbox.tab-full-text-search.scanner.v1";
 const POPUP_FOCUS_PORT = "browser-toolbox.tab-full-text-search.popup-focus.v1";
 const UI_PAGE = "pages/tab_full_text_search.html";
-const SCANNER = "content_scripts/browser_toolbox/tab_full_text_scanner.js";
+const SCANNER = "content_scripts/browser_toolbox/tabs/tab_full_text_scanner.js";
 const HANDOFF_LIMIT = 30000;
 // 沿用结果页倒计时的一秒刻度，识别整秒级逆向偏移，不给墙钟期限加时。
 const IDLE_CLOCK_STEP = 1000;

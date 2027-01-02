@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { buildLinkOutput } from "../lib/browser_toolbox/smart_links.js";
+import { buildLinkOutput } from "../lib/browser_toolbox/links/smart_links.js";
 import {
   loadLinkPreferences,
   saveLinkPreferences,
-} from "../lib/browser_toolbox/link_preferences.js";
+} from "../lib/browser_toolbox/links/link_preferences.js";
 import { createLinkCopy } from "./link_copy.js";
 
 const formats = new Set(["url", "title", "markdown"]);

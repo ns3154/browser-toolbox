@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { openUrlInNewTab } from "../tab_operations.js";
+import { openUrlInNewTab } from "../../tab_operations.js";
 
 async function resolveDestinations(url, options) {
   if (url) return [url];

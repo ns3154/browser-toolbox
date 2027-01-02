@@ -1574,7 +1574,7 @@ context("BrowserToolbox action page V6", () => {
   });
 
   should("P2-3 & P2-4 & UI-03: PopupLayoutBuilder blocks 25-codepoint/control-char labels, syncs table row highlight, and clears history on save", async () => {
-    await import("../../../../lib/browser_toolbox/popup_blocks.js");
+    await import("../../../../lib/browser_toolbox/shared/popup_blocks.js");
     await import("../../../../pages/popup_renderer.js");
     await import("../../../../pages/popup_layout_builder.js");
     const host = document.createElement("div");

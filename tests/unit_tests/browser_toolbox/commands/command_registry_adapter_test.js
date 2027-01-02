@@ -1,19 +1,19 @@
 import "../../test_helper.js";
 import { JSDOM } from "jsdom";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
-import "../../../../lib/browser_toolbox/settings_schema.js";
-import "../../../../lib/browser_toolbox/regex_safety.js";
-import "../../../../lib/browser_toolbox/module_registry.js";
-import "../../../../lib/browser_toolbox/browser_startup.js";
-import "../../../../lib/browser_toolbox/settings_validator.js";
-import "../../../../lib/browser_toolbox/site_rule_matcher.js";
-import "../../../../lib/browser_toolbox/settings_policy.js";
-import "../../../../background_scripts/browser_toolbox/command_registry_adapter.js";
-import "../../../../background_scripts/browser_toolbox/settings_migrations.js";
-import "../../../../background_scripts/browser_toolbox/settings_storage.js";
-import "../../../../background_scripts/browser_toolbox/vimium_settings_adapter.js";
-import "../../../../background_scripts/browser_toolbox/settings_repository.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../../../lib/browser_toolbox/shared/regex_safety.js";
+import "../../../../lib/browser_toolbox/runtime/module_registry.js";
+import "../../../../lib/browser_toolbox/runtime/browser_startup.js";
+import "../../../../lib/browser_toolbox/settings/settings_validator.js";
+import "../../../../lib/browser_toolbox/settings/site_rule_matcher.js";
+import "../../../../lib/browser_toolbox/settings/settings_policy.js";
+import "../../../../background_scripts/browser_toolbox/commands/command_registry_adapter.js";
+import "../../../../lib/browser_toolbox/settings/settings_migrations.js";
+import "../../../../lib/browser_toolbox/settings/settings_storage.js";
+import "../../../../lib/browser_toolbox/settings/vimium_settings_adapter.js";
+import "../../../../lib/browser_toolbox/settings/settings_repository.js";
 import "../../../../pages/binding_editor.js";
 
 context("Command registry adapter", () => {

@@ -9,8 +9,8 @@ import "../../lib/i18n.js";
 import "../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../lib/browser_toolbox/tools/tool_registry.js";
 import "../../lib/browser_toolbox/tools/tool_catalog.js";
-import "../../lib/browser_toolbox/value_utils.js";
-import "../../lib/browser_toolbox/settings_schema.js";
+import "../../lib/browser_toolbox/shared/value_utils.js";
+import "../../lib/browser_toolbox/settings/settings_schema.js";
 import "../../pages/tools/tool_loader.js";
 import { validateLaunch } from "../../pages/tools/studio/shared/handoff/transaction.js";
 import { factories, styles } from "../../pages/tools/studio/shared/modules.js";
@@ -24,7 +24,7 @@ Deno.test("五语逐键切换，核对注册表、页面按需目录、占位符
   const { locales } = await synchronizeCatalogs({ check: true });
   assert.deepEqual(locales.sort(), ["en", "es", "ja", "zh_CN", "zh_TW"]);
   const i18n = globalThis.BrowserToolboxI18n;
-  const content = await Deno.readTextFile("lib/browser_toolbox/content_i18n.js");
+  const content = await Deno.readTextFile("lib/browser_toolbox/shared/content_i18n.js");
   const previous = i18n.locale();
   try {
     for (const locale of [...locales, "en"]) {
@@ -100,8 +100,8 @@ Deno.test("工具资源、按需模块和 Worker 在审计及两个归档范围�
     assert(files.has(file), file);
     assert(isRuntimeFile(file) && isSourceFile(file), file);
   };
-  requireFile("content_scripts/browser_toolbox/studio_outline.js");
-  requireFile("content_scripts/browser_toolbox/tool_page_source_session.js");
+  requireFile("content_scripts/browser_toolbox/page_actions/studio_outline.js");
+  requireFile("content_scripts/browser_toolbox/page_actions/tool_page_source_session.js");
   assert.equal(registry.STUDIO_IDS.length, 21);
   for (const id of registry.STUDIO_IDS) {
     assert.equal(typeof factories[id], "function", id);
@@ -202,7 +202,7 @@ Deno.test("编辑器图标只使用唯一的 SVG 命名空间声明，网络调�
 
 Deno.test("五语动态选项、计数和网页提取面板按需下发", async () => {
   const i18n = globalThis.BrowserToolboxI18n;
-  const content = await Deno.readTextFile("lib/browser_toolbox/content_i18n.js");
+  const content = await Deno.readTextFile("lib/browser_toolbox/shared/content_i18n.js");
   const previous = i18n.locale();
   try {
     for (const locale of ["zh_CN", "zh_TW", "en", "ja", "es"]) {

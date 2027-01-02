@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { buildLinkOutput, inspectDisplayLink } from "../../lib/browser_toolbox/smart_links.js";
+import { buildLinkOutput, inspectDisplayLink } from "../../lib/browser_toolbox/links/smart_links.js";
 import { selectableTab } from "./model.js";
 
 export const LIMITS = Object.freeze({

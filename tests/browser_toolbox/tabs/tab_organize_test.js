@@ -4,7 +4,7 @@ import { JSDOM } from "jsdom";
 import "../../unit_tests/test_chrome_stubs.js";
 import { createPage } from "../../../pages/tab_list.js";
 import { WORKSPACE_KEY } from "../../../pages/tab_list/workspace_data.js";
-import { inspectDisplayLink } from "../../../lib/browser_toolbox/smart_links.js";
+import { inspectDisplayLink } from "../../../lib/browser_toolbox/links/smart_links.js";
 import { batchProtection } from "../../../pages/tab_list/batch_client.js";
 import { duplicateGroups, similarGroups } from "../../../pages/tab_list/model.js";
 import {

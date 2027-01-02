@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 使用合成文档验证按需扫描、隐私边界、取消和来源复核。
 import { JSDOM } from "jsdom";
-import "../../../content_scripts/browser_toolbox/tab_full_text_scanner.js";
+import "../../../content_scripts/browser_toolbox/tabs/tab_full_text_scanner.js";
 
 const { createSession } = globalThis.BrowserToolboxTabFullTextScanner;
 const assert = (condition, message) => {

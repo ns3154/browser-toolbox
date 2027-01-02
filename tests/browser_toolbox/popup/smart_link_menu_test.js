@@ -11,7 +11,7 @@ import "../../../lib/browser_toolbox/tools/tool_registry.js";
 globalThis.chrome = {
   runtime: { id: "test", getURL: (path) => `chrome-extension://test/${path}` },
 };
-await import("../../../background_scripts/browser_toolbox/tool_context_menu_manager.js");
+await import("../../../background_scripts/browser_toolbox/tools/tool_context_menu_manager.js");
 const { ToolContextMenuManager, SMART_LINK_IDS } = globalThis.BrowserToolboxToolContextMenuManager;
 
 function menuFixture() {
@@ -312,7 +312,7 @@ Deno.test("无法读取文档身份或文档发生变化时显示无敏感数据
 });
 
 Deno.test("无输入的扩展提示页展示既有来源不可用文案", async () => {
-  const { LinkShare } = await import("../../../background_scripts/browser_toolbox/link_share.js");
+  const { LinkShare } = await import("../../../background_scripts/browser_toolbox/page_actions/link_share.js");
   menuFixture();
   const service = new LinkShare(chrome);
   const claim = service.claim({
@@ -673,7 +673,7 @@ Deno.test("菜单与实际分享模块接线：有回执直拷，无激活转预
     createdPage = { id: 42, url, windowId, incognito: false, active: true };
     return { ...createdPage };
   };
-  const { LinkShare } = await import("../../../background_scripts/browser_toolbox/link_share.js");
+  const { LinkShare } = await import("../../../background_scripts/browser_toolbox/page_actions/link_share.js");
   const share = new LinkShare(chrome, {
     message: (key) => key === "linkShareCopied" ? "Copied {format}; removed {removed}" : key,
   });
@@ -697,13 +697,13 @@ Deno.test("顶层复制页手势和自定义键绑定发送者文档，失效或
   const { state } = menuFixture();
   await import("../../../lib/utils.js");
   const { KeyMappingsParser } = await import("../../../background_scripts/commands.js");
-  await import("../../../lib/browser_toolbox/value_utils.js");
-  await import("../../../lib/browser_toolbox/command_invocation.js");
-  await import("../../../lib/browser_toolbox/message_protocol.js");
-  await import("../../../background_scripts/browser_toolbox/command_registry_adapter.js");
-  await import("../../../background_scripts/browser_toolbox/command_dispatcher.js");
-  await import("../../../background_scripts/browser_toolbox/browser_command_adapter.js");
-  const { LinkShare } = await import("../../../background_scripts/browser_toolbox/link_share.js");
+  await import("../../../lib/browser_toolbox/shared/value_utils.js");
+  await import("../../../lib/browser_toolbox/protocol/command_invocation.js");
+  await import("../../../lib/browser_toolbox/protocol/message_protocol.js");
+  await import("../../../background_scripts/browser_toolbox/commands/command_registry_adapter.js");
+  await import("../../../background_scripts/browser_toolbox/commands/command_dispatcher.js");
+  await import("../../../background_scripts/browser_toolbox/commands/browser_command_adapter.js");
+  const { LinkShare } = await import("../../../background_scripts/browser_toolbox/page_actions/link_share.js");
   const writes = [];
   chrome.tabs.sendMessage = async (_id, request, target) => {
     writes.push({ handler: request.handler, documentId: target.documentId });
@@ -761,13 +761,13 @@ Deno.test({
   name: "过期子框架手势不得转用同址新顶层文档",
   async fn() {
     const { state } = menuFixture();
-    await import("../../../lib/browser_toolbox/value_utils.js");
-    await import("../../../lib/browser_toolbox/command_invocation.js");
-    await import("../../../lib/browser_toolbox/message_protocol.js");
-    await import("../../../background_scripts/browser_toolbox/command_registry_adapter.js");
-    await import("../../../background_scripts/browser_toolbox/command_dispatcher.js");
-    await import("../../../background_scripts/browser_toolbox/browser_command_adapter.js");
-    const { LinkShare } = await import("../../../background_scripts/browser_toolbox/link_share.js");
+    await import("../../../lib/browser_toolbox/shared/value_utils.js");
+    await import("../../../lib/browser_toolbox/protocol/command_invocation.js");
+    await import("../../../lib/browser_toolbox/protocol/message_protocol.js");
+    await import("../../../background_scripts/browser_toolbox/commands/command_registry_adapter.js");
+    await import("../../../background_scripts/browser_toolbox/commands/command_dispatcher.js");
+    await import("../../../background_scripts/browser_toolbox/commands/browser_command_adapter.js");
+    const { LinkShare } = await import("../../../background_scripts/browser_toolbox/page_actions/link_share.js");
     state.frame.documentId = "new-top-document";
     state.tab.title = "重载后的页面";
     const writes = [];
@@ -801,9 +801,9 @@ Deno.test({
 
 Deno.test("后台拒绝不明或子框架来源，不查询顶层文档替代", async () => {
   const { state } = menuFixture();
-  await import("../../../lib/browser_toolbox/value_utils.js");
-  await import("../../../lib/browser_toolbox/command_invocation.js");
-  await import("../../../background_scripts/browser_toolbox/browser_command_adapter.js");
+  await import("../../../lib/browser_toolbox/shared/value_utils.js");
+  await import("../../../lib/browser_toolbox/protocol/command_invocation.js");
+  await import("../../../background_scripts/browser_toolbox/commands/browser_command_adapter.js");
   const adapter = new globalThis.BrowserToolboxBrowserCommandAdapter({});
   const opened = [], queried = [];
   chrome.webNavigation.getFrame = async (request) => {
@@ -838,9 +838,9 @@ Deno.test("后台拒绝不明或子框架来源，不查询顶层文档替代", 
 
 Deno.test("命令面板仅使用后台引用的文档，缺失时不借用发送者文档", async () => {
   const { state } = menuFixture();
-  await import("../../../lib/browser_toolbox/value_utils.js");
-  await import("../../../lib/browser_toolbox/command_invocation.js");
-  await import("../../../background_scripts/browser_toolbox/browser_command_adapter.js");
+  await import("../../../lib/browser_toolbox/shared/value_utils.js");
+  await import("../../../lib/browser_toolbox/protocol/command_invocation.js");
+  await import("../../../background_scripts/browser_toolbox/commands/browser_command_adapter.js");
   const adapter = new globalThis.BrowserToolboxBrowserCommandAdapter({});
   const opened = [];
   globalThis.BrowserToolboxLinkShare = {

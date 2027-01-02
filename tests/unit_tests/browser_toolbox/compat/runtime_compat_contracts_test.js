@@ -2,10 +2,10 @@
 import "../../test_helper.js";
 import "../../../../lib/settings.js";
 import "../../../../lib/keyboard_utils.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
-import "../../../../background_scripts/browser_toolbox/command_registry_adapter.js";
-import "../../../../lib/browser_toolbox/page_command_executor.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../../background_scripts/browser_toolbox/commands/command_registry_adapter.js";
+import "../../../../lib/browser_toolbox/runtime/page_command_executor.js";
 import { allCommands } from "../../../../background_scripts/all_commands.js";
 import { defaultKeyMappings, KeyMappingsParser } from "../../../../background_scripts/commands.js";
 import "../../../../content_scripts/mode.js";
@@ -24,7 +24,7 @@ context("命令契约的首次同步构造", () => {
     stub(globalThis, "Map", class extends OriginalMap {
       constructor(...args) { super(...args); allocations++; }
     });
-    await import("../../../../lib/browser_toolbox/command_definitions.js?startup-lazy");
+    await import("../../../../lib/browser_toolbox/protocol/command_definitions.js?startup-lazy");
     const definitions = BrowserToolboxCommandDefinitions;
     assert.equal(0, allocations);
     const first = definitions.getCommand("scrollDown");

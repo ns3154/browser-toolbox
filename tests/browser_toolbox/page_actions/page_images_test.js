@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import "../../../lib/browser_toolbox/tools/zip.js";
-import "../../../content_scripts/browser_toolbox/page_images.js";
+import "../../../content_scripts/browser_toolbox/page_actions/page_images.js";
 
 const tool = globalThis.BrowserToolboxPageImages;
 const png = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
@@ -151,7 +151,7 @@ function panelTest(name, test) {
 }
 
 Deno.test("重复注入图片脚本保持同一入口，注册时不需要页面环境", async () => {
-  await import("../../../content_scripts/browser_toolbox/page_images.js?second");
+  await import("../../../content_scripts/browser_toolbox/page_actions/page_images.js?second");
   assert.equal(globalThis.BrowserToolboxPageImages, tool);
 });
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 以全新对象和共享 session 存储模拟后台重启，不能依靠原进程内存 Map 通过。
 import "../../test_helper.js";
-import "../../../../background_scripts/browser_toolbox/request_ledger.js";
+import "../../../../background_scripts/browser_toolbox/commands/request_ledger.js";
 
 context("危险命令持久去重", () => {
   function storage() {

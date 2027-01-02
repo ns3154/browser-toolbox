@@ -3,11 +3,11 @@
  * 测试输入为两个设置域的快照，输出为组合、加载和提交结果断言。
  */
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/settings_schema.js";
-import "../../../../background_scripts/browser_toolbox/settings_migrations.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../../../lib/browser_toolbox/settings/settings_migrations.js";
 import "../../../../pages/settings_commit_coordinator.js";
-import "../../../../lib/browser_toolbox/settings_application_service.js";
+import "../../../../lib/browser_toolbox/settings/settings_application_service.js";
 
 context("Settings application service", () => {
   const api = () => globalThis.BrowserToolboxSettingsApplicationService;

@@ -2,12 +2,12 @@
 import { strict as assert } from "node:assert";
 import { runInContext } from "node:vm";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { placement } from "../../../background_scripts/browser_toolbox/tool_page_source_capture.js";
+import { placement } from "../../../background_scripts/browser_toolbox/page_actions/tool_page_source_capture.js";
 
 const source = (name) =>
   Deno.readTextFileSync(
     new URL(
-      "../../../content_scripts/browser_toolbox/tool_page_source_" + name + ".js",
+      "../../../content_scripts/browser_toolbox/page_actions/tool_page_source_" + name + ".js",
       import.meta.url,
     ),
   );

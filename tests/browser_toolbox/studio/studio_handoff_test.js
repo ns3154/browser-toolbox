@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
 import "../../../lib/browser_toolbox/tools/document_formatters.js";
-import { ToolHandoff } from "../../../background_scripts/browser_toolbox/tool_handoff.js";
+import { ToolHandoff } from "../../../background_scripts/browser_toolbox/tools/tool_handoff.js";
 import {
   createHandoff,
   prepareTransfer,

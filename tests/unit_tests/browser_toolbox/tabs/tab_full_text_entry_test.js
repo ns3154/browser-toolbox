@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 全文搜索入口不得携带查询、正文或任意 URL，也不能改变原有默认键位。
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
-import "../../../../lib/browser_toolbox/message_protocol.js";
-import "../../../../lib/browser_toolbox/command_center.js";
-import "../../../../lib/browser_toolbox/page_command_executor.js";
-import "../../../../background_scripts/browser_toolbox/command_registry_adapter.js";
-import "../../../../background_scripts/browser_toolbox/browser_command_adapter.js";
-import "../../../../background_scripts/browser_toolbox/command_dispatcher.js";
-import "../../../../background_scripts/browser_toolbox/document_authority.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../../lib/browser_toolbox/protocol/message_protocol.js";
+import "../../../../lib/browser_toolbox/protocol/command_center.js";
+import "../../../../lib/browser_toolbox/runtime/page_command_executor.js";
+import "../../../../background_scripts/browser_toolbox/commands/command_registry_adapter.js";
+import "../../../../background_scripts/browser_toolbox/commands/browser_command_adapter.js";
+import "../../../../background_scripts/browser_toolbox/commands/command_dispatcher.js";
+import "../../../../background_scripts/browser_toolbox/commands/document_authority.js";
 import "../../../../pages/tab_list.js";
 import "../../../../lib/settings.js";
 import "../../../../lib/keyboard_utils.js";
@@ -20,7 +20,7 @@ import "../../../../content_scripts/link_hints.js";
 import "../../../../content_scripts/vomnibar.js";
 import "../../../../content_scripts/mode_normal.js";
 import { defaultKeyMappings, KeyMappingsParser } from "../../../../background_scripts/commands.js";
-import { handleCommandPanel } from "../../../../background_scripts/browser_toolbox/command_panel.js";
+import { handleCommandPanel } from "../../../../background_scripts/browser_toolbox/commands/command_panel.js";
 import { captureFullTextPopupSource } from "../../../../pages/command_center.js";
 
 context("标签全文搜索入口", () => {

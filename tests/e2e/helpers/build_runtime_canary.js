@@ -18,8 +18,8 @@ const contentBundle = "content_scripts/browser_toolbox/canary_runtime_bundle.js"
 
 // 只合并相邻的独立闭包，保留工具函数、配置预读、模式声明和前端启动的执行边界。
 const sharedBundles = [
-  ["definitions", "lib/browser_toolbox/content_i18n.js", "background_scripts/browser_toolbox/settings_migrations.js"],
-  ["settings", "background_scripts/browser_toolbox/settings_storage.js", "lib/browser_toolbox/ui_authorization.js"],
+  ["definitions", "lib/browser_toolbox/shared/content_i18n.js", "lib/browser_toolbox/settings/settings_migrations.js"],
+  ["settings", "lib/browser_toolbox/settings/settings_storage.js", "lib/browser_toolbox/runtime/ui_authorization.js"],
   ["mouse", "content_scripts/mouse/path_sampler.js", "content_scripts/mouse/mouse_controller.js"],
 ];
 
@@ -44,7 +44,7 @@ export function assertCanaryManifest(manifest) {
     "lib/settings.js",
     "content_scripts/mode.js",
     "content_scripts/mode_visual.js",
-    "lib/browser_toolbox/compat_runtime.js",
+    "lib/browser_toolbox/runtime/compat_runtime.js",
     "content_scripts/vimium_frontend.js",
   ];
   for (const item of anchors) {
@@ -62,14 +62,14 @@ export function assertCanaryManifest(manifest) {
   }
   for (
     const item of [
-      "content_scripts/browser_toolbox/input_runtime.js",
-      "content_scripts/browser_toolbox/find_runtime.js",
-      "content_scripts/browser_toolbox/visual_runtime.js",
-      "content_scripts/browser_toolbox/hints_runtime.js",
-      "content_scripts/browser_toolbox/vomnibar_runtime.js",
-      "content_scripts/browser_toolbox/marks_runtime.js",
-      "content_scripts/browser_toolbox/ui_runtime.js",
-      "content_scripts/browser_toolbox/new_tab_runtime.js",
+      "content_scripts/browser_toolbox/compat/input_runtime.js",
+      "content_scripts/browser_toolbox/compat/find_runtime.js",
+      "content_scripts/browser_toolbox/compat/visual_runtime.js",
+      "content_scripts/browser_toolbox/compat/hints_runtime.js",
+      "content_scripts/browser_toolbox/compat/vomnibar_runtime.js",
+      "content_scripts/browser_toolbox/compat/marks_runtime.js",
+      "content_scripts/browser_toolbox/compat/ui_runtime.js",
+      "content_scripts/browser_toolbox/tabs/new_tab_runtime.js",
       contentBundle,
     ]
   ) {
@@ -82,7 +82,7 @@ async function checkCanaryInputs(root, runtimeSource, { ui, settings }) {
   assertCanaryManifest(manifest);
   const read = (file) => Deno.readTextFile(path.join(runtimeSource, file));
   const [plan, page, background] = await Promise.all([
-    read("lib/browser_toolbox/runtime_plan.js"),
+    read("lib/browser_toolbox/runtime/runtime_plan.js"),
     read("pages/all_content_scripts.js"),
     read("background_scripts/main.js"),
   ]);
@@ -97,25 +97,25 @@ async function checkCanaryInputs(root, runtimeSource, { ui, settings }) {
   for (
     const anchor of [
       'import "../lib/settings.js";',
-      'import "../lib/browser_toolbox/compat_runtime.js";\n',
+      'import "../lib/browser_toolbox/runtime/compat_runtime.js";\n',
       'import "../content_scripts/vimium_frontend.js";',
     ]
   ) requireSingle(page, anchor, anchor);
   if (
     !(page.indexOf('import "../lib/settings.js";') <
-        page.indexOf('import "../lib/browser_toolbox/compat_runtime.js";') &&
-      page.indexOf('import "../lib/browser_toolbox/compat_runtime.js";') <
+        page.indexOf('import "../lib/browser_toolbox/runtime/compat_runtime.js";') &&
+      page.indexOf('import "../lib/browser_toolbox/runtime/compat_runtime.js";') <
         page.indexOf('import "../content_scripts/vimium_frontend.js";'))
   ) {
     throw new Error("隔离构建页面入口顺序异常");
   }
   for (
     const service of [
-      "hints_coordinator",
-      "completion_service",
-      "marks_service",
-      "frame_focus_service",
-      "new_tab_service",
+      "compat/hints_coordinator",
+      "compat/completion_service",
+      "compat/marks_service",
+      "compat/frame_focus_service",
+      "tabs/new_tab_service",
     ]
   ) {
     if (background.includes(`import "./browser_toolbox/${service}.js";`)) {
@@ -182,34 +182,34 @@ export async function buildInputCanary(
     await Deno.copyFile(source, target);
   }
   const modules = [
-    "content_scripts/browser_toolbox/scroll_controller.js",
-    "content_scripts/browser_toolbox/input_runtime.js",
+    "content_scripts/browser_toolbox/compat/scroll_controller.js",
+    "content_scripts/browser_toolbox/compat/input_runtime.js",
   ];
   if (find) {
     modules.push(
-      "lib/browser_toolbox/find_history.js",
-      "content_scripts/browser_toolbox/find_runtime.js",
+      "lib/browser_toolbox/runtime/find_history.js",
+      "content_scripts/browser_toolbox/compat/find_runtime.js",
     );
   }
   if (visual) {
     modules.push(
-      "lib/browser_toolbox/visual_word_characters.js",
-      "content_scripts/browser_toolbox/visual_runtime.js",
+      "lib/browser_toolbox/runtime/visual_word_characters.js",
+      "content_scripts/browser_toolbox/compat/visual_runtime.js",
     );
   }
   if (hints) {
     modules.push(
-      "content_scripts/browser_toolbox/hints_scanner.js",
-      "content_scripts/browser_toolbox/hints_matcher.js",
-      "content_scripts/browser_toolbox/hints_runtime.js",
+      "content_scripts/browser_toolbox/compat/hints_scanner.js",
+      "content_scripts/browser_toolbox/compat/hints_matcher.js",
+      "content_scripts/browser_toolbox/compat/hints_runtime.js",
     );
     const mainFile = path.join(destination, "background_scripts/main.js");
     const main = await Deno.readTextFile(mainFile);
-    await Deno.writeTextFile(mainFile, 'import "./browser_toolbox/hints_coordinator.js";\n' + main);
+    await Deno.writeTextFile(mainFile, 'import "./browser_toolbox/compat/hints_coordinator.js";\n' + main);
     const legacyHintsFile = path.join(destination, "content_scripts/link_hints.js");
     const legacyHints = await Deno.readTextFile(legacyHintsFile);
     const router = await Deno.readTextFile(
-      path.join(destination, "content_scripts/browser_toolbox/hints_compat_router.js"),
+      path.join(destination, "content_scripts/browser_toolbox/compat/hints_compat_router.js"),
     );
     // 方案 5 起所有使用旧选择模式的方案也使用旧提示。网页切回兼容方案时
     // 通过已有的文档授权一次加载两个本地实现，扩展页面仍由原模块清单加载选择模式。
@@ -227,38 +227,38 @@ ${legacyHints}`,
     await Deno.writeTextFile(legacyHintsFile, router);
   }
   if (vomnibar) {
-    modules.push("content_scripts/browser_toolbox/vomnibar_runtime.js");
+    modules.push("content_scripts/browser_toolbox/compat/vomnibar_runtime.js");
     const mainFile = path.join(destination, "background_scripts/main.js");
     const main = await Deno.readTextFile(mainFile);
     // MV3后台不支持动态import，隔离构建静态安装完成器定义，数据会话仍在Native授权后创建。
-    await Deno.writeTextFile(mainFile, 'import "./browser_toolbox/completion_service.js";\n' + main);
+    await Deno.writeTextFile(mainFile, 'import "./browser_toolbox/compat/completion_service.js";\n' + main);
   }
   if (marks) {
-    modules.push("lib/browser_toolbox/marks_compat_storage.js", "content_scripts/browser_toolbox/marks_runtime.js");
+    modules.push("lib/browser_toolbox/runtime/marks_compat_storage.js", "content_scripts/browser_toolbox/compat/marks_runtime.js");
     const mainFile = path.join(destination, "background_scripts/main.js");
     await Deno.writeTextFile(mainFile,
-      'import "./browser_toolbox/marks_service.js";\n' + await Deno.readTextFile(mainFile));
+      'import "./browser_toolbox/compat/marks_service.js";\n' + await Deno.readTextFile(mainFile));
   }
   if (ui) {
-    modules.push("content_scripts/browser_toolbox/help_runtime.js");
-    modules.push("content_scripts/browser_toolbox/ui_component.js", "content_scripts/browser_toolbox/frame_focus.js",
-      "content_scripts/browser_toolbox/hud_runtime.js", "content_scripts/browser_toolbox/ui_runtime.js");
+    modules.push("content_scripts/browser_toolbox/compat/help_runtime.js");
+    modules.push("content_scripts/browser_toolbox/compat/ui_component.js", "content_scripts/browser_toolbox/compat/frame_focus.js",
+      "content_scripts/browser_toolbox/compat/hud_runtime.js", "content_scripts/browser_toolbox/compat/ui_runtime.js");
     const mainFile = path.join(destination, "background_scripts/main.js");
     await Deno.writeTextFile(mainFile,
-      'import "./browser_toolbox/frame_focus_service.js";\n' + await Deno.readTextFile(mainFile));
+      'import "./browser_toolbox/compat/frame_focus_service.js";\n' + await Deno.readTextFile(mainFile));
   }
   if (pages) {
-    modules.push("content_scripts/browser_toolbox/new_tab_runtime.js");
+    modules.push("content_scripts/browser_toolbox/tabs/new_tab_runtime.js");
     const mainFile = path.join(destination, "background_scripts/main.js");
     await Deno.writeTextFile(mainFile,
-      'import "./browser_toolbox/new_tab_service.js";\n' + await Deno.readTextFile(mainFile));
+      'import "./browser_toolbox/tabs/new_tab_service.js";\n' + await Deno.readTextFile(mainFile));
   }
   const scripts = manifest.content_scripts[0].js;
   // 首读不依赖模式声明，提前发送现有握手和配置请求，避免回包排在首轮布局/绘制之后。
-  scripts.splice(scripts.indexOf("lib/browser_toolbox/compat_runtime.js"), 1);
-  scripts.splice(scripts.indexOf("lib/settings.js") + 1, 0, "lib/browser_toolbox/compat_runtime.js");
+  scripts.splice(scripts.indexOf("lib/browser_toolbox/runtime/compat_runtime.js"), 1);
+  scripts.splice(scripts.indexOf("lib/settings.js") + 1, 0, "lib/browser_toolbox/runtime/compat_runtime.js");
   // 输入快照只依赖 Mode 和前面的库。提前并行读取，执行权仍由前端主机在授权后交付。
-  const inputFile = "content_scripts/browser_toolbox/input_runtime.js";
+  const inputFile = "content_scripts/browser_toolbox/compat/input_runtime.js";
   scripts.splice(scripts.indexOf("content_scripts/mode.js") + 1, 0, inputFile);
   const contentModules = modules.filter((file) => file !== inputFile);
   let contentEntries = contentModules;
@@ -277,7 +277,7 @@ ${legacyHints}`,
     : find
     ? "浏览器工具箱查找 Canary"
     : "浏览器工具箱输入 Canary";
-  const planFile = path.join(destination, "lib/browser_toolbox/runtime_plan.js");
+  const planFile = path.join(destination, "lib/browser_toolbox/runtime/runtime_plan.js");
   const plan = await Deno.readTextFile(planFile);
   if (!plan.includes("const COMPILED_CANARY = false;")) throw new Error("默认编译标志异常");
   await Deno.writeTextFile(
@@ -322,8 +322,8 @@ ${legacyHints}`,
   const page = await Deno.readTextFile(pageFile);
   await Deno.writeTextFile(
     pageFile,
-    page.replace('import "../lib/browser_toolbox/compat_runtime.js";\n', "")
-      .replace('import "../lib/settings.js";', 'import "../lib/settings.js";\nimport "../lib/browser_toolbox/compat_runtime.js";')
+    page.replace('import "../lib/browser_toolbox/runtime/compat_runtime.js";\n', "")
+      .replace('import "../lib/settings.js";', 'import "../lib/settings.js";\nimport "../lib/browser_toolbox/runtime/compat_runtime.js";')
       .replace(
       'import "../content_scripts/vimium_frontend.js";',
       modules.map((file) => `import "../${file}";`).join("\n") +

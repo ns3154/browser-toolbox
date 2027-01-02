@@ -1,10 +1,10 @@
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/settings_schema.js";
-import "../../../../lib/browser_toolbox/regex_safety.js";
-import "../../../../lib/browser_toolbox/module_registry.js";
-import "../../../../lib/browser_toolbox/browser_startup.js";
-import "../../../../lib/browser_toolbox/settings_validator.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../../../lib/browser_toolbox/shared/regex_safety.js";
+import "../../../../lib/browser_toolbox/runtime/module_registry.js";
+import "../../../../lib/browser_toolbox/runtime/browser_startup.js";
+import "../../../../lib/browser_toolbox/settings/settings_validator.js";
 
 context("BrowserToolbox settings validator", () => {
   const registry = { getCommand: (name) => name ? { name } : null };

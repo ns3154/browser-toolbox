@@ -28,7 +28,7 @@ function source(html, check) {
   try {
     w.TextEncoder = TextEncoder;
     runInContext(
-      Deno.readTextFileSync("content_scripts/browser_toolbox/tool_page_source_read.js"),
+      Deno.readTextFileSync("content_scripts/browser_toolbox/page_actions/tool_page_source_read.js"),
       dom.getInternalVMContext(),
     );
     check(w, w.BrowserToolboxPageSourceRead);

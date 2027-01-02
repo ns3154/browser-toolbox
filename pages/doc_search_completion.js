@@ -1,5 +1,5 @@
 import "./all_content_scripts.js";
-import "../lib/browser_toolbox/theme.js";
+import "../lib/browser_toolbox/shared/theme.js";
 import { renderSearchCompletion as populatePage } from "./search_completion_view.js";
 
 export { populatePage };

@@ -1,14 +1,14 @@
 import "../../test_helper.js";
 import * as jsdom from "jsdom";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
 import "../../../../content_scripts/mouse/path_sampler.js";
 import "../../../../content_scripts/mouse/direction_quantizer.js";
 import "../../../../content_scripts/mouse/gesture_session.js";
 import "../../../../content_scripts/mouse/gesture_recognizer.js";
 import "../../../../content_scripts/mouse/drag_context_classifier.js";
 import "../../../../content_scripts/mouse/super_drag_controller.js";
-import "../../../../background_scripts/browser_toolbox/command_registry_adapter.js";
+import "../../../../background_scripts/browser_toolbox/commands/command_registry_adapter.js";
 
 context("Super drag controller", () => {
   should("classify and complete a link drag", () => {

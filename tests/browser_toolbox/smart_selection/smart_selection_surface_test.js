@@ -3,7 +3,7 @@
 import puppeteer from "npm:puppeteer";
 
 const code = await Deno.readTextFile(
-  new URL("../../../content_scripts/browser_toolbox/smart_selection_source.js", import.meta.url),
+  new URL("../../../content_scripts/browser_toolbox/smart_selection/smart_selection_source.js", import.meta.url),
 );
 const assert = (condition, message) => {
   if (!condition) throw new Error(message);
@@ -159,17 +159,17 @@ Deno.test({
       );
       await page.goto("http://selection.test/");
       const values = await Deno.readTextFile(
-        new URL("../../../lib/browser_toolbox/value_utils.js", import.meta.url),
+        new URL("../../../lib/browser_toolbox/shared/value_utils.js", import.meta.url),
       );
       const invocation = await Deno.readTextFile(
-        new URL("../../../lib/browser_toolbox/command_invocation.js", import.meta.url),
+        new URL("../../../lib/browser_toolbox/protocol/command_invocation.js", import.meta.url),
       );
       const authorization = await Deno.readTextFile(
-        new URL("../../../lib/browser_toolbox/ui_authorization.js", import.meta.url),
+        new URL("../../../lib/browser_toolbox/runtime/ui_authorization.js", import.meta.url),
       );
       const surface = await Deno.readTextFile(
         new URL(
-          "../../../content_scripts/browser_toolbox/smart_selection_surface.js",
+          "../../../content_scripts/browser_toolbox/smart_selection/smart_selection_surface.js",
           import.meta.url,
         ),
       );

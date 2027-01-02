@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import "../../test_helper.js";
-import { clearLegacyFirefoxSession, installFirefoxSession } from "../../../../background_scripts/browser_toolbox/firefox_session.js";
+import { clearLegacyFirefoxSession, installFirefoxSession } from "../../../../background_scripts/browser_toolbox/tabs/firefox_session.js";
 
 context("Firefox 会话存储", () => {
   should("后台保留原生会话区，只向网页提供当前上下文需要的字段", async () => {

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
 import "../../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../../lib/browser_toolbox/tools/tool_registry.js";
 import "../../../../lib/browser_toolbox/tools/tool_icons.js";
-import "../../../../lib/browser_toolbox/module_registry.js";
-import "../../../../lib/browser_toolbox/settings_schema.js";
-import "../../../../lib/browser_toolbox/popup_blocks.js";
+import "../../../../lib/browser_toolbox/runtime/module_registry.js";
+import "../../../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../../../lib/browser_toolbox/shared/popup_blocks.js";
 import "../../../../pages/settings_draft.js";
 import "../../../../pages/popup_renderer.js";
 import "../../../../pages/popup_layout_builder.js";

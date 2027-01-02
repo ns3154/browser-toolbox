@@ -3,7 +3,7 @@
  * 测试输入为已保存快照和编辑变更，输出为草稿状态转换断言。
  */
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
 import "../../../../pages/settings_draft.js";
 
 context("BrowserToolbox settings draft", () => {

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import {
   batchError, batchRequestError, batchSnapshot, TAB_BATCH_PORT,
-} from "../../lib/browser_toolbox/tab_batch.js";
+} from "../../lib/browser_toolbox/tabs/tab_batch.js";
 
-export { batchProtection, batchReasonKey, TAB_BATCH_LIMIT } from "../../lib/browser_toolbox/tab_batch.js";
+export { batchProtection, batchReasonKey, TAB_BATCH_LIMIT } from "../../lib/browser_toolbox/tabs/tab_batch.js";
 
 export function createTabBatchClient(api, {
   generation, originId = () => null, onProgress = () => {},

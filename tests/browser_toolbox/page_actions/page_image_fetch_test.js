@@ -6,7 +6,7 @@ import {
   PAGE_IMAGE_FETCH_LIMITS,
   PageImageFetchService,
   validateImageBytes,
-} from "../../../background_scripts/browser_toolbox/page_image_fetch.js";
+} from "../../../background_scripts/browser_toolbox/page_actions/page_image_fetch.js";
 import { auditNetworkLines } from "../../../scripts/release/audit_network_usage.js";
 
 function makeEvent() {
@@ -602,7 +602,7 @@ Deno.test("流式超限中止与非位图响应拒绝", async () => {
 });
 
 Deno.test("auditNetworkLines 精确锁定提取图片唯一 fetch 行并拦截篡改与重复", async () => {
-  const file = "background_scripts/browser_toolbox/page_image_fetch.js";
+  const file = "background_scripts/browser_toolbox/page_actions/page_image_fetch.js";
   const source = await Deno.readTextFile(file);
   const ok = auditNetworkLines(file, source);
   assert.deepEqual(ok.findings, []);
@@ -611,7 +611,7 @@ Deno.test("auditNetworkLines 精确锁定提取图片唯一 fetch 行并拦截�
   const lockedLine =
     'const response = await fetch(current.requestUrl, { method: "GET", credentials: "omit", redirect: "manual", referrerPolicy: "no-referrer", cache: "no-store", signal: controller.signal });';
   assert.ok(
-    auditNetworkLines("background_scripts/browser_toolbox/page_actions.js", lockedLine).findings
+    auditNetworkLines("background_scripts/browser_toolbox/page_actions/page_actions.js", lockedLine).findings
       .length,
   );
   assert.ok(

@@ -1,7 +1,7 @@
 // _locales 是翻译的唯一事实源；生成同步可用的内置文案，避免内容脚本首开等待异步加载。
 const projectRoot = new URL("../../", import.meta.url);
 const runtimeFile = new URL("lib/i18n.js", projectRoot);
-const contentRuntimeFile = new URL("lib/browser_toolbox/content_i18n.js", projectRoot);
+const contentRuntimeFile = new URL("lib/browser_toolbox/shared/content_i18n.js", projectRoot);
 const startMarker = "  // 本地化消息开始：由 scripts/sync_i18n.js 生成，请修改 _locales。";
 const endMarker = "  // 本地化消息结束。";
 const contentExactKeys = new Set([
@@ -79,7 +79,7 @@ async function assertContentKeysCovered(directoryUrl, fullCatalog) {
         }[entry.name];
         const transfer = (pagePrefix === "pageTables" || pagePrefix === "pageImages") &&
           transferKeys.has(match[1]);
-        if (pagePrefix && childUrl.href === new URL("content_scripts/browser_toolbox/" + entry.name, projectRoot).href &&
+        if (pagePrefix && childUrl.href === new URL("content_scripts/browser_toolbox/page_actions/" + entry.name, projectRoot).href &&
           (match[1].startsWith(pagePrefix) || transfer) && Object.hasOwn(fullCatalog, match[1])) continue;
         if (!isContentKey(match[1])) {
           throw new Error(`内容脚本引用了未收录进 content_i18n.js 的文案键：${match[1]} (${childUrl.pathname})`);

@@ -1,7 +1,7 @@
 // 运行时的故障注入使用合成事件和资源，检查副作用、吞键决定与注销结果。
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/runtime_host.js";
-import "../../../../lib/browser_toolbox/compat_runtime.js";
+import "../../../../lib/browser_toolbox/runtime/runtime_host.js";
+import "../../../../lib/browser_toolbox/runtime/compat_runtime.js";
 import "../../../../lib/handler_stack.js";
 
 const { RuntimeHost, ResourceScope, COMPAT_PLAN } = BrowserToolboxRuntime;

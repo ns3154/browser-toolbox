@@ -1,7 +1,7 @@
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
-import "../../../../lib/browser_toolbox/message_protocol.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../../lib/browser_toolbox/protocol/message_protocol.js";
 
 context("Message protocol", () => {
   should("查找栏提交只接受四种有限数据动作，拒绝额外命令和目标覆盖", () => {

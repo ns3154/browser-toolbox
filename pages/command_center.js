@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 同一套交互供页内浮层、工具栏弹窗和已打开的旧地址使用。
 import "../lib/i18n.js";
-import "../lib/browser_toolbox/theme.js";
-import "../lib/browser_toolbox/value_utils.js";
+import "../lib/browser_toolbox/shared/theme.js";
+import "../lib/browser_toolbox/shared/value_utils.js";
 import "../lib/browser_toolbox/tools/tool_contract.js";
 import "../lib/browser_toolbox/tools/tool_registry.js";
 import "../lib/browser_toolbox/tools/tool_registry_validator.js";
-import "../lib/browser_toolbox/command_invocation.js";
-import "../lib/browser_toolbox/command_center.js";
+import "../lib/browser_toolbox/protocol/command_invocation.js";
+import "../lib/browser_toolbox/protocol/command_center.js";
 import "./settings_sections.js";
 import { capturePopupSource } from "./tab_full_text_search/popup_source.js";
 

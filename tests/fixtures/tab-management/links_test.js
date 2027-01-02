@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 与浏览器专项共用固定样例，直接验证源码处理器；不启动浏览器。
 import assert from "node:assert/strict";
-import { buildLinkOutput } from "../../../lib/browser_toolbox/smart_links.js";
+import { buildLinkOutput } from "../../../lib/browser_toolbox/links/smart_links.js";
 import { linkCases } from "./links.js";
 
 for (

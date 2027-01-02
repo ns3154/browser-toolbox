@@ -6,7 +6,7 @@ import "../../../../lib/keyboard_utils.js";
 import "../../../../lib/settings.js";
 import "../../../../lib/i18n.js";
 import { VomnibarController } from "../../../../pages/browser_toolbox/vomnibar_controller.js";
-import "../../../../content_scripts/browser_toolbox/vomnibar_runtime.js";
+import "../../../../content_scripts/browser_toolbox/compat/vomnibar_runtime.js";
 
 const deferred = () => {
   let resolve;

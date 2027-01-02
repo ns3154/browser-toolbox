@@ -1012,7 +1012,7 @@ try {
     globalThis.__fullTextTestScanCount = 0;
     globalThis.__fullTextTestPopupReceipts = [];
     chrome.scripting.executeScript = function (details, ...args) {
-      if (details?.files?.includes("content_scripts/browser_toolbox/tab_full_text_scanner.js")) {
+      if (details?.files?.includes("content_scripts/browser_toolbox/tabs/tab_full_text_scanner.js")) {
         globalThis.__fullTextTestScanCount++;
       }
       return original.call(this, details, ...args);

@@ -1,5 +1,5 @@
 // 命令注册表是设置页、帮助页、输入适配器和 Dispatcher 共用的唯一命令元数据来源。
-import "../../lib/browser_toolbox/command_definitions.js";
+import "../../../lib/browser_toolbox/protocol/command_definitions.js";
 
 /**
  * 统一命令注册项的公共元数据。

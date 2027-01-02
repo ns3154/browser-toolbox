@@ -203,7 +203,7 @@ async function setup() {
     chrome.tabs.onUpdated.addListener((_id, change) => inspect([change.url, change.title]));
     const execute = chrome.scripting.executeScript;
     chrome.scripting.executeScript = function (details, ...args) {
-      if (details.files?.includes("content_scripts/browser_toolbox/tab_full_text_scanner.js")) {
+      if (details.files?.includes("content_scripts/browser_toolbox/tabs/tab_full_text_scanner.js")) {
         audit.scans++;
       }
       return execute.call(this, details, ...args);

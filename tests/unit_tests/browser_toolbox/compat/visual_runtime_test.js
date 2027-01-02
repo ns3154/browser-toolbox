@@ -4,11 +4,11 @@ import { jsdomStub } from "../../test_helper.js";
 import "../../../../lib/handler_stack.js";
 import "../../../../content_scripts/mode.js";
 import "../../../../content_scripts/mode_key_handler.js";
-import "../../../../lib/browser_toolbox/runtime_host.js";
-import "../../../../lib/browser_toolbox/runtime_plan.js";
-import "../../../../content_scripts/browser_toolbox/input_runtime.js";
-import "../../../../lib/browser_toolbox/visual_word_characters.js";
-import "../../../../content_scripts/browser_toolbox/visual_runtime.js";
+import "../../../../lib/browser_toolbox/runtime/runtime_host.js";
+import "../../../../lib/browser_toolbox/runtime/runtime_plan.js";
+import "../../../../content_scripts/browser_toolbox/compat/input_runtime.js";
+import "../../../../lib/browser_toolbox/runtime/visual_word_characters.js";
+import "../../../../content_scripts/browser_toolbox/compat/visual_runtime.js";
 
 const { SelectionNavigator, VisualMode, Controller, keyMapping } = BrowserToolboxVisualRuntime;
 context("独立选择契约", () => {
@@ -37,7 +37,7 @@ context("独立选择契约", () => {
   });
   should("按需构造的词字符正则与旧 Vimium 的整个 BMP 范围一致", async () => {
     const legacy = await Deno.readTextFile("content_scripts/mode_visual.js");
-    const current = await Deno.readTextFile("lib/browser_toolbox/visual_word_characters.js");
+    const current = await Deno.readTextFile("lib/browser_toolbox/runtime/visual_word_characters.js");
     const extract = (source) => source.match(/\/\[_0-9\\u0041[^\n]*?\]\//)?.[0];
     const legacyLiteral = extract(legacy);
     assert.isTrue(Boolean(legacyLiteral));

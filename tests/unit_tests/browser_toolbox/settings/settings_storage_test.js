@@ -3,8 +3,8 @@
  * 测试输入为规范键、旧键和本地资源，输出为读写及迁移结果断言。
  */
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../background_scripts/browser_toolbox/settings_storage.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/settings/settings_storage.js";
 
 context("Settings storage adapter", () => {
   function createQuotaHarness(syncValues = {}, localValues = {}) {

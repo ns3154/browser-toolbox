@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import "../../../lib/browser_toolbox/value_utils.js";
+import "../../../lib/browser_toolbox/shared/value_utils.js";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
 import "../../../lib/browser_toolbox/tools/tool_catalog.js";
-import "../../../lib/browser_toolbox/settings_schema.js";
-import "../../../lib/browser_toolbox/popup_blocks.js";
+import "../../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../../lib/browser_toolbox/shared/popup_blocks.js";
 import "../../../pages/tools/tool_loader.js";
 import { factories, styles } from "../../../pages/tools/studio/shared/modules.js";
 import { INPUT_BYTES } from "../../../pages/tools/studio/shared/limits.js";

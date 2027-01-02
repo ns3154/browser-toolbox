@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import "../../lib/browser_toolbox/runtime_plan.js";
+import "../../lib/browser_toolbox/runtime/runtime_plan.js";
 
 async function start() {
   let independent = true;

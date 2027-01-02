@@ -47,7 +47,7 @@ Deno.test("仅文档或单测保留基础阶段，混合业务变更取并集并
   for (
     const file of [
       "pages/smart_selection_page.js",
-      "background_scripts/browser_toolbox/tab_full_text_draft.js",
+      "background_scripts/browser_toolbox/tabs/tab_full_text_draft.js",
     ]
   ) {
     const set = selectE2e([file]);
@@ -64,7 +64,7 @@ Deno.test("仅文档或单测保留基础阶段，混合业务变更取并集并
   }
   assert(selectE2e(["pages/tools/markdown/templates.js"]).has("tests/e2e/core/e2e_markdown_templates.js"));
   assert(
-    selectE2e(["content_scripts/browser_toolbox/page_actions.js"]).has(
+    selectE2e(["content_scripts/browser_toolbox/page_actions/page_actions.js"]).has(
       "tests/e2e/core/e2e_page_actions.js",
     ),
   );
@@ -77,7 +77,7 @@ Deno.test("未知路径、共享依赖、工作流和缺失基准均退回全量
       "manifest.json",
       "scripts/ci/verify.js",
       ".github/workflows/verify.yml",
-      "lib/browser_toolbox/runtime_plan.js",
+      "lib/browser_toolbox/runtime/runtime_plan.js",
       "new.js",
       "pages/tools/tool_loader.js",
     ]

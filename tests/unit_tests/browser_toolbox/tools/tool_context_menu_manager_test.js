@@ -1,11 +1,11 @@
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
 import "../../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../../lib/browser_toolbox/tools/tool_registry.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
-import "../../../../background_scripts/browser_toolbox/tool_input_token_store.js";
-import "../../../../background_scripts/browser_toolbox/tool_launcher.js";
-import "../../../../background_scripts/browser_toolbox/tool_context_menu_manager.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../../background_scripts/browser_toolbox/tools/tool_input_token_store.js";
+import "../../../../background_scripts/browser_toolbox/tools/tool_launcher.js";
+import "../../../../background_scripts/browser_toolbox/tools/tool_context_menu_manager.js";
 
 context("BrowserToolbox context menu manager", () => {
   should("rebuild stable configured and all-tool menu branches", async () => {

@@ -5,7 +5,7 @@ import "../../unit_tests/test_chrome_stubs.js";
 import {
   PORT_NAME,
   SmartSelectionCoordinator,
-} from "../../../background_scripts/browser_toolbox/smart_selection_coordinator.js";
+} from "../../../background_scripts/browser_toolbox/smart_selection/smart_selection_coordinator.js";
 
 globalThis.isUnitTests = true;
 const connections = [], messages = [];

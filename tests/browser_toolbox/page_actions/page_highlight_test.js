@@ -2,7 +2,7 @@
 // 只用合成页面。JSDOM 不排版，不产生可信手势，分别向 Range 和入口监听器提供测试数据。
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import "../../../content_scripts/browser_toolbox/page_highlight.js";
+import "../../../content_scripts/browser_toolbox/page_actions/page_highlight.js";
 
 const api = globalThis.BrowserToolboxPageHighlight;
 const wait = (ms = 2) => new Promise((resolve) => setTimeout(resolve, ms));

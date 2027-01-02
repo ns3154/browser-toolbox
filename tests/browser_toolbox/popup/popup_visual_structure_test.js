@@ -2,12 +2,12 @@
 // 按页面实际顺序加载样式，检查级联结果和真实控件。JSDOM 不排版，像素和换行由浏览器专项复核。
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import "../../../lib/browser_toolbox/value_utils.js";
+import "../../../lib/browser_toolbox/shared/value_utils.js";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
 import "../../../lib/browser_toolbox/tools/tool_icons.js";
-import "../../../lib/browser_toolbox/settings_schema.js";
-import "../../../lib/browser_toolbox/popup_blocks.js";
+import "../../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../../lib/browser_toolbox/shared/popup_blocks.js";
 import "../../../pages/popup_renderer.js";
 import "../../../pages/popup_layout_builder.js";
 import "../../../lib/browser_toolbox/tools/tool_catalog.js";

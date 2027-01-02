@@ -1,10 +1,10 @@
 import "../../test_helper.js";
 import "../../../../content_scripts/mouse/direction_quantizer.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/settings_schema.js";
-import "../../../../lib/browser_toolbox/regex_safety.js";
-import "../../../../lib/browser_toolbox/module_registry.js";
-import "../../../../lib/browser_toolbox/site_rule_matcher.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../../../lib/browser_toolbox/shared/regex_safety.js";
+import "../../../../lib/browser_toolbox/runtime/module_registry.js";
+import "../../../../lib/browser_toolbox/settings/site_rule_matcher.js";
 
 context("Site rule matcher", () => {
   const rules = [

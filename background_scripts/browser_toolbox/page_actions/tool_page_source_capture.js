@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { check, dimensions, MAX_PNG } from "../../pages/tools/studio/shared/page/wire.js";
+import { check, dimensions, MAX_PNG } from "../../../pages/tools/studio/shared/page/wire.js";
 let queue = Promise.resolve(), last = -Infinity;
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);

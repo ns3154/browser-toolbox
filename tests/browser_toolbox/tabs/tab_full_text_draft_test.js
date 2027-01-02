@@ -2,9 +2,9 @@
 // 使用合成浏览器身份测试一次性手工稿，禁止读取真实页面或剪贴板。
 import assert from "node:assert/strict";
 import "../../../lib/browser_toolbox/tools/selection_quote.js";
-import { SelectionClips } from "../../../background_scripts/browser_toolbox/selection_clips.js";
-import { TabFullTextDraft } from "../../../background_scripts/browser_toolbox/tab_full_text_draft.js";
-import { TabFullTextSearchCoordinator } from "../../../background_scripts/browser_toolbox/tab_full_text_search_coordinator.js";
+import { SelectionClips } from "../../../background_scripts/browser_toolbox/smart_selection/selection_clips.js";
+import { TabFullTextDraft } from "../../../background_scripts/browser_toolbox/tabs/tab_full_text_draft.js";
+import { TabFullTextSearchCoordinator } from "../../../background_scripts/browser_toolbox/tabs/tab_full_text_search_coordinator.js";
 import { connectTabFullTextDraft } from "../../../pages/tools/markdown/tab_full_text_draft_client.js";
 
 function event() {

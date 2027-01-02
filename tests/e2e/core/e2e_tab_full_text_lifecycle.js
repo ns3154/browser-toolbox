@@ -777,7 +777,7 @@ try {
       } });
       const scripting = Object.create(original.scripting);
       Object.defineProperty(scripting, "executeScript", { value: (...args) => {
-        if (args[0]?.files?.includes("content_scripts/browser_toolbox/tab_full_text_scanner.js")) {
+        if (args[0]?.files?.includes("content_scripts/browser_toolbox/tabs/tab_full_text_scanner.js")) {
           probe.injections++;
         }
         return Reflect.apply(original.scripting.executeScript, original.scripting, args);
@@ -917,7 +917,7 @@ try {
         const scripting = Object.create(original.scripting);
         Object.defineProperty(scripting, "executeScript", { value: (...args) => {
           if (args[0]?.target?.tabId === tabId && args[0]?.files?.includes(
-            "content_scripts/browser_toolbox/tab_full_text_scanner.js")) counter.count++;
+            "content_scripts/browser_toolbox/tabs/tab_full_text_scanner.js")) counter.count++;
           return Reflect.apply(original.scripting.executeScript, original.scripting, args);
         } });
         const api = Object.create(original);

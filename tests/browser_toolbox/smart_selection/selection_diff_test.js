@@ -4,17 +4,17 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import { JSDOM } from "jsdom";
 import "../../unit_tests/test_chrome_stubs.js";
-import "../../../lib/browser_toolbox/value_utils.js";
+import "../../../lib/browser_toolbox/shared/value_utils.js";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
-import "../../../lib/browser_toolbox/command_invocation.js";
+import "../../../lib/browser_toolbox/protocol/command_invocation.js";
 import "../../../lib/browser_toolbox/tools/smart_selection.js";
 import "../../../lib/browser_toolbox/tools/selection_quote.js";
-import "../../../background_scripts/browser_toolbox/tool_input_token_store.js";
+import "../../../background_scripts/browser_toolbox/tools/tool_input_token_store.js";
 import {
   PORT_NAME,
   SmartSelectionCoordinator,
-} from "../../../background_scripts/browser_toolbox/smart_selection_coordinator.js";
+} from "../../../background_scripts/browser_toolbox/smart_selection/smart_selection_coordinator.js";
 
 const left = "  序言\n第一版 <img src=x>\n";
 const right = "  序言\n第二版 😀\n";
@@ -773,7 +773,7 @@ Deno.test("真实文本对比工作台按顺序填两侧并呈现差异，普通
 
 Deno.test("两份真实划词控制器可跨页对比，标记后即释放选区，收到回执后断开保活端口", async () => {
   const script = await Deno.readTextFile(
-    new URL("../../../content_scripts/browser_toolbox/smart_selection_surface.js", import.meta.url),
+    new URL("../../../content_scripts/browser_toolbox/smart_selection/smart_selection_surface.js", import.meta.url),
   );
   const h = fixture();
   const wait = async (condition) => {

@@ -3,8 +3,8 @@ import "../../test_helper.js";
 import "../../../../lib/browser_toolbox/tools/markdown_contract.js";
 import "../../../../pages/tools/markdown/templates.js";
 import { JSDOM } from "jsdom";
-import { MarkdownCapture } from "../../../../background_scripts/browser_toolbox/markdown_capture.js";
-import { MarkdownJobs } from "../../../../background_scripts/browser_toolbox/markdown_jobs.js";
+import { MarkdownCapture } from "../../../../background_scripts/browser_toolbox/markdown/markdown_capture.js";
+import { MarkdownJobs } from "../../../../background_scripts/browser_toolbox/markdown/markdown_jobs.js";
 import { createMarkdownClient } from "../../../../pages/tools/markdown/client.js";
 
 const event = () => {
@@ -142,7 +142,7 @@ context("BrowserToolbox Markdown capture and handoff", () => {
     const ref = await capture.bind(tab.id, tab);
     assert.equal(0, files.length);
     await capture.capture(ref, { scope: "page" });
-    assert.equal(["content_scripts/browser_toolbox/markdown_reader.js"], files);
+    assert.equal(["content_scripts/browser_toolbox/markdown/markdown_reader.js"], files);
     assert.equal("page", calls[0].scope);
     api.webNavigation.onCommitted.emit({ tabId: tab.id, frameId: 0, url: tab.url });
     let error;

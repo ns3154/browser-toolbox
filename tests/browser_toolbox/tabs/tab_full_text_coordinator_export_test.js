@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 真实协调器与引文模块，浏览器文档和扫描器端口均为合成对象。
 import assert from "node:assert/strict";
-import { TabFullTextSearchCoordinator } from "../../../background_scripts/browser_toolbox/tab_full_text_search_coordinator.js";
+import { TabFullTextSearchCoordinator } from "../../../background_scripts/browser_toolbox/tabs/tab_full_text_search_coordinator.js";
 import "../../../lib/browser_toolbox/tools/selection_quote.js";
 
 const bytes = (value) => new TextEncoder().encode(value).byteLength;

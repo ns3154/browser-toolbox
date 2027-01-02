@@ -3,13 +3,13 @@
 import "../../test_helper.js";
 import "../../../../lib/keyboard_utils.js";
 import "../../../../lib/settings.js";
-import "../../../../lib/browser_toolbox/runtime_host.js";
+import "../../../../lib/browser_toolbox/runtime/runtime_host.js";
 import "../../../../content_scripts/mode.js";
 import "../../../../content_scripts/link_hints.js";
-import "../../../../lib/browser_toolbox/runtime_plan.js";
-import "../../../../content_scripts/browser_toolbox/hints_matcher.js";
-import "../../../../content_scripts/browser_toolbox/hints_runtime.js";
-import "../../../../background_scripts/browser_toolbox/hints_coordinator.js";
+import "../../../../lib/browser_toolbox/runtime/runtime_plan.js";
+import "../../../../content_scripts/browser_toolbox/compat/hints_matcher.js";
+import "../../../../content_scripts/browser_toolbox/compat/hints_runtime.js";
+import "../../../../background_scripts/browser_toolbox/compat/hints_coordinator.js";
 
 const { Matcher, alphabetCodes, numericCode } = BrowserToolboxHintsMatcher;
 context("独立提示匹配冻结对照", () => {

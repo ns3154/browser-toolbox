@@ -3,7 +3,7 @@
  * 测试输入为可回滚的写入操作，输出为提交顺序和冲突处理断言。
  */
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
 import "../../../../pages/settings_commit_coordinator.js";
 
 context("Settings commit coordinator", () => {

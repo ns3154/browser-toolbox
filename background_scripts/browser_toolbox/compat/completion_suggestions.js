@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 仅复用现有端点的URL/响应适配器；发送、取消、超时和会话缓存由这里拥有。
-import { list as adapters } from "../completion/search_engines.js";
+import { list as adapters } from "../../completion/search_engines.js";
 
 export class Suggestions {
   constructor({ fetcher = fetch, engines = adapters, now = Date.now, delay = null } = {}) {

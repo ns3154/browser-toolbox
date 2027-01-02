@@ -5,10 +5,10 @@ import { auditNetworkLines, collectNetworkFiles } from "../../scripts/release/au
 import { isRuntimeFile, isSourceFile } from "../../scripts/release/release_artifacts.js";
 
 const newFiles = [
-  "background_scripts/browser_toolbox/link_share.js",
-  "background_scripts/browser_toolbox/tab_list_origin.js",
-  "lib/browser_toolbox/link_preferences.js",
-  "lib/browser_toolbox/smart_links.js",
+  "background_scripts/browser_toolbox/page_actions/link_share.js",
+  "background_scripts/browser_toolbox/tabs/tab_list_origin.js",
+  "lib/browser_toolbox/links/link_preferences.js",
+  "lib/browser_toolbox/links/smart_links.js",
   "pages/action_links.js",
   "pages/link_copy.css",
   "pages/link_copy.js",
@@ -40,7 +40,7 @@ Deno.test("标签管理新增文件实际进入网络审计，新增调用仍被
 Deno.test("菜单匹配和受限标题占位只放行指定文件中的完整行", async () => {
   const cases = [
     {
-      file: "background_scripts/browser_toolbox/tool_context_menu_manager.js",
+      file: "background_scripts/browser_toolbox/tools/tool_context_menu_manager.js",
       line: 'documentUrlPatterns: ["http://*/*", "https://*/*"] }));',
       changed: "https://unexpected.invalid/*",
       original: "https://*/*",

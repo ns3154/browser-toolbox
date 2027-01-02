@@ -2,9 +2,9 @@
 // BrowserToolbox 性能回归：测量高频输入、资源清理和常见列表规模，不上传任何数据。
 import jsdom from "npm:jsdom";
 import "../../tests/unit_tests/test_chrome_stubs.js";
-import "../../lib/browser_toolbox/value_utils.js";
-import "../../lib/browser_toolbox/command_invocation.js";
-import "../../lib/browser_toolbox/message_protocol.js";
+import "../../lib/browser_toolbox/shared/value_utils.js";
+import "../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../lib/browser_toolbox/protocol/message_protocol.js";
 import "../../content_scripts/mouse/path_sampler.js";
 import "../../content_scripts/mouse/direction_quantizer.js";
 import "../../content_scripts/mouse/gesture_session.js";

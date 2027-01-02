@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import "../../test_helper.js";
 import "../../../../lib/settings.js";
-import "../../../../content_scripts/browser_toolbox/new_tab_runtime.js";
-import { createTab } from "../../../../background_scripts/browser_toolbox/new_tab_service.js";
+import "../../../../content_scripts/browser_toolbox/tabs/new_tab_runtime.js";
+import { createTab } from "../../../../background_scripts/browser_toolbox/tabs/new_tab_service.js";
 
 context("方案 9 新标签生命周期", () => {
   should("每张标签和每个窗口都必须重新取得执行权", async () => {

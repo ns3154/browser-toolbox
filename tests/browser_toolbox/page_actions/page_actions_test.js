@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import "../../../lib/i18n.js";
-import { openPageAction } from "../../../background_scripts/browser_toolbox/page_actions.js";
+import { openPageAction } from "../../../background_scripts/browser_toolbox/page_actions/page_actions.js";
 
 function fixture() {
   const source = { id: 7, windowId: 8, url: "https://example.test/topic", incognito: false };
@@ -53,16 +53,16 @@ Deno.test("三项网页工具严格选择各自的静态文件和语言，弹窗
     const [registration, call] = f.executed;
     assert.equal(
       registration.files.at(-1),
-      "content_scripts/browser_toolbox/page_" + action + ".js",
+      "content_scripts/browser_toolbox/page_actions/page_" + action + ".js",
     );
     assert.equal(
       registration.files.includes("lib/browser_toolbox/tools/zip.js"),
       action === "images",
     );
     assert.equal(registration.files.includes("pages/tools/table_tool.js"), action === "tables");
-    assert.equal(registration.files[0], "lib/browser_toolbox/theme.js");
+    assert.equal(registration.files[0], "lib/browser_toolbox/shared/theme.js");
     assert.equal(
-      registration.files.includes("content_scripts/browser_toolbox/highlight_input.js"),
+      registration.files.includes("content_scripts/browser_toolbox/page_actions/highlight_input.js"),
       action === "highlight",
     );
     assert.equal(call.args[1], action);
@@ -148,8 +148,8 @@ Deno.test("封闭面板可重复切换，输入不交给 Vimium，Escape、站�
     for (
       const file of [
         "lib/handler_stack.js",
-        "lib/browser_toolbox/theme.js",
-        "content_scripts/browser_toolbox/page_actions.js",
+        "lib/browser_toolbox/shared/theme.js",
+        "content_scripts/browser_toolbox/page_actions/page_actions.js",
       ]
     ) {
       const script = await read(file);

@@ -84,24 +84,24 @@ const allowed = [
   { file: "pages/binding_editor.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
   { file: "pages/tab_list.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
   { file: "pages/gesture_editor.css", text: "background-image: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%238D96AA' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E\");" },
-  { file: "background_scripts/browser_toolbox/tool_context_menu_manager.js", text: 'documentUrlPatterns: ["http://*/*", "https://*/*"],' },
+  { file: "background_scripts/browser_toolbox/tools/tool_context_menu_manager.js", text: 'documentUrlPatterns: ["http://*/*", "https://*/*"],' },
   // 原生菜单的匹配条件和受限页标题的本地校验占位地址均不会发起请求。
-  { file: "background_scripts/browser_toolbox/tool_context_menu_manager.js", text: 'documentUrlPatterns: ["http://*/*", "https://*/*"] }));' },
+  { file: "background_scripts/browser_toolbox/tools/tool_context_menu_manager.js", text: 'documentUrlPatterns: ["http://*/*", "https://*/*"] }));' },
   { file: "pages/tab_list.js", text: 'const checked = buildLinkOutput([{ title: tab.title, url: "https://restricted.invalid/" }], { format: "url", stripTracking: false, merge: false }).rows?.[0];' },
-  { file: "background_scripts/browser_toolbox/completion_suggestions.js", text: "constructor({ fetcher = fetch, engines = adapters, now = Date.now, delay = null } = {}) {" },
-  { file: "background_scripts/browser_toolbox/completion_suggestions.js", text: "const response = await this.fetcher(engine.getUrl(sent), { signal: controller.signal });" },
+  { file: "background_scripts/browser_toolbox/compat/completion_suggestions.js", text: "constructor({ fetcher = fetch, engines = adapters, now = Date.now, delay = null } = {}) {" },
+  { file: "background_scripts/browser_toolbox/compat/completion_suggestions.js", text: "const response = await this.fetcher(engine.getUrl(sent), { signal: controller.signal });" },
   { file: "content_scripts/ui_component.js", text: "const response = await fetch(chrome.runtime.getURL(\"content_scripts/vimium.css\"));" },
-  { file: "content_scripts/browser_toolbox/ui_runtime.js", text: "const response = await fetch(chrome.runtime.getURL(\"content_scripts/vimium.css\"));" },
-  { file: "background_scripts/browser_toolbox/configuration_writer.js", text: "const OLD_SEARCH_DEFAULT = \"bd: https://www.baidu.com/s?wd=%s 百度\";" },
-  { file: "background_scripts/browser_toolbox/configuration_writer.js", text: "const NEW_SEARCH_DEFAULT = \"g: https://google.com/search?q=%s Google\";" },
-  { file: "lib/browser_toolbox/settings_schema.js", text: "defaultSiteRule(\"builtin-google-docs\", \"https://docs.google.com/*\")," },
-  { file: "lib/browser_toolbox/settings_schema.js", text: "defaultSiteRule(\"builtin-notion\", \"https://*.notion.so/*\")," },
-  { file: "lib/browser_toolbox/settings_schema.js", text: "defaultSiteRule(\"builtin-stackblitz\", \"https://stackblitz.com/*\")," },
-  { file: "lib/browser_toolbox/settings_schema.js", text: "defaultSiteRule(\"builtin-codesandbox\", \"https://codesandbox.io/*\")," },
-  { file: "lib/browser_toolbox/settings_schema.js", text: "defaultSiteRule(\"builtin-codepen\", \"https://codepen.io/*\")," },
-  { file: "background_scripts/browser_toolbox/browser_command_adapter.js", text: "const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;" },
-  { file: "lib/browser_toolbox/command_invocation.js", text: "url = new URL(value, globalThis.location?.href || \"https://browsertoolbox.invalid/\");" },
-  { file: "lib/browser_toolbox/command_definitions.js", text: "{\"name\":\"createTab\",\"desc\":\"Create new tab\",\"options\":{\"(any url)\":\"Open this URL, rather than the browser's new tab page. E.g.: `map X createTab https://example.com`\",\"window\":\"Create the tab in a new window\",\"incognito\":\"Create the tab in an incognito window\",\"position\":\"Where to place the tab in the tab bar. One of `start`, `before`, `after`, `end`. `after` is the default.\"},\"group\":\"tabs\",\"background\":true,\"repeatLimit\":20,\"execution\":\"background\",\"dangerous\":true,\"requiredPermissions\":[\"tabs\"],\"countPolicy\":{\"confirmationThreshold\":20,\"otherInputHardLimit\":10}}," },
+  { file: "content_scripts/browser_toolbox/compat/ui_runtime.js", text: "const response = await fetch(chrome.runtime.getURL(\"content_scripts/vimium.css\"));" },
+  { file: "background_scripts/browser_toolbox/settings/configuration_writer.js", text: "const OLD_SEARCH_DEFAULT = \"bd: https://www.baidu.com/s?wd=%s 百度\";" },
+  { file: "background_scripts/browser_toolbox/settings/configuration_writer.js", text: "const NEW_SEARCH_DEFAULT = \"g: https://google.com/search?q=%s Google\";" },
+  { file: "lib/browser_toolbox/settings/settings_schema.js", text: "defaultSiteRule(\"builtin-google-docs\", \"https://docs.google.com/*\")," },
+  { file: "lib/browser_toolbox/settings/settings_schema.js", text: "defaultSiteRule(\"builtin-notion\", \"https://*.notion.so/*\")," },
+  { file: "lib/browser_toolbox/settings/settings_schema.js", text: "defaultSiteRule(\"builtin-stackblitz\", \"https://stackblitz.com/*\")," },
+  { file: "lib/browser_toolbox/settings/settings_schema.js", text: "defaultSiteRule(\"builtin-codesandbox\", \"https://codesandbox.io/*\")," },
+  { file: "lib/browser_toolbox/settings/settings_schema.js", text: "defaultSiteRule(\"builtin-codepen\", \"https://codepen.io/*\")," },
+  { file: "background_scripts/browser_toolbox/commands/browser_command_adapter.js", text: "const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;" },
+  { file: "lib/browser_toolbox/protocol/command_invocation.js", text: "url = new URL(value, globalThis.location?.href || \"https://browsertoolbox.invalid/\");" },
+  { file: "lib/browser_toolbox/protocol/command_definitions.js", text: "{\"name\":\"createTab\",\"desc\":\"Create new tab\",\"options\":{\"(any url)\":\"Open this URL, rather than the browser's new tab page. E.g.: `map X createTab https://example.com`\",\"window\":\"Create the tab in a new window\",\"incognito\":\"Create the tab in an incognito window\",\"position\":\"Where to place the tab in the tab bar. One of `start`, `before`, `after`, `end`. `after` is the default.\"},\"group\":\"tabs\",\"background\":true,\"repeatLimit\":20,\"execution\":\"background\",\"dangerous\":true,\"requiredPermissions\":[\"tabs\"],\"countPolicy\":{\"confirmationThreshold\":20,\"otherInputHardLimit\":10}}," },
   { file: "content_scripts/mouse/drag_context_classifier.js", text: "const url = new URL(value, globalThis.location?.href || \"https://browsertoolbox.invalid/\");" },
   { file: "content_scripts/mouse/gesture_overlay.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
   { file: "pages/tools/markdown_workspace.js", text: "const SVG_NS = \"http://www.w3.org/2000/svg\";" },
@@ -116,7 +116,7 @@ const allowed = [
 const archiveRequestFile = "pages/tools/markdown/attachments.js";
 // deno-fmt-ignore
 const archiveRequest = 'const response = await fetch(record.info.requestUrl, { method: "GET", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store", signal: thisController.signal });';
-const pageImageFetchFile = "background_scripts/browser_toolbox/page_image_fetch.js";
+const pageImageFetchFile = "background_scripts/browser_toolbox/page_actions/page_image_fetch.js";
 // deno-fmt-ignore
 const pageImageFetchRequest = 'const response = await fetch(current.requestUrl, { method: "GET", credentials: "omit", redirect: "manual", referrerPolicy: "no-referrer", cache: "no-store", signal: controller.signal });';
 const legacyCssFile = "background_scripts/main.js";

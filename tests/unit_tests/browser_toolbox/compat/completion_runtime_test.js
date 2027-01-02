@@ -2,7 +2,7 @@
 // 旧模块只作为测试预言机；产品新管线不委托旧排序、聚合或发送控制器。
 import "../../test_helper.js";
 import "../../../../lib/settings.js";
-import "../../../../lib/browser_toolbox/runtime_plan.js";
+import "../../../../lib/browser_toolbox/runtime/runtime_plan.js";
 import * as oldRanking from "../../../../background_scripts/completion/ranking.js";
 import {
   BookmarkCompleter,
@@ -16,12 +16,12 @@ import {
 } from "../../../../background_scripts/completion/completers.js";
 import * as bgUtils from "../../../../background_scripts/bg_utils.js";
 import * as searchEngines from "../../../../background_scripts/user_search_engines.js";
-import * as model from "../../../../lib/browser_toolbox/completion_model.js";
+import * as model from "../../../../lib/browser_toolbox/runtime/completion_model.js";
 import {
   CompletionHub,
   CompletionSession,
-} from "../../../../background_scripts/browser_toolbox/completion_service.js";
-import { Suggestions } from "../../../../background_scripts/browser_toolbox/completion_suggestions.js";
+} from "../../../../background_scripts/browser_toolbox/compat/completion_service.js";
+import { Suggestions } from "../../../../background_scripts/browser_toolbox/compat/completion_suggestions.js";
 
 context("默认搜索隐私边界", () => {
   should("Canary 完成器不会为默认 Google 输入发送联想请求", async () => {

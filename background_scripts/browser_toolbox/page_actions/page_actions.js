@@ -3,17 +3,17 @@
 const actions = Object.freeze({
   tables: {
     prefix: "pageTables",
-    files: ["pages/tools/table_tool.js", "content_scripts/browser_toolbox/page_tables.js"],
+    files: ["pages/tools/table_tool.js", "content_scripts/browser_toolbox/page_actions/page_tables.js"],
   },
   images: {
     prefix: "pageImages",
-    files: ["lib/browser_toolbox/tools/zip.js", "content_scripts/browser_toolbox/page_images.js"],
+    files: ["lib/browser_toolbox/tools/zip.js", "content_scripts/browser_toolbox/page_actions/page_images.js"],
   },
   highlight: {
     prefix: "pageHighlight",
     files: [
-      "content_scripts/browser_toolbox/highlight_input.js",
-      "content_scripts/browser_toolbox/page_highlight.js",
+      "content_scripts/browser_toolbox/page_actions/highlight_input.js",
+      "content_scripts/browser_toolbox/page_actions/page_highlight.js",
     ],
   },
 });
@@ -123,11 +123,11 @@ async function inject(action, ref, capture, verify, grantExport) {
   await capture.execute(target, {
     // 新授予权限或刚安装时，当前文档可能尚未收到预装的主题工具。
     files: [
-      "lib/browser_toolbox/theme.js",
-      "content_scripts/browser_toolbox/page_actions.js",
+      "lib/browser_toolbox/shared/theme.js",
+      "content_scripts/browser_toolbox/page_actions/page_actions.js",
       ...(action === "highlight"
         ? []
-        : ["content_scripts/browser_toolbox/tool_page_source_export.js"]),
+        : ["content_scripts/browser_toolbox/page_actions/tool_page_source_export.js"]),
       ...files,
     ],
   });

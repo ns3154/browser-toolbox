@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { JSDOM, VirtualConsole } from "jsdom";
-import "../../../content_scripts/browser_toolbox/tool_page_source_read.js";
-import "../../../content_scripts/browser_toolbox/studio_outline.js";
-import { readingInfo } from "../../../background_scripts/browser_toolbox/tool_page_source.js";
+import "../../../content_scripts/browser_toolbox/page_actions/tool_page_source_read.js";
+import "../../../content_scripts/browser_toolbox/page_actions/studio_outline.js";
+import { readingInfo } from "../../../background_scripts/browser_toolbox/page_actions/tool_page_source.js";
 import { crop, readDocument } from "../../../pages/tools/studio/16/snapshot.js";
 import { launchOutline } from "../../../pages/tools/studio/17/index.js";
 import * as ui from "../../../pages/tools/studio/shared/ui.js";
@@ -330,7 +330,7 @@ test("真实 P 会话拒绝非可信确认，断开恢复原焦点", "<input id=
   });
   runInContext(
     await Deno.readTextFile(
-      new URL("../../../content_scripts/browser_toolbox/tool_page_source_session.js", import.meta.url),
+      new URL("../../../content_scripts/browser_toolbox/page_actions/tool_page_source_session.js", import.meta.url),
     ),
     context,
   );

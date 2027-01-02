@@ -1,5 +1,5 @@
 import * as TabOperations from "./tab_operations.js";
-import "../lib/browser_toolbox/marks_compat_storage.js";
+import "../lib/browser_toolbox/runtime/marks_compat_storage.js";
 
 export const globalStorage = new BrowserToolboxMarksCompatStorage.GlobalStorage(chrome);
 

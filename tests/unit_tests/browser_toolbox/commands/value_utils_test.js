@@ -3,7 +3,7 @@
  * 测试输入为嵌套配置对象，输出为克隆、相等性和差异路径断言。
  */
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
 
 context("BrowserToolbox value utilities", () => {
   const api = () => globalThis.BrowserToolboxValueUtils;

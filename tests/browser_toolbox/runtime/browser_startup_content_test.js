@@ -5,8 +5,8 @@ import vm from "node:vm";
 import JSON5 from "json5";
 
 const root = new URL("../../../", import.meta.url);
-const startup = "lib/browser_toolbox/browser_startup.js";
-const validator = "lib/browser_toolbox/settings_validator.js";
+const startup = "lib/browser_toolbox/runtime/browser_startup.js";
+const validator = "lib/browser_toolbox/settings/settings_validator.js";
 const read = (file) => Deno.readTextFile(new URL(file, root));
 
 Deno.test("网页不注入启动导航器，后台和设置页仍加载", async () => {
@@ -19,7 +19,7 @@ Deno.test("网页不注入启动导航器，后台和设置页仍加载", async 
   const background = await read("background_scripts/main.js");
   assert.match(
     background,
-    /^\s*import\s+["']\.\.\/lib\/browser_toolbox\/browser_startup\.js["'];?/m,
+    /^\s*import\s+["']\.\.\/lib\/browser_toolbox\/runtime\/browser_startup\.js["'];?/m,
   );
   const page = await read("pages/mouse_options.html");
   const scripts = [...page.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/g)].map((match) =>

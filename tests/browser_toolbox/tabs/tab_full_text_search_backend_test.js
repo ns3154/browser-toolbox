@@ -2,8 +2,8 @@
 // 合成浏览器和端口用于验证调度、代次与资源限制；不访问真实网页。
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import { TabFullTextSearchCoordinator } from "../../../background_scripts/browser_toolbox/tab_full_text_search_coordinator.js";
-import "../../../content_scripts/browser_toolbox/tab_full_text_scanner.js";
+import { TabFullTextSearchCoordinator } from "../../../background_scripts/browser_toolbox/tabs/tab_full_text_search_coordinator.js";
+import "../../../content_scripts/browser_toolbox/tabs/tab_full_text_scanner.js";
 import "../../../lib/browser_toolbox/tools/selection_quote.js";
 import {
   acceptPage,
@@ -53,7 +53,7 @@ async function waitFor(predicate) {
 Deno.test("新结果在文档完成并绑定前不激活，也不提前应答 init", async () => {
   const previousChrome = globalThis.chrome;
   globalThis.chrome = { tabs: {} };
-  await import("../../../background_scripts/browser_toolbox/tool_launcher.js");
+  await import("../../../background_scripts/browser_toolbox/tools/tool_launcher.js");
   const h = harness(1);
   h.coordinator.pages.clear();
   h.tabs.get(99).active = false;
@@ -294,7 +294,7 @@ function harness(count = 6, options = {}) {
 async function openingFixture() {
   const previousChrome = globalThis.chrome;
   globalThis.chrome = { tabs: {} };
-  await import("../../../background_scripts/browser_toolbox/tool_launcher.js");
+  await import("../../../background_scripts/browser_toolbox/tools/tool_launcher.js");
   const h = harness(1), calls = [], removed = [];
   h.coordinator.pages.clear();
   h.tabs.get(99).active = false;
@@ -2224,7 +2224,7 @@ Deno.test("超时重试的新代次不被旧注入的迟到完成干扰", async 
 Deno.test("冷启动先绑定再导航，重复入口不双开并保留后到范围", async () => {
   const previousChrome = globalThis.chrome;
   globalThis.chrome = { tabs: {} };
-  await import("../../../background_scripts/browser_toolbox/tool_launcher.js");
+  await import("../../../background_scripts/browser_toolbox/tools/tool_launcher.js");
   const h = harness(1);
   h.coordinator.pages.clear();
   h.tabs.get(99).active = false;
@@ -3124,7 +3124,7 @@ Deno.test("复用前来源失焦时不激活、不关闭已有结果，也不覆
 Deno.test("创建期间来源失焦只回收未被用户接管的空白标签", async () => {
   const previousChrome = globalThis.chrome;
   globalThis.chrome = { tabs: {} };
-  await import("../../../background_scripts/browser_toolbox/tool_launcher.js");
+  await import("../../../background_scripts/browser_toolbox/tools/tool_launcher.js");
   try {
     for (const taken of [false, true]) {
       const h = harness(1), source = h.coordinator.ref({ tab: h.tabs.get(1), documentId: "doc-1" });
@@ -3245,7 +3245,7 @@ Deno.test("已确认替换但新范围失效时仍释放旧代次", async () => 
 Deno.test("后到范围等待期间用户切向第三页，不能交给结果页或抢回焦点", async () => {
   const previousChrome = globalThis.chrome;
   globalThis.chrome = { tabs: {} };
-  await import("../../../background_scripts/browser_toolbox/tool_launcher.js");
+  await import("../../../background_scripts/browser_toolbox/tools/tool_launcher.js");
   try {
     const h = harness(1);
     h.coordinator.pages.clear();
@@ -3694,7 +3694,7 @@ Deno.test("从当前已授权结果页重新打开只复用本人并完整保留
 Deno.test("当前结果页无绑定或不可复用时新建，不得激活同窗其他结果", async () => {
   const previousChrome = globalThis.chrome;
   globalThis.chrome = { tabs: {} };
-  await import("../../../background_scripts/browser_toolbox/tool_launcher.js");
+  await import("../../../background_scripts/browser_toolbox/tools/tool_launcher.js");
   try {
     for (const mode of ["unbound", "no-port"]) {
       const h = ownPopupHarness({

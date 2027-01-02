@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // “刚才浏览”只在这次打开的管理页领取一次；不能从活动标签反推来源。
-import { verifyPageSender } from "./link_share.js";
+import { verifyPageSender } from "../page_actions/link_share.js";
 
 const LIFETIME_MS = 30_000;
 const ARRIVAL_WAIT_MS = 3_000;

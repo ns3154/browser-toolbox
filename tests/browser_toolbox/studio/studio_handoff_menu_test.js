@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import "../../unit_tests/test_chrome_stubs.js";
-import "../../../lib/browser_toolbox/value_utils.js";
+import "../../../lib/browser_toolbox/shared/value_utils.js";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
-import "../../../lib/browser_toolbox/command_invocation.js";
+import "../../../lib/browser_toolbox/protocol/command_invocation.js";
 import {
   selectionNoticeKey,
   validateLaunch,
@@ -15,9 +15,9 @@ const registry = globalThis.BrowserToolboxToolRegistry;
 const id = "curl.convert";
 const enabled = (tool) => tool === id || registry.isActive(tool);
 globalThis.BrowserToolboxToolRegistry = { ...registry, isActive: enabled };
-await import("../../../background_scripts/browser_toolbox/tool_input_token_store.js");
-await import("../../../background_scripts/browser_toolbox/tool_launcher.js");
-await import("../../../background_scripts/browser_toolbox/tool_context_menu_manager.js");
+await import("../../../background_scripts/browser_toolbox/tools/tool_input_token_store.js");
+await import("../../../background_scripts/browser_toolbox/tools/tool_launcher.js");
+await import("../../../background_scripts/browser_toolbox/tools/tool_context_menu_manager.js");
 
 const store = BrowserToolboxToolInputTokenStoreInstance;
 const descriptor = {

@@ -425,7 +425,7 @@ try {
     }
     const execute = chrome.scripting.executeScript;
     chrome.scripting.executeScript = function (details, ...args) {
-      if (details?.files?.includes("content_scripts/browser_toolbox/tab_full_text_scanner.js")) {
+      if (details?.files?.includes("content_scripts/browser_toolbox/tabs/tab_full_text_scanner.js")) {
         globalThis.__handoffTestScans++;
       }
       return execute.call(this, details, ...args);

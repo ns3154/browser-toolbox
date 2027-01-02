@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 采集授权只存在后台内存中；同一网址的下一份文档不能继承旧授权。
 const fail = (code) => Object.assign(new Error(code), { code });
-const READER = "content_scripts/browser_toolbox/markdown_reader.js";
-const IMAGES = "content_scripts/browser_toolbox/markdown_images.js";
+const READER = "content_scripts/browser_toolbox/markdown/markdown_reader.js";
+const IMAGES = "content_scripts/browser_toolbox/markdown/markdown_images.js";
 
 export class MarkdownCapture {
   constructor({ api = chrome, repository, now = Date.now } = {}) {

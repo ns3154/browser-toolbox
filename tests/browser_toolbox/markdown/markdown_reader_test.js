@@ -5,10 +5,10 @@ import { JSDOM } from "jsdom";
 import { convertSnapshot } from "../../../pages/tools/markdown/serialize.js";
 
 const readerSource = await Deno.readTextFile(
-  new URL("../../../content_scripts/browser_toolbox/markdown_reader.js", import.meta.url),
+  new URL("../../../content_scripts/browser_toolbox/markdown/markdown_reader.js", import.meta.url),
 );
 const imagesSource = await Deno.readTextFile(
-  new URL("../../../content_scripts/browser_toolbox/markdown_images.js", import.meta.url),
+  new URL("../../../content_scripts/browser_toolbox/markdown/markdown_images.js", import.meta.url),
 );
 const contractSource = await Deno.readTextFile(
   new URL("../../../lib/browser_toolbox/tools/markdown_contract.js", import.meta.url),
@@ -474,7 +474,7 @@ async function withDomReader(html, run) {
       Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     }
     const url = new URL(
-      "../../../content_scripts/browser_toolbox/markdown_reader.js",
+      "../../../content_scripts/browser_toolbox/markdown/markdown_reader.js",
       import.meta.url,
     );
     url.searchParams.set("test", crypto.randomUUID());

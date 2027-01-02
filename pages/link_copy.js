@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { buildLinkOutput } from "../lib/browser_toolbox/smart_links.js";
-import { saveLinkPreferences } from "../lib/browser_toolbox/link_preferences.js";
+import { buildLinkOutput } from "../lib/browser_toolbox/links/smart_links.js";
+import { saveLinkPreferences } from "../lib/browser_toolbox/links/link_preferences.js";
 
 const FORMATS = ["url", "title", "markdown"];
 const INVALID_REASONS = new Set(["closed", "navigated", "invalid"]);

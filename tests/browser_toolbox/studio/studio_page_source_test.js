@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import "../../../background_scripts/browser_toolbox/document_authority.js";
+import "../../../background_scripts/browser_toolbox/commands/document_authority.js";
 import { JSDOM } from "jsdom";
 import { runInContext } from "node:vm";
 import { strict as assert } from "node:assert";
-import { ToolPageSource } from "../../../background_scripts/browser_toolbox/tool_page_source.js";
-import { remember } from "../../../background_scripts/browser_toolbox/tool_page_source_authority.js";
+import { ToolPageSource } from "../../../background_scripts/browser_toolbox/page_actions/tool_page_source.js";
+import { remember } from "../../../background_scripts/browser_toolbox/page_actions/tool_page_source_authority.js";
 import {
   captureScreen,
   compare,
   placement,
   rowBudget,
-} from "../../../background_scripts/browser_toolbox/tool_page_source_capture.js";
+} from "../../../background_scripts/browser_toolbox/page_actions/tool_page_source_capture.js";
 import {
   base64,
   CHUNK,
@@ -71,10 +71,10 @@ function documentCase(html, url = "https://docs.example.test/api/orders") {
   for (
     const file of [
       "lib/browser_toolbox/tools/markdown_contract",
-      "content_scripts/browser_toolbox/markdown_reader",
-      "content_scripts/browser_toolbox/tool_page_source_read",
-      "content_scripts/browser_toolbox/tool_page_source_session",
-      "content_scripts/browser_toolbox/tool_page_source_screen",
+      "content_scripts/browser_toolbox/markdown/markdown_reader",
+      "content_scripts/browser_toolbox/page_actions/tool_page_source_read",
+      "content_scripts/browser_toolbox/page_actions/tool_page_source_session",
+      "content_scripts/browser_toolbox/page_actions/tool_page_source_screen",
     ]
   ) {
     runInContext(
@@ -1465,7 +1465,7 @@ Deno.test("同名段落选区严格绑定原节点，范围外署名、链接、
   }
 });
 
-import { readingInfo } from "../../../background_scripts/browser_toolbox/tool_page_source.js";
+import { readingInfo } from "../../../background_scripts/browser_toolbox/page_actions/tool_page_source.js";
 import { orders } from "../../e2e/studio/16/sample.js";
 Deno.test("后台独立验证章节归属、标题、块编号和元数据白名单", () => {
   const w = documentCase(orders, "https://docs.example.test/api/orders?lang=zh#before");
@@ -1963,7 +1963,7 @@ Deno.test("预检等待注册、确认前点击、撤回、版本变化和端口
   const c = new w.AbortController(), signal = c.signal;
   try {
     runInContext(
-      await Deno.readTextFile("content_scripts/browser_toolbox/tool_page_source_export.js"),
+      await Deno.readTextFile("content_scripts/browser_toolbox/page_actions/tool_page_source_export.js"),
       dom.getInternalVMContext(),
     );
     const bridge = w.BrowserToolboxPageSourceExport;
@@ -2107,7 +2107,7 @@ Deno.test("预检联测：勾选不发送，两轮确认后立即点，后台未
     };
     for (const file of ["tool_page_source_export", "page_images"]) {
       runInContext(
-        await Deno.readTextFile("content_scripts/browser_toolbox/" + file + ".js"),
+        await Deno.readTextFile("content_scripts/browser_toolbox/page_actions/" + file + ".js"),
         dom.getInternalVMContext(),
       );
     }

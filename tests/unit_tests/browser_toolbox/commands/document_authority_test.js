@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 模拟浏览器提供的文档身份，伪造的消息字段不能改变角色或所有者。
 import "../../test_helper.js";
-import "../../../../background_scripts/browser_toolbox/document_authority.js";
+import "../../../../background_scripts/browser_toolbox/commands/document_authority.js";
 context("文档身份和组件授权", () => {
   function harness() {
     const values = {};

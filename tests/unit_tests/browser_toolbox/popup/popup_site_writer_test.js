@@ -2,18 +2,18 @@
 // V6 布局原子合并、规则并发冲突、受限持久站点开关与创建凭据保护专项单元测试。
 import "../../test_helper.js";
 import "../../../../lib/settings.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_definitions.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_definitions.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
 import "../../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../../lib/browser_toolbox/tools/tool_registry.js";
-import "../../../../lib/browser_toolbox/settings_schema.js";
-import "../../../../lib/browser_toolbox/regex_safety.js";
-import "../../../../lib/browser_toolbox/module_registry.js";
-import "../../../../lib/browser_toolbox/site_rule_matcher.js";
-import "../../../../lib/browser_toolbox/settings_validator.js";
-import "../../../../background_scripts/browser_toolbox/settings_migrations.js";
-import "../../../../background_scripts/browser_toolbox/configuration_writer.js";
+import "../../../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../../../lib/browser_toolbox/shared/regex_safety.js";
+import "../../../../lib/browser_toolbox/runtime/module_registry.js";
+import "../../../../lib/browser_toolbox/settings/site_rule_matcher.js";
+import "../../../../lib/browser_toolbox/settings/settings_validator.js";
+import "../../../../lib/browser_toolbox/settings/settings_migrations.js";
+import "../../../../background_scripts/browser_toolbox/settings/configuration_writer.js";
 
 const config = BrowserToolboxConfigurationStore;
 const schema = BrowserToolboxSettingsSchema;
@@ -619,7 +619,7 @@ context("V6 popup layout atomic merge and restricted site toggle", () => {
 
   // P1-3 & P1-4: TabListOrigin 顶层页面能力核验、同地址重载失效与非消费式复核不破坏标签管理一次性凭据。
   should("P1-3 & P1-4: TabListOrigin verifies page capability, catches same-URL reload, and never consumes tab list claim", async () => {
-    const { TabListOrigin } = await import("../../../../background_scripts/browser_toolbox/tab_list_origin.js");
+    const { TabListOrigin } = await import("../../../../background_scripts/browser_toolbox/tabs/tab_list_origin.js");
     const makeEv = () => {
       const s = new Set();
       return { addListener: (f) => s.add(f), removeListener: (f) => s.delete(f), fire: (...a) => s.forEach((f) => f(...a)) };

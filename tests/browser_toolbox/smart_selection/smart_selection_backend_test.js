@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import "../../unit_tests/test_chrome_stubs.js";
-import "../../../lib/browser_toolbox/value_utils.js";
+import "../../../lib/browser_toolbox/shared/value_utils.js";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
-import "../../../lib/browser_toolbox/command_invocation.js";
+import "../../../lib/browser_toolbox/protocol/command_invocation.js";
 import "../../../lib/browser_toolbox/tools/smart_selection.js";
 import "../../../lib/browser_toolbox/tools/selection_quote.js";
-import "../../../background_scripts/browser_toolbox/tool_input_token_store.js";
-import "../../../background_scripts/browser_toolbox/tool_launcher.js";
-import { SmartSelectionCoordinator } from "../../../background_scripts/browser_toolbox/smart_selection_coordinator.js";
+import "../../../background_scripts/browser_toolbox/tools/tool_input_token_store.js";
+import "../../../background_scripts/browser_toolbox/tools/tool_launcher.js";
+import { SmartSelectionCoordinator } from "../../../background_scripts/browser_toolbox/smart_selection/smart_selection_coordinator.js";
 
 const assert = (value, message = "断言失败") => {
   if (!value) throw new Error(message);

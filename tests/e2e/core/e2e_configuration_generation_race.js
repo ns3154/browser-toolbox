@@ -27,7 +27,7 @@ const assert = (value, message) => {
 };
 
 async function instrument(build) {
-  const file = path.join(build, "background_scripts/browser_toolbox/configuration_writer.js");
+  const file = path.join(build, "background_scripts/browser_toolbox/settings/configuration_writer.js");
   let text = await Deno.readTextFile(file);
   const parser = "      const value = JSON.parse(text);";
   const caught = "      } catch (failure) {\n        // 分片不完整时";

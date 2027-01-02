@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { ToolPageSource } from "../../../background_scripts/browser_toolbox/tool_page_source.js";
-import { forget } from "../../../background_scripts/browser_toolbox/tool_page_source_authority.js";
+import { ToolPageSource } from "../../../background_scripts/browser_toolbox/page_actions/tool_page_source.js";
+import { forget } from "../../../background_scripts/browser_toolbox/page_actions/tool_page_source_authority.js";
 import { createPageSource } from "../../../pages/tools/studio/shared/page/page_source.js";
 import { origin } from "../../e2e/studio/15/fixture.js";
 

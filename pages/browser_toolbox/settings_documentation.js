@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import "../../lib/i18n.js";
-import "../../lib/browser_toolbox/value_utils.js";
-import "../../background_scripts/browser_toolbox/settings_storage.js";
+import "../../lib/browser_toolbox/shared/value_utils.js";
+import "../../lib/browser_toolbox/settings/settings_storage.js";
 
 export async function startDocumentation(page) {
   await BrowserToolboxI18n.applyStoredLocale(document);

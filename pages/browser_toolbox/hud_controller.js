@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 查找输入和剪贴板任务各自绑定会话，组合态按键始终交给系统输入法。
-import "../../lib/browser_toolbox/find_history.js";
+import "../../lib/browser_toolbox/runtime/find_history.js";
 
 export class HudController {
   constructor({ post, page = globalThis, history = new BrowserToolboxFindHistory() }) {

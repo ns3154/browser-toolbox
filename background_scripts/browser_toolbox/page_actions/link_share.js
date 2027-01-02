@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 单条分享只绑定本次来源与接收页；后台重启后内存消失，不恢复旧任务。
-import { buildLinkOutput } from "../../lib/browser_toolbox/smart_links.js";
-import { loadLinkPreferences } from "../../lib/browser_toolbox/link_preferences.js";
+import { buildLinkOutput } from "../../../lib/browser_toolbox/links/smart_links.js";
+import { loadLinkPreferences } from "../../../lib/browser_toolbox/links/link_preferences.js";
 
 const LIFETIME_MS = 30_000;
 const ARRIVAL_WAIT_MS = 3_000;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 公开页面仅在完成父文档授权后处理短期选区，动作均等待来源文档逐次许可。
 import "../lib/i18n.js";
-import "../lib/browser_toolbox/theme.js";
+import "../lib/browser_toolbox/shared/theme.js";
 import * as messenger from "./ui_component_messenger.js";
 
 const main = document.getElementById("selection");

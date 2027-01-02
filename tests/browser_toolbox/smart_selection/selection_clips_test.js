@@ -2,13 +2,13 @@
 // 使用内存端口和合成文档，不访问网页、外部存储或真实剪贴板。
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import "../../../lib/browser_toolbox/module_registry.js";
-import "../../../lib/browser_toolbox/site_rule_matcher.js";
-import "../../../lib/browser_toolbox/settings_policy.js";
+import "../../../lib/browser_toolbox/runtime/module_registry.js";
+import "../../../lib/browser_toolbox/settings/site_rule_matcher.js";
+import "../../../lib/browser_toolbox/settings/settings_policy.js";
 import "../../../lib/browser_toolbox/tools/selection_quote.js";
 import "../../../lib/browser_toolbox/tools/smart_selection.js";
-import { SelectionClips } from "../../../background_scripts/browser_toolbox/selection_clips.js";
-import { TabFullTextSearchCoordinator } from "../../../background_scripts/browser_toolbox/tab_full_text_search_coordinator.js";
+import { SelectionClips } from "../../../background_scripts/browser_toolbox/smart_selection/selection_clips.js";
+import { TabFullTextSearchCoordinator } from "../../../background_scripts/browser_toolbox/tabs/tab_full_text_search_coordinator.js";
 
 const source = (id, url = "https://example.test/article") => ({
   id,

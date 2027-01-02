@@ -8,11 +8,11 @@ const LEGACY_MARKERS = Object.freeze([
 ]);
 
 const ALLOWED_FILES = new Set([
-  "background_scripts/browser_toolbox/settings_migrations.js",
-  "background_scripts/browser_toolbox/settings_storage.js",
-  "background_scripts/browser_toolbox/configuration_writer.js",
+  "lib/browser_toolbox/settings/settings_migrations.js",
+  "lib/browser_toolbox/settings/settings_storage.js",
+  "background_scripts/browser_toolbox/settings/configuration_writer.js",
   "tests/unit_tests/browser_toolbox/settings/configuration_writer_test.js",
-  "lib/browser_toolbox/settings_validator.js",
+  "lib/browser_toolbox/settings/settings_validator.js",
   "scripts/release/audit_technical_rename.js",
   "tests/e2e/core/e2e_browser_toolbox.js",
   "tests/unit_tests/browser_toolbox/settings/i18n_test.js",

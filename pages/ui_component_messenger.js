@@ -2,11 +2,11 @@
 // These are functions for a page in a UIComponent iframe to communicate to its parent frame.
 //
 
-import "../lib/browser_toolbox/value_utils.js";
-import "../lib/browser_toolbox/command_invocation.js";
-import "../lib/browser_toolbox/message_protocol.js";
-import "../lib/browser_toolbox/ui_authorization.js";
-import "../lib/browser_toolbox/runtime_plan.js";
+import "../lib/browser_toolbox/shared/value_utils.js";
+import "../lib/browser_toolbox/protocol/command_invocation.js";
+import "../lib/browser_toolbox/protocol/message_protocol.js";
+import "../lib/browser_toolbox/runtime/ui_authorization.js";
+import "../lib/browser_toolbox/runtime/runtime_plan.js";
 
 let ownerPagePort = null;
 let handleMessage = null;

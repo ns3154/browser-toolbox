@@ -63,24 +63,24 @@ const rules = [
   [/^pages\/tools\/(?:qr_|json_)|^vendor\/qr\//, tools],
   [/^pages\/tools\/(?:codec_|diff_|generator_|properties_yaml_|table_|time_)/, ["quick_tools"]],
   [/^pages\/tools\/markdown[\/_]/, markdownFlows],
-  [/^(?:background_scripts|content_scripts)\/browser_toolbox\/markdown_/, markdownFlows],
+  [/^(?:background_scripts|content_scripts)\/browser_toolbox\/markdown\//, markdownFlows],
   [/^lib\/browser_toolbox\/tools\/markdown_/, markdownFlows],
   [/^pages\/(?:tab_list[.\/]|link_(?:copy|share)\.)/, tabs],
-  [/^background_scripts\/browser_toolbox\/(?:tab_batch[._]|tab_list_origin\.|link_share\.)/, tabs],
+  [/^background_scripts\/browser_toolbox\/(?:tabs\/(?:tab_batch[._]|tab_list_origin\.)|page_actions\/link_share\.)/, tabs],
   [/^pages\/(?:smart_selection_page\.|tab_full_text_search[.\/])/, selection],
   [
-    /^(?:background_scripts|content_scripts)\/browser_toolbox\/(?:smart_selection_|selection_clips\.|tab_full_text_)/,
+    /^(?:background_scripts|content_scripts)\/browser_toolbox\/(?:smart_selection\/|tabs\/tab_full_text_)/,
     selection,
   ],
   [/^lib\/browser_toolbox\/tools\/(?:smart_selection|selection_quote)\./, selection],
-  [/^(?:background_scripts|content_scripts)\/browser_toolbox\/page_actions\./, [
+  [/^(?:background_scripts|content_scripts)\/browser_toolbox\/page_actions\/page_actions\./, [
     "page_actions",
     "studio",
     "quick_tools",
   ]],
   [/^content_scripts\/mouse\//, mouse],
-  [/^background_scripts\/browser_toolbox\/gesture_frame_coordinator\./, mouse],
-  [/^lib\/browser_toolbox\/gesture_lab\.|^pages\/gesture_editor\./, mouse],
+  [/^background_scripts\/browser_toolbox\/compat\/gesture_frame_coordinator\./, mouse],
+  [/^lib\/browser_toolbox\/shared\/gesture_lab\.|^pages\/gesture_editor\./, mouse],
 ];
 const docs =
   /^(?:(?:README(?:\.zh-CN)?|CONTRIBUTING|CHANGELOG|SECURITY|PRIVACY|TRADEMARK|PROJECT_CHARTER)\.md|docs\/.+\.md)$/;

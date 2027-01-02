@@ -1,5 +1,5 @@
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/browser_startup.js";
+import "../../../../lib/browser_toolbox/runtime/browser_startup.js";
 
 context("Browser startup navigation", () => {
   const api = () => globalThis.BrowserToolboxBrowserStartup;

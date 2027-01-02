@@ -3,7 +3,7 @@
 import vm from "node:vm";
 
 const controller = await Deno.readTextFile(
-  new URL("../../../content_scripts/browser_toolbox/smart_selection_surface.js", import.meta.url),
+  new URL("../../../content_scripts/browser_toolbox/smart_selection/smart_selection_surface.js", import.meta.url),
 );
 const assert = (value, message) => {
   if (!value) throw new Error(message);
@@ -1305,7 +1305,7 @@ Deno.test("焦点被带内边距的吸顶区域遮挡时按实际矩形滚动并
 
 Deno.test("短期观察只撤销选区中的节点或祖先变化，包括不改变 Range 文本的 br", async () => {
   const script = await Deno.readTextFile(
-    new URL("../../../content_scripts/browser_toolbox/smart_selection_source.js", import.meta.url),
+    new URL("../../../content_scripts/browser_toolbox/smart_selection/smart_selection_source.js", import.meta.url),
   );
   let activeObserver;
   class Observer {

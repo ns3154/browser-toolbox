@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import {
   batchError, batchRequestError, closing, TAB_BATCH_PORT, validBatchId,
-} from "../../lib/browser_toolbox/tab_batch.js";
+} from "../../../lib/browser_toolbox/tabs/tab_batch.js";
 import { createPlan, inventory, mark, normalWindow, publicState, reviewRow } from "./tab_batch_plan.js";
 import { advanceBatch, bounded } from "./tab_batch_run.js";
 

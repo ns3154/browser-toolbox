@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 同一执行边界对照冻结的键盘语义，故障发生后以新 Dispatcher 检查去重证据。
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
-import "../../../../lib/browser_toolbox/message_protocol.js";
-import "../../../../lib/browser_toolbox/command_definitions.js";
-import "../../../../lib/browser_toolbox/page_command_executor.js";
-import "../../../../background_scripts/browser_toolbox/request_ledger.js";
-import "../../../../background_scripts/browser_toolbox/command_dispatcher.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../../lib/browser_toolbox/protocol/message_protocol.js";
+import "../../../../lib/browser_toolbox/protocol/command_definitions.js";
+import "../../../../lib/browser_toolbox/runtime/page_command_executor.js";
+import "../../../../background_scripts/browser_toolbox/commands/request_ledger.js";
+import "../../../../background_scripts/browser_toolbox/commands/command_dispatcher.js";
 
 context("v2 命令次数、时序与结果", () => {
   const api = BrowserToolboxCommandInvocation;

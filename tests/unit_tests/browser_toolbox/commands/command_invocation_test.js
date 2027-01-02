@@ -1,11 +1,11 @@
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
-import "../../../../lib/browser_toolbox/settings_schema.js";
-import "../../../../lib/browser_toolbox/regex_safety.js";
-import "../../../../lib/browser_toolbox/module_registry.js";
-import "../../../../lib/browser_toolbox/settings_validator.js";
-import "../../../../background_scripts/browser_toolbox/command_registry_adapter.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../../../lib/browser_toolbox/shared/regex_safety.js";
+import "../../../../lib/browser_toolbox/runtime/module_registry.js";
+import "../../../../lib/browser_toolbox/settings/settings_validator.js";
+import "../../../../background_scripts/browser_toolbox/commands/command_registry_adapter.js";
 
 context("BrowserToolbox command invocation", () => {
   should("create a validated invocation", () => {

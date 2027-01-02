@@ -1,5 +1,5 @@
 // 浏览器级命令适配器。所有外部 URL 先经过统一协议校验，再调用 tabs/windows API。
-import * as userSearchEngines from "../user_search_engines.js";
+import * as userSearchEngines from "../../user_search_engines.js";
 
 /**
  * 浏览器标签页的最小命令上下文。

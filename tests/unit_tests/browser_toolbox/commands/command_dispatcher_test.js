@@ -1,8 +1,8 @@
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
-import "../../../../lib/browser_toolbox/message_protocol.js";
-import "../../../../background_scripts/browser_toolbox/command_dispatcher.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../../lib/browser_toolbox/protocol/message_protocol.js";
+import "../../../../background_scripts/browser_toolbox/commands/command_dispatcher.js";
 
 context("Command dispatcher", () => {
   function registry() {

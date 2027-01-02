@@ -1,5 +1,5 @@
 import "../../test_helper.js";
-import "../../../../background_scripts/browser_toolbox/gesture_frame_coordinator.js";
+import "../../../../background_scripts/browser_toolbox/compat/gesture_frame_coordinator.js";
 
 context("Gesture frame coordinator", () => {
   should("accept only the active tab and frame request", () => {

@@ -65,7 +65,7 @@ Deno.test("21 个工具及上下游选测包含完整工作台，公共入口维
       ...groups.slice(1, 22).map((n) => "pages/tools/studio/" + n + "/index.js"),
       "tests/e2e/studio/G5/index.js",
       "pages/tools/markdown/editor.js",
-      "content_scripts/browser_toolbox/page_actions.js",
+      "content_scripts/browser_toolbox/page_actions/page_actions.js",
       script,
     ]
   ) {

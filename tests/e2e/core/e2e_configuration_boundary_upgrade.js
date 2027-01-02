@@ -291,8 +291,8 @@ async function inspectNew(worker, expectedRevision, scenario) {
 
 try {
   const files = [
-    "background_scripts/browser_toolbox/configuration_writer.js",
-    "background_scripts/browser_toolbox/settings_storage.js",
+    "background_scripts/browser_toolbox/settings/configuration_writer.js",
+    "lib/browser_toolbox/settings/settings_storage.js",
   ];
   report.builds = [];
   for (const source of [oldBuild, newBuild]) {

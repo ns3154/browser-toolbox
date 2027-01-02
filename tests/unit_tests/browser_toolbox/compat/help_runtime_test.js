@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 合成事件验证取消与页面语义，不作为系统输入法或人工平台证据。
 import "../../test_helper.js";
-import "../../../../content_scripts/browser_toolbox/help_runtime.js";
+import "../../../../content_scripts/browser_toolbox/compat/help_runtime.js";
 import { HelpController } from "../../../../pages/browser_toolbox/help_controller.js";
 import { JSDOM } from "jsdom";
 

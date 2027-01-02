@@ -1,5 +1,5 @@
 import "./all_content_scripts.js";
-import "../lib/browser_toolbox/theme.js";
+import "../lib/browser_toolbox/shared/theme.js";
 import "./settings_error_formatter.js";
 import { Commands } from "../background_scripts/commands.js";
 import {

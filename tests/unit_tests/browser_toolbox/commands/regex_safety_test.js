@@ -3,7 +3,7 @@
  * 测试输入为合法、非法和超复杂正则，输出为稳定的安全分类。
  */
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/regex_safety.js";
+import "../../../../lib/browser_toolbox/shared/regex_safety.js";
 
 context("BrowserToolbox regex safety", () => {
   const api = () => globalThis.BrowserToolboxRegexSafety;

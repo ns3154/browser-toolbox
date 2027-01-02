@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 测试数据均为自包含的虚构网址，不依赖本机资料或浏览器。
 import assert from "node:assert/strict";
-import { buildLinkOutput, inspectDisplayLink } from "../../../lib/browser_toolbox/smart_links.js";
+import { buildLinkOutput, inspectDisplayLink } from "../../../lib/browser_toolbox/links/smart_links.js";
 
 Deno.test("清理说明只返回跟踪键名和安全保留片段，不返回删除的值", () => {
   const result = buildLinkOutput([{

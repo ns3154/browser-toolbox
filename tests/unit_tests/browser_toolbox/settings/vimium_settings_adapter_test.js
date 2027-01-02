@@ -3,7 +3,7 @@
  * 测试输入为外部设置解析结果，输出为读取和写入委托断言。
  */
 import "../../test_helper.js";
-import "../../../../background_scripts/browser_toolbox/vimium_settings_adapter.js";
+import "../../../../lib/browser_toolbox/settings/vimium_settings_adapter.js";
 
 context("Vimium settings adapter", () => {
   should("delegate to a replaceable settings source", async () => {

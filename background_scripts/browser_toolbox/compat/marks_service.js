@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 全局标记不缓存页面数据；每个存储或导航副作用前都重新核验源文档执行权。
-import "../../lib/browser_toolbox/marks_compat_storage.js";
+import "../../../lib/browser_toolbox/runtime/marks_compat_storage.js";
 
 const fail = (code) => Object.assign(new Error(code), { code });
 export class MarksService {

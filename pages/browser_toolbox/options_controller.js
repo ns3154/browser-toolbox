@@ -3,10 +3,10 @@ import "../../lib/types.js";
 import "../../lib/utils.js";
 import "../../lib/keyboard_utils.js";
 import "../../lib/settings.js";
-import "../../lib/browser_toolbox/configuration_client.js";
+import "../../lib/browser_toolbox/settings/configuration_client.js";
 import "../../lib/i18n.js";
-import "../../lib/browser_toolbox/value_utils.js";
-import "../../background_scripts/browser_toolbox/settings_storage.js";
+import "../../lib/browser_toolbox/shared/value_utils.js";
+import "../../lib/browser_toolbox/settings/settings_storage.js";
 import "../settings_error_formatter.js";
 import {
   applyOptionsLanguage,

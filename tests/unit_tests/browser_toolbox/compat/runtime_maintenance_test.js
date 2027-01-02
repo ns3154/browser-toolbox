@@ -1,6 +1,6 @@
 // 维护接口只返回脱敏计数；网页和公开 UI iframe 不得取得恢复能力。
 import "../../test_helper.js";
-import "../../../../background_scripts/browser_toolbox/runtime_maintenance.js";
+import "../../../../background_scripts/browser_toolbox/compat/runtime_maintenance.js";
 
 context("运行时维护发送者边界", () => {
   function harness() {

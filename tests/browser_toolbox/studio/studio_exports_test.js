@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import "../../../lib/i18n.js";
 import "../../../pages/tools/table_tool.js";
-import "../../../content_scripts/browser_toolbox/page_tables.js";
-import "../../../content_scripts/browser_toolbox/page_images.js";
+import "../../../content_scripts/browser_toolbox/page_actions/page_tables.js";
+import "../../../content_scripts/browser_toolbox/page_actions/page_images.js";
 import {
   openConfirmedPageAction,
   openPageAction,
-} from "../../../background_scripts/browser_toolbox/page_actions.js";
+} from "../../../background_scripts/browser_toolbox/page_actions/page_actions.js";
 import { table } from "../../../pages/tools/studio/shared/page/wire.js";
 
 function services() {
@@ -57,7 +57,10 @@ Deno.test("目录三动作只接受已确认文档，授权绑定四字段，高
     assert.deepEqual(await openConfirmedPageAction(action, f), { ok: true });
     assert.equal(f.checks, 2);
     const [load, call] = f.calls;
-    assert.equal(load.files.at(-1), "content_scripts/browser_toolbox/page_" + action + ".js");
+    assert.equal(
+      load.files.at(-1),
+      "content_scripts/browser_toolbox/page_actions/page_" + action + ".js",
+    );
     assert.equal(
       load.files.some((p) => p.endsWith("tool_page_source_export.js")),
       action !== "highlight",
@@ -307,7 +310,7 @@ Deno.test("P 端口空授权拒绝，挑战前复核，发起后不断线，撤�
     };
 
     const script = await Deno.readTextFile(
-      "content_scripts/browser_toolbox/tool_page_source_export.js",
+      "content_scripts/browser_toolbox/page_actions/tool_page_source_export.js",
     );
     const { Script } = await import("node:vm");
     const dom = new JSDOM("<button>发送</button>", {

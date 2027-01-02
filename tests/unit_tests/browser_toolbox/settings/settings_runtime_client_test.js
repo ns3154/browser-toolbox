@@ -3,15 +3,15 @@
  * 测试输入为 runtime 响应和超时场景，输出为兜底配置断言。
  */
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
-import "../../../../lib/browser_toolbox/message_protocol.js";
-import "../../../../lib/browser_toolbox/settings_schema.js";
-import "../../../../lib/browser_toolbox/module_registry.js";
-import "../../../../lib/browser_toolbox/site_rule_matcher.js";
-import "../../../../lib/browser_toolbox/settings_policy.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../../lib/browser_toolbox/protocol/message_protocol.js";
+import "../../../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../../../lib/browser_toolbox/runtime/module_registry.js";
+import "../../../../lib/browser_toolbox/settings/site_rule_matcher.js";
+import "../../../../lib/browser_toolbox/settings/settings_policy.js";
 import "../../../../lib/i18n.js";
-import "../../../../lib/browser_toolbox/settings_runtime_client.js";
+import "../../../../lib/browser_toolbox/settings/settings_runtime_client.js";
 
 context("Settings runtime client", () => {
   function createHarness(responder, fallbackRepository = null, isTopFrame) {

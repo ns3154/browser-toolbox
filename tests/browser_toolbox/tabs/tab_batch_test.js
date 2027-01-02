@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 只使用内存标签及模拟的扩展端口，所有网址和标题均为合成数据。
 import assert from "node:assert/strict";
-import { registerTabBatch } from "../../../background_scripts/browser_toolbox/tab_batch.js";
+import { registerTabBatch } from "../../../background_scripts/browser_toolbox/tabs/tab_batch.js";
 import {
   batchProtection, batchReasonKey, createTabBatchClient, TAB_BATCH_LIMIT,
 } from "../../../pages/tab_list/batch_client.js";
 import { bulkCloseRows } from "../../../pages/tab_list/organize_model.js";
-import { TAB_BATCH_PORT } from "../../../lib/browser_toolbox/tab_batch.js";
+import { TAB_BATCH_PORT } from "../../../lib/browser_toolbox/tabs/tab_batch.js";
 import { snapshot } from "../../../pages/tab_list/model.js";
 
 const clone = (value) => structuredClone(value);

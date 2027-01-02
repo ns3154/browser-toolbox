@@ -1,5 +1,5 @@
 // 原生右键菜单管理器：只负责 contextMenus 生命周期和一次性输入令牌，不参与页面指针手势。
-import { loadLinkPreferences } from "../../lib/browser_toolbox/link_preferences.js";
+import { loadLinkPreferences } from "../../../lib/browser_toolbox/links/link_preferences.js";
 
 (function () {
   const registry = globalThis.BrowserToolboxToolRegistry;

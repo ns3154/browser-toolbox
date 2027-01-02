@@ -7,9 +7,9 @@ import vm from "node:vm";
 const sources = [];
 for (const path of [
   "lib/utils.js",
-  "lib/browser_toolbox/value_utils.js",
-  "lib/browser_toolbox/command_invocation.js",
-  "lib/browser_toolbox/message_protocol.js",
+  "lib/browser_toolbox/shared/value_utils.js",
+  "lib/browser_toolbox/protocol/command_invocation.js",
+  "lib/browser_toolbox/protocol/message_protocol.js",
   "content_scripts/vimium_frontend.js",
 ]) {
   sources.push([path, await Deno.readTextFile(new URL("../../../" + path, import.meta.url))]);
@@ -405,10 +405,10 @@ const keySources = new Map();
 for (const path of [
   "background_scripts/all_commands.js", "background_scripts/commands.js",
   "lib/handler_stack.js", "content_scripts/mode.js", "lib/keyboard_utils.js",
-  "lib/browser_toolbox/command_definitions.js", "lib/browser_toolbox/runtime_plan.js",
-  "lib/browser_toolbox/runtime_host.js", "lib/browser_toolbox/compat_runtime.js",
+  "lib/browser_toolbox/protocol/command_definitions.js", "lib/browser_toolbox/runtime/runtime_plan.js",
+  "lib/browser_toolbox/runtime/runtime_host.js", "lib/browser_toolbox/runtime/compat_runtime.js",
   "content_scripts/mode_key_handler.js", "content_scripts/mode_normal.js",
-  "content_scripts/mode_insert.js", "content_scripts/browser_toolbox/input_runtime.js",
+  "content_scripts/mode_insert.js", "content_scripts/browser_toolbox/compat/input_runtime.js",
 ]) {
   keySources.set(path, await Deno.readTextFile(new URL("../../../" + path, import.meta.url)));
 }

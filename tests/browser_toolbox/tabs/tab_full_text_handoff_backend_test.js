@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 合成浏览器和私有端口验证划词交接，不连接网页或持久化选区。
 import assert from "node:assert/strict";
-import { TabFullTextSearchCoordinator } from "../../../background_scripts/browser_toolbox/tab_full_text_search_coordinator.js";
+import { TabFullTextSearchCoordinator } from "../../../background_scripts/browser_toolbox/tabs/tab_full_text_search_coordinator.js";
 import "../../../lib/browser_toolbox/tools/smart_selection.js";
 
 function event() {
@@ -581,7 +581,7 @@ Deno.test("无痕、同址新文档及来源撤销不得激活目标或转交正
 async function newPageFixture() {
   const previousChrome = globalThis.chrome;
   globalThis.chrome = { tabs: {} };
-  await import("../../../background_scripts/browser_toolbox/tool_launcher.js");
+  await import("../../../background_scripts/browser_toolbox/tools/tool_launcher.js");
   const h = fixture(), updates = [];
   h.coordinator.pages.delete(99);
   h.tabs.delete(99);

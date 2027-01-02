@@ -3,9 +3,9 @@
 import "../../test_helper.js";
 import "../../../../lib/handler_stack.js";
 import "../../../../content_scripts/mode.js";
-import "../../../../lib/browser_toolbox/find_history.js";
+import "../../../../lib/browser_toolbox/runtime/find_history.js";
 import "../../../../lib/find_mode_history.js";
-import "../../../../content_scripts/browser_toolbox/find_runtime.js";
+import "../../../../content_scripts/browser_toolbox/compat/find_runtime.js";
 
 const { parse, Controller, FindMode } = BrowserToolboxFindRuntime;
 context("独立 Find 查询语法", () => {

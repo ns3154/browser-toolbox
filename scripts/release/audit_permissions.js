@@ -80,21 +80,21 @@ if (primaryContentScript?.match_about_blank !== true) {
 
 const contentScripts = manifest.content_scripts?.[0]?.js || [];
 const requiredOrder = [
-  "lib/browser_toolbox/value_utils.js",
+  "lib/browser_toolbox/shared/value_utils.js",
   "lib/browser_toolbox/tools/tool_contract.js",
   "lib/browser_toolbox/tools/tool_registry.js",
   "lib/browser_toolbox/tools/tool_registry_validator.js",
-  "lib/browser_toolbox/command_invocation.js",
-  "lib/browser_toolbox/message_protocol.js",
-  "lib/browser_toolbox/settings_schema.js",
-  "lib/browser_toolbox/regex_safety.js",
-  "lib/browser_toolbox/module_registry.js",
-  "lib/browser_toolbox/settings_policy.js",
-  "background_scripts/browser_toolbox/settings_migrations.js",
-  "background_scripts/browser_toolbox/settings_storage.js",
-  "background_scripts/browser_toolbox/vimium_settings_adapter.js",
-  "background_scripts/browser_toolbox/settings_repository.js",
-  "lib/browser_toolbox/settings_runtime_client.js",
+  "lib/browser_toolbox/protocol/command_invocation.js",
+  "lib/browser_toolbox/protocol/message_protocol.js",
+  "lib/browser_toolbox/settings/settings_schema.js",
+  "lib/browser_toolbox/shared/regex_safety.js",
+  "lib/browser_toolbox/runtime/module_registry.js",
+  "lib/browser_toolbox/settings/settings_policy.js",
+  "lib/browser_toolbox/settings/settings_migrations.js",
+  "lib/browser_toolbox/settings/settings_storage.js",
+  "lib/browser_toolbox/settings/vimium_settings_adapter.js",
+  "lib/browser_toolbox/settings/settings_repository.js",
+  "lib/browser_toolbox/settings/settings_runtime_client.js",
   "content_scripts/mouse/path_sampler.js",
   "content_scripts/mouse/mouse_controller.js",
 ];
@@ -138,8 +138,8 @@ const pageDependencyOrder = [
 ];
 for (const file of pageDependencyOrder) {
   const source = await Deno.readTextFile(file);
-  const safetyIndex = source.indexOf("../lib/browser_toolbox/regex_safety.js");
-  const validatorIndex = source.indexOf("../lib/browser_toolbox/settings_validator.js");
+  const safetyIndex = source.indexOf("../lib/browser_toolbox/shared/regex_safety.js");
+  const validatorIndex = source.indexOf("../lib/browser_toolbox/settings/settings_validator.js");
   if (safetyIndex < 0 || validatorIndex < 0 || safetyIndex > validatorIndex) {
     errors.push(`扩展页面安全依赖顺序缺失或错误: ${file}`);
   }
@@ -159,10 +159,10 @@ for (const file of ["pages/action.js", "pages/mouse_options.js"]) {
 for (const file of pageDependencyOrder) {
   const source = await Deno.readTextFile(file);
   const adapterIndex = source.indexOf(
-    "../background_scripts/browser_toolbox/vimium_settings_adapter.js",
+    "../lib/browser_toolbox/settings/vimium_settings_adapter.js",
   );
   const repositoryIndex = source.indexOf(
-    "../background_scripts/browser_toolbox/settings_repository.js",
+    "../lib/browser_toolbox/settings/settings_repository.js",
   );
   if (adapterIndex < 0 || repositoryIndex < 0 || adapterIndex > repositoryIndex) {
     errors.push(`扩展页面 Vimium 设置依赖顺序缺失或错误: ${file}`);

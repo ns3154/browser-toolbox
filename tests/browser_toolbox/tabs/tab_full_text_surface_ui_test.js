@@ -12,8 +12,8 @@ for (
     "pages/tab_full_text_search.js",
     "pages/tab_full_text_search/state.js",
     "lib/browser_toolbox/tools/smart_selection.js",
-    "lib/browser_toolbox/value_utils.js",
-    "background_scripts/browser_toolbox/settings_storage.js",
+    "lib/browser_toolbox/shared/value_utils.js",
+    "lib/browser_toolbox/settings/settings_storage.js",
   ]
 ) {
   files.set(`/${path}`, await Deno.readTextFile(new URL(path, root)));
@@ -52,7 +52,7 @@ Deno.test({
               `globalThis.BrowserToolboxI18n={message:k=>k==="tabFullTextClipsCountdown"?"{time}":k,applyStoredLocale:async()=>{globalThis.__locale=await BrowserToolboxSettingsStorageInstance.getStoredLocale()}};`,
           });
         }
-        if (path === "/lib/browser_toolbox/theme.js") {
+        if (path === "/lib/browser_toolbox/shared/theme.js") {
           return void request.respond({
             status: 200,
             contentType: "text/javascript",

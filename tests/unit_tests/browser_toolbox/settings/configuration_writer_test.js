@@ -2,33 +2,33 @@
 // 通过持久存储跨实例恢复，故障点在真实写入后，不能用原进程的 catch 冒充恢复。
 import "../../test_helper.js";
 import "../../../../lib/settings.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_definitions.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_definitions.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
 import "../../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../../lib/browser_toolbox/tools/tool_registry.js";
-import "../../../../lib/browser_toolbox/settings_schema.js";
-import "../../../../lib/browser_toolbox/regex_safety.js";
-import "../../../../lib/browser_toolbox/module_registry.js";
-import "../../../../lib/browser_toolbox/settings_validator.js";
-import "../../../../lib/browser_toolbox/popup_blocks.js";
+import "../../../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../../../lib/browser_toolbox/shared/regex_safety.js";
+import "../../../../lib/browser_toolbox/runtime/module_registry.js";
+import "../../../../lib/browser_toolbox/settings/settings_validator.js";
+import "../../../../lib/browser_toolbox/shared/popup_blocks.js";
 import "../../../../pages/popup_layout_builder.js";
-import "../../../../background_scripts/browser_toolbox/settings_migrations.js";
+import "../../../../lib/browser_toolbox/settings/settings_migrations.js";
 import "../../../../content_scripts/mouse/cursor_controller.js";
-import "../../../../background_scripts/browser_toolbox/settings_storage.js";
-import "../../../../background_scripts/browser_toolbox/configuration_writer.js";
+import "../../../../lib/browser_toolbox/settings/settings_storage.js";
+import "../../../../background_scripts/browser_toolbox/settings/configuration_writer.js";
 import "../../../../pages/tools/markdown/templates.js";
 import {
   LegacyRollbackTransaction,
   ROLLBACK_JOURNAL_KEY,
-} from "../../../../background_scripts/browser_toolbox/legacy_rollback_transaction.js";
+} from "../../../../background_scripts/browser_toolbox/settings/legacy_rollback_transaction.js";
 import {
   KeyboardSyncPublisher,
   SYNC_PUBLISH_JOURNAL_KEY,
-} from "../../../../background_scripts/browser_toolbox/keyboard_sync_publisher.js";
-import { TransitionArchive } from "../../../../background_scripts/browser_toolbox/transition_archive.js";
-import { TransitionConflictDecisions } from "../../../../background_scripts/browser_toolbox/transition_conflict_decisions.js";
-import { SyncTransitionConflictDecisions } from "../../../../background_scripts/browser_toolbox/sync_transition_conflict_decisions.js";
+} from "../../../../background_scripts/browser_toolbox/settings/keyboard_sync_publisher.js";
+import { TransitionArchive } from "../../../../background_scripts/browser_toolbox/settings/transition_archive.js";
+import { TransitionConflictDecisions } from "../../../../background_scripts/browser_toolbox/settings/transition_conflict_decisions.js";
+import { SyncTransitionConflictDecisions } from "../../../../background_scripts/browser_toolbox/settings/sync_transition_conflict_decisions.js";
 
 const config = BrowserToolboxConfigurationStore;
 const clone = (value) => structuredClone(value);

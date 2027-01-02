@@ -1,6 +1,6 @@
 import "../../test_helper.js";
 import "../../../../content_scripts/mouse/direction_quantizer.js";
-import "../../../../lib/browser_toolbox/gesture_lab.js";
+import "../../../../lib/browser_toolbox/shared/gesture_lab.js";
 
 context("Gesture lab", () => {
   should("normalize drawn and arrow-text patterns before comparing bindings", () => {

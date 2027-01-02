@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { buildLinkOutput } from "../../lib/browser_toolbox/smart_links.js";
+import { buildLinkOutput } from "../../lib/browser_toolbox/links/smart_links.js";
 
 // 未能确认窗口、隐私或隐藏状态时，不把条目送入任何展示和计数。
 export function visibleTab(tab, context, windows, browserKind) {

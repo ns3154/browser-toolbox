@@ -1,9 +1,9 @@
 import * as testHelper from "./test_helper.js";
 import "../../lib/utils.js";
 import "../../lib/dom_utils.js";
-import "../../lib/browser_toolbox/value_utils.js";
-import "../../lib/browser_toolbox/command_invocation.js";
-import "../../lib/browser_toolbox/message_protocol.js";
+import "../../lib/browser_toolbox/shared/value_utils.js";
+import "../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../lib/browser_toolbox/protocol/message_protocol.js";
 import "../../content_scripts/ui_component.js";
 
 function stubPostMessage(iframeEl, fn) {

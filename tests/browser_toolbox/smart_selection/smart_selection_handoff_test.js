@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import "../../../lib/browser_toolbox/tools/smart_selection.js";
 import "../../../lib/browser_toolbox/tools/selection_quote.js";
-import { SmartSelectionCoordinator } from "../../../background_scripts/browser_toolbox/smart_selection_coordinator.js";
+import { SmartSelectionCoordinator } from "../../../background_scripts/browser_toolbox/smart_selection/smart_selection_coordinator.js";
 
 const event = () => {
   const listeners = new Set();

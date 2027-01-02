@@ -1,7 +1,7 @@
 import "../../test_helper.js";
 import "../../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../../lib/browser_toolbox/tools/tool_registry.js";
-import "../../../../background_scripts/browser_toolbox/tool_input_token_store.js";
+import "../../../../background_scripts/browser_toolbox/tools/tool_input_token_store.js";
 
 context("BrowserToolbox tool input tokens", () => {
   function fakeStorage() {

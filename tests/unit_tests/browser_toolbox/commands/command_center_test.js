@@ -1,8 +1,8 @@
 import "../../test_helper.js";
 import "../../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../../lib/browser_toolbox/tools/tool_registry.js";
-import "../../../../lib/browser_toolbox/command_definitions.js";
-import "../../../../lib/browser_toolbox/command_center.js";
+import "../../../../lib/browser_toolbox/protocol/command_definitions.js";
+import "../../../../lib/browser_toolbox/protocol/command_center.js";
 import "../../../../pages/settings_sections.js";
 
 context("Command center", () => {

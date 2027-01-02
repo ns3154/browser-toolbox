@@ -1,8 +1,8 @@
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
-import "../../../../background_scripts/browser_toolbox/command_registry_adapter.js";
-import "../../../../background_scripts/browser_toolbox/browser_command_adapter.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../../background_scripts/browser_toolbox/commands/command_registry_adapter.js";
+import "../../../../background_scripts/browser_toolbox/commands/browser_command_adapter.js";
 
 context("Browser command adapter", () => {
   function invocation(commandName, context = {}, options = {}) {

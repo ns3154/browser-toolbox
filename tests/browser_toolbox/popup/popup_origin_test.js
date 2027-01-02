@@ -2,7 +2,7 @@
 // 串起弹窗上下文、实际后台消息入口、来源服务和配置写入器。仅替换浏览器接口与存储。
 import assert from "node:assert/strict";
 import "../../unit_tests/test_chrome_stubs.js";
-import { TabListOrigin } from "../../../background_scripts/browser_toolbox/tab_list_origin.js";
+import { TabListOrigin } from "../../../background_scripts/browser_toolbox/tabs/tab_list_origin.js";
 import { createPopupContext } from "../../../pages/popup_context.js";
 
 globalThis.isUnitTests = true;

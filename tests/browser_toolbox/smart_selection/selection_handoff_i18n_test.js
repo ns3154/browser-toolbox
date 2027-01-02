@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import "../../../lib/i18n.js";
 
 const fullCatalog = globalThis.BrowserToolboxI18n;
-await import("../../../lib/browser_toolbox/content_i18n.js");
+await import("../../../lib/browser_toolbox/shared/content_i18n.js");
 const contentCatalog = globalThis.BrowserToolboxI18n;
 globalThis.BrowserToolboxI18n = fullCatalog;
 

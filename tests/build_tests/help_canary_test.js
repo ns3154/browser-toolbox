@@ -8,7 +8,7 @@ import { buildArtifacts, readManifest } from "../../scripts/release/release_arti
 Deno.test("帮助独立入口仅写入UI隔离包，默认入口和权限保持", async () => {
   const root = Deno.cwd();
   const original = await Deno.readTextFile("pages/help_dialog_page.html");
-  const plan = await Deno.readTextFile("lib/browser_toolbox/runtime_plan.js");
+  const plan = await Deno.readTextFile("lib/browser_toolbox/runtime/runtime_plan.js");
   const result = await buildInputCanary(root, root, { ui: true });
   const assert = (condition, message) => {
     if (!condition) throw new Error(message);
@@ -28,7 +28,7 @@ Deno.test("帮助独立入口仅写入UI隔离包，默认入口和权限保持"
     const boot = await read("pages/browser_toolbox/page_runtime.js");
     assert(!boot.includes('import "../all_content_scripts.js"'), "页面隐式启动旧页面承载");
     assert(
-      boot.includes('import "../../content_scripts/browser_toolbox/input_runtime.js"'),
+      boot.includes('import "../../content_scripts/browser_toolbox/compat/input_runtime.js"'),
       "页面缺少独立键盘引擎",
     );
     assert(
@@ -44,7 +44,7 @@ Deno.test("帮助独立入口仅写入UI隔离包，默认入口和权限保持"
       "修改了默认帮助入口",
     );
     assert(
-      plan === await Deno.readTextFile("lib/browser_toolbox/runtime_plan.js"),
+      plan === await Deno.readTextFile("lib/browser_toolbox/runtime/runtime_plan.js"),
       "修改了默认编译开关",
     );
   } finally {
@@ -64,7 +64,7 @@ Deno.test("方案 9 整组编译且默认权限与公开入口保持", async () 
     if (JSON.stringify(manifest) !== JSON.stringify(source)) {
       throw new Error("隔离构建改动了权限或公开入口");
     }
-    const plan = await read("lib/browser_toolbox/runtime_plan.js");
+    const plan = await read("lib/browser_toolbox/runtime/runtime_plan.js");
     const flags = [...plan.matchAll(/const COMPILED_[A-Z_]+ = (true|false);/g)];
     if (
       canary.planVersion !== 9 || flags.length !== 8 || flags.some((flag) => flag[1] !== "true") ||
@@ -77,8 +77,8 @@ Deno.test("方案 9 整组编译且默认权限与公开入口保持", async () 
     }
     if (
       !(await read("pages/help_dialog_page.html")).includes('src="browser_toolbox/page_entry.js"') ||
-      !(await read("background_scripts/main.js")).includes('import "./browser_toolbox/new_tab_service.js"') ||
-      !(await read("pages/browser_toolbox/page_runtime.js")).includes('import "../../content_scripts/browser_toolbox/new_tab_runtime.js"')
+      !(await read("background_scripts/main.js")).includes('import "./browser_toolbox/tabs/new_tab_service.js"') ||
+      !(await read("pages/browser_toolbox/page_runtime.js")).includes('import "../../content_scripts/browser_toolbox/tabs/new_tab_runtime.js"')
     ) throw new Error("方案 9 缺少帮助或新标签入口");
   } finally {
     await Deno.remove(path.dirname(canary.extensionPath), { recursive: true });
@@ -93,7 +93,7 @@ Deno.test("隔离构建遇到编译开关或页面入口漂移时拒绝生成", 
   try {
     await buildArtifacts({ root, output: temporary });
     const source = path.join(temporary, "browser-toolbox");
-    const plan = path.join(source, "lib/browser_toolbox/runtime_plan.js");
+    const plan = path.join(source, "lib/browser_toolbox/runtime/runtime_plan.js");
     const page = path.join(source, "pages/all_content_scripts.js");
     const originalPlan = await Deno.readTextFile(plan);
     const originalPage = await Deno.readTextFile(page);
@@ -134,7 +134,7 @@ Deno.test("隔离构建遇到编译开关或页面入口漂移时拒绝生成", 
         );
       }
       if (scenario === "page-order") {
-        const anchor = 'import "../lib/browser_toolbox/compat_runtime.js";\n';
+        const anchor = 'import "../lib/browser_toolbox/runtime/compat_runtime.js";\n';
         const settings = 'import "../lib/settings.js";';
         await Deno.writeTextFile(
           page,
@@ -170,7 +170,7 @@ Deno.test("隔离构建拒绝缺失、重复和顺序错误的内容脚本锚点
   ) {
     const manifest = structuredClone(original);
     const scripts = manifest.content_scripts[0].js;
-    const compat = "lib/browser_toolbox/compat_runtime.js";
+    const compat = "lib/browser_toolbox/runtime/compat_runtime.js";
     const position = scripts.indexOf(compat);
     if (scenario === "missing") scripts.splice(position, 1);
     if (scenario === "duplicate") scripts.push(compat);
@@ -180,7 +180,7 @@ Deno.test("隔离构建拒绝缺失、重复和顺序错误的内容脚本锚点
     }
     if (scenario === "already-injected") {
       scripts.push(
-        "content_scripts/browser_toolbox/input_runtime.js",
+        "content_scripts/browser_toolbox/compat/input_runtime.js",
       );
     }
     let rejected = false;
@@ -196,7 +196,7 @@ Deno.test("隔离构建拒绝缺失、重复和顺序错误的内容脚本锚点
 Deno.test("所有已登记依赖组在隔离包中成套接入且默认源码不变", async () => {
   const root = Deno.cwd();
   const originalPlan = await Deno.readTextFile(
-    "lib/browser_toolbox/runtime_plan.js",
+    "lib/browser_toolbox/runtime/runtime_plan.js",
   );
   const originalManifest = await readManifest(root);
   const cases = [
@@ -221,31 +221,31 @@ Deno.test("所有已登记依赖组在隔离包中成套接入且默认源码不
     "PAGES_CANARY",
   ];
   const modules = [
-    [2, "content_scripts/browser_toolbox/scroll_controller.js"],
-    [2, "content_scripts/browser_toolbox/input_runtime.js"],
-    [3, "lib/browser_toolbox/find_history.js"],
-    [3, "content_scripts/browser_toolbox/find_runtime.js"],
-    [4, "lib/browser_toolbox/visual_word_characters.js"],
-    [4, "content_scripts/browser_toolbox/visual_runtime.js"],
-    [5, "content_scripts/browser_toolbox/hints_scanner.js"],
-    [5, "content_scripts/browser_toolbox/hints_matcher.js"],
-    [5, "content_scripts/browser_toolbox/hints_runtime.js"],
-    [6, "content_scripts/browser_toolbox/vomnibar_runtime.js"],
-    [7, "lib/browser_toolbox/marks_compat_storage.js"],
-    [7, "content_scripts/browser_toolbox/marks_runtime.js"],
-    [8, "content_scripts/browser_toolbox/help_runtime.js"],
-    [8, "content_scripts/browser_toolbox/ui_component.js"],
-    [8, "content_scripts/browser_toolbox/frame_focus.js"],
-    [8, "content_scripts/browser_toolbox/hud_runtime.js"],
-    [8, "content_scripts/browser_toolbox/ui_runtime.js"],
-    [9, "content_scripts/browser_toolbox/new_tab_runtime.js"],
+    [2, "content_scripts/browser_toolbox/compat/scroll_controller.js"],
+    [2, "content_scripts/browser_toolbox/compat/input_runtime.js"],
+    [3, "lib/browser_toolbox/runtime/find_history.js"],
+    [3, "content_scripts/browser_toolbox/compat/find_runtime.js"],
+    [4, "lib/browser_toolbox/runtime/visual_word_characters.js"],
+    [4, "content_scripts/browser_toolbox/compat/visual_runtime.js"],
+    [5, "content_scripts/browser_toolbox/compat/hints_scanner.js"],
+    [5, "content_scripts/browser_toolbox/compat/hints_matcher.js"],
+    [5, "content_scripts/browser_toolbox/compat/hints_runtime.js"],
+    [6, "content_scripts/browser_toolbox/compat/vomnibar_runtime.js"],
+    [7, "lib/browser_toolbox/runtime/marks_compat_storage.js"],
+    [7, "content_scripts/browser_toolbox/compat/marks_runtime.js"],
+    [8, "content_scripts/browser_toolbox/compat/help_runtime.js"],
+    [8, "content_scripts/browser_toolbox/compat/ui_component.js"],
+    [8, "content_scripts/browser_toolbox/compat/frame_focus.js"],
+    [8, "content_scripts/browser_toolbox/compat/hud_runtime.js"],
+    [8, "content_scripts/browser_toolbox/compat/ui_runtime.js"],
+    [9, "content_scripts/browser_toolbox/tabs/new_tab_runtime.js"],
   ];
   const services = [
-    [5, "hints_coordinator"],
-    [6, "completion_service"],
-    [7, "marks_service"],
-    [8, "frame_focus_service"],
-    [9, "new_tab_service"],
+    [5, "compat/hints_coordinator"],
+    [6, "compat/completion_service"],
+    [7, "compat/marks_service"],
+    [8, "compat/frame_focus_service"],
+    [9, "tabs/new_tab_service"],
   ];
   for (const [options, version, count] of cases) {
     const built = await buildInputCanary(root, root, options);
@@ -277,13 +277,13 @@ Deno.test("所有已登记依赖组在隔离包中成套接入且默认源码不
         }
         new vm.Script(expected, { filename: entry });
       }
-      const compat = scripts.indexOf("lib/browser_toolbox/compat_runtime.js");
+      const compat = scripts.indexOf("lib/browser_toolbox/runtime/compat_runtime.js");
       const frontend = scripts.indexOf("content_scripts/vimium_frontend.js");
       const input = scripts.indexOf(
-        "content_scripts/browser_toolbox/input_runtime.js",
+        "content_scripts/browser_toolbox/compat/input_runtime.js",
       );
       const flags = [
-        ...(await read("lib/browser_toolbox/runtime_plan.js")).matchAll(
+        ...(await read("lib/browser_toolbox/runtime/runtime_plan.js")).matchAll(
           /const COMPILED_([A-Z_]+) = (true|false);/g,
         ),
       ];
@@ -320,7 +320,7 @@ Deno.test("所有已登记依赖组在隔离包中成套接入且默认源码不
       }
       const bundleFile = "content_scripts/browser_toolbox/canary_runtime_bundle.js";
       const contentModules = modules.filter(([minimum, module]) =>
-        version >= minimum && module !== "content_scripts/browser_toolbox/input_runtime.js"
+        version >= minimum && module !== "content_scripts/browser_toolbox/compat/input_runtime.js"
       ).map(([, module]) => module);
       const bundled = contentModules.length > 1;
       const bundle = bundled ? await read(bundleFile) : "";
@@ -423,7 +423,7 @@ Deno.test("所有已登记依赖组在隔离包中成套接入且默认源码不
   }
   if (
     originalPlan !==
-      await Deno.readTextFile("lib/browser_toolbox/runtime_plan.js")
+      await Deno.readTextFile("lib/browser_toolbox/runtime/runtime_plan.js")
   ) {
     throw new Error("隔离构建改变了默认源码开关");
   }

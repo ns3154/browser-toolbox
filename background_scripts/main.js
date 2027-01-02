@@ -1,10 +1,10 @@
-import { clearLegacyFirefoxSession } from "./browser_toolbox/firefox_session.js";
+import { clearLegacyFirefoxSession } from "./browser_toolbox/tabs/firefox_session.js";
 import "../lib/utils.js";
-import "../lib/browser_toolbox/configuration_client.js";
+import "../lib/browser_toolbox/settings/configuration_client.js";
 import "../lib/settings.js";
 import "../lib/url_utils.js";
 import "../lib/i18n.js";
-import "../lib/browser_toolbox/value_utils.js";
+import "../lib/browser_toolbox/shared/value_utils.js";
 import "../lib/browser_toolbox/tools/tool_contract.js";
 import "../lib/browser_toolbox/tools/tool_registry.js";
 import "../lib/browser_toolbox/tools/tool_registry_validator.js";
@@ -12,49 +12,49 @@ import "../lib/browser_toolbox/tools/markdown_contract.js";
 import "../lib/browser_toolbox/tools/smart_selection.js";
 import "../lib/browser_toolbox/tools/selection_quote.js";
 import "../pages/tools/markdown/templates.js";
-import "../lib/browser_toolbox/command_invocation.js";
-import "../lib/browser_toolbox/message_protocol.js";
-import "../lib/browser_toolbox/runtime_plan.js";
-import "../lib/browser_toolbox/settings_schema.js";
-import "../lib/browser_toolbox/regex_safety.js";
-import "../lib/browser_toolbox/module_registry.js";
-import "../lib/browser_toolbox/browser_startup.js";
-import "../lib/browser_toolbox/settings_validator.js";
-import "../lib/browser_toolbox/site_rule_matcher.js";
+import "../lib/browser_toolbox/protocol/command_invocation.js";
+import "../lib/browser_toolbox/protocol/message_protocol.js";
+import "../lib/browser_toolbox/runtime/runtime_plan.js";
+import "../lib/browser_toolbox/settings/settings_schema.js";
+import "../lib/browser_toolbox/shared/regex_safety.js";
+import "../lib/browser_toolbox/runtime/module_registry.js";
+import "../lib/browser_toolbox/runtime/browser_startup.js";
+import "../lib/browser_toolbox/settings/settings_validator.js";
+import "../lib/browser_toolbox/settings/site_rule_matcher.js";
 import "../background_scripts/tab_recency.js";
 import * as bgUtils from "../background_scripts/bg_utils.js";
 import "../background_scripts/all_commands.js";
-import "./browser_toolbox/settings_migrations.js";
-import "./browser_toolbox/settings_storage.js";
-import "../lib/browser_toolbox/settings_policy.js";
-import "./browser_toolbox/vimium_settings_adapter.js";
-import "./browser_toolbox/settings_repository.js";
-import "./browser_toolbox/tool_input_token_store.js";
-import "./browser_toolbox/tool_launcher.js";
-import { ToolPageSource } from "./browser_toolbox/tool_page_source.js";
-import { ToolHandoff } from "./browser_toolbox/tool_handoff.js";
-import "./browser_toolbox/tool_context_menu_manager.js";
-import "./browser_toolbox/command_registry_adapter.js";
-import "./browser_toolbox/browser_command_adapter.js";
-import "./browser_toolbox/request_ledger.js";
-import "./browser_toolbox/document_authority.js";
-import "./browser_toolbox/command_dispatcher.js";
-import { handleCommandPanel } from "./browser_toolbox/command_panel.js";
-import { MarkdownCapture } from "./browser_toolbox/markdown_capture.js";
-import { MarkdownJobs } from "./browser_toolbox/markdown_jobs.js";
-import { SmartSelectionCoordinator } from "./browser_toolbox/smart_selection_coordinator.js";
-import { TabFullTextSearchCoordinator } from "./browser_toolbox/tab_full_text_search_coordinator.js";
-import { TabFullTextDraft } from "./browser_toolbox/tab_full_text_draft.js";
-import { LinkShare } from "./browser_toolbox/link_share.js";
-import { TabListOrigin } from "./browser_toolbox/tab_list_origin.js";
-import "./browser_toolbox/tab_batch.js";
-import { openPageAction } from "./browser_toolbox/page_actions.js";
-import { PageImageFetchService } from "./browser_toolbox/page_image_fetch.js";
-import "./browser_toolbox/gesture_frame_coordinator.js";
-import "./browser_toolbox/runtime_maintenance.js";
+import "../lib/browser_toolbox/settings/settings_migrations.js";
+import "../lib/browser_toolbox/settings/settings_storage.js";
+import "../lib/browser_toolbox/settings/settings_policy.js";
+import "../lib/browser_toolbox/settings/vimium_settings_adapter.js";
+import "../lib/browser_toolbox/settings/settings_repository.js";
+import "./browser_toolbox/tools/tool_input_token_store.js";
+import "./browser_toolbox/tools/tool_launcher.js";
+import { ToolPageSource } from "./browser_toolbox/page_actions/tool_page_source.js";
+import { ToolHandoff } from "./browser_toolbox/tools/tool_handoff.js";
+import "./browser_toolbox/tools/tool_context_menu_manager.js";
+import "./browser_toolbox/commands/command_registry_adapter.js";
+import "./browser_toolbox/commands/browser_command_adapter.js";
+import "./browser_toolbox/commands/request_ledger.js";
+import "./browser_toolbox/commands/document_authority.js";
+import "./browser_toolbox/commands/command_dispatcher.js";
+import { handleCommandPanel } from "./browser_toolbox/commands/command_panel.js";
+import { MarkdownCapture } from "./browser_toolbox/markdown/markdown_capture.js";
+import { MarkdownJobs } from "./browser_toolbox/markdown/markdown_jobs.js";
+import { SmartSelectionCoordinator } from "./browser_toolbox/smart_selection/smart_selection_coordinator.js";
+import { TabFullTextSearchCoordinator } from "./browser_toolbox/tabs/tab_full_text_search_coordinator.js";
+import { TabFullTextDraft } from "./browser_toolbox/tabs/tab_full_text_draft.js";
+import { LinkShare } from "./browser_toolbox/page_actions/link_share.js";
+import { TabListOrigin } from "./browser_toolbox/tabs/tab_list_origin.js";
+import "./browser_toolbox/tabs/tab_batch.js";
+import { openPageAction } from "./browser_toolbox/page_actions/page_actions.js";
+import { PageImageFetchService } from "./browser_toolbox/page_actions/page_image_fetch.js";
+import "./browser_toolbox/compat/gesture_frame_coordinator.js";
+import "./browser_toolbox/compat/runtime_maintenance.js";
 import "../content_scripts/mouse/cursor_controller.js";
-import "./browser_toolbox/configuration_writer.js";
-import { TransitionArchive as ReadOnlyTransitionArchive } from "./browser_toolbox/transition_archive.js";
+import "./browser_toolbox/settings/configuration_writer.js";
+import { TransitionArchive as ReadOnlyTransitionArchive } from "./browser_toolbox/settings/transition_archive.js";
 import { Commands } from "../background_scripts/commands.js";
 import * as exclusions from "../background_scripts/exclusions.js";
 import "../background_scripts/completion/search_engines.js";
@@ -783,26 +783,26 @@ async function selectTab(direction, request) {
 // 静态文件注入路径。先读取浏览器已经判定的 MIME 类型，不读取或上传页面内容，也不触碰 iframe。
 const browserToolboxRawDocumentFormatterScripts = [
   "lib/i18n.js",
-  "lib/browser_toolbox/value_utils.js",
+  "lib/browser_toolbox/shared/value_utils.js",
   "lib/browser_toolbox/tools/tool_contract.js",
   "lib/browser_toolbox/tools/tool_registry.js",
   "lib/browser_toolbox/tools/tool_registry_validator.js",
   "lib/browser_toolbox/tools/document_formatters.js",
   "content_scripts/document_formatter/document_formatter.js",
-  "lib/browser_toolbox/command_invocation.js",
-  "lib/browser_toolbox/message_protocol.js",
-  "lib/browser_toolbox/settings_schema.js",
-  "lib/browser_toolbox/theme.js",
-  "lib/browser_toolbox/regex_safety.js",
-  "lib/browser_toolbox/module_registry.js",
-  "lib/browser_toolbox/settings_validator.js",
-  "lib/browser_toolbox/site_rule_matcher.js",
-  "lib/browser_toolbox/settings_policy.js",
-  "background_scripts/browser_toolbox/settings_migrations.js",
-  "background_scripts/browser_toolbox/settings_storage.js",
-  "background_scripts/browser_toolbox/vimium_settings_adapter.js",
-  "background_scripts/browser_toolbox/settings_repository.js",
-  "lib/browser_toolbox/settings_runtime_client.js",
+  "lib/browser_toolbox/protocol/command_invocation.js",
+  "lib/browser_toolbox/protocol/message_protocol.js",
+  "lib/browser_toolbox/settings/settings_schema.js",
+  "lib/browser_toolbox/shared/theme.js",
+  "lib/browser_toolbox/shared/regex_safety.js",
+  "lib/browser_toolbox/runtime/module_registry.js",
+  "lib/browser_toolbox/settings/settings_validator.js",
+  "lib/browser_toolbox/settings/site_rule_matcher.js",
+  "lib/browser_toolbox/settings/settings_policy.js",
+  "lib/browser_toolbox/settings/settings_migrations.js",
+  "lib/browser_toolbox/settings/settings_storage.js",
+  "lib/browser_toolbox/settings/vimium_settings_adapter.js",
+  "lib/browser_toolbox/settings/settings_repository.js",
+  "lib/browser_toolbox/settings/settings_runtime_client.js",
 ];
 
 async function injectRawDocumentFormatterIntoXml(tabId, frameId) {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { check, error } from "../../pages/tools/studio/shared/page/wire.js";
+import { check, error } from "../../../pages/tools/studio/shared/page/wire.js";
 
 export const scopes = Object.freeze({
   "url.parse": ["url"],

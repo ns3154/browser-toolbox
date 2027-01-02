@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
 import "../../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../../lib/browser_toolbox/tools/tool_registry.js";
 import "../../../../lib/browser_toolbox/tools/tool_registry_validator.js";
-import "../../../../lib/browser_toolbox/module_registry.js";
-import "../../../../lib/browser_toolbox/regex_safety.js";
-import "../../../../lib/browser_toolbox/settings_schema.js";
-import "../../../../lib/browser_toolbox/site_rule_matcher.js";
-import "../../../../lib/browser_toolbox/settings_validator.js";
-import "../../../../background_scripts/browser_toolbox/settings_migrations.js";
-import "../../../../background_scripts/browser_toolbox/configuration_writer.js";
-import "../../../../lib/browser_toolbox/popup_blocks.js";
+import "../../../../lib/browser_toolbox/runtime/module_registry.js";
+import "../../../../lib/browser_toolbox/shared/regex_safety.js";
+import "../../../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../../../lib/browser_toolbox/settings/site_rule_matcher.js";
+import "../../../../lib/browser_toolbox/settings/settings_validator.js";
+import "../../../../lib/browser_toolbox/settings/settings_migrations.js";
+import "../../../../background_scripts/browser_toolbox/settings/configuration_writer.js";
+import "../../../../lib/browser_toolbox/shared/popup_blocks.js";
 import assert from "node:assert/strict";
 
 const blocks = globalThis.BrowserToolboxPopupBlocks;

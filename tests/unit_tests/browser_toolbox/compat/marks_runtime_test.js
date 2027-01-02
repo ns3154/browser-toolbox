@@ -5,13 +5,13 @@ import "../../../../lib/settings.js";
 import "../../../../lib/keyboard_utils.js";
 import "../../../../lib/handler_stack.js";
 import "../../../../content_scripts/mode.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
-import "../../../../lib/browser_toolbox/message_protocol.js";
-import "../../../../lib/browser_toolbox/runtime_host.js";
-import "../../../../lib/browser_toolbox/marks_compat_storage.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../../lib/browser_toolbox/protocol/message_protocol.js";
+import "../../../../lib/browser_toolbox/runtime/runtime_host.js";
+import "../../../../lib/browser_toolbox/runtime/marks_compat_storage.js";
 import "../../../../lib/i18n.js";
-import "../../../../content_scripts/browser_toolbox/marks_runtime.js";
-import { MarksService } from "../../../../background_scripts/browser_toolbox/marks_service.js";
+import "../../../../content_scripts/browser_toolbox/compat/marks_runtime.js";
+import { MarksService } from "../../../../background_scripts/browser_toolbox/compat/marks_service.js";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const deferred = () => {

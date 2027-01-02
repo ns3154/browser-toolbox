@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 用可控动画帧验证候选快照和取消时序；原生页面验收仍须另行运行。
 import { strict as assert } from "node:assert";
-import "../../../lib/browser_toolbox/runtime_host.js";
-import "../../../content_scripts/browser_toolbox/scroll_controller.js";
-import "../../../content_scripts/browser_toolbox/hints_runtime.js";
+import "../../../lib/browser_toolbox/runtime/runtime_host.js";
+import "../../../content_scripts/browser_toolbox/compat/scroll_controller.js";
+import "../../../content_scripts/browser_toolbox/compat/hints_runtime.js";
 
 async function withFixture(test) {
   const names = [

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 每份快照只在创建它的工作台中领取一次，不使用扩展存储中转正文。
-import { buildLinkOutput } from "../../lib/browser_toolbox/smart_links.js";
+import { buildLinkOutput } from "../../../lib/browser_toolbox/links/smart_links.js";
 
 const PORT = "BrowserToolbox.markdown.v1";
 const ERROR_CODES = new Set([

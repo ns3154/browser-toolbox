@@ -7,14 +7,14 @@
 import "../lib/types.js";
 import "../lib/utils.js";
 import "../lib/url_utils.js";
-import "../lib/browser_toolbox/configuration_client.js";
+import "../lib/browser_toolbox/settings/configuration_client.js";
 import "../lib/settings.js";
 import "../lib/i18n.js";
-import "../lib/browser_toolbox/theme.js";
+import "../lib/browser_toolbox/shared/theme.js";
 import "../lib/keyboard_utils.js";
 import "../lib/dom_utils.js";
 import "../lib/handler_stack.js";
-import "../lib/browser_toolbox/runtime_plan.js";
+import "../lib/browser_toolbox/runtime/runtime_plan.js";
 import * as UIComponentMessenger from "./ui_component_messenger.js";
 import * as userSearchEngines from "../background_scripts/user_search_engines.js";
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { closing, muting, validBatchId } from "../../lib/browser_toolbox/tab_batch.js";
+import { closing, muting, validBatchId } from "../../../lib/browser_toolbox/tabs/tab_batch.js";
 import {
   desiredState, inventory, mark, matchesTab, muteStamp, normalWindow, reviewRow, satisfied,
 } from "./tab_batch_plan.js";

@@ -2,7 +2,7 @@
 // 虚构来源和内存中的端口，不连接浏览器或读取真实标签。
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import { MarkdownJobs } from "../../../background_scripts/browser_toolbox/markdown_jobs.js";
+import { MarkdownJobs } from "../../../background_scripts/browser_toolbox/markdown/markdown_jobs.js";
 import { convertSnapshot } from "../../../pages/tools/markdown/serialize.js";
 
 const runtime = {};

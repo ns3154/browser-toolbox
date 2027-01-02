@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 入口只携带交互身份和类型；选区正文留在来源文档。
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
-import "../../../../lib/browser_toolbox/command_definitions.js";
-import "../../../../lib/browser_toolbox/command_center.js";
-import "../../../../lib/browser_toolbox/page_command_executor.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../../lib/browser_toolbox/protocol/command_definitions.js";
+import "../../../../lib/browser_toolbox/protocol/command_center.js";
+import "../../../../lib/browser_toolbox/runtime/page_command_executor.js";
 import "../../../../content_scripts/mouse/direction_quantizer.js";
 import "../../../../content_scripts/mouse/gesture_recognizer.js";
-import "../../../../background_scripts/browser_toolbox/command_registry_adapter.js";
+import "../../../../background_scripts/browser_toolbox/commands/command_registry_adapter.js";
 import { defaultKeyMappings, KeyMappingsParser } from "../../../../background_scripts/commands.js";
-import { handleCommandPanel } from "../../../../background_scripts/browser_toolbox/command_panel.js";
+import { handleCommandPanel } from "../../../../background_scripts/browser_toolbox/commands/command_panel.js";
 
 const savedController = globalThis.BrowserToolboxMouseController;
 const savedDomFlag = globalThis.vimiumDomTestsAreRunning;

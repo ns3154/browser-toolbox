@@ -4,9 +4,9 @@ import "../../test_helper.js";
 import "../../../../lib/handler_stack.js";
 import "../../../../content_scripts/mode.js";
 import "../../../../content_scripts/mode_key_handler.js";
-import "../../../../lib/browser_toolbox/runtime_plan.js";
-import "../../../../lib/browser_toolbox/runtime_host.js";
-import "../../../../content_scripts/browser_toolbox/input_runtime.js";
+import "../../../../lib/browser_toolbox/runtime/runtime_plan.js";
+import "../../../../lib/browser_toolbox/runtime/runtime_host.js";
+import "../../../../content_scripts/browser_toolbox/compat/input_runtime.js";
 
 const { KeySequence, NormalMode, InsertMode: IndependentInsertMode, KeyboardEngine, SessionSnapshotReader } = BrowserToolboxInputRuntime;
 const down = { command: "scrollDown", options: {} };

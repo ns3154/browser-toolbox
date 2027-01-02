@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 独立控制器只处理帮助页面；键盘、授权和配置事务继续由各自唯一所有者承载。
 import "../../lib/i18n.js";
-import "../../lib/browser_toolbox/configuration_client.js";
+import "../../lib/browser_toolbox/settings/configuration_client.js";
 import { allCommands } from "../../background_scripts/all_commands.js";
 
 const moduleLabels = Object.freeze({

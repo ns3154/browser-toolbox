@@ -1,7 +1,7 @@
 import "../../test_helper.js";
 import * as jsdom from "jsdom";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
 import "../../../../content_scripts/mouse/drag_context_classifier.js";
 
 context("Drag context classifier", () => {

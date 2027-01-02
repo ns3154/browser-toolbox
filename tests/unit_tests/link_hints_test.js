@@ -1,7 +1,7 @@
 import * as testHelper from "./test_helper.js";
 import "../../lib/keyboard_utils.js";
 import "../../lib/settings.js";
-import "../../lib/browser_toolbox/runtime_host.js";
+import "../../lib/browser_toolbox/runtime/runtime_host.js";
 import "../../content_scripts/mode.js";
 import "../../content_scripts/link_hints.js";
 

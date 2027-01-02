@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { LIMITS } from "../../pages/tools/studio/shared/limits.js";
+import { LIMITS } from "../../../pages/tools/studio/shared/limits.js";
 import {
   allowed,
   check,
@@ -9,7 +9,7 @@ import {
   safeCode,
   validateFrame,
   write,
-} from "../../pages/tools/studio/shared/handoff/protocol.js";
+} from "../../../pages/tools/studio/shared/handoff/protocol.js";
 
 const id = () => crypto.randomUUID();
 const deny = "PERMISSION_DENIED";

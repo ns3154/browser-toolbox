@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { readingInfo } from "../../../background_scripts/browser_toolbox/tool_page_source.js";
+import { readingInfo } from "../../../background_scripts/browser_toolbox/page_actions/tool_page_source.js";
 import { runInContext } from "node:vm";
 import assert from "node:assert/strict";
 import { JSDOM, ResourceLoader, VirtualConsole } from "jsdom";
 import "../../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../../lib/browser_toolbox/tools/tool_registry.js";
-import "../../../content_scripts/browser_toolbox/tool_page_source_read.js";
+import "../../../content_scripts/browser_toolbox/page_actions/tool_page_source_read.js";
 import { crop, readDocument } from "../../../pages/tools/studio/16/snapshot.js";
 import { createReader } from "../../../pages/tools/studio/16/index.js";
 import { search } from "../../../pages/tools/studio/16/article.js";
@@ -386,8 +386,8 @@ test("真实整页读取与原选区提取，局部、折叠与不完整状态�
     for (
       const file of [
         "lib/browser_toolbox/tools/markdown_contract.js",
-        "content_scripts/browser_toolbox/markdown_reader.js",
-        "content_scripts/browser_toolbox/tool_page_source_read.js",
+        "content_scripts/browser_toolbox/markdown/markdown_reader.js",
+        "content_scripts/browser_toolbox/page_actions/tool_page_source_read.js",
       ]
     ) {
       runInContext(

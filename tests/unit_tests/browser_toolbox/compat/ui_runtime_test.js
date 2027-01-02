@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 验证取消、身份竞争和用户可见行为；合成输入事件不作为系统输入法证据。
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/command_invocation.js";
-import "../../../../lib/browser_toolbox/message_protocol.js";
-import "../../../../lib/browser_toolbox/runtime_host.js";
+import "../../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../../lib/browser_toolbox/protocol/message_protocol.js";
+import "../../../../lib/browser_toolbox/runtime/runtime_host.js";
 import "../../../../lib/keyboard_utils.js";
-import "../../../../content_scripts/browser_toolbox/ui_component.js";
-import "../../../../content_scripts/browser_toolbox/frame_focus.js";
-import "../../../../content_scripts/browser_toolbox/hud_runtime.js";
-import "../../../../content_scripts/browser_toolbox/ui_runtime.js";
-import { FrameFocusService } from "../../../../background_scripts/browser_toolbox/frame_focus_service.js";
+import "../../../../content_scripts/browser_toolbox/compat/ui_component.js";
+import "../../../../content_scripts/browser_toolbox/compat/frame_focus.js";
+import "../../../../content_scripts/browser_toolbox/compat/hud_runtime.js";
+import "../../../../content_scripts/browser_toolbox/compat/ui_runtime.js";
+import { FrameFocusService } from "../../../../background_scripts/browser_toolbox/compat/frame_focus_service.js";
 import { UiSession } from "../../../../pages/browser_toolbox/ui_session.js";
 import { HudController } from "../../../../pages/browser_toolbox/hud_controller.js";
 import { JSDOM } from "jsdom";

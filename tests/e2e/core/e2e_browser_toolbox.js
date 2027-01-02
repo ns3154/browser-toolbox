@@ -13,7 +13,7 @@
 // BrowserToolbox 的隔离浏览器 E2E。脚本只使用本地 fixture 和临时 profile，不访问项目服务器。
 import puppeteer from "npm:puppeteer";
 import { openNativePopup } from "./e2e_quick_tools.js";
-import "../../../lib/browser_toolbox/module_registry.js";
+import "../../../lib/browser_toolbox/runtime/module_registry.js";
 
 const projectRoot = decodeURIComponent(new URL("../../../", import.meta.url).pathname).replace(/\/$/, "");
 // 远程 CDP 浏览器无法读取宿主机路径；测试环境可提供来宾内的归档展开目录。

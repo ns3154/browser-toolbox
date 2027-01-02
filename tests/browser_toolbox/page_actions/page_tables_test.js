@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import "../../../pages/tools/table_tool.js";
-import "../../../content_scripts/browser_toolbox/page_tables.js";
+import "../../../content_scripts/browser_toolbox/page_actions/page_tables.js";
 
 async function fixture(html, test) {
   const { window: win } = new JSDOM("<!doctype html><body>" + html, {

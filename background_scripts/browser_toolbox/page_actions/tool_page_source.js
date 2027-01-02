@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { runImageTask } from "../../pages/tools/studio/shared/image/budget.js";
+import { runImageTask } from "../../../pages/tools/studio/shared/image/budget.js";
 import {
   forget,
   fromPage,
@@ -24,10 +24,10 @@ import {
   PORT,
   record,
   snapshotDigest,
-} from "../../pages/tools/studio/shared/page/wire.js";
+} from "../../../pages/tools/studio/shared/page/wire.js";
 import { captureScreen } from "./tool_page_source_capture.js";
 import { ExportBridge } from "./tool_page_source_export.js";
-import { indexSnapshot, selectScope } from "../../pages/tools/markdown/scope.js";
+import { indexSnapshot, selectScope } from "../../../pages/tools/markdown/scope.js";
 import * as actions from "./page_actions.js";
 
 const actionNames = {
@@ -41,7 +41,6 @@ const actionNames = {
   "image.compress": "PullImage",
 };
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const root = "content_scripts/browser_toolbox/";
 const keyOf = (sender) => sender.tab.id + ":" + sender.documentId;
 // 独立核对来源与范围，禁止把内容端的任意字段、权限或定位句柄转发到工具页。
 export function readingInfo(result, scope, url) {
@@ -467,14 +466,21 @@ export class ToolPageSource extends SourceAuthority {
           scope === "full" && resume?.sourceId === sourceId && entry.ref === resume.ref,
         "SOURCE_CHANGED",
       );
-      const files = [root + "tool_page_source_read.js", root + "tool_page_source_session.js"];
-      if (screen) files.push(root + "tool_page_source_screen.js");
+      const files = [
+        "content_scripts/browser_toolbox/page_actions/tool_page_source_read.js",
+        "content_scripts/browser_toolbox/page_actions/tool_page_source_session.js",
+      ];
+      if (screen) {
+        files.push("content_scripts/browser_toolbox/page_actions/tool_page_source_screen.js");
+      }
       if (toolId === "page.read" || scope === "outline") {
         files.unshift(
           "lib/browser_toolbox/tools/markdown_contract.js",
-          root + "markdown_reader.js",
+          "content_scripts/browser_toolbox/markdown/markdown_reader.js",
         );
-        if (scope === "outline") files.push(root + "studio_outline.js");
+        if (scope === "outline") {
+          files.push("content_scripts/browser_toolbox/page_actions/studio_outline.js");
+        }
       }
       if (screen) {
         check(typeof this.api.tabs.captureVisibleTab === "function", "RESTRICTED_PAGE");

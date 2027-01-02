@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import {
   batchProtection, batchReasonKey, batchSnapshot, closing, muting, validBatchId,
-} from "../../lib/browser_toolbox/tab_batch.js";
-import { inspectDisplayLink } from "../../lib/browser_toolbox/smart_links.js";
+} from "../../../lib/browser_toolbox/tabs/tab_batch.js";
+import { inspectDisplayLink } from "../../../lib/browser_toolbox/links/smart_links.js";
 
 export function normalWindow(win, id, incognito) {
   return validBatchId(id) && win?.id === id && win.type === "normal" && win.incognito === incognito;

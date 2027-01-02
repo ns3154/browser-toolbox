@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 输入/候选状态属于当前激活；旧回包或旧hidden不能提交新一次交互的动作。
 import { parseConfig } from "../../background_scripts/user_search_engines.js";
-import "../../lib/browser_toolbox/runtime_host.js";
+import "../../lib/browser_toolbox/runtime/runtime_host.js";
 
 export class VomnibarController {
   constructor({ api = chrome, messenger, settings = Settings } = {}) {

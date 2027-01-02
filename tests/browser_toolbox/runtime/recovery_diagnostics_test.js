@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import "../../../background_scripts/browser_toolbox/configuration_writer.js";
-import "../../../lib/browser_toolbox/recovery_diagnostics.js";
+import "../../../background_scripts/browser_toolbox/settings/configuration_writer.js";
+import "../../../lib/browser_toolbox/settings/recovery_diagnostics.js";
 
 const store = globalThis.BrowserToolboxConfigurationStore;
 const diagnostics = globalThis.BrowserToolboxRecoveryDiagnostics;

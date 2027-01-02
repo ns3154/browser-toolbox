@@ -1,6 +1,6 @@
 import "../../test_helper.js";
-import "../../../../background_scripts/browser_toolbox/settings_storage.js";
-import "../../../../lib/browser_toolbox/command_definitions.js";
+import "../../../../lib/browser_toolbox/settings/settings_storage.js";
+import "../../../../lib/browser_toolbox/protocol/command_definitions.js";
 import "../../../../lib/i18n.js";
 import { synchronizeCatalogs } from "../../../../scripts/release/sync_i18n.js";
 

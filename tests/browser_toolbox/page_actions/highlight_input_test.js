@@ -5,14 +5,14 @@ import { Script } from "node:vm";
 import { JSDOM } from "jsdom";
 
 const scripts = await Promise.all([
-  "lib/browser_toolbox/value_utils.js",
-  "lib/browser_toolbox/command_invocation.js",
-  "lib/browser_toolbox/message_protocol.js",
-  "lib/browser_toolbox/ui_authorization.js",
-  "lib/browser_toolbox/theme.js",
-  "content_scripts/browser_toolbox/page_actions.js",
-  "content_scripts/browser_toolbox/highlight_input.js",
-  "content_scripts/browser_toolbox/page_highlight.js",
+  "lib/browser_toolbox/shared/value_utils.js",
+  "lib/browser_toolbox/protocol/command_invocation.js",
+  "lib/browser_toolbox/protocol/message_protocol.js",
+  "lib/browser_toolbox/runtime/ui_authorization.js",
+  "lib/browser_toolbox/shared/theme.js",
+  "content_scripts/browser_toolbox/page_actions/page_actions.js",
+  "content_scripts/browser_toolbox/page_actions/highlight_input.js",
+  "content_scripts/browser_toolbox/page_actions/page_highlight.js",
 ].map(async (file) =>
   new Script(await Deno.readTextFile(new URL("../../../" + file, import.meta.url)), {
     filename: file,

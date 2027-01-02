@@ -30,7 +30,7 @@ Deno.test("全文搜索页和扫描器不得绕过网络审计", () => {
   for (
     const file of [
       "pages/tab_full_text_search.js",
-      "content_scripts/browser_toolbox/tab_full_text_scanner.js",
+      "content_scripts/browser_toolbox/tabs/tab_full_text_scanner.js",
     ]
   ) {
     for (

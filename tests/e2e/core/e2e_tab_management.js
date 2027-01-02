@@ -494,7 +494,7 @@ async function syntheticIsolation(incognito) {
       };
       try {
         const prefs = await import(
-          chrome.runtime.getURL("lib/browser_toolbox/link_preferences.js")
+          chrome.runtime.getURL("lib/browser_toolbox/links/link_preferences.js")
         );
         await prefs.loadLinkPreferences("single", true);
         await prefs.saveLinkPreferences("single", true, { format: "url", stripTracking: true });
@@ -1683,7 +1683,7 @@ try {
     assert(linkCases.length >= 24, "样例不足 24 项");
     const failures = await list.evaluate(async (cases) => {
       const { buildLinkOutput } = await import(
-        chrome.runtime.getURL("lib/browser_toolbox/smart_links.js")
+        chrome.runtime.getURL("lib/browser_toolbox/links/smart_links.js")
       );
       return cases.flatMap(
         ([title, url, stripTracking, format, expected, reason, removed], index) => {

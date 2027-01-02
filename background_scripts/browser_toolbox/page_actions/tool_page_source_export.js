@@ -11,7 +11,7 @@ import {
   Parts,
   record,
   table,
-} from "../../pages/tools/studio/shared/page/wire.js";
+} from "../../../pages/tools/studio/shared/page/wire.js";
 
 export class ExportBridge {
   constructor(service) {

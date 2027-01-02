@@ -26,11 +26,11 @@ if (evidence && !evidence.startsWith(evidenceRoot + path.SEPARATOR)) {
 if (evidence) await Deno.mkdir(evidence, { recursive: true });
 const menuPattern = 'documentUrlPatterns: ["http://*/*", "https://*/*"],';
 if (
-  auditNetworkLines("background_scripts/browser_toolbox/tool_context_menu_manager.js", menuPattern)
+  auditNetworkLines("background_scripts/browser_toolbox/tools/tool_context_menu_manager.js", menuPattern)
     .findings.length ||
   !auditNetworkLines("pages/smart_selection_page.js", menuPattern).findings.length ||
   !auditNetworkLines(
-    "background_scripts/browser_toolbox/tool_context_menu_manager.js",
+    "background_scripts/browser_toolbox/tools/tool_context_menu_manager.js",
     `${menuPattern} fetch(other);`,
   ).findings.length
 ) {

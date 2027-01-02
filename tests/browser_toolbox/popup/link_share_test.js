@@ -3,18 +3,18 @@
 import assert from "node:assert/strict";
 import "../../unit_tests/test_chrome_stubs.js";
 import "../../../lib/utils.js";
-import { LinkShare } from "../../../background_scripts/browser_toolbox/link_share.js";
-import { TabListOrigin } from "../../../background_scripts/browser_toolbox/tab_list_origin.js";
-import "../../../lib/browser_toolbox/value_utils.js";
-import "../../../lib/browser_toolbox/command_invocation.js";
-import "../../../lib/browser_toolbox/command_definitions.js";
-import "../../../lib/browser_toolbox/command_center.js";
-import "../../../background_scripts/browser_toolbox/command_registry_adapter.js";
-import "../../../background_scripts/browser_toolbox/browser_command_adapter.js";
-import "../../../background_scripts/browser_toolbox/tool_context_menu_manager.js";
-import { handleCommandPanel } from "../../../background_scripts/browser_toolbox/command_panel.js";
+import { LinkShare } from "../../../background_scripts/browser_toolbox/page_actions/link_share.js";
+import { TabListOrigin } from "../../../background_scripts/browser_toolbox/tabs/tab_list_origin.js";
+import "../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../lib/browser_toolbox/protocol/command_invocation.js";
+import "../../../lib/browser_toolbox/protocol/command_definitions.js";
+import "../../../lib/browser_toolbox/protocol/command_center.js";
+import "../../../background_scripts/browser_toolbox/commands/command_registry_adapter.js";
+import "../../../background_scripts/browser_toolbox/commands/browser_command_adapter.js";
+import "../../../background_scripts/browser_toolbox/tools/tool_context_menu_manager.js";
+import { handleCommandPanel } from "../../../background_scripts/browser_toolbox/commands/command_panel.js";
 import { KeyMappingsParser } from "../../../background_scripts/commands.js";
-import { loadLinkPreferences } from "../../../lib/browser_toolbox/link_preferences.js";
+import { loadLinkPreferences } from "../../../lib/browser_toolbox/links/link_preferences.js";
 
 function event() {
   const listeners = [];

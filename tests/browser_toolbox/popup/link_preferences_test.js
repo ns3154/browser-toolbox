@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   loadLinkPreferences,
   saveLinkPreferences,
-} from "../../../lib/browser_toolbox/link_preferences.js";
+} from "../../../lib/browser_toolbox/links/link_preferences.js";
 
 async function withChrome(chrome, run) {
   const previousChrome = Object.getOwnPropertyDescriptor(globalThis, "chrome");

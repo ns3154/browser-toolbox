@@ -1,9 +1,9 @@
 import "../../test_helper.js";
-import "../../../../lib/browser_toolbox/value_utils.js";
-import "../../../../lib/browser_toolbox/settings_schema.js";
-import "../../../../lib/browser_toolbox/module_registry.js";
-import "../../../../lib/browser_toolbox/settings_validator.js";
-import "../../../../background_scripts/browser_toolbox/settings_migrations.js";
+import "../../../../lib/browser_toolbox/shared/value_utils.js";
+import "../../../../lib/browser_toolbox/settings/settings_schema.js";
+import "../../../../lib/browser_toolbox/runtime/module_registry.js";
+import "../../../../lib/browser_toolbox/settings/settings_validator.js";
+import "../../../../lib/browser_toolbox/settings/settings_migrations.js";
 import "../../../../pages/settings_change_summary.js";
 
 context("Settings migrations", () => {
