@@ -146,7 +146,7 @@ async function launch(fault, {
   const { warn } = console;
   try {
     Deno.env.get = (key) => env[key];
-    const { startBrowser } = await import("../../scripts/e2e_quick_tools.js");
+    const { startBrowser } = await import("../e2e/core/e2e_quick_tools.js");
     console.warn = (...args) => messages.push(args.join(" "));
     Object.assign(Deno, mocks);
     globalThis.fetch = () => {

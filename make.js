@@ -10,7 +10,7 @@ import puppeteer from "npm:puppeteer";
 import * as shoulda from "./tests/vendor/shoulda.js";
 import { DOMParser } from "@b-fuze/deno-dom";
 import * as fileServer from "@std/http/file-server";
-import { createFirefoxManifest, readManifest } from "./scripts/release_artifacts.js";
+import { createFirefoxManifest, readManifest } from "./scripts/release/release_artifacts.js";
 
 const projectPath = new URL(".", import.meta.url).pathname;
 
@@ -218,17 +218,17 @@ task("test", ["test-unit", "test-dom"]);
 
 desc("运行浏览器工具箱性能回归测量");
 task("test-performance", [], async () => {
-  await shell("deno", ["run", "-A", "scripts/benchmark_browser_toolbox.js"]);
+  await shell("deno", ["run", "-A", "scripts/perf/benchmark_browser_toolbox.js"]);
 });
 
 desc("Builds a zip file for submission to the Chrome and Firefox stores. The output is in dist/");
 task("package", [], async () => {
-  await shell("deno", ["run", "-A", "scripts/build_release.js", "--package"]);
+  await shell("deno", ["run", "-A", "scripts/release/build_release.js", "--package"]);
 });
 
 desc("运行完整验证门禁，使用临时产物验证真实扩展");
 task("verify", [], async () => {
-  await shell("deno", ["run", "-A", "scripts/verify.js"]);
+  await shell("deno", ["run", "-A", "scripts/ci/verify.js"]);
 });
 
 desc("Build a static version of command_listing.html, to be hosted on vimium.gihub.io");

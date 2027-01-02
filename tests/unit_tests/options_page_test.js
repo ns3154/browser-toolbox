@@ -1,5 +1,5 @@
 import * as testHelper from "./test_helper.js";
-import "../../tests/unit_tests/test_chrome_stubs.js";
+import "./test_chrome_stubs.js";
 import "../../lib/i18n.js";
 import * as optionsPage from "../../pages/options.js";
 

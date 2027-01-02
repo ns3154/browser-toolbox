@@ -2,8 +2,8 @@
 // 检查实际隔离产物与默认入口，防止帮助迁移暗中改变公开包或权限。
 import * as path from "@std/path";
 import vm from "node:vm";
-import { assertCanaryManifest, buildInputCanary } from "../../scripts/build_runtime_canary.js";
-import { buildArtifacts, readManifest } from "../../scripts/release_artifacts.js";
+import { assertCanaryManifest, buildInputCanary } from "../e2e/helpers/build_runtime_canary.js";
+import { buildArtifacts, readManifest } from "../../scripts/release/release_artifacts.js";
 
 Deno.test("帮助独立入口仅写入UI隔离包，默认入口和权限保持", async () => {
   const root = Deno.cwd();

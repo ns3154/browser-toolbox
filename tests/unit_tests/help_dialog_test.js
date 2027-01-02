@@ -1,5 +1,5 @@
 import * as testHelper from "./test_helper.js";
-import "../../tests/unit_tests/test_chrome_stubs.js";
+import "./test_chrome_stubs.js";
 import "../../background_scripts/completion/completers.js";
 import "../../lib/i18n.js";
 import { allCommands } from "../../background_scripts/all_commands.js";

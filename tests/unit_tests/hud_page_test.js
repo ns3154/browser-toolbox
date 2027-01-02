@@ -1,5 +1,5 @@
 import * as testHelper from "./test_helper.js";
-import "../../tests/unit_tests/test_chrome_stubs.js";
+import "./test_chrome_stubs.js";
 import * as hudPage from "../../pages/hud_page.js";
 import * as UIComponentMessenger from "../../pages/ui_component_messenger.js";
 

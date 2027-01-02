@@ -2,9 +2,9 @@
 // 只读真实目录和源码，不启动浏览器、Worker 或构建。
 import assert from "node:assert/strict";
 import { posix } from "node:path";
-import { auditNetworkLines, collectNetworkFiles } from "../../scripts/audit_network_usage.js";
-import { isRuntimeFile, isSourceFile, selectSourceFiles } from "../../scripts/release_artifacts.js";
-import { synchronizeCatalogs } from "../../scripts/sync_i18n.js";
+import { auditNetworkLines, collectNetworkFiles } from "../../scripts/release/audit_network_usage.js";
+import { isRuntimeFile, isSourceFile, selectSourceFiles } from "../../scripts/release/release_artifacts.js";
+import { synchronizeCatalogs } from "../../scripts/release/sync_i18n.js";
 import "../../lib/i18n.js";
 import "../../lib/browser_toolbox/tools/tool_contract.js";
 import "../../lib/browser_toolbox/tools/tool_registry.js";
@@ -446,7 +446,7 @@ Deno.test("Cron、JSON 对比与实体生成、日志使用本地分片，编译
     }
   }
   for (const name of ["compile", "fixtures", "index"]) {
-    const path = "scripts/studio_tests/08/" + name + ".js";
+    const path = "tests/e2e/studio/08/" + name + ".js";
     assert(isSourceFile(path) && !isRuntimeFile(path));
     const source = await Deno.readTextFile(path);
     assert.doesNotMatch(source, /\/Users\/|keyboard\.insertText\(/);

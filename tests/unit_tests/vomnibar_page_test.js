@@ -1,6 +1,6 @@
 import * as testHelper from "./test_helper.js";
 import "../../lib/settings.js";
-import "../../tests/unit_tests/test_chrome_stubs.js";
+import "./test_chrome_stubs.js";
 import { Suggestion } from "../../background_scripts/completion/completers.js";
 import * as vomnibarPage from "../../pages/vomnibar_page.js";
 

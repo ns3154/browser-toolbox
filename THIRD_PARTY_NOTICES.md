@@ -1,6 +1,6 @@
 # 第三方代码与资源声明
 
-发布前按[构建脚本](scripts/release_artifacts.js)、[锁文件](deno.lock)和实际包内容核对第三方来源。
+发布前按[构建脚本](scripts/release/release_artifacts.js)、[锁文件](deno.lock)和实际包内容核对第三方来源。
 
 ## Vimium v2.4.2
 
@@ -16,7 +16,7 @@
 ## 随包的解析器与数据
 
 - [yaml](vendor/yaml.js) 由 Eemeli Aro 开发，用于 Properties 与 YAML
-  本地转换。[ISC 许可](LICENSES/ISC-yaml.txt) · [构建脚本](scripts/build_yaml_vendor.js)
+  本地转换。[ISC 许可](LICENSES/ISC-yaml.txt) · [构建脚本](scripts/release/build_yaml_vendor.js)
 - [时区城市名](pages/tools/time_zone_names.js)来自 ICU 78.2，版权归 Unicode, Inc.
   所有。[Unicode-3.0 许可](LICENSES/Unicode-3.0.txt)
 - [QR Code generator 1.8.0](vendor/qr/qrcodegen.js) 由 Project Nayuki 开发，用于本地生成二维码。

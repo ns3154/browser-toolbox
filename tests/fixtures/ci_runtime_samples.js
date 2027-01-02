@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { compareRuntimePerformance } from "../../scripts/runtime_performance.js";
+import { compareRuntimePerformance } from "../../scripts/perf/runtime_performance.js";
 
 function stats(p95, samples, raw) {
   return { samples, p95, min: raw ? Math.min(...raw) : p95, max: raw ? Math.max(...raw) : p95 };

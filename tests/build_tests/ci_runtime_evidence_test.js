@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { assertRuntimeEvidence } from "../../scripts/ci_runtime_evidence.js";
-import { compareRuntimePerformance } from "../../scripts/runtime_performance.js";
+import { assertRuntimeEvidence } from "../../scripts/ci/ci_runtime_evidence.js";
+import { compareRuntimePerformance } from "../../scripts/perf/runtime_performance.js";
 import { createRuntimeSamples } from "../fixtures/ci_runtime_samples.js";
 
 function verify({ baselines, candidate }, plan = 6) {

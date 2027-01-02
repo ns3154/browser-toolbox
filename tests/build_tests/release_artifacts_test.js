@@ -6,7 +6,7 @@ import {
   isRuntimeFile,
   isSourceFile,
   selectSourceFiles,
-} from "../../scripts/release_artifacts.js";
+} from "../../scripts/release/release_artifacts.js";
 
 function assert(value, message) {
   if (!value) throw new Error(message);
@@ -51,15 +51,15 @@ Deno.test("运行时和源码归档排除本机资料、凭据与开发脚本", 
       ".github/pull_request_template.md",
       ".gitignore",
       "deno.lock",
-      "scripts/ci-pre-push",
-      "scripts/ci_linux/Dockerfile",
-      "scripts/ci_linux/image-cache.sh",
-      "scripts/ci_linux/runner.js",
+      "scripts/ci/ci-pre-push",
+      "scripts/ci/ci_linux/Dockerfile",
+      "scripts/ci/ci_linux/image-cache.sh",
+      "scripts/ci/ci_linux/runner.js",
       "tests/fixtures/ci_runtime_samples.js",
       "build_scripts/build.js",
       "pages/reload.html",
       "background_scripts/reload.js",
-      "scripts/verify.js",
+      "scripts/ci/verify.js",
       "tests/test.js",
     ]
   ) {

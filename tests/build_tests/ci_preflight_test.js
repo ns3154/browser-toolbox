@@ -11,15 +11,15 @@ import {
   requiredReports,
   validateLinuxReport,
   validateLinuxTarget,
-} from "../../scripts/ci_preflight.js";
-import { browserDigest } from "../../scripts/ci_linux/prepare_seccomp.js";
-import { publicVerification } from "../../scripts/ci_verification_report.js";
-import { hintSnapshotMismatches } from "../../scripts/hints_snapshot_comparison.js";
+} from "../../scripts/ci/ci_preflight.js";
+import { browserDigest } from "../../scripts/ci/ci_linux/prepare_seccomp.js";
+import { publicVerification } from "../../scripts/ci/ci_verification_report.js";
+import { hintSnapshotMismatches } from "../e2e/helpers/hints_snapshot_comparison.js";
 import { createRuntimeSamples } from "../fixtures/ci_runtime_samples.js";
 
 const base = "local-development/tracking/preflight";
-const cli = "scripts/ci_preflight.js";
-const hook = "scripts/ci-pre-push";
+const cli = "scripts/ci/ci_preflight.js";
+const hook = "scripts/ci/ci-pre-push";
 const browser = "152.0.7977.64";
 const armBrowser = "153.0.8010.52";
 const native = "native-arm64-153";
@@ -110,7 +110,7 @@ export function createHintDetail(source, version, paths, plan) {
 }
 
 function readHintsSource() {
-  return Deno.readTextFileSync(new URL("../../scripts/e2e_hints_canary.js", import.meta.url));
+  return Deno.readTextFileSync(new URL("../e2e/canary/e2e_hints_canary.js", import.meta.url));
 }
 
 function checkHintSnapshot(change, expected) {
@@ -186,7 +186,7 @@ test("提示快照不接受缺页、重复、未知路径或主页面移位的�
 // 夹具直接读取脚本里的登记名，模板字符串按实际两次故障注入和三种编辑器展开。
 export function fixtureChecks(script, implementation) {
   const source = Deno.readTextFileSync(
-    new URL("../../scripts/e2e_" + script + ".js", import.meta.url),
+    new URL(`../e2e/${script.endsWith("_canary") ? "canary" : "core"}/e2e_${script}.js`, import.meta.url),
   );
   return Array.from(source.matchAll(/\bcheck\(\s*["`]([^"`\n]+)/g), ([, name]) => name)
     .flatMap((name) => {
@@ -284,7 +284,7 @@ function verification(report, dir, scenario, local, dirty = !!git("status", "--p
     durationMs: 1,
     ...(status === "partial" && headed.has(name) && {
       status: "skipped",
-      reason: `按用户要求不启动有头专项：scripts/e2e_${headed.get(name)}_canary.js`,
+      reason: `按用户要求不启动有头专项：tests/e2e/canary/e2e_${headed.get(name)}_canary.js`,
     }),
   }));
   const artifacts = {
@@ -348,7 +348,7 @@ function verification(report, dir, scenario, local, dirty = !!git("status", "--p
   }
   const skip = stages.find((item) => item.status === "skipped");
   if (scenario === "wrongSkip") {
-    skip.reason = "按用户要求不启动有头专项：scripts/e2e_help_canary.js";
+    skip.reason = "按用户要求不启动有头专项：tests/e2e/canary/e2e_help_canary.js";
   }
   if (scenario === "missing") stages.splice(1, 1);
   if (scenario === "retry") stages[0].retries = 1;
@@ -403,7 +403,7 @@ function stability(report, dir, scenario, dirty = !!git("status", "--porcelain")
   for (const round of [1, 2, 3]) {
     for (const [id, label] of Object.entries(suites)) {
       const hints = id === "hints_canary";
-      const script = `scripts/e2e_${id}.js`;
+      const script = `tests/e2e/${id.endsWith("_canary") ? "canary" : "core"}/e2e_${id}.js`;
       // 仅读取原脚本登记的检查名，不导入或运行任何浏览器脚本。
       const source = Deno.readTextFileSync(script);
       const names = [
@@ -560,7 +560,7 @@ function linux(report, dir, scenario) {
   source.dirty = inner.dirty;
   if (scenario === "linuxSkip") {
     inner.stages.find((stage) => stage.status === "skipped").reason =
-      "按用户要求不启动有头专项：scripts/e2e_help_canary.js";
+      "按用户要求不启动有头专项：tests/e2e/canary/e2e_help_canary.js";
   }
   const verificationPath = "linux.logs/verify.json";
   json(join(dir, verificationPath), inner);
@@ -666,15 +666,15 @@ async function fixture(action) {
     const repo = join(tmp, "repo");
     const work = join(repo, base);
     Deno.mkdirSync(work, { recursive: true });
-    Deno.mkdirSync(join(repo, "scripts/ci_linux"), { recursive: true });
+    Deno.mkdirSync(join(repo, "scripts/ci/ci_linux"), { recursive: true });
     Deno.mkdirSync(join(repo, "tests/build_tests"), { recursive: true });
     Deno.mkdirSync(join(repo, "tests/fixtures"));
     for (
       const file of [
         cli,
         hook,
-        "scripts/ci_verification_report.js",
-        "scripts/ci_linux/prepare_seccomp.js",
+        "scripts/ci/ci_verification_report.js",
+        "scripts/ci/ci_linux/prepare_seccomp.js",
         ...[
           "runtime_host",
           "command_runtime",
@@ -683,15 +683,18 @@ async function fixture(action) {
           "find_canary",
           "visual_canary",
           "dynamic_editors_canary",
-        ].map((id) => `scripts/e2e_${id}.js`),
-        "scripts/ci_runtime_evidence.js",
-        "scripts/hints_snapshot_comparison.js",
-        "scripts/runtime_performance.js",
+        ].map((id) => `tests/e2e/${id.endsWith("_canary") ? "canary" : "core"}/e2e_${id}.js`),
+        "scripts/ci/ci_runtime_evidence.js",
+        "tests/e2e/helpers/hints_snapshot_comparison.js",
+        "scripts/perf/runtime_performance.js",
         "tests/fixtures/ci_runtime_samples.js",
         "tests/fixtures/runtime_compat_contracts.json",
-        ...Object.keys(suites).map((id) => `scripts/e2e_${id}.js`),
+        ...Object.keys(suites).map((id) => `tests/e2e/${id.endsWith("_canary") ? "canary" : "core"}/e2e_${id}.js`),
       ]
-    ) Deno.copyFileSync(new URL("../../" + file, import.meta.url), join(repo, file));
+    ) {
+      Deno.mkdirSync(dirname(join(repo, file)), { recursive: true });
+      Deno.copyFileSync(new URL("../../" + file, import.meta.url), join(repo, file));
+    }
     // 隔离仓库无外部缓存。仅为 runtime_performance 的 isAbsolute 与 normalize 提供等价 POSIX 路径函数。
     json(join(repo, "deno.json"), { imports: { "@std/path": "node:path" } });
     Deno.copyFileSync(
@@ -701,9 +704,9 @@ async function fixture(action) {
     for (const name of ["verify", "stability", "linux"]) {
       const script = name === "verify" ? "verify.js" : `ci_${name}.js`;
       Deno.writeTextFileSync(
-        join(repo, "scripts", script),
+        join(repo, "scripts/ci", script),
         [
-          'import { simulatedChild } from "../tests/build_tests/ci_preflight_test.js";',
+          'import { simulatedChild } from "../../tests/build_tests/ci_preflight_test.js";',
           `await simulatedChild("${name}");`,
         ].join("\n"),
       );
@@ -1103,18 +1106,18 @@ test("工作台 E2E 唯一登记并保留原有预检身份", () => {
     digest(JSON.stringify([...headed].sort())),
     "990e315079d7d69ab7c443d9b3e60258b85dc6f47165665875ea943a67033a9d",
   );
-  const scripts = new URL("../../scripts/", import.meta.url);
-  const source = Deno.readTextFileSync(new URL("verify.js", scripts));
+  const root = new URL("../../", import.meta.url);
+  const source = Deno.readTextFileSync(new URL("scripts/ci/verify.js", root));
   const entries = Array.from(
-    source.matchAll(/\[\s*"([^"]+)"\s*,\s*"(scripts\/[^"]+\.js)"\s*,?\s*\]/g),
+    source.matchAll(/\[\s*"([^"]+)"\s*,\s*"((?:scripts|tests)\/[^"]+\.js)"\s*,?\s*\]/g),
     ([, name, path]) => [name, path],
   );
-  const path = "scripts/e2e_studio.js";
+  const path = "tests/e2e/studio/e2e_studio.js";
   assert.deepEqual(entries.filter(([n, p]) => n === studioCheck || p === path), [[
     studioCheck,
     path,
   ]]);
-  assert(Deno.statSync(new URL("e2e_studio.js", scripts)).isFile);
+  assert(Deno.statSync(new URL(path, root)).isFile);
 });
 
 test("人工验收只串行执行两段，复核绑定原模式、来源与完整证据", () =>
@@ -1153,7 +1156,7 @@ test("人工验收只串行执行两段，复核绑定原模式、来源与完�
     assert.equal(data.startSha256, digest(startBytes));
     const logs = data.stages.map((stage) => {
       assert(!("linuxTarget" in stage) && !("seccomp" in stage));
-      const script = stage.name === "verify" ? "scripts/verify.js" : "scripts/ci_stability.js";
+      const script = stage.name === "verify" ? "scripts/ci/verify.js" : "scripts/ci/ci_stability.js";
       assert.equal(stage.report, `${stage.name}/${stage.name}.json`);
       assert.equal(stage.log, `${stage.name}/${stage.name}.log`);
       const log = Deno.readTextFileSync(join(dir, stage.log));

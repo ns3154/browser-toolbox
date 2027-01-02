@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { publicVerification } from "../../scripts/ci_verification_report.js";
+import { publicVerification } from "../../scripts/ci/ci_verification_report.js";
 import { parse } from "../../vendor/yaml.js";
 
 const commit = "a".repeat(40);
@@ -9,7 +9,7 @@ const artifacts = { artifacts: [{ kind: "chrome-store", sha256, file: "私有路
 const passed = { status: "passed", name: "不随包输出" };
 const skipped = {
   status: "skipped",
-  reason: "按用户要求不启动有头专项：scripts/e2e_ui_canary.js",
+  reason: "按用户要求不启动有头专项：tests/e2e/canary/e2e_ui_canary.js",
 };
 
 Deno.test("CI 候选包标注验证状态，随包只保存压缩包、校验值和精简报告", async () => {
@@ -17,7 +17,7 @@ Deno.test("CI 候选包标注验证状态，随包只保存压缩包、校验值
   const { steps } = parse(await Deno.readTextFile(workflow)).jobs.verify;
   const scope = steps.find((item) => item.id === "scope");
   const upload = steps.find((item) => item.uses?.startsWith("actions/upload-artifact@"));
-  assert.match(scope.run, /scripts\/ci_verification_report\.js/);
+  assert.match(scope.run, /scripts\/ci\/ci_verification_report\.js/);
   assert.match(scope.run, /browser-toolbox-store\/verification\.json/);
   assert.match(upload.with.name, /steps\.scope\.outputs\.status/);
   assert.deepEqual(

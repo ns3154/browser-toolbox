@@ -20,7 +20,7 @@
 - `contextMenus` 提供智能划词等原生右键菜单。普通工具用一次性令牌传递选区。网页转 Markdown
   在点击后读取选区或已加载内容，通过内存交给工作台。
 
-[Firefox 构建](../scripts/release_artifacts.js)移除 `favicon`，增加 `clipboardRead` 和
+[Firefox 构建](../scripts/release/release_artifacts.js)移除 `favicon`，增加 `clipboardRead` 和
 `clipboardWrite` 用于剪贴板读写。
 
 跨标签页全文搜索复用 `tabs`、`scripting` 和 `webNavigation`

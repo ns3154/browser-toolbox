@@ -2,7 +2,7 @@
 // 只读真实专项的静态用例名，模拟进程输出及写入。此文件不加载 E2E 模块或启动任何子进程。
 import assert from "node:assert/strict";
 import { createHintDetail } from "./ci_preflight_test.js";
-import { checkStability } from "../../scripts/ci_preflight.js";
+import { checkStability } from "../../scripts/ci/ci_preflight.js";
 import {
   childOptions,
   collectBrowsers,
@@ -11,7 +11,7 @@ import {
   reportPath,
   reserveReport,
   runStability,
-} from "../../scripts/ci_stability.js";
+} from "../../scripts/ci/ci_stability.js";
 
 const ids = [
   "smart_selection",
@@ -21,7 +21,7 @@ const ids = [
   "tab_full_text_lifecycle",
   "hints_canary",
 ];
-const scripts = ids.map((id) => `scripts/e2e_${id}.js`);
+const scripts = ids.map((id) => `tests/e2e/${id.endsWith("_canary") ? "canary" : "core"}/e2e_${id}.js`);
 const sources = scripts.map((script) =>
   Deno.readTextFileSync(new URL(`../../${script}`, import.meta.url))
 );
@@ -319,7 +319,7 @@ Deno.test("第一轮故意返回非零和 CDP 断开，保留原失败并跑完�
     result.stdout = "";
     result.stderr = [
       "Protocol error (Runtime.evaluate): Target closed",
-      `at /${secret}/scripts/e2e_smart_selection_lifecycle.js:512:7`,
+      `at /${secret}/tests/e2e/core/e2e_smart_selection_lifecycle.js:512:7`,
       '无头窗口实际大小不足以容纳测试视口 {"outerWidth":800,"innerWidth":1280}',
     ].join("\n");
   });
@@ -334,7 +334,7 @@ Deno.test("第一轮故意返回非零和 CDP 断开，保留原失败并跑完�
   assert.equal(failures[0].evidence.passed, 0);
   const log = logs.get(failures[0].log);
   assert(log.diagnostics.disconnected);
-  assert.deepEqual(log.diagnostics.locations, ["scripts/e2e_smart_selection_lifecycle.js:512:7"]);
+  assert.deepEqual(log.diagnostics.locations, ["tests/e2e/core/e2e_smart_selection_lifecycle.js:512:7"]);
   assert.deepEqual(log.diagnostics.dimensions, [["outerWidth", 800], ["innerWidth", 1280]]);
   assert(!JSON.stringify(log).includes(secret));
   assert.equal(report.stages.at(-2).round, 3);

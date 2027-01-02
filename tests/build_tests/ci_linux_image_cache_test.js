@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const script = fileURLToPath(new URL("../../scripts/ci_linux/image-cache.sh", import.meta.url));
+const script = fileURLToPath(new URL("../../scripts/ci/ci_linux/image-cache.sh", import.meta.url));
 const registry = "npm/registry.npmjs.org";
 const sentinel = "SYNTHETIC_PRIVATE_MARKER";
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -24,7 +24,7 @@ set -eu
 case "$*" in
   "info --no-config --json") printf '%s\n' "$FAKE_INFO" ;;
   "--version") echo 'deno 2.9.5 (stable, release, aarch64-apple-darwin)' ;;
-  "test --no-run --no-check --cached-only --frozen make.js scripts/verify.js scripts/benchmark_browser_toolbox.js tests/unit_tests/test_helper.js")
+  "test --no-run --no-check --cached-only --frozen make.js scripts/ci/verify.js scripts/perf/benchmark_browser_toolbox.js tests/unit_tests/test_helper.js")
     dir="$DENO_DIR/npm/registry.npmjs.org"
     test -f "$dir/@esbuild/darwin-arm64/1.0.0/package.json"
     pkg="$dir/@demo/sample/1.0.0"

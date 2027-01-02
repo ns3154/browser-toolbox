@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { clickReal } from "../../scripts/tab_full_text_test_helpers.js";
+import { clickReal } from "../e2e/helpers/tab_full_text_test_helpers.js";
 
 // 直接运行页面探针的逻辑，只提供内存中的布局读数和事件记录，不启动或连接浏览器。
 function fixture(options = {}) {

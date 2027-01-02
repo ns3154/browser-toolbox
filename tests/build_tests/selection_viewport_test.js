@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { confirmSelectionViewport } from "../../scripts/selection_viewport.js";
+import { confirmSelectionViewport } from "../e2e/helpers/selection_viewport.js";
 
 const box = (outerWidth, outerHeight, innerWidth = 1280, innerHeight = 900) => ({
   outerWidth,

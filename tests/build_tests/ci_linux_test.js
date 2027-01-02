@@ -17,8 +17,8 @@ import {
   sourceCandidate,
   validatePolicy,
   verifyScope,
-} from "../../scripts/ci_linux.js";
-import { browserDigest } from "../../scripts/ci_linux/prepare_seccomp.js";
+} from "../../scripts/ci/ci_linux.js";
+import { browserDigest } from "../../scripts/ci/ci_linux/prepare_seccomp.js";
 import {
   checkEnvironment,
   checkGeometry,
@@ -28,15 +28,15 @@ import {
   selectTar,
   targetFor,
   verifyCommandOptions,
-} from "../../scripts/ci_linux/runner.js";
+} from "../../scripts/ci/ci_linux/runner.js";
 import {
   headed,
   redact,
   redactLogIds,
   requiredChecks,
   validateLinuxTarget,
-} from "../../scripts/ci_preflight.js";
-import { assertRuntimeEvidence } from "../../scripts/ci_runtime_evidence.js";
+} from "../../scripts/ci/ci_preflight.js";
+import { assertRuntimeEvidence } from "../../scripts/ci/ci_runtime_evidence.js";
 import { createRuntimeSamples } from "../fixtures/ci_runtime_samples.js";
 import contracts from "../fixtures/runtime_compat_contracts.json" with { type: "json" };
 import { createVerifyDetails, fixtureChecks } from "./ci_preflight_test.js";
@@ -98,7 +98,7 @@ function verified() {
       ? {
         name,
         status: "skipped",
-        reason: `按用户要求不启动有头专项：scripts/e2e_${headed.get(name)}_canary.js`,
+        reason: `按用户要求不启动有头专项：tests/e2e/canary/e2e_${headed.get(name)}_canary.js`,
       }
       : { name, status: "passed", durationMs: 1 }
   );
@@ -417,7 +417,7 @@ Deno.test("Xvfb 实际色深、工具版本、首次宽高缺一不可，正常�
 Deno.test("Linux 正式验证直接禁用 CDP 重试并继承无头环境", () => {
   const file = "/tmp/ci-linux/verify.json";
   const options = verifyCommandOptions(file);
-  assert.deepEqual(options.args, ["run", "--frozen", "-A", "scripts/verify.js", "--report", file]);
+  assert.deepEqual(options.args, ["run", "--frozen", "-A", "scripts/ci/verify.js", "--report", file]);
   assert.deepEqual(options.env, { BROWSER_TOOLBOX_VERIFY_NO_RETRY: "true" });
   assert(!options.clearEnv);
 });

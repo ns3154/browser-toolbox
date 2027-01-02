@@ -1,9 +1,0 @@
-#!/bin/sh
-# SPDX-License-Identifier: GPL-3.0-or-later
-# 仅供用户主动接入 pre-push。忽略远端地址参数，保留 Git 的标准输入，始终执行新批次。
-set -eu
-root=$(git rev-parse --show-toplevel)
-cd "$root"
-batch="push-$(date -u +%Y%m%dT%H%M%SZ)-$$"
-report="$root/local-development/tracking/preflight/$batch/preflight.json"
-exec deno run --frozen -A scripts/ci_preflight.js --report "$report" --pre-push

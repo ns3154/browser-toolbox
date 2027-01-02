@@ -2,12 +2,12 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { parse } from "../../vendor/yaml.js";
-import { changedE2e, selectE2e } from "../../scripts/ci_scope.js";
-import { publicVerification } from "../../scripts/ci_verification_report.js";
-import { verifyScope } from "../../scripts/ci_preflight.js";
+import { changedE2e, selectE2e } from "../../scripts/ci/ci_scope.js";
+import { publicVerification } from "../../scripts/ci/ci_verification_report.js";
+import { verifyScope } from "../../scripts/ci/ci_preflight.js";
 
 const commit = "a".repeat(40);
-const scripts = (...ids) => new Set(ids.map((id) => "scripts/e2e_" + id + ".js"));
+const scripts = (...ids) => new Set(ids.map((id) => id === "studio" ? "tests/e2e/studio/e2e_studio.js" : `tests/e2e/${id.endsWith("_canary") ? "canary" : "core"}/e2e_${id}.js`));
 const tabAndQr = scripts(
   "quick_tools",
   "local_tools",
@@ -62,10 +62,10 @@ Deno.test("仅文档或单测保留基础阶段，混合业务变更取并集并
       assert(set.has(script));
     }
   }
-  assert(selectE2e(["pages/tools/markdown/templates.js"]).has("scripts/e2e_markdown_templates.js"));
+  assert(selectE2e(["pages/tools/markdown/templates.js"]).has("tests/e2e/core/e2e_markdown_templates.js"));
   assert(
     selectE2e(["content_scripts/browser_toolbox/page_actions.js"]).has(
-      "scripts/e2e_page_actions.js",
+      "tests/e2e/core/e2e_page_actions.js",
     ),
   );
 });
@@ -75,7 +75,7 @@ Deno.test("未知路径、共享依赖、工作流和缺失基准均退回全量
   for (
     const file of [
       "manifest.json",
-      "scripts/verify.js",
+      "scripts/ci/verify.js",
       ".github/workflows/verify.yml",
       "lib/browser_toolbox/runtime_plan.js",
       "new.js",

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { selectE2e } from "../../scripts/ci_scope.js";
+import { selectE2e } from "../../scripts/ci/ci_scope.js";
 import {
   checkResult,
   figures,
@@ -8,8 +8,8 @@ import {
   options,
   suitePath,
   toolId,
-} from "../../scripts/studio_tests/shared/plan.js";
-import { filename, isolatedClipboard } from "../../scripts/studio_tests/shared/io.js";
+} from "../e2e/studio/shared/plan.js";
+import { filename, isolatedClipboard } from "../e2e/studio/shared/io.js";
 
 Deno.test("工作台队列按归属逐图验证，缺组不能缩减全量", () => {
   assert.equal(groups.length, 41);
@@ -54,16 +54,16 @@ Deno.test("漏图、断言失败、空断言或外部请求必须失败", () => 
   }
 });
 Deno.test("21 个工具及上下游选测包含完整工作台，公共入口维持全量", () => {
-  const read = (file) => Deno.readTextFileSync(new URL("../../scripts/" + file, import.meta.url));
+  const read = (file) => Deno.readTextFileSync(new URL("../../scripts/ci/" + file, import.meta.url));
   const verify = read("verify.js");
   const preflight = read("ci_preflight.js");
-  const script = "scripts/e2e_studio.js";
+  const script = "tests/e2e/studio/e2e_studio.js";
   assert(verify.includes('["工作台与跨工具联动 E2E", "' + script + '"]'));
   assert(preflight.includes('"工作台与跨工具联动 E2E",'));
   for (
     const file of [
       ...groups.slice(1, 22).map((n) => "pages/tools/studio/" + n + "/index.js"),
-      "scripts/studio_tests/G5/index.js",
+      "tests/e2e/studio/G5/index.js",
       "pages/tools/markdown/editor.js",
       "content_scripts/browser_toolbox/page_actions.js",
       script,
@@ -105,7 +105,7 @@ Deno.test("旧工具入口仍与注册表匹配，剪贴板拒绝宿主桌面", 
   assert.throws(() => isolatedClipboard("linux", true, false, true));
 });
 
-import { docsRoutes, orders } from "../../scripts/studio_tests/shared/docs.js";
+import { docsRoutes, orders } from "../e2e/studio/shared/docs.js";
 Deno.test("合成来源只回答已声明的顶层文档与图片一次", () => {
   const image = "https://docs.example.test/images/cursor.png";
   const png = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
@@ -149,7 +149,7 @@ Deno.test("合成来源只回答已声明的顶层文档与图片一次", () => 
   assert.equal(plain.take(image, "GET", "image", true), null);
 });
 
-import { failure, incident } from "../../scripts/studio_tests/shared/observe.js";
+import { failure, incident } from "../e2e/studio/shared/observe.js";
 Deno.test("双标签和真图像帧必须入队，异常不输出页面正文或查询参数", () => {
   for (const name of ["imageTabs", "imageFrames"]) assert(options([]).selected.includes(name));
   const item = incident("页面未处理异常", "扩展页面", {
@@ -161,13 +161,13 @@ Deno.test("双标签和真图像帧必须入队，异常不输出页面正文或
   assert.equal(item.injection, "negative");
   const error = failure({
     name: "AssertionError",
-    stack: "PRIVATE\n    at fn (file:///snapshot/scripts/e2e_studio.js:20:3)",
+    stack: "PRIVATE\n    at fn (file:///snapshot/tests/e2e/studio/e2e_studio.js:20:3)",
   });
-  assert.deepEqual(error.locations, ["scripts/e2e_studio.js:20:3"]);
+  assert.deepEqual(error.locations, ["tests/e2e/studio/e2e_studio.js:20:3"]);
   assert(!JSON.stringify([item, error]).includes("PRIVATE"));
 });
 
-import { checkJourney, frames } from "../../scripts/studio_tests/flows/coverage.js";
+import { checkJourney, frames } from "../e2e/studio/flows/coverage.js";
 Deno.test("矩阵七组共用入口，分组可单选且不重复登记主图", () => {
   const matrix = Array.from({ length: 7 }, (_, i) => "matrix" + (i + 1));
   assert.deepEqual(groups.slice(-7), matrix);
@@ -183,7 +183,7 @@ Deno.test("矩阵七组共用入口，分组可单选且不重复登记主图", 
 });
 Deno.test("全量默认清单与显式参数一致，各组实际模块可加载", async () => {
   assert.deepEqual(options(["--groups", groups.join(",")]).selected, groups);
-  const root = new URL("../../scripts/studio_tests/", import.meta.url);
+  const root = new URL("../e2e/studio/", import.meta.url);
   for (const group of groups) {
     const file = suitePath(group);
     assert.equal(typeof (await import(new URL(file, root).href)).run, "function", file);
@@ -193,11 +193,11 @@ Deno.test("全量默认清单与显式参数一致，各组实际模块可加载
     const path of [
       "pages/tools/json_workspace.js",
       "pages/tools/table_workspace.js",
-      "scripts/studio_tests/flows/ui.js",
-      ...groups.map((g) => "scripts/studio_tests/" + suitePath(g)),
+      "tests/e2e/studio/flows/ui.js",
+      ...groups.map((g) => "tests/e2e/studio/" + suitePath(g)),
     ]
   ) {
-    assert(selectE2e([path]).has("scripts/e2e_studio.js"), path);
+    assert(selectE2e([path]).has("tests/e2e/studio/e2e_studio.js"), path);
   }
 });
 Deno.test("联动分镜必须按序，漏任一帧、错组或缺文件都不能通过", () => {
@@ -215,7 +215,7 @@ Deno.test("联动分镜必须按序，漏任一帧、错组或缺文件都不能
 
 Deno.test("来源诊断仅保留固定分类，重复和封口后的请求仍拒绝", async () => {
   const { docsDiagnostic, docsRoutes, orders } = await import(
-    "../../scripts/studio_tests/shared/docs.js"
+    "../e2e/studio/shared/docs.js"
   );
   const request = { initiator: () => ({ type: "script", stack: "不输出" }) };
   assert.deepEqual(docsDiagnostic(new URL(orders + "?private=hidden"), request), {
@@ -238,7 +238,7 @@ Deno.test("来源诊断仅保留固定分类，重复和封口后的请求仍拒
   assert.equal(routes.take(orders, "GET", "other", true), null);
 });
 
-import { metrics, prepareDocsMetrics } from "../../scripts/studio_tests/shared/observe.js";
+import { metrics, prepareDocsMetrics } from "../e2e/studio/shared/observe.js";
 
 Deno.test("G4 仅在空白页启用检查器，原页逐帧实查字体且拒绝文档重读", async () => {
   let url = "about:blank";

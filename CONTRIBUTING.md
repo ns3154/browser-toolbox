@@ -29,15 +29,15 @@
 
 ## 检查与测试
 
-在项目根目录按改动范围选择检查，具体阶段见[验证脚本](scripts/verify.js)。
+在项目根目录按改动范围选择检查，具体阶段见[验证脚本](scripts/ci/verify.js)。
 
 | 目的                           | 命令                                                                                   |
 | ------------------------------ | -------------------------------------------------------------------------------------- |
 | 单元与 DOM 测试                | `./make.js test`                                                                       |
 | 构建归档测试                   | `deno test -A tests/build_tests/`                                                      |
-| 基础检查，跳过浏览器端到端阶段 | `deno run -A scripts/verify.js --skip-e2e`                                             |
+| 基础检查，跳过浏览器端到端阶段 | `deno run -A scripts/ci/verify.js --skip-e2e`                                             |
 | 统一验证                       | `./make.js verify`                                                                     |
-| 统一验证并保存报告             | `deno run -A scripts/verify.js --report local-development/tracking/verify-result.json` |
+| 统一验证并保存报告             | `deno run -A scripts/ci/verify.js --report local-development/tracking/verify-result.json` |
 | 文件格式与空白                 | `deno fmt --check <文件路径>`、`git diff --check`                                      |
 
 失败会返回非零退出码。只有跳过项、没有失败时报告为
@@ -50,13 +50,13 @@ Testing，留给用户人工验收。记录浏览器版本、加载目录、入�
 ### GitHub Actions 验证范围
 
 每次推送到 `main` 或更新 PR 都运行全量单元、DOM、适配、构建归档、本地化、静态审计和基础性能检查。
-浏览器 E2E 按[文件与测试的对应关系](scripts/ci_scope.js)取并集。只改普通文档或单测时仍跑基础检查。
+浏览器 E2E 按[文件与测试的对应关系](scripts/ci/ci_scope.js)取并集。只改普通文档或单测时仍跑基础检查。
 共享模块、清单、工作流、未知路径或无法可靠比较时，回退到全量无头验证，包含运行时对照和性能预算。
 
 - `main` 从最近一次成功的同分支推送算起，覆盖中途被取消或失败的改动。PR 比较目标提交与实际检出的合并结果。
 - 北京时间每天 03:23 检查默认分支。上次定时验证已完成且提交相同时跳过。手动运行默认全量，选择
   `auto` 时比较分支所选提交与第一父提交。推送 `v*` 标签始终全量。
-- 在干净的检出目录可用 `deno run -A scripts/verify.js --changed-since "$(git rev-parse HEAD^)"`
+- 在干净的检出目录可用 `deno run -A scripts/ci/verify.js --changed-since "$(git rev-parse HEAD^)"`
   复现单次提交的按需检查。默认的 `./make.js verify` 和完整预推仍跑全量。
 
 **发版前**，在候选提交上手动运行“验证”，勾选 `store_package`。即使选择了 `auto`，也会强制执行
@@ -67,25 +67,25 @@ Testing，留给用户人工验收。记录浏览器版本、加载目录、入�
 ### 提交前完整检查
 
 准备带标签的完整 Git 历史、Deno 2.9.5、独立的 Chrome for Testing 及本机 Docker
-引擎。按[镜像说明](scripts/ci_linux/README.md)准备 Linux 镜像。从仓库根目录运行，每批使用新目录。
+引擎。按[镜像说明](scripts/ci/ci_linux/README.md)准备 Linux 镜像。从仓库根目录运行，每批使用新目录。
 
 ```sh
 report="$PWD/local-development/tracking/preflight/run-$(date -u +%Y%m%dT%H%M%SZ)/preflight.json"
-deno run --frozen -A scripts/ci_preflight.js --report "$report"
-deno run --frozen -A scripts/ci_preflight.js --review "$report"
+deno run --frozen -A scripts/ci/ci_preflight.js --report "$report"
+deno run --frozen -A scripts/ci/ci_preflight.js --review "$report"
 ```
 
-[统一入口](scripts/ci_preflight.js)串行运行本机验证、[三轮稳定性专项](scripts/ci_stability.js)和
-[Linux 验证](scripts/ci_linux.js)。稳定性专项覆盖划词、授权、搜索交接、全文搜索、搜索生命周期和提示聚焦。
+[统一入口](scripts/ci/ci_preflight.js)串行运行本机验证、[三轮稳定性专项](scripts/ci/ci_stability.js)和
+[Linux 验证](scripts/ci/ci_linux.js)。稳定性专项覆盖划词、授权、搜索交接、全文搜索、搜索生命周期和提示聚焦。
 完整检查禁用 CDP 自动重试。保留首次失败、冻结对照和 25% 性能门槛。运行中请勿修改源码或并行运行浏览器和性能测试。
 `--review` 只复核该批次与当前源码。检查失败时保留原目录，修复后另开批次。
 
-[预推示例](scripts/ci-pre-push)供维护者主动接入现有 `pre-push` 流程。只允许当前工作区干净、
+[预推示例](scripts/ci/ci-pre-push)供维护者主动接入现有 `pre-push` 流程。只允许当前工作区干净、
 推送目标与本机 HEAD 一致时启动全新检查，失败返回非零。项目不会自动安装或覆盖 Git 钩子。
 
 ## 构建
 
-`./make.js package` 调用 `deno run -A scripts/build_release.js --package`。产物版本来自
+`./make.js package` 调用 `deno run -A scripts/release/build_release.js --package`。产物版本来自
 [manifest.json](manifest.json)。
 
 | 产物                                                        | 用途                                 |
@@ -97,7 +97,7 @@ deno run --frozen -A scripts/ci_preflight.js --review "$report"
 | `dist/browser-toolbox-source-<版本>.zip`                    | 源码包                               |
 | `dist/artifacts.json`                                       | 产物校验报告                         |
 
-`deno run -A scripts/build_release.js` 默认只执行静态发布检查。构建成功或生成 Firefox 包，
+`deno run -A scripts/release/build_release.js` 默认只执行静态发布检查。构建成功或生成 Firefox 包，
 均不代表浏览器兼容性、人工验收或商店审核已通过；提交发布前须查看完整检查结果和实际验收记录。
 
 ## 提交说明

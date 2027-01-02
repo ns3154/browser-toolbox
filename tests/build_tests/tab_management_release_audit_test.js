@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 静态验证标签管理新增文件的审计覆盖和发布候选，不生成构建产物。
 import assert from "node:assert/strict";
-import { auditNetworkLines, collectNetworkFiles } from "../../scripts/audit_network_usage.js";
-import { isRuntimeFile, isSourceFile } from "../../scripts/release_artifacts.js";
+import { auditNetworkLines, collectNetworkFiles } from "../../scripts/release/audit_network_usage.js";
+import { isRuntimeFile, isSourceFile } from "../../scripts/release/release_artifacts.js";
 
 const newFiles = [
   "background_scripts/browser_toolbox/link_share.js",
@@ -78,7 +78,7 @@ Deno.test("权限审计实际扫描新增脚本和页面并拦截违规内容", 
       const inline = ["<scr", "ipt>void 0;</scr", "ipt>"].join("");
       return [text, dynamic, remote, inline].join("\\n");
     };
-    await import("./scripts/audit_permissions.js");
+    await import("./scripts/release/audit_permissions.js");
   `;
   const result = await new Deno.Command(Deno.execPath(), {
     args: ["eval", "--frozen", "--cached-only", program],

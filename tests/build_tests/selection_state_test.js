@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
-import { finishSelectionState, installSelectionState } from "../../scripts/selection_state.js";
+import { finishSelectionState, installSelectionState } from "../e2e/helpers/selection_state.js";
 
 // 脱敏测试在内存中放入无关标签、伪造标识及地址，确认观察器不拦截或修改任何调用。
 async function withProbe(run) {
