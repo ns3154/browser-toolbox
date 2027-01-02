@@ -142,7 +142,12 @@ function addJsonHandoff(ctx, input) {
       }
     },
   });
-  ctx.toolbar.append(divider(), target, send);
+  const headerActions = (ctx.root ?? document).querySelector(".workbench-header-actions");
+  if (headerActions) {
+    headerActions.prepend(target, send, divider());
+  } else {
+    ctx.toolbar.append(divider(), target, send);
+  }
 }
 
 export function mountJson(ctx) {

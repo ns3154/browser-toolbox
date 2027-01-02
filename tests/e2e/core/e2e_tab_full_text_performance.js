@@ -59,20 +59,28 @@ const bodies = {
   budget: budgetBody,
 };
 
-const server = Deno.serve({ hostname: "127.0.0.1", port: 0, onListen() {} }, (request) => {
-  const url = new URL(request.url);
-  if (url.pathname === "/favicon.ico") return new Response(null, { status: 204 });
-  const match = /^\/(normal|cancel|hits|bytes|mixed|nodes|blocks|budget)$/.exec(url.pathname);
-  if (!match) return new Response("", { status: 404 });
-  return new Response(
-    `<!doctype html><html><head><meta charset="utf-8"><title>合成页</title></head><body>${
-      bodies[match[1]]
-    }</body></html>`,
-    {
-      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
-    },
-  );
-});
+const serverAbort = new AbortController();
+const server = Deno.serve(
+  { hostname: "127.0.0.1", port: 0, signal: serverAbort.signal, onListen() {} },
+  (request) => {
+    const url = new URL(request.url);
+    if (url.pathname === "/favicon.ico") return new Response(null, { status: 204 });
+    const match = /^\/(normal|cancel|hits|bytes|mixed|nodes|blocks|budget)$/.exec(url.pathname);
+    if (!match) return new Response("", { status: 404 });
+    return new Response(
+      `<!doctype html><html><head><meta charset="utf-8"><title>合成页</title></head><body>${
+        bodies[match[1]]
+      }</body></html>`,
+      {
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "connection": "close",
+        },
+      },
+    );
+  },
+);
 const origin = `http://127.0.0.1:${server.addr.port}`;
 
 // RSS 是浏览器进程及其当前全部子进程的采样和；它不是系统总内存，也不是未采到的瞬时峰值。
@@ -938,7 +946,10 @@ try {
   failure = error;
 } finally {
   report.finishedAt = new Date().toISOString();
-  await server.shutdown();
+  await Promise.race([
+    server.shutdown().catch(() => {}),
+    pause(5000).then(() => serverAbort.abort()),
+  ]);
   if (reportPath) {
     await Deno.writeTextFile(reportPath, `${JSON.stringify(report, null, 2)}\n`, {
       createNew: true,
