@@ -172,7 +172,7 @@ try {
   const extension = path.join(output, "browser-toolbox");
   await Deno.writeTextFile(
     path.join(extension, "background_scripts/main.js"),
-    '\nimport "./browser_toolbox/keyboard_sync_publisher.js";\nimport { TransitionArchive } from "./browser_toolbox/transition_archive.js";\nimport { SyncTransitionConflictDecisions } from "./browser_toolbox/sync_transition_conflict_decisions.js";\nglobalThis.__BrowserToolboxTransitionArchive = TransitionArchive;\nglobalThis.__BrowserToolboxSyncConflictDecisions = SyncTransitionConflictDecisions;\n',
+    '\nimport "./browser_toolbox/settings/keyboard_sync_publisher.js";\nimport { TransitionArchive } from "./browser_toolbox/settings/transition_archive.js";\nimport { SyncTransitionConflictDecisions } from "./browser_toolbox/settings/sync_transition_conflict_decisions.js";\nglobalThis.__BrowserToolboxTransitionArchive = TransitionArchive;\nglobalThis.__BrowserToolboxSyncConflictDecisions = SyncTransitionConflictDecisions;\n',
     { append: true },
   );
   const first = await open(extension, true);

@@ -1,4 +1,4 @@
-/* yaml 2.9.1，本地打包；重建方式：deno run -A scripts/build_yaml_vendor.js
+/* yaml 2.9.1，本地打包；重建方式：deno run -A scripts/release/build_yaml_vendor.js
 Copyright Eemeli Aro <eemeli@gmail.com>
 
 Permission to use, copy, modify, and/or distribute this software for any purpose

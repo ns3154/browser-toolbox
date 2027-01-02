@@ -9,6 +9,7 @@ import { assertRuntimeEvidence } from "./ci_runtime_evidence.js";
 import { publicVerification } from "./ci_verification_report.js";
 import { hintSnapshotMismatches } from "../../tests/e2e/helpers/hints_snapshot_comparison.js";
 import { browserDigest } from "./ci_linux/prepare_seccomp.js";
+import { isSourceFile } from "../release/source_filter.js";
 
 const root = Deno.cwd();
 const base = join(root, "local-development", "tracking", "preflight");
@@ -53,10 +54,19 @@ function commit() {
 // 以工作树实际内容为准，包含未跟踪文件、删除和可执行位。只把合并摘要写入报告。
 function snapshot() {
   const head = commit();
-  const names = new Set(
-    git("ls-files", "--cached", "--others", "--exclude-standard", "-z")
-      .split("\0").filter(Boolean),
-  );
+  const names = new Set();
+  for (
+    const file of git("ls-files", "--cached", "--others", "--exclude-standard", "-z")
+      .split("\0").filter(Boolean)
+  ) {
+    let include;
+    try {
+      include = isSourceFile(file);
+    } catch (error) {
+      throw new Rejected(error.message);
+    }
+    if (include) names.add(file);
+  }
   const hash = createHash("sha256");
   let files = 0;
   for (const file of [...names].sort()) {

@@ -133,7 +133,7 @@ try {
   await buildArtifacts({ output });
   const extension = path.join(output, "browser-toolbox");
   const main = path.join(extension, "background_scripts/main.js");
-  await Deno.writeTextFile(main, '\nimport "./browser_toolbox/legacy_rollback_transaction.js";\n', {
+  await Deno.writeTextFile(main, '\nimport "./browser_toolbox/settings/legacy_rollback_transaction.js";\n', {
     append: true,
   });
   const first = await open(extension, true);

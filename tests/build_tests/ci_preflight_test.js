@@ -13,6 +13,7 @@ import {
   validateLinuxTarget,
 } from "../../scripts/ci/ci_preflight.js";
 import { browserDigest } from "../../scripts/ci/ci_linux/prepare_seccomp.js";
+import { isSourceFile } from "../../scripts/release/source_filter.js";
 import { publicVerification } from "../../scripts/ci/ci_verification_report.js";
 import { hintSnapshotMismatches } from "../e2e/helpers/hints_snapshot_comparison.js";
 import { createRuntimeSamples } from "../fixtures/ci_runtime_samples.js";
@@ -546,7 +547,8 @@ function frozenHistory(commit) {
 
 function linux(report, dir, scenario) {
   const hash = createHash("sha256");
-  const files = git("ls-files", "-co", "--exclude-standard", "-z").split("\0").filter(Boolean)
+  const files = git("ls-files", "-co", "--exclude-standard", "-z").split("\0")
+    .filter((file) => Boolean(file) && isSourceFile(file))
     .sort();
   for (const file of files) {
     const bytes = Deno.readFileSync(file);
@@ -675,6 +677,7 @@ async function fixture(action) {
         hook,
         "scripts/ci/ci_verification_report.js",
         "scripts/ci/ci_linux/prepare_seccomp.js",
+        "scripts/release/source_filter.js",
         ...[
           "runtime_host",
           "command_runtime",
@@ -1583,4 +1586,27 @@ test("只允许显式手工原生对照，复核绑定原选项，示例预推�
     Deno.writeTextFileSync(path, JSON.stringify({ ...saved, linuxTarget: standard }));
     assert.notEqual((await run("--review", path)).code, 0);
     assert.deepEqual(order(), completed);
+  }));
+
+test("预检快照与 Linux 快照共用 isSourceFile 过滤，排除本机忽略目录和 AGENTS.md", () =>
+  fixture(async ({ repo, report, run, scenario, localGit }) => {
+    scenario("partial");
+    Deno.writeTextFileSync(join(repo, "AGENTS.md"), "# 本机协作规则\n");
+    Deno.mkdirSync(join(repo, "graphify-out"), { recursive: true });
+    Deno.writeTextFileSync(join(repo, "graphify-out/graph.json"), "{}");
+    const allFiles = (await localGit("ls-files", "-co", "--exclude-standard", "-z"))
+      .split("\0").filter(Boolean);
+    assert(allFiles.includes("AGENTS.md"));
+    assert(allFiles.includes("graphify-out/graph.json"));
+    const target = report("excluded-source-filter");
+    const result = await run("--report", target);
+    assert.equal(result.code, 0, result.error);
+    const data = read(target);
+    assert.equal(data.status, "partial");
+    assert.equal(data.before.files, allFiles.filter(isSourceFile).length);
+    assert.deepEqual(data.before, data.after);
+    const linuxReport = read(join(dirname(target), "linux/linux.json"));
+    assert.equal(linuxReport.source.files, data.before.files);
+    assert.equal(linuxReport.source.sha256, data.before.sourceSha256);
+    assert.equal((await run("--review", target)).code, 0);
   }));

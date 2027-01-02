@@ -133,7 +133,7 @@ try {
   const extension = path.join(output, "browser-toolbox");
   await Deno.writeTextFile(
     path.join(extension, "background_scripts/main.js"),
-    '\nimport "./browser_toolbox/keyboard_sync_publisher.js";\n',
+    '\nimport "./browser_toolbox/settings/keyboard_sync_publisher.js";\n',
     { append: true },
   );
   const first = await open(extension, true);

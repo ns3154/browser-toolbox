@@ -2,7 +2,7 @@
 const projectRoot = new URL("../../", import.meta.url);
 const runtimeFile = new URL("lib/i18n.js", projectRoot);
 const contentRuntimeFile = new URL("lib/browser_toolbox/shared/content_i18n.js", projectRoot);
-const startMarker = "  // 本地化消息开始：由 scripts/sync_i18n.js 生成，请修改 _locales。";
+const startMarker = "  // 本地化消息开始：由 scripts/release/sync_i18n.js 生成，请修改 _locales。";
 const endMarker = "  // 本地化消息结束。";
 const contentExactKeys = new Set([
   "cancel",

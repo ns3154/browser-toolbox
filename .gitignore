@@ -1,3 +1,6 @@
 dist
 .DS_Store
 /local-development/
+/graphify-out/
+/.agents/
+/.codex/

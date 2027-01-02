@@ -30,7 +30,7 @@ try {
     legalComments: "inline",
     banner: {
       js:
-        `/* yaml ${version}，本地打包；重建方式：deno run -A scripts/build_yaml_vendor.js\n${license}*/`,
+        `/* yaml ${version}，本地打包；重建方式：deno run -A scripts/release/build_yaml_vendor.js\n${license}*/`,
     },
   });
   console.log(`已构建 yaml ${version}，归档 SHA-512 校验通过。`);

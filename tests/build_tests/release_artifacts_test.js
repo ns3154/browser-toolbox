@@ -1,5 +1,6 @@
 import * as path from "@std/path";
 import { rejects, throws } from "node:assert/strict";
+import { collectNetworkFiles } from "../../scripts/release/audit_network_usage.js";
 import {
   buildArtifacts,
   commandOutput,
@@ -309,4 +310,64 @@ Deno.test("四种发布归档规范化 manifest、保留源码并能重复生成
   } finally {
     await Deno.remove(temporary, { recursive: true });
   }
+});
+
+Deno.test("网络审计完整覆盖自研运行时文件且无重复扫描", async () => {
+  const collected = await collectNetworkFiles();
+  assert(
+    new Set(collected).size === collected.length,
+    `网络审计存在重复路径：${collected.filter((file, i) => collected.indexOf(file) !== i).join(", ")}`,
+  );
+  const collectedSet = new Set(collected);
+  const tracked = (await commandOutput("git", ["ls-files", "-z"])).split("\0").filter(Boolean);
+  // 上游 Vimium 顶层页面文件不纳入网络审计；其余顶层 pages/ 自研文件均须覆盖。
+  const upstreamTopLevelPages = new Set([
+    "pages/all_content_scripts.js",
+    "pages/command_listing.css",
+    "pages/command_listing.html",
+    "pages/command_listing.js",
+    "pages/doc.css",
+    "pages/doc_search_completion.html",
+    "pages/doc_search_completion.js",
+    "pages/exclusion_rules_editor.js",
+    "pages/help_dialog_page.css",
+    "pages/help_dialog_page.html",
+    "pages/help_dialog_page.js",
+    "pages/hud_page.css",
+    "pages/hud_page.html",
+    "pages/key_mappings.css",
+    "pages/options.css",
+    "pages/options.html",
+    "pages/options.js",
+    "pages/reload.html",
+    "pages/vomnibar_page.css",
+    "pages/vomnibar_page.html",
+  ]);
+  const auditedPrefixes = [
+    "lib/browser_toolbox/",
+    "background_scripts/browser_toolbox/",
+    "content_scripts/browser_toolbox/",
+    "content_scripts/mouse/",
+    "content_scripts/document_formatter/",
+    "pages/popup/",
+    "pages/settings/",
+    "pages/command_center/",
+    "pages/smart_selection/",
+    "pages/tab_list/",
+    "pages/tab_full_text_search/",
+    "pages/browser_toolbox/",
+    "pages/tools/",
+    "vendor/",
+  ];
+  const missing = tracked.filter((file) => {
+    const isAuditedSubdir = auditedPrefixes.some((prefix) => file.startsWith(prefix));
+    const isCustomTopLevelPage = file.startsWith("pages/") &&
+      file.split("/").length === 2 &&
+      !upstreamTopLevelPages.has(file);
+    return (isAuditedSubdir || isCustomTopLevelPage) && !collectedSet.has(file);
+  });
+  assert(
+    missing.length === 0,
+    `网络审计漏扫自研运行时文件：${missing.join(", ")}`,
+  );
 });

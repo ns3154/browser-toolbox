@@ -157,7 +157,7 @@ try {
   const extension = path.join(output, "browser-toolbox");
   await Deno.writeTextFile(
     path.join(extension, "background_scripts/main.js"),
-    '\nimport { TransitionArchive } from "./browser_toolbox/transition_archive.js";\nimport { TransitionConflictDecisions } from "./browser_toolbox/transition_conflict_decisions.js";\nglobalThis.__BrowserToolboxTransitionArchive = TransitionArchive;\nglobalThis.__BrowserToolboxTransitionConflictDecisions = TransitionConflictDecisions;\n',
+    '\nimport { TransitionArchive } from "./browser_toolbox/settings/transition_archive.js";\nimport { TransitionConflictDecisions } from "./browser_toolbox/settings/transition_conflict_decisions.js";\nglobalThis.__BrowserToolboxTransitionArchive = TransitionArchive;\nglobalThis.__BrowserToolboxTransitionConflictDecisions = TransitionConflictDecisions;\n',
     { append: true },
   );
   const first = await open(extension, true);

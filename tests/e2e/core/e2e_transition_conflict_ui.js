@@ -63,8 +63,8 @@ try {
   await Deno.writeTextFile(
     path.join(extension, "background_scripts/main.js"),
     `
-import { LegacyRollbackTransaction as TestRollback } from "../../../scripts/browser_toolbox/legacy_rollback_transaction.js";
-import { KeyboardSyncPublisher as TestPublisher } from "../../../scripts/browser_toolbox/keyboard_sync_publisher.js";
+import { LegacyRollbackTransaction as TestRollback } from "./browser_toolbox/settings/legacy_rollback_transaction.js";
+import { KeyboardSyncPublisher as TestPublisher } from "./browser_toolbox/settings/keyboard_sync_publisher.js";
 globalThis.__testTransitionConstructors = { TestRollback, TestPublisher };
 `,
     { append: true },

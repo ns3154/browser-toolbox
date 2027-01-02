@@ -2,7 +2,7 @@
 // 与浏览器专项共用固定样例，直接验证源码处理器；不启动浏览器。
 import assert from "node:assert/strict";
 import { buildLinkOutput } from "../../../lib/browser_toolbox/links/smart_links.js";
-import { linkCases } from "./links.js";
+import { linkCases } from "../../fixtures/tab-management/links.js";
 
 for (
   const [index, [title, url, stripTracking, format, expected, reason, removed]] of linkCases

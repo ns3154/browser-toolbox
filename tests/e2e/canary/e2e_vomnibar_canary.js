@@ -452,7 +452,7 @@ async function run(name, extensionPath, plan) {
     const frame = componentFrame();
     if (!frame) return null;
     return frame.evaluate(async ({ operation, input }) => {
-      const { ui } = await import("../../../scripts/vomnibar_page.js");
+      const { ui } = await import("./vomnibar_page.js");
       if (!ui) return null;
       if (operation === "request") return chrome.runtime.sendMessage(input);
       if (operation === "late-hidden") {
