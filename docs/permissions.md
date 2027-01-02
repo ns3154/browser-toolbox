@@ -29,6 +29,8 @@
 网页转 Markdown 沿用已有站点权限。预览可能自动请求符合条件的公开原图，ZIP
 只下载用户确认的附件。[请求限制与接收方](../PRIVACY.md#网页转-markdown-的附件)
 
+Studio 网页阅读、大纲、链接提取与可见区域截图复用既有 `tabs`、`scripting` 和 `webNavigation` 权限，仅在用户主动触发后作用于当前已授权标签页，未新增权限。
+
 扩展不申请
 `management`、`cookies`、`webRequest`、`identity`、`nativeMessaging`、`debugger`、`proxy`、`geolocation`、`unlimitedStorage`、`downloads`
 等权限。
