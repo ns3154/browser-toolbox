@@ -14,6 +14,7 @@ const tabs = [
 ];
 const markdown = ["markdown", "markdown_editor", "markdown_templates", "markdown_archive"];
 const markdownFlows = [
+  "studio",
   ...markdown,
   "quick_tools",
   "tab_management",
@@ -23,6 +24,7 @@ const markdownFlows = [
   "selection_clips",
 ];
 const selection = [
+  "studio",
   ...markdown,
   "tab_management",
   "quick_tools",
@@ -45,6 +47,19 @@ const mouse = [
   "super_drag_feedback",
 ];
 const rules = [
+  // 单个工具也可能是联动的上游或下游。共享加载、设置和路由仍回退全量。
+  [/^pages\/tools\/studio\/(?:0[1-9]|1[0-9]|2[01])\//, [
+    "studio",
+    "quick_tools",
+    "local_tools",
+    "page_actions",
+    "command_runtime",
+    "browser_toolbox",
+    ...markdown,
+  ]],
+  [/^scripts\/(?:studio_tests\/|e2e_studio\.js$)/, ["studio"]],
+  [/^pages\/tools\/json_.*\.js$/, [...tools, "studio"]],
+  [/^pages\/tools\/table_.*\.js$/, ["quick_tools", "studio"]],
   [/^pages\/tools\/(?:qr_|json_)|^vendor\/qr\//, tools],
   [/^pages\/tools\/(?:codec_|diff_|generator_|properties_yaml_|table_|time_)/, ["quick_tools"]],
   [/^pages\/tools\/markdown[\/_]/, markdownFlows],
@@ -60,6 +75,7 @@ const rules = [
   [/^lib\/browser_toolbox\/tools\/(?:smart_selection|selection_quote)\./, selection],
   [/^(?:background_scripts|content_scripts)\/browser_toolbox\/page_actions\./, [
     "page_actions",
+    "studio",
     "quick_tools",
   ]],
   [/^content_scripts\/mouse\//, mouse],

@@ -441,7 +441,7 @@ Deno.test({
       for (
         const [index, expectedHref] of [
           "mouse_options.html#general",
-          "mouse_options.html#toolsOverview",
+          "mouse_options.html?toolsTab=tools#toolsOverview",
         ].entries()
       ) {
         const selector = `.page-breadcrumb a:nth-of-type(${index + 1})`;

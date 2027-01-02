@@ -1,0 +1,330 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+.studio .s04-toolbar {
+  min-height: 52px;
+  gap: 10px;
+}
+.s04-formula {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 0;
+  height: 34px;
+  border: 1.5px solid var(--accent);
+  border-radius: 6px;
+  background: var(--source-bg);
+}
+.s04-expression,
+.s04-pattern {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  font: 14px/31px var(--mono);
+  color: var(--text);
+  background: transparent;
+  padding: 0 12px;
+  border: none;
+  white-space: pre;
+  overflow: hidden;
+}
+.s04-expression {
+  pointer-events: none;
+}
+.s04-expression .s04-group {
+  background: none;
+  color: light-dark(#5b21b6,#d6b6ff);
+}
+.s04-invalid {
+  background: var(--danger-bg);
+  outline: 1px solid var(--danger);
+  color: var(--danger);
+}
+.s04-pattern:not(:focus) {
+  color: transparent;
+}
+.s04-formula:focus-within .s04-expression {
+  visibility: hidden;
+}
+.studio .s04-flag {
+  background: var(--bg);
+  color: var(--muted);
+  font: 12.5px var(--mono);
+  min-width: 28px;
+  padding: 0 7px;
+  border-radius: 5px;
+  justify-content: center;
+}
+.studio .s04-flag[aria-pressed=true] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  font-weight: bold;
+}
+.s04-menu {
+  position: relative;
+}
+.s04-list {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 8;
+  display: grid;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 6px;
+  gap: 4px;
+  border-radius: 6px;
+  min-width: 125px;
+}
+.s04-source,
+.s04-right {
+  flex: 1 1 50%;
+  min-width: 0;
+  min-height: 0;
+}
+.s04-source {
+  display: flex;
+  flex-direction: column;
+  background: var(--source-bg);
+  border-right: 1px solid var(--line);
+}
+.s04-editor {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+.s04-lines {
+  position: absolute;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: 45px;
+  padding: 12px 10px 0 0;
+  background: var(--subtle);
+  border-right: 1px solid var(--line);
+  font: 12px/30px var(--mono);
+  text-align: right;
+  color: var(--ln-color);
+}
+.s04-surface {
+  position: absolute;
+  inset: 0 0 0 45px;
+}
+.s04-preview,
+.s04-sample {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  white-space: pre;
+  padding: 12px;
+  margin: 0;
+  border: 0;
+  resize: none;
+  overflow: auto;
+  color: var(--text);
+  font: 14px/30px var(--mono);
+  tab-size: 4;
+}
+.s04-preview {
+  overflow: hidden;
+  pointer-events: none;
+}
+.s04-surface:focus-within :is(.s04-hit,.s04-group) {
+  font-weight: inherit;
+  padding: 0;
+}
+.s04-surface:focus-within .s04-index::after {
+  position: absolute;
+  transform: translateY(-3px);
+  font-size: 9px;
+}
+.s04-fallback {
+  width: 100%;
+  font: 13px var(--mono);
+  color: var(--text);
+  background: var(--surface);
+}
+.s04-toolbar .tag,
+.s04-card .pane-meta {
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.s04-card .pane-actions {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.s04-source .pane-meta,
+.s04-card .pane-title {
+  white-space: normal;
+}
+.s04-card .pane-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.s04-sample {
+  caret-color: var(--text);
+}
+.s04-sample::selection {
+  background: var(--accent);
+  color: white;
+}
+.s04-sample:focus {
+  outline-offset: -3px;
+}
+.s04-preview:not([hidden]) + .s04-sample {
+  color: transparent;
+}
+.s04-hit {
+  background: color-mix(in srgb,var(--accent) 14%,var(--source-bg));
+  border-bottom: 2px solid var(--accent);
+  border-radius: 3px;
+  padding: 0 2px;
+  font-weight: 700;
+}
+.s04-group {
+  background: #ede9fe;
+  color: #4c1d95;
+  padding: 0 1px;
+  border-radius: 2px;
+  font-weight: 700;
+}
+.s04-index::after {
+  content: attr(data-number);
+  font: 700 10.5px var(--mono);
+  background: var(--accent);
+  color: white;
+  border-radius: 3px;
+  padding: 0 4px;
+  margin-left: 2px;
+  vertical-align: 2px;
+}
+.s04-right {
+  background: var(--surface);
+  padding: 16px 20px;
+  overflow: auto;
+}
+.s04-card {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.s04-table {
+  overflow: auto;
+  max-height: 38vh;
+}
+.s04-table th {
+  white-space: nowrap;
+}
+.s04-table td {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 40px;
+}
+.s04-table .s04-position {
+  white-space: nowrap;
+}
+.s04-full,
+.s04-capture,
+.s04-select {
+  color: inherit;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.s04-capture {
+  color: light-dark(#4c1d95,#d9baff);
+}
+.s04-range {
+  display: none;
+  color: var(--muted);
+}
+.s04-capture:is(:focus,:hover) + .s04-range {
+  display: block;
+}
+.s04-select {
+  max-width: 100%;
+  color: var(--text);
+  background: var(--bg);
+}
+.s04-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.s04-card > .s04-content,
+.s04-replace {
+  padding: 12px 14px;
+}
+.s04-replacement {
+  flex: 1 1 120px;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: 12px var(--mono);
+  padding: 0 10px;
+  height: 30px;
+  background: var(--surface);
+  color: var(--text);
+}
+.s04-extracted,
+.s04-replaced {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 24vh;
+  overflow: auto;
+  font: 13.5px/1.4 var(--mono);
+}
+.s04-replaced {
+  background: color-mix(in srgb,var(--accent) 5%,var(--surface));
+  border: 1px solid var(--accent-border);
+  border-radius: 5px;
+  padding: 10px 12px;
+  color: var(--accent-strong);
+  font-weight: 600;
+  margin-top: 8px;
+}
+@media (max-width:1119px) {
+  .s04-right {
+    padding: 12px;
+  }
+  .studio .s04-toolbar {
+    gap: 6px;
+  }
+}
+@media (max-width:839px) {
+  .studio[data-tool-id="regex.test"] .studio-board {
+    flex-direction: column;
+  }
+  .s04-source,
+  .s04-right {
+    flex: none;
+    width: 100%;
+  }
+  .s04-source {
+    height: 30vh;
+    min-height: 160px;
+    border-bottom: 1px solid var(--line);
+  }
+  .s04-right {
+    overflow: visible;
+  }
+  .s04-formula {
+    flex-basis: 70%;
+  }
+  .s04-list {
+    right: auto;
+    left: 0;
+  }
+}

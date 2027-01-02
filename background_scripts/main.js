@@ -31,6 +31,8 @@ import "./browser_toolbox/vimium_settings_adapter.js";
 import "./browser_toolbox/settings_repository.js";
 import "./browser_toolbox/tool_input_token_store.js";
 import "./browser_toolbox/tool_launcher.js";
+import { ToolPageSource } from "./browser_toolbox/tool_page_source.js";
+import { ToolHandoff } from "./browser_toolbox/tool_handoff.js";
 import "./browser_toolbox/tool_context_menu_manager.js";
 import "./browser_toolbox/command_registry_adapter.js";
 import "./browser_toolbox/browser_command_adapter.js";
@@ -47,6 +49,7 @@ import { LinkShare } from "./browser_toolbox/link_share.js";
 import { TabListOrigin } from "./browser_toolbox/tab_list_origin.js";
 import "./browser_toolbox/tab_batch.js";
 import { openPageAction } from "./browser_toolbox/page_actions.js";
+import { PageImageFetchService } from "./browser_toolbox/page_image_fetch.js";
 import "./browser_toolbox/gesture_frame_coordinator.js";
 import "./browser_toolbox/runtime_maintenance.js";
 import "../content_scripts/mouse/cursor_controller.js";
@@ -478,6 +481,7 @@ const browserToolboxStartupNavigator = new globalThis.BrowserToolboxBrowserStart
   .BrowserStartupNavigator({ logger: (message) => Utils.debugLog(message) });
 const browserToolboxToolContextMenuManager = new globalThis.BrowserToolboxToolContextMenuManager
   .ToolContextMenuManager({
+  isPaused: (tabId) => browserToolboxPausedRuntimeTabs.has(tabId),
   settingsRepository: browserToolboxSettingsRepository,
 });
 
@@ -573,6 +577,23 @@ async function browserToolboxCompletionSession(sender, verifiedComponent = null)
   return { record, session: browserToolboxCompletionHub.get(record) };
 }
 const browserToolboxPausedRuntimeTabs = new Set();
+const toolAccess = {
+  api: chrome, repository: browserToolboxSettingsRepository, authority: browserToolboxDocumentAuthority,
+  isPaused: (tabId) => browserToolboxPausedRuntimeTabs.has(tabId),
+};
+const toolHandoff = new ToolHandoff(toolAccess);
+const toolPageSource = new ToolPageSource({
+  ...toolAccess, capture: browserToolboxMarkdownCapture, origin: globalThis.BrowserToolboxTabListOrigin,
+});
+globalThis.BrowserToolboxToolPageSourceInstance = toolPageSource;
+const pageImageFetchService = new PageImageFetchService({
+  api: chrome,
+  repository: browserToolboxSettingsRepository,
+  isPaused: (tabId) => browserToolboxPausedRuntimeTabs.has(tabId),
+});
+globalThis.BrowserToolboxPageImageFetchInstance = pageImageFetchService;
+chrome.runtime.onConnect.addListener((port) => toolHandoff.connect(port));
+chrome.runtime.onConnect.addListener((port) => toolPageSource.connect(port));
 const browserToolboxSmartSelection = new SmartSelectionCoordinator({
   repository: browserToolboxSettingsRepository,
   authority: browserToolboxDocumentAuthority,
@@ -1086,10 +1107,18 @@ const sendRequestHandlers = {
       repository: browserToolboxSettingsRepository,
     });
   },
+  "browserToolbox.pageImageFetch"(request, sender) {
+    return pageImageFetchService.fetchImage(request, sender);
+  },
+  "browserToolbox.pageImageRevoke"(request, sender) {
+    return pageImageFetchService.revoke(request, sender);
+  },
   "browserToolbox.tabListOrigin"(request, sender) {
     if (request.action === "bind" &&
-      Object.keys(request).every((key) => ["handler", "action", "tabId"].includes(key))) {
-      return globalThis.BrowserToolboxTabListOrigin.bindPopup(sender, request.tabId);
+      Object.keys(request).every((key) => ["handler", "action", "tabId", "initialPage"].includes(key))) {
+      return globalThis.BrowserToolboxTabListOrigin.bindPopup(
+        sender, request.tabId, "pages/action.html", request.initialPage,
+      );
     }
     if (Object.keys(request).every((key) => key === "handler")) {
       return globalThis.BrowserToolboxTabListOrigin.claim(sender);
@@ -1319,9 +1348,14 @@ const sendRequestHandlers = {
     const action = request.action;
     const input = request.input || {};
     const senderUrl = sender.url?.split(/[?#]/)[0];
-    const editor = ["pages/mouse_options.html", "pages/options.html", "pages/action.html"]
+    // 收紧弹窗权限：移出通用 editor 写权限，仅保留读取、状态查询与受限的 setPopupSiteEnabled。
+    const editor = ["pages/mouse_options.html", "pages/options.html"]
       .some((page) => senderUrl === chrome.runtime.getURL(page)) &&
       (sender.frameId == null || sender.frameId === 0);
+    const isActionPopup = senderUrl === chrome.runtime.getURL("pages/action.html") &&
+      !sender.tab && (sender.frameId == null || sender.frameId === 0);
+    const popupAllowedAction = isActionPopup &&
+      ["read", "setPopupSiteEnabled", "popupSiteState"].includes(action);
     const helpPreference = action === "commit" &&
       senderUrl === chrome.runtime.getURL("pages/help_dialog_page.html") &&
       input.toolbox === undefined && Object.keys(input.legacyPatch || {}).length === 1 &&
@@ -1337,7 +1371,10 @@ const sendRequestHandlers = {
     if (["readMarkdownPresets", "saveMarkdownPresets"].includes(action) && !templateRead && !templateSave) {
       return { ok: false, code: "PERMISSION_DENIED" };
     }
-    if (action !== "read" && !editor && !helpPreference && !recoveryInspector && !templateRead) {
+    if (["setPopupSiteEnabled", "popupSiteState"].includes(action) && !popupAllowedAction) {
+      return { ok: false, code: "PERMISSION_DENIED" };
+    }
+    if (action !== "read" && !editor && !popupAllowedAction && !helpPreference && !recoveryInspector && !templateRead) {
       return { ok: false, code: "PERMISSION_DENIED" };
     }
     if (action === "inspect-transition-conflict" && !recoveryInspector) {
@@ -1382,6 +1419,59 @@ const sendRequestHandlers = {
       let value;
       if (action === "read") {
         value = await writer.read(input.minimumRevision || 0, { keyboardOnly: input.keyboardOnly === true });
+      } else if (action === "popupSiteState") {
+        const verified = await globalThis.BrowserToolboxTabListOrigin.verifyPopupSiteSource(sender);
+        const snapshot = verified?.ok ? await writer.read(0) : null;
+        if (!verified?.ok || !verified.isStillValid()) {
+          value = {
+            canPersistToggle: false,
+            code: verified?.code || "SOURCE_CHANGED",
+            restricted: verified?.code === "RESTRICTED_PAGE" || verified?.code === "INVALID_ORIGIN",
+            confirmRestoreRequired: false,
+          };
+        } else {
+          const rules = snapshot?.toolboxSource?.value?.siteRules || [];
+          const analysis = globalThis.BrowserToolboxSiteRuleMatcher.analyzeOriginRules(
+            rules,
+            verified.url,
+            verified.origin,
+          );
+          const onlyExact = analysis.exactSiteRules.length === 1 ? analysis.exactSiteRules[0].rule : null;
+          const isPopupRule = typeof onlyExact?.id === "string" && onlyExact.id.startsWith("popup-site-");
+          const confirmRestoreRequired = Boolean(
+            isPopupRule && !writer.hasPopupCreatedRule(onlyExact),
+          );
+          value = {
+            canPersistToggle: analysis.validOrigin && !analysis.hasComplexRules && !confirmRestoreRequired,
+            restricted: false,
+            code: null,
+            origin: verified.origin,
+            revision: snapshot.revision,
+            confirmRestoreRequired,
+            complexReason: confirmRestoreRequired ? "CONFIRM_RESTORE_REQUIRED" : analysis.complexReason,
+            hasComplexRules: analysis.hasComplexRules || confirmRestoreRequired,
+          };
+        }
+      } else if (action === "setPopupSiteEnabled") {
+        const allowedKeys = new Set(["origin", "enabled", "expectedRevision"]);
+        if (
+          Object.keys(request).some((key) => !["handler", "action", "input"].includes(key)) ||
+          !input || typeof input !== "object" || Array.isArray(input) ||
+          Object.keys(input).some((key) => !allowedKeys.has(key)) ||
+          typeof input.origin !== "string" || typeof input.enabled !== "boolean" ||
+          !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0
+        ) {
+          return { ok: false, code: "INVALID_CONFIGURATION" };
+        }
+        value = await writer.setPopupSiteEnabled({
+          origin: input.origin,
+          enabled: input.enabled,
+          expectedRevision: input.expectedRevision,
+          verifySource: () =>
+            globalThis.BrowserToolboxTabListOrigin.verifyPopupSiteSource(sender, input.origin),
+          isSessionPaused: () =>
+            browserToolboxSettingsRepository.sessionOverrides?.enabled === false,
+        });
       } else if (action === "readMarkdownPresets") value = await writer.readMarkdownPresets();
       else if (action === "saveMarkdownPresets") value = await writer.saveMarkdownPresets({
         expectedRevision: input.expectedRevision, items: input.items,
@@ -1448,7 +1538,7 @@ const sendRequestHandlers = {
       return { ok: true, value };
     } catch (failure) {
       const result = { ok: false, code: failure.code || "INVALID_CONFIGURATION" };
-      for (const key of ["conflicts", "quota", "requiredBytes", "limitBytes"]) {
+      for (const key of ["conflicts", "quota", "requiredBytes", "limitBytes", "reason"]) {
         if (failure[key] != null) result[key] = failure[key];
       }
       return result;
@@ -1535,11 +1625,14 @@ const sendRequestHandlers = {
       },
       range: relativeTabIds,
       markdown: browserToolboxMarkdownJobs,
-      dispatch: (invocation, source, verifyTarget) => browserToolboxDispatcher.dispatch(
-        invocation, source, null, async () => {
-          if (browserToolboxPausedRuntimeTabs.has(source.tab?.id)) throw new Error("STALE_RUNTIME");
-          await verifyTarget();
-        }),
+      dispatch: (invocation, source, verifyTarget) => toolPageSource.dispatch(
+        invocation, source, () => browserToolboxDispatcher.dispatch(
+          invocation, source, null, async () => {
+            if (browserToolboxPausedRuntimeTabs.has(source.tab?.id)) throw new Error("STALE_RUNTIME");
+            await verifyTarget();
+          }),
+        sender, request.target,
+      ),
     });
   },
   "browserToolbox.markdownAction"(request, sender) {
@@ -1609,6 +1702,7 @@ const sendRequestHandlers = {
     }
   },
   async "browserToolbox.invoke"(request, sender) {
+    const originalSender = sender;
     if (browserToolboxPausedRuntimeTabs.has(sender.tab?.id)) {
       return globalThis.BrowserToolboxCommandInvocation.createResult(false, "STALE_RUNTIME");
     }
@@ -1637,34 +1731,53 @@ const sendRequestHandlers = {
       sender = { ...sender, markdownSourceRef: await browserToolboxMarkdownJobs.takeAction(sender),
         markdownEntrySource: "action", markdownPlacementTab: placement };
     }
-    return browserToolboxDispatcher.dispatch(request.invocation, sender, null, () => {
-      if (browserToolboxPausedRuntimeTabs.has(sender.tab?.id)) {
-        throw Object.assign(new Error("STALE_RUNTIME"), { code: "STALE_RUNTIME" });
-      }
-    });
+    return toolPageSource.dispatch(request.invocation, originalSender, () =>
+      browserToolboxDispatcher.dispatch(request.invocation, sender, null, () => {
+        if (browserToolboxPausedRuntimeTabs.has(sender.tab?.id)) {
+          throw Object.assign(new Error("STALE_RUNTIME"), { code: "STALE_RUNTIME" });
+        }
+      }));
+  },
+  async "browserToolbox.toolStatus"(request, sender) {
+    return await toolHandoff.status(sender, request.toolId);
   },
   async "browserToolbox.consumeToolInput"(request, sender) {
-    if (
-      typeof request?.token !== "string" || typeof request?.toolId !== "string" ||
-      request.token.length > 128 || request.toolId.length > 64 ||
-      (request.source != null &&
-        !globalThis.BrowserToolboxToolContract.SOURCES.includes(request.source))
-    ) return null;
     const { token, toolId, source } = request;
+    if (typeof token !== "string" || !globalThis.BrowserToolboxToolInputTokenStore.tokenPattern.test(token)) return null;
     const coordinator = browserToolboxSmartSelection;
     const store = browserToolboxToolInputTokenStore;
     const pending = coordinator.pending.get(token);
-    let selection = null;
-    const consumed = await store.consume(token, toolId, source ?? null, (value) => {
-      if (value?.toolId !== toolId || (source != null && value.source !== source)) return false;
+    let selection = null, ordinary = null, invalid = false;
+    const consumed = await store.consume(token, toolId, source ?? null, async (value) => {
+      if (!value?.target) return false;
+      let params;
+      try { params = new URL(sender.url).searchParams; } catch (_) { return false; }
+      const codecNotice = toolId === "codec.transform" && source === "selection" &&
+        params.get("notice") === "empty-selection" && params.size === 4;
+      if (value.toolId !== toolId || value.source !== source || params.get("tool") !== toolId ||
+        params.get("source") !== source || params.size !== 3 && !codecNotice) {
+        // 只有票据实际绑定的当前文档可销毁错配请求，其他标签连撤销权也没有。
+        if (sender.id !== chrome.runtime.id || sender.frameId !== 0 ||
+          sender.tab?.id !== value.target.tabId || sender.tab.windowId !== value.target.windowId ||
+          sender.tab.incognito !== value.target.incognito || params.get("inputToken") !== token ||
+          sender.url.split(/[?#]/)[0] !== chrome.runtime.getURL("pages/tools/index.html")) return false;
+        try {
+          await browserToolboxDocumentAuthority.active(sender);
+          if ((await chrome.tabs.get(sender.tab.id)).url !== sender.url) return false;
+        } catch (_) { return false; }
+        invalid = true;
+        return true;
+      }
       // 原生右键也使用 selection 来源，只有智能划词需要绑定原端口授权。
       if (value.smartSelection === true) {
         if (!pending) return false;
         selection = value;
-      }
+      } else ordinary = value;
       return coordinator.authorizeInput(token, value, sender);
     });
-    if (!consumed) return null;
+    if (!consumed || invalid) return null;
+    if (ordinary && (!await browserToolboxToolContextMenuManager.verifyMenu(ordinary) ||
+      !await coordinator.authorizeInput(token, ordinary, sender) || ordinary.expiresAt <= store.now())) return null;
     if (selection) {
       // 删除回执在途时来源和工作台都可能失效。双侧对比由 received 单独复核，不能重复授权。
       if (coordinator.pending.get(token) !== pending) return null;
@@ -2077,6 +2190,8 @@ Utils.addChromeRuntimeOnMessageListener(
         "browserToolbox.message",
         "browserToolbox.tabFullTextSearchSelected",
         "browserToolbox.pageAction",
+        "browserToolbox.pageImageFetch",
+        "browserToolbox.pageImageRevoke",
         "browserToolbox.tabFullTextSearchPopup",
         "browserToolbox.tabListOrigin",
         "browserToolbox.linkShare",

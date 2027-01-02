@@ -2,7 +2,7 @@
 /**
  * 层级导航控制器依赖。
  * @typedef {Object} BrowserToolboxNavigationOptions
- * @property {function(string, Element): void} [onActivate] 激活回调。
+ * @property {function(string, Element, Object): void} [onActivate] 激活回调，含搜索目标与焦点意图。
  * @property {Object} [sections] 分区注册表。
  * @property {Document} [documentRef] DOM 文档。
  * @property {boolean} [collapseSiblings=false] 激活页面时是否收起其他分组。
@@ -45,6 +45,7 @@
       this.collapseSiblings = collapseSiblings;
       this.activeButton = null;
       this.searchQuery = "";
+      this.searchTargets = new Map();
       if (this.sections?.SECTIONS?.length || this.sections?.sections?.length) this.render();
       this.refreshElements();
       this.handleHashChange = () => {
@@ -148,21 +149,54 @@
       );
     }
 
+    sectionMetadata(button) {
+      return (this.sections?.SECTIONS || this.sections?.sections || [])
+        .find((candidate) => candidate.id === button?.dataset.section);
+    }
+
     sectionSearchText(button) {
-      const section = button?.dataset.section || "";
-      const metadata = (this.sections?.SECTIONS || this.sections?.sections || [])
-        .find((candidate) => candidate.id === section);
+      const metadata = this.sectionMetadata(button);
       const i18n = globalThis.BrowserToolboxI18n;
       // 分区注册表同时维护搜索关键词；保存字段值不会改变索引，新增分区时也不会依赖
       // 隐藏面板的动态内容，避免用户输入或规则数据污染导航结果。
       return [
         button?.textContent || "",
-        section,
+        button?.dataset.section || "",
         ...(metadata?.searchKeys || []).flatMap((key) => [
           key,
           i18n?.message?.(key) || key,
         ]),
       ].join(" ").toLocaleLowerCase();
+    }
+
+    findSearchTarget(button, query) {
+      const targets = this.sectionMetadata(button)?.searchTargets;
+      if (!targets || !query) return null;
+      let prefix = null;
+      let partial = null;
+      for (const target of targets) {
+        for (const key of target.keys) {
+          const label = globalThis.BrowserToolboxI18n?.message?.(key) || key;
+          for (const value of [key, label]) {
+            const text = value.toLocaleLowerCase();
+            if (text === query) return { ...target, exactMatch: true };
+            if (target.exact) continue;
+            if (text.startsWith(query)) prefix ||= target;
+            else if (text.includes(query)) partial ||= target;
+          }
+        }
+      }
+      // “Markdown”也会出现在右键菜单的说明里，优先采用以搜索词开头的字段。
+      return prefix || partial;
+    }
+
+    activateSearchResult() {
+      if (!this.searchQuery) return false;
+      const visible = this.visibleButtons();
+      const button = visible.find((item) => this.searchTargets.get(item)?.exactMatch) || visible[0];
+      if (!button) return false;
+      this.activate(button, { focus: !this.searchTargets.has(button) });
+      return true;
     }
 
     /**
@@ -173,6 +207,7 @@
     filter(query = "") {
       this.searchQuery = String(query).trim();
       const normalized = this.searchQuery.toLocaleLowerCase();
+      this.searchTargets.clear();
       let matchedSections = 0;
       for (const group of this.groups) {
         const category = group.querySelector("[data-nav-category]");
@@ -182,11 +217,12 @@
         const buttons = [...group.querySelectorAll(".browser-toolbox-nav-item[data-section]")];
         let groupMatchesCount = 0;
         for (const button of buttons) {
-          const sectionText = this.sectionSearchText(button);
+          const target = this.findSearchTarget(button, normalized);
+          if (target) this.searchTargets.set(button, target);
           const keepActive = button === this.activeButton;
           const defaultVisible = button.dataset.hiddenByDefault !== "true";
           const matched = normalized
-            ? groupMatches || sectionText.includes(normalized)
+            ? groupMatches || Boolean(target) || this.sectionSearchText(button).includes(normalized)
             : defaultVisible || keepActive;
           button.hidden = !matched;
           if (matched) groupMatchesCount += 1;
@@ -347,7 +383,8 @@
         globalThis.history.replaceState(null, "", `#${encodeURIComponent(name)}`);
       }
       if (focus) button.focus();
-      this.onActivate(name, button);
+      // 方向键仍留在侧栏连续导航，点击或搜索框回车才把焦点交给字段。
+      this.onActivate(name, button, { target: this.searchTargets.get(button), focusField: !focus });
     }
   }
 

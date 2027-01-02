@@ -64,7 +64,7 @@ const origin = "http://127.0.0.1:" + server.addr.port;
 const downloads = await Deno.makeTempDir({ prefix: "browser-toolbox-page-export-" });
 let started, browser, worker, source, base, client;
 const blocked = [], errors = [];
-async function popup(action, { expectedFailure = "" } = {}) {
+async function popup(action, { expectedFailure = "", paused = false } = {}) {
   await source.bringToFront();
   await source.waitForFunction(() => !document.hidden && document.hasFocus(), { timeout: 8000 });
   const opening = browser.waitForTarget((target) => target.url() === base + "/pages/action.html", {
@@ -87,15 +87,52 @@ async function popup(action, { expectedFailure = "" } = {}) {
     await waitFor(
       () =>
         read(`document.readyState === "complete" &&
-      document.querySelector("#page-actions")?.hidden === false &&
-      document.querySelector("#browser-toolbox-tool-buttons [data-tool-id]") != null`),
+      Boolean(document.querySelector(".bt-popup-surface button[data-tool-id]")) &&
+      Boolean(document.querySelector("#bt-popup-drawer-toggle"))`),
       "工具栏找不到网页工具",
     );
+    // V6 默认开发者布局将页面动作放在抽屉内，若当前未展开则先点击展开。
+    await read(`(() => {
+      const btn = document.querySelector(${selector});
+      if (btn && btn.closest("#bt-popup-drawer")?.hidden) {
+        document.querySelector("#bt-popup-drawer-toggle")?.click();
+      }
+      return true;
+    })()`);
+    await waitFor(() => read(`Boolean(document.querySelector(${selector})) && !document.querySelector(${selector}).closest("[hidden]")`),
+      "网页工具按钮未展开可见");
     assert(
       await read(`chrome.runtime.getContexts({contextTypes:["POPUP"]}).then(list=>
       list.some(item=>item.documentUrl===location.href && !item.incognito))`),
       "扩展弹窗上下文不正确",
     );
+    // 暂停时三个原生按钮都应禁用，恢复后也要逐个核对，再用真实指针点击。
+    await waitFor(
+      () => read(`(() => {
+        const buttons = [...document.querySelectorAll("button[data-page-action]")];
+        return buttons.length === 3 && ["tables", "images", "highlight"].every(name =>
+          buttons.some(b => b.dataset.pageAction === name && b.disabled === ${paused} &&
+            !b.closest("[hidden]") && b.getClientRects().length > 0 &&
+            (!${paused} || b.title.includes(BrowserToolboxI18n.message("pageActionPaused"))))
+        ) && (!${paused} || document.querySelector(".bt-popup-banner-text")?.textContent ===
+          BrowserToolboxI18n.message("popupAllSitesPaused"));
+      })()`),
+      paused ? "暂停后应禁用三种页面动作并说明原因" : "三种页面动作应全部可用",
+    );
+    if (paused) {
+      // 只在本次原生弹窗中计数，所有消息原样转发。即使后台拒绝，也不能掩盖前端误发请求。
+      const watching = await read(`(() => {
+        const send = chrome.runtime.sendMessage.bind(chrome.runtime);
+        globalThis.__pageActionRequests = 0;
+        const watched = (...args) => {
+          if (args[0]?.handler === "browserToolbox.pageAction") globalThis.__pageActionRequests++;
+          return send(...args);
+        };
+        chrome.runtime.sendMessage = watched;
+        return chrome.runtime.sendMessage === watched;
+      })()`);
+      assert(watching, "未能监听原生弹窗发出的页面动作请求");
+    }
     await read(`document.fonts.ready.then(()=>{
       document.querySelector(${selector}).scrollIntoView({block:"nearest"});
       document.addEventListener("pointermove",e=>{if(e.isTrusted)globalThis.__pageHit=
@@ -105,7 +142,7 @@ async function popup(action, { expectedFailure = "" } = {}) {
     const geometry = `new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
       const b=document.querySelector(${selector}), r=b.getBoundingClientRect();
       const x=r.x+r.width/2, y=r.y+r.height/2;
-      resolve(!b.disabled && b.contains(document.elementFromPoint(x,y)) ? {x,y} : null);
+      resolve(b.disabled === ${paused} && b.contains(document.elementFromPoint(x,y)) ? {x,y} : null);
     })))`;
     const point = await waitFor(
       async () => {
@@ -133,16 +170,26 @@ async function popup(action, { expectedFailure = "" } = {}) {
           if (type !== "mouseReleased" || browser.targets().includes(target)) throw error;
         });
     }
-    if (expectedFailure) {
+    if (paused) {
+      const inactive = await read(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() =>
+        resolve(globalThis.__pageActionRequests === 0 &&
+          document.querySelector(${selector})?.disabled === true &&
+          !document.querySelector(".bt-popup-inline-error"))
+      )))`);
+      assert(inactive, "点击暂停中的按钮发出了请求或显示了可重试错误");
+    } else if (expectedFailure) {
       await waitFor(
         () =>
-          read(`!document.querySelector("#page-action-status").hidden &&
-          document.querySelector("#page-action-status").textContent ===
-            BrowserToolboxI18n.message(${JSON.stringify(expectedFailure)}) &&
-          !document.querySelector(${selector}).disabled`),
+          read(`(() => {
+            const err = document.querySelector('.bt-popup-inline-error[data-error-for="page:' + ${JSON.stringify(action)} + '"]');
+            return Boolean(err && err.textContent === BrowserToolboxI18n.message(${JSON.stringify(expectedFailure)})) &&
+              !document.querySelector(${selector}).disabled;
+          })()`),
         "工具不可用时没有给出正确原因 " + expectedFailure,
         6000,
       );
+    }
+    if (paused || expectedFailure) {
       assert(!await panel(), "被拒绝时仍向网页挂载了面板");
       await session.send("Runtime.evaluate", { expression: "globalThis.close()" }).catch(() => {});
       await waitFor(() => !browser.targets().includes(target), "拒绝后无法关闭弹窗");
@@ -152,7 +199,7 @@ async function popup(action, { expectedFailure = "" } = {}) {
     await waitFor(
       async () => {
         if (!browser.targets().includes(target)) return true;
-        const status = await read('document.querySelector("#page-action-status")?.textContent')
+        const status = await read(`document.querySelector('.bt-popup-inline-error[data-error-for="page:' + ${JSON.stringify(action)} + '"]')?.textContent || ""`)
           .catch(() => "");
         if (status) throw new Error(action + " 打开失败：" + status);
         return false;
@@ -573,7 +620,7 @@ async function checkFeatures() {
     await BrowserToolboxSettingsRepositoryInstance.setSessionOverrides({ enabled: false })
   );
   await waitFor(async () => !await panel(), "暂停会话后面板没有卸载");
-  await popup("images", { expectedFailure: "pageActionPaused" });
+  for (const name of ["tables", "images", "highlight"]) await popup(name, { paused: true });
   await worker.evaluate(async () =>
     await BrowserToolboxSettingsRepositoryInstance.clearSessionOverrides()
   );

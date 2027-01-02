@@ -150,6 +150,10 @@
     }) && (handoff.hidden || document.hidden || !document.hasFocus() ||
       Boolean(source.anchor(session.snapshot, window)));
   }
+  function inBackgroundHandoff(session) {
+    return session.localHandoff?.armed &&
+      (session.localHandoff.hidden || document.hidden || !document.hasFocus());
+  }
   function concealHandoff(session) {
     if (!session?.localHandoff?.armed || !localHandoffValid(session, false)) return false;
     session.localHandoff.hidden = true;
@@ -545,6 +549,11 @@
     });
   }
   function position(session, height = session.height || 200) {
+    // 目标切页后仍可能收到上一帧的尺寸或滚动通知。只复核原选区，不再定位隐藏浮窗。
+    if (inBackgroundHandoff(session)) {
+      if (!localHandoffValid(session, false)) closeSession(session);
+      return false;
+    }
     if (!valid(session, { focus: false })) {
       closeSession(session);
       return false;
@@ -1199,10 +1208,10 @@
     if (session) {
       queueMicrotask(() => {
         if (active !== session) return;
-        const authorizedHandoff = session.localHandoff?.armed &&
-          (session.localHandoff.hidden || document.hidden || !document.hasFocus());
         if (
-          authorizedHandoff ? !localHandoffValid(session, false) : !valid(session, { focus: false })
+          inBackgroundHandoff(session)
+            ? !localHandoffValid(session, false)
+            : !valid(session, { focus: false })
         ) {
           closeSession(session);
         }

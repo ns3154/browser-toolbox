@@ -2,7 +2,8 @@
 
 // 快捷工具和原始文档格式化器的独立浏览器 E2E；只使用本地 fixture、独立 profile 和本地扩展目录。
 import puppeteer from "npm:puppeteer";
-import { waitForSourceReady } from "./tab_full_text_test_helpers.js";
+import { deepStrictEqual, rejects } from "node:assert/strict";
+import { clickReal, waitForSourceReady } from "./tab_full_text_test_helpers.js";
 
 const projectRoot = decodeURIComponent(new URL("../", import.meta.url).pathname).replace(/\/$/, "");
 const extensionPath = Deno.env.get("BROWSER_TOOLBOX_E2E_EXTENSION_PATH") ||
@@ -397,421 +398,709 @@ async function clickDocumentButton(page, action) {
   await page.click(`.browser-toolbox-document-toolbar [data-document-action="${action}"]`);
 }
 
-async function testNativeActionPopup(browser, id, baseUrl) {
-  const fixture = await newPage(browser);
-  const controller = await newPage(browser);
-  let popupSession;
-  let restoreFullTextSetting;
+// 不依赖 target.page()。弹窗每次渲染都可能替换整棵树，只在同一次求值中查找并测量节点。
+export async function openNativePopup(browser, controller, fixture, mode = "site") {
+  await fixture.bringToFront();
+  const sourceId = await waitFor(() => controller.evaluate(async (url, mode) => {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || tab.url !== url || tab.pendingUrl || tab.status !== "complete") return null;
+    // about:blank 可能没有可访问的顶层文档。仍核对活动标签，并在弹窗内检查受限态。
+    if (mode === "restricted" && url === "about:blank") return tab.id;
+    const frame = await chrome.webNavigation.getFrame({ tabId: tab.id, frameId: 0 });
+    return frame?.documentId && frame.url === url && tab.id;
+  }, fixture.url(), mode));
+  const url = await controller.evaluate(() => chrome.runtime.getURL("pages/action.html"));
+  const previous = new Set(browser.targets());
+  await controller.evaluate(() => chrome.action.openPopup());
+  const target = await browser.waitForTarget((candidate) =>
+    !previous.has(candidate) && candidate.url() === url, { timeout: 10000 });
+  const session = await target.createCDPSession();
+  const read = async (fn, ...args) => {
+    const { result, exceptionDetails } = await session.send("Runtime.evaluate", {
+      expression: `(${fn})(...${JSON.stringify(args)})`,
+      returnByValue: true,
+      awaitPromise: true,
+    });
+    if (exceptionDetails) {
+      throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
+    }
+    return result.value;
+  };
+  const until = async (fn, ...args) => {
+    try {
+      return await waitFor(() => read(fn, ...args));
+    } catch (error) {
+      const state = await read(() => ({
+        height: innerHeight, width: innerWidth, focus: document.activeElement?.id,
+        drawer: document.querySelector("#bt-popup-drawer-toggle")?.getAttribute("aria-expanded"),
+        site: document.querySelector("#bt-popup-site-toggle")?.disabled,
+        manage: !!document.querySelector(".bt-popup-manage-link"),
+        banner: document.querySelector(".bt-popup-banner-text")?.textContent,
+        detailLists: document.querySelectorAll(".bt-popup-banner-details ul").length,
+        mouse: document.querySelector("#bt-popup-module-mouse")?.checked,
+        wheel: document.querySelector("#bt-popup-module-wheel")?.checked,
+        errors: [...document.querySelectorAll("[data-error-for]")].map((node) => node.dataset.errorFor),
+      })).catch(() => null);
+      throw new Error(`原生弹窗状态异常 ${JSON.stringify(state)}，等待 ${fn}`, { cause: error });
+    }
+  };
+  const closed = async () => {
+    await waitFor(async () => !browser.targets().includes(target));
+    await session.detach().catch(() => {});
+  };
+  const close = async () => {
+    if (browser.targets().includes(target)) {
+      await read(() => window.close()).catch(() => {});
+    }
+    await closed();
+  };
+  const click = async (selector, { closes = false } = {}) => {
+    const { x, y } = await until(async (selector) => {
+      const node = document.querySelector(selector);
+      const root = document.scrollingElement;
+      if (!node || node.disabled || root !== document.documentElement) return null;
+      const r = node.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      // 弹出提示或换行后，底栏可能落在折叠线下。只滚动根文档，下一次重新取节点并验命中。
+      if (r.top < -1 || r.bottom > root.clientHeight + 1) {
+        root.scrollBy({ top: r.top + (r.height - root.clientHeight) / 2, behavior: "instant" });
+        return null;
+      }
+      // 首屏和设置变更会先装配，再用后台结果替换节点。按下前确认两帧内仍是同一控件。
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (node !== document.querySelector(selector) || node.disabled) return null;
+      const current = node.getBoundingClientRect();
+      if (["x", "y", "width", "height"].some((key) => current[key] !== r[key]) ||
+        current.bottom > root.clientHeight + 1) return null;
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      if (r.left < -1 || r.right > root.clientWidth + 1 ||
+        !(node.contains(hit) || node.labels?.[0]?.contains(hit))) return null;
+      return { x, y };
+    }, selector);
+    await session.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    const event = { x, y, button: "left", clickCount: 1 };
+    await session.send("Input.dispatchMouseEvent", { ...event, type: "mousePressed" });
+    try {
+      await session.send("Input.dispatchMouseEvent", { ...event, type: "mouseReleased" });
+    } catch (error) {
+      if (!closes || !/closed|detached/i.test(error.message)) throw error;
+    }
+    if (closes) await closed();
+  };
+  const press = async (code, shift = false) => {
+    const event = {
+      code, key: code === "Space" ? " " : code,
+      windowsVirtualKeyCode: code === "Space" ? 32 : 9, modifiers: shift ? 8 : 0,
+    };
+    await session.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...event });
+    await session.send("Input.dispatchKeyEvent", { type: "keyUp", ...event });
+  };
   try {
-    await fixture.goto(`${baseUrl}/html`, { waitUntil: "load" });
-    await controller.goto(`chrome-extension://${id}/pages/mouse_options.html`, { waitUntil: "load" });
-    await fixture.bringToFront();
-    const popupTarget = browser.waitForTarget((target) =>
-      target.url() === `chrome-extension://${id}/pages/action.html`
-    );
-    await controller.evaluate(() => chrome.action.openPopup());
-    popupSession = await (await popupTarget).createCDPSession();
-
-    // 原生动作弹窗不总是暴露为 Puppeteer Page，直接读取其独立的 CDP 目标。
-    const evaluatePopup = async (fn) => {
-      const result = await popupSession.send("Runtime.evaluate", {
-        expression: `(${fn})()`,
-        returnByValue: true,
-        awaitPromise: true,
-      });
-      if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
-      return result.result.value;
-    };
-    await waitFor(() => evaluatePopup(() =>
-      getComputedStyle(document.querySelector("#browser-toolbox-controls")).display !== "none" &&
-      getComputedStyle(document.querySelector("#browser-toolbox-enhancement-summary")).display !== "none" &&
-      document.querySelectorAll("#browser-toolbox-tool-buttons [data-tool-id]").length > 0
-    ).catch(() => false));
-    // 浏览器可能在异步内容渲染后才调整原生弹窗尺寸。
-    await waitFor(() => evaluatePopup(() => innerHeight >= 250), 3000).catch(() => {});
-    const initial = await evaluatePopup(() => {
-      const header = document.querySelector(".browser-toolbox-action-brand").getBoundingClientRect();
-      const footer = document.querySelector(".browser-toolbox-action-footer").getBoundingClientRect();
-      return {
-        width: innerWidth,
-        height: innerHeight,
-        headerTop: header.top,
-        headerBottom: header.bottom,
-        footerTop: footer.top,
-        footerBottom: footer.bottom,
-        contentHeight: document.scrollingElement.scrollHeight,
-      };
-    });
-    assert(initial.width >= 300 && initial.height >= 250 &&
-      initial.headerTop >= -1 && initial.footerBottom <= initial.height + 1 &&
-      initial.footerTop - initial.headerBottom >= 100,
-      `工具栏原生弹窗应展开并显示可操作内容：${JSON.stringify(initial)}`);
-
-    const initialTools = await evaluatePopup(async () => {
-      await document.fonts.ready;
-      const buttons = [...document.querySelectorAll("#browser-toolbox-tool-buttons button[data-tool-id]")];
-      const header = document.querySelector(".browser-toolbox-action-brand").getBoundingClientRect();
-      const footer = document.querySelector(".browser-toolbox-action-footer").getBoundingClientRect();
-      return {
-        ids: buttons.map((button) => button.dataset.toolId),
-        scroll: scrollY, height: innerHeight, width: innerWidth,
-        firstRow: buttons.slice(0, 2).map((button) => {
-          const box = button.getBoundingClientRect();
-          const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-          return box.width > 0 && box.height > 0 && !button.disabled && button.contains(hit) &&
-            box.top >= header.bottom - 1 && box.bottom <= Math.min(innerHeight, footer.top) + 1;
-        }),
-      };
-    });
-    assert(initialTools.ids.join(",") ===
-      "json.format,text.diff,codec.transform,time.convert,id.generate,password.generate",
-      `原生弹窗默认工具及顺序不应变化：${JSON.stringify(initialTools)}`);
-    if (initialTools.height >= 440 && initialTools.width >= 360) {
-      assert(initialTools.scroll === 0 && initialTools.firstRow.every(Boolean),
-        `原生弹窗滚动前应能直接点到首行工具：${JSON.stringify(initialTools)}`);
-    }
-
-    await waitFor(() => evaluatePopup(() => ["mouse", "drag", "wheel"].every((name) =>
-      document.querySelector("#browser-toolbox-toggle-" + name)?.checked)));
-    await evaluatePopup(() => {
-      for (const name of ["mouse", "drag", "wheel"]) document.querySelector("#browser-toolbox-toggle-" + name).click();
-    });
-    await waitFor(() => evaluatePopup(async () => {
-      const state = (await chrome.storage.session.get("browserToolboxSessionOverrides")).browserToolboxSessionOverrides;
-      return ["mouse", "superDrag", "wheel", "rocker"].every((key) => state?.[key] === false) &&
-        ["mouse", "drag", "wheel"].every((name) => !document.querySelector("#browser-toolbox-toggle-" + name).checked);
-    }));
-    await evaluatePopup(() => document.querySelector("#browser-toolbox-disable-session").click());
-    await waitFor(() => evaluatePopup(async () =>
-      !(await chrome.storage.session.get("browserToolboxSessionOverrides")).browserToolboxSessionOverrides));
-
-    const worker = await (await browser.waitForTarget((target) =>
-      target.type() === "service_worker" &&
-      target.url() === `chrome-extension://${id}/background_scripts/main.js`
-    )).worker();
-    const setFullTextEnabled = (enabled) => worker.evaluate(async (value) => {
-      const repo = globalThis.BrowserToolboxSettingsRepositoryInstance;
-      await repo.ensureLoaded(globalThis.BrowserToolboxCommandRegistry);
-      await repo.update((settings) => {
-        settings.tools.tabFullTextSearch.enabled = value;
-        return settings;
-      }, globalThis.BrowserToolboxCommandRegistry);
-      return repo.getSettings().tools.tabFullTextSearch.enabled;
-    }, enabled);
-    const initiallyEnabled = await worker.evaluate(async () => {
-      const repo = globalThis.BrowserToolboxSettingsRepositoryInstance;
-      await repo.ensureLoaded(globalThis.BrowserToolboxCommandRegistry);
-      return repo.getSettings().tools.tabFullTextSearch.enabled;
-    });
-    assert(initiallyEnabled === true, "全文搜索应在全新配置中默认启用。");
-    restoreFullTextSetting = () => setFullTextEnabled(initiallyEnabled);
-    assert(await setFullTextEnabled(false) === false, "应实际关闭全文搜索设置。");
-
-    // 通过原生弹窗的可信指针验证入口和状态；不能用普通扩展标签冒充原生弹窗。
-    const fullTextEvents = [];
-    await popupSession.send("Runtime.enable");
-    await popupSession.send("Runtime.addBinding", { name: "__quickToolsFullTextEvent" });
-    popupSession.on("Runtime.bindingCalled", (event) => {
-      if (event.name === "__quickToolsFullTextEvent") fullTextEvents.push(JSON.parse(event.payload));
-    });
-    await evaluatePopup(() => {
-      for (const type of ["pointerdown", "click"]) document.addEventListener(type, (event) => {
-        if (event.isTrusted) {
-          __quickToolsFullTextEvent(JSON.stringify({
-            type, id: event.target.closest("button")?.id || "",
-          }));
-        }
-      }, true);
-      document.addEventListener("pointermove", (event) => {
-        if (event.isTrusted) globalThis.__quickToolsFullTextHit = event.target.closest("button")?.id;
-      }, true);
-    });
-    const clickFullText = async () => {
-      await evaluatePopup(() => document.fonts.ready);
-      await evaluatePopup(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      const box = await evaluatePopup(() => {
-        const button = document.querySelector("#browser-toolbox-open-full-text-search");
-        const rect = button.getBoundingClientRect();
-        return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2,
-          width: rect.width, height: rect.height, viewportWidth: innerWidth, viewportHeight: innerHeight,
-          disabled: button.disabled };
-      });
-      assert(!box.disabled && box.width > 0 && box.height > 0 && box.x >= 0 &&
-        box.x < box.viewportWidth && box.y >= 0 && box.y < box.viewportHeight,
-        "全文搜索入口应处于可点击的可见区域。");
-      await popupSession.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: box.x, y: box.y });
-      await waitFor(() => evaluatePopup(() =>
-        globalThis.__quickToolsFullTextHit === "browser-toolbox-open-full-text-search"));
-      await evaluatePopup(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      const settled = await evaluatePopup(() => {
-        const rect = document.querySelector("#browser-toolbox-open-full-text-search").getBoundingClientRect();
-        return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2,
-          width: rect.width, height: rect.height, viewportWidth: innerWidth, viewportHeight: innerHeight };
-      });
-      assert(["x", "y", "width", "height", "viewportWidth", "viewportHeight"].every((key) =>
-        Math.abs(box[key] - settled[key]) < 0.5), "全文搜索入口布局应在点击前稳定。");
-      await popupSession.send("Input.dispatchMouseEvent", {
-        type: "mousePressed", x: box.x, y: box.y, button: "left", clickCount: 1,
-      });
-      await popupSession.send("Input.dispatchMouseEvent", {
-        type: "mouseReleased", x: box.x, y: box.y, button: "left", clickCount: 1,
-      }).catch(() => {}); // 成功后原生弹窗可能立即关闭。
-    };
-    const tabCountBeforeDisabled = await controller.evaluate(async () => (await chrome.tabs.query({})).length);
-    // 延迟真实后台响应，逐帧检查原生弹窗的等待态与提示态，不改变实际结果。
-    await evaluatePopup(() => {
-      const original = chrome.runtime.sendMessage.bind(chrome.runtime);
-      chrome.runtime.sendMessage = (...args) => {
-        if (args[0]?.handler !== "browserToolbox.tabFullTextSearchPopup") return original(...args);
-        return new Promise((resolve, reject) => {
-          setTimeout(() => Promise.resolve(original(...args)).then(resolve, reject), 500);
-        });
-      };
-      const samples = [];
-      globalThis.__quickToolsPopupLayoutSamples = samples;
-      globalThis.__quickToolsPopupLayoutRecording = true;
-      const sample = () => {
-        if (!globalThis.__quickToolsPopupLayoutRecording) return;
-        const footer = document.querySelector(".browser-toolbox-action-footer");
-        const status = document.querySelector("#browser-toolbox-action-status");
-        samples.push({
-          width: innerWidth,
-          outerWidth,
-          clientWidth: document.documentElement.clientWidth,
-          scrollWidth: document.documentElement.scrollWidth,
-          htmlWidth: document.documentElement.getBoundingClientRect().width,
-          bodyWidth: document.body.getBoundingClientRect().width,
-          scrollbarWidth: innerWidth - document.documentElement.clientWidth,
-          columns: getComputedStyle(footer).gridTemplateColumns.split(" ").length,
-          fontSize: getComputedStyle(status).fontSize,
-          waiting: document.querySelector("#browser-toolbox-open-full-text-search").disabled,
-          visible: !status.hidden,
-        });
-        requestAnimationFrame(sample);
-      };
-      sample();
-    });
-    await clickFullText();
-    await waitFor(() => evaluatePopup(() => {
-      const status = document.querySelector("#browser-toolbox-action-status");
-      return !status.hidden && status.textContent === BrowserToolboxI18n.message("tabFullTextDisabled") &&
-        !document.querySelector("#browser-toolbox-open-full-text-search").disabled;
-    }));
-    await sleep(300);
-    const layout = await evaluatePopup(() => {
-      globalThis.__quickToolsPopupLayoutRecording = false;
-      const status = document.querySelector("#browser-toolbox-action-status");
-      const header = document.querySelector(".browser-toolbox-action-brand");
-      const root = document.documentElement;
-      const rect = status.getBoundingClientRect(), headerRect = header.getBoundingClientRect();
-      const overflowingElements = [...document.querySelectorAll("*")].map((element) => {
-        const elementRect = element.getBoundingClientRect();
-        if (elementRect.width <= 0 || elementRect.right <= root.clientWidth + 0.5) return null;
-        return {
-          tag: element.tagName,
-          id: element.id,
-          className: String(element.className || "").slice(0, 80),
-          left: Math.round(elementRect.left * 10) / 10,
-          right: Math.round(elementRect.right * 10) / 10,
-          width: Math.round(elementRect.width * 10) / 10,
-        };
-      }).filter(Boolean).slice(0, 10);
-      return {
-        samples: globalThis.__quickToolsPopupLayoutSamples,
-        innerWidth,
-        innerHeight,
-        clientWidth: root.clientWidth,
-        scrollWidth: root.scrollWidth,
-        htmlWidth: root.getBoundingClientRect().width,
-        scrollbarWidth: innerWidth - root.clientWidth,
-        overflowingElements,
-        statusFits: header.lastElementChild === status && rect.width > 0 && rect.height > 0 &&
-          rect.left >= headerRect.left - 1 && rect.right <= headerRect.right + 1 &&
-          rect.top >= Math.max(0, headerRect.top) - 1 && rect.bottom <= Math.min(innerHeight, headerRect.bottom) + 1 &&
-          status.scrollWidth <= status.clientWidth + 1 && status.scrollHeight <= status.clientHeight + 1,
-        horizontalOverflow: root.scrollWidth > root.clientWidth + 1,
-      };
-    });
-    const firstLayout = layout.samples[0];
-    assert(firstLayout && firstLayout.columns === (firstLayout.width <= 310 ? 1 : 3) &&
-      layout.samples.some((sample) => sample.waiting) &&
-      layout.samples.some((sample) => sample.visible) && layout.statusFits && !layout.horizontalOverflow &&
-      layout.samples.every((sample) => Math.abs(sample.width - firstLayout.width) <= 1 &&
-        Math.abs(sample.outerWidth - firstLayout.outerWidth) <= 1 &&
-        Math.abs(sample.bodyWidth - firstLayout.bodyWidth) <= 1 &&
-        sample.columns === firstLayout.columns && sample.fontSize === firstLayout.fontSize),
-      `全文搜索等待与错误提示不应导致原生弹窗横向跳动、换列或裁切：${JSON.stringify(layout)}`);
-    assert(await controller.evaluate(async () => (await chrome.tabs.query({})).length) === tabCountBeforeDisabled,
-      "停用全文搜索时应显示状态提示，不得打开结果页。");
-    assert(await setFullTextEnabled(true) === true, "应实际重新启用全文搜索设置。");
-    restoreFullTextSetting = undefined;
-    const fullTextTarget = browser.waitForTarget((target) =>
-      target.url() === `chrome-extension://${id}/pages/tab_full_text_search.html`
-    );
-    await clickFullText();
-    const fullTextPage = await (await fullTextTarget).page();
-    assert(fullTextPage, "重新启用后应打开全文搜索结果页。");
-    await fullTextPage.waitForSelector("#search-query", { timeout: 10000 });
-    await waitFor(() => ["pointerdown", "click"].every((type) =>
-      fullTextEvents.filter((event) => event.type === type &&
-        event.id === "browser-toolbox-open-full-text-search").length === 2));
-    // 保留结果页直到首个原生弹窗自然退出。主动断开调试连接不能证明弹窗已关闭。
-    const firstPopup = await popupTarget;
-    await waitFor(() => !browser.targets().includes(firstPopup));
-    await fullTextPage.close();
-    await popupSession.detach().catch(() => {});
-    popupSession = null;
-    await fixture.bringToFront();
-    // 打开成功后再从现有和新增目标中选取，拒绝旧目标，打开失败直接上抛。
-    await controller.evaluate(() => chrome.action.openPopup());
-    const reopenedTarget = await browser.waitForTarget((target) =>
-      target !== firstPopup && target.url() === `chrome-extension://${id}/pages/action.html`
-    );
-    popupSession = await reopenedTarget.createCDPSession();
-    await waitFor(() => evaluatePopup(() =>
-      getComputedStyle(document.querySelector("#browser-toolbox-controls")).display !== "none" &&
-      document.querySelectorAll("#browser-toolbox-tool-buttons [data-tool-id]").length > 0
-    ).catch(() => false));
-
-    const lastTool = await evaluatePopup(async () => {
-      const last = [...document.querySelectorAll("#browser-toolbox-tool-buttons button[data-tool-id]")].at(-1);
-      last.scrollIntoView({ block: "center" });
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      const rect = last.getBoundingClientRect();
-      const header = document.querySelector(".browser-toolbox-action-brand").getBoundingClientRect();
-      const footer = document.querySelector(".browser-toolbox-action-footer").getBoundingClientRect();
-      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      const reachable = !last.disabled && last.contains(hit) && rect.top >= Math.max(0, header.bottom) - 1 &&
-        rect.bottom <= Math.min(innerHeight, footer.top) + 1;
-      scrollTo(0, 0);
-      return { id: last.dataset.toolId, reachable };
-    });
-    assert(lastTool.id === initialTools.ids.at(-1) && lastTool.reachable,
-      `重开的原生弹窗末项应可命中：${JSON.stringify(lastTool)}`);
-
-    // 模拟内容超过可用高度，验证实际滚轮和吸顶吸底，而非仅检查 CSS 属性。
-    await evaluatePopup(() => {
-      const shell = document.querySelector(".browser-toolbox-action-shell");
-      const filler = document.createElement("div");
-      filler.style.height = "800px";
-      filler.style.order = "4";
-      shell.insertBefore(filler, document.querySelector(".browser-toolbox-action-footer"));
-    });
-    await popupSession.send("Input.dispatchMouseEvent", {
-      type: "mouseWheel", x: Math.floor(initial.width / 2),
-      y: Math.floor(initial.height / 2), deltaX: 0, deltaY: 600,
-    });
-    await waitFor(() => evaluatePopup(() => document.scrollingElement.scrollTop > 1));
-    await evaluatePopup(() => globalThis.scrollTo(0, document.scrollingElement.scrollHeight));
-    await waitFor(() => evaluatePopup(() =>
-      document.querySelector(".browser-toolbox-action-brand").classList.contains("has-scroll-top") &&
-      !document.querySelector(".browser-toolbox-action-footer").classList.contains("has-scroll-bottom")
-    ));
-    const scrolled = await evaluatePopup(() => {
-      const header = document.querySelector(".browser-toolbox-action-brand").getBoundingClientRect();
-      const footer = document.querySelector(".browser-toolbox-action-footer").getBoundingClientRect();
-      const button = document.querySelector("#browser-toolbox-all-tools").getBoundingClientRect();
-      return {
-        top: document.scrollingElement.scrollTop,
-        height: innerHeight,
-        headerTop: header.top,
-        footerBottom: footer.bottom,
-        button: { x: button.x + button.width / 2, y: button.y + button.height / 2 },
-      };
-    });
-    assert(scrolled.top > 0 && Math.abs(scrolled.headerTop) <= 1 &&
-      scrolled.footerBottom <= scrolled.height + 1 && scrolled.button.y < scrolled.height,
-      `原生弹窗滚动后头尾和入口应仍然可见：${JSON.stringify(scrolled)}`);
-    const toolsTarget = browser.waitForTarget((target) =>
-      target.url().includes("/pages/mouse_options.html#toolsOverview")
-    );
-    for (const type of ["mousePressed", "mouseReleased"]) {
-      await popupSession.send("Input.dispatchMouseEvent", {
-        type, ...scrolled.button, button: "left", clickCount: 1,
-      }).catch((error) => {
-        // 松开鼠标后弹窗可能立即关闭并断开目标。
-        if (type !== "mouseReleased") throw error;
-      });
-    }
-    const openedTools = await toolsTarget;
-    await (await openedTools.page())?.close();
-    await popupSession.detach().catch(() => {});
-    popupSession = null;
-    await waitFor(() => !browser.targets().some((target) =>
-      target.url() === `chrome-extension://${id}/pages/action.html`
-    ));
-
-    await fixture.goto("about:blank", { waitUntil: "load" });
-    await fixture.bringToFront();
-    const restrictedTarget = browser.waitForTarget((target) =>
-      target.url() === `chrome-extension://${id}/pages/action.html`
-    );
-    await controller.evaluate(() => chrome.action.openPopup());
-    popupSession = await (await restrictedTarget).createCDPSession();
-    await waitFor(() => evaluatePopup(() =>
-      getComputedStyle(document.querySelector("#not-enabled-error")).display !== "none"
-    ).catch(() => false));
-    await waitFor(() => evaluatePopup(() => innerHeight >= 200), 3000).catch(() => {});
-    const restricted = await evaluatePopup(() => {
-      const header = document.querySelector(".browser-toolbox-action-brand").getBoundingClientRect();
-      const footer = document.querySelector(".browser-toolbox-action-footer").getBoundingClientRect();
-      return {
-        height: innerHeight,
-        headerBottom: header.bottom,
-        footerTop: footer.top,
-        footerBottom: footer.bottom,
-        helpDisabled: document.querySelector("#browser-toolbox-open-help").disabled,
-        fullTextVisible: (() => {
-          const button = document.querySelector("#browser-toolbox-open-full-text-search");
-          const rect = button.getBoundingClientRect();
-          return !button.disabled && rect.width > 0 && rect.height > 0 && rect.bottom <= innerHeight + 1;
-        })(),
-        statusHidden: document.querySelector("#browser-toolbox-action-status").hidden,
-      };
-    });
-    assert(restricted.height >= 200 && restricted.footerBottom <= restricted.height + 1 &&
-      restricted.footerTop - restricted.headerBottom >= 80 && restricted.helpDisabled &&
-      restricted.fullTextVisible && restricted.statusHidden,
-      `受限页面的原生弹窗也应展开并保留入口：${JSON.stringify(restricted)}`);
-    const before = await controller.evaluate(async () => (await chrome.tabs.query({})).length);
-    await evaluatePopup(() => document.querySelector("#browser-toolbox-open-command-center").click());
-    await waitFor(() => evaluatePopup(() =>
-      document.activeElement?.id === "command-center-search" && document.querySelector('[data-entry-id="command:togglePinTab"]') &&
-      !document.querySelector('[data-entry-id="command:scrollDown"]') &&
-      Boolean(document.querySelector('[data-entry-id="tool:json.format"]'))).catch(() => false));
-    assert(await controller.evaluate(async () => (await chrome.tabs.query({})).length) === before,
-      "受限页面从原生工具栏打开命令面板不应新建标签。");
-    const pinnedId = await evaluatePopup(() => Number(new URLSearchParams(location.search).get("tabId")));
-    const popupLayout = await evaluatePopup(() => {
-      const card = document.querySelector(".bt-palette"), option = card.querySelector(".selected");
-      return { width: card.offsetWidth, title: option.querySelector(".title").textContent,
-        mode: card.querySelector(".bt-palette-mode").textContent, detail: option.querySelector(".bottom-half").textContent,
-        keys: [...card.querySelectorAll("footer kbd")].map((node) => node.textContent),
-        outline: getComputedStyle(option).borderTopWidth, overflow: card.scrollWidth > card.clientWidth };
-    });
-    assert(popupLayout.width === 352 && !popupLayout.overflow && popupLayout.mode && popupLayout.title && popupLayout.detail &&
-      popupLayout.outline === "0px" && popupLayout.keys.join(",") === "↑↓,Enter,Esc",
-      `原生弹窗应使用紧凑的书签搜索条、双行选项和键帽：${JSON.stringify(popupLayout)}`);
-    await evaluatePopup(() => {
-      const input = document.querySelector("#command-center-search");
-      input.value = "togglePinTab";
-      input.dispatchEvent(new Event("input"));
-    });
-    await waitFor(() => evaluatePopup(() => innerHeight < 200 && document.querySelector("footer").getBoundingClientRect().bottom <= innerHeight + 1));
-    await evaluatePopup(() => document.querySelector('[data-entry-id="command:togglePinTab"]').click()).catch(() => {});
-    await waitFor(() => controller.evaluate(async (id) => (await chrome.tabs.get(id)).pinned, pinnedId));
-    console.log(`原生动作弹窗：${JSON.stringify({ initial, initialTools, scrolled, restricted })}`);
-  } finally {
-    if (restoreFullTextSetting) await restoreFullTextSetting();
-    await popupSession?.detach().catch(() => {});
-    await controller.close().catch(() => {});
-    await fixture.close().catch(() => {});
+    await until((mode) => {
+      const root = document.querySelector(".bt-popup-surface.is-native-popup");
+      if (document.readyState !== "complete" || !root?.querySelector(".bt-popup-header") ||
+        !root.querySelector(".bt-popup-footer") || innerHeight <= 25) return false;
+      if (mode === "restricted") {
+        return !!root.querySelector("#bt-popup-site-toggle:disabled") &&
+          root.querySelector(".bt-popup-banner-text")?.textContent ===
+            BrowserToolboxI18n.message("popupPageRestricted");
+      }
+      const ready = mode === "review"
+        ? !!root.querySelector(".bt-popup-manage-link") &&
+          root.querySelector(".bt-popup-banner-action")?.textContent === BrowserToolboxI18n.message("popupViewDetails")
+        : !!root.querySelector("#bt-popup-site-toggle:enabled");
+      return ready && (!root.querySelector('[data-block-id="action:tabs"]') ||
+          !!root.querySelector('[data-block-id="action:tabs"] .bt-popup-block-meta span:not(.bt-popup-chevron)')) &&
+        (!root.querySelector('[data-block-id="block:linkCopy"]') ||
+          !!root.querySelector("#bt-popup-preview-link:enabled"));
+    }, mode);
+    await read(async () => { await document.fonts.ready; });
+    return { read, until, click, press, closed, close, sourceId, session };
+  } catch (error) {
+    await close();
+    throw error;
   }
 }
 
+// 用同一个量尺读取两份真实 DOM。动态站名、标签计数不是积木名称。
+async function popupGrid(contentWidth) {
+  await document.fonts.ready;
+  const root = document.querySelector(".bt-popup-surface");
+  // 原生长弹窗给根滚动条留出空间。只在设置页按相同净宽复测，测完立即恢复。
+  if (contentWidth !== undefined) {
+    if (!root.classList.contains("is-preview")) throw new Error("禁止调整原生弹窗宽度");
+    root.style.minWidth = root.style.width = `${contentWidth}px`;
+  }
+  const box = root.getBoundingClientRect();
+  const cells = [...root.querySelectorAll(".bt-popup-cell")].map((cell) => {
+    const label = cell.querySelector(".bt-popup-block-text");
+    const row = cell.parentElement;
+    const r = cell.getBoundingClientRect();
+    return {
+      id: cell.dataset.blockId, zone: row.parentElement.dataset.zone,
+      row: [...row.parentElement.querySelectorAll(".bt-popup-row")].indexOf(row),
+      text: (label || cell).textContent.trim(), cols: Number(cell.dataset.cols),
+      span: getComputedStyle(cell).gridColumnStart,
+      align: label ? getComputedStyle(label).textAlign : null,
+      left: r.left - box.left, right: r.right - box.left,
+      top: r.top - box.top, bottom: r.bottom - box.top,
+    };
+  });
+  const scroller = document.scrollingElement;
+  const grid = {
+    width: box.width, cells, lang: document.documentElement.lang, available: scroller.clientWidth,
+    scrolling: scroller.scrollHeight > scroller.clientHeight,
+    mainRows: root.querySelectorAll('[data-zone="main"] .bt-popup-row').length,
+    drawerRows: root.querySelectorAll('[data-zone="drawer"] .bt-popup-row').length,
+    empty: !!root.querySelector(".bt-popup-empty-main"),
+    more: root.querySelector(".bt-popup-footer-more")?.textContent.trim(),
+  };
+  if (contentWidth !== undefined) {
+    root.style.removeProperty("width");
+    root.style.removeProperty("min-width");
+  }
+  return grid;
+}
+
+function comparePopupGrids(name, actual, preview, expected) {
+  const [main, drawer, mainRows, drawerRows] = expected;
+  const width = name === "allLarge" && actual.scrolling ? Math.min(284, actual.available) : 284;
+  for (const grid of [actual, preview]) {
+    assert(Math.abs(grid.width - width) <= 1 && grid.mainRows === mainRows &&
+      grid.drawerRows === drawerRows && grid.cells.length === main + drawer &&
+      grid.cells.filter((cell) => cell.zone === "main").length === main &&
+      new Set(grid.cells.map((cell) => cell.id)).size === main + drawer &&
+      grid.empty === (main === 0) && !!grid.more, `${name} 装配或行数错误：${JSON.stringify(grid)}`);
+  }
+  assert(actual.lang === preview.lang && actual.more === preview.more,
+    `${name} 原生与预览语言或底栏不一致`);
+  for (const [index, cell] of actual.cells.entries()) {
+    const other = preview.cells[index];
+    assert(cell.text && cell.span === `span ${cell.cols}` &&
+      ["id", "zone", "row", "text", "cols", "span", "align"].every((key) => cell[key] === other[key]) &&
+      [cell, other].every((item) => item.right > item.left && item.bottom > item.top) &&
+      ["left", "right", "top", "bottom"].every((key) => Math.abs(cell[key] - other[key]) <= 1),
+      `${name} 第 ${index + 1} 块原生与预览不一致：${JSON.stringify({ cell, other })}`);
+  }
+}
+
+async function testNativeDrawer(popup) {
+  const { read, press, until } = popup;
+  await read(() => document.querySelector("#bt-popup-session-toggle").focus());
+  await press("Tab");
+  const focusOnToggle = (expanded) => {
+    const button = document.getElementById("bt-popup-drawer-toggle");
+    return button && button === document.activeElement && button.matches(":focus-visible") &&
+      button.getAttribute("aria-controls") === "bt-popup-drawer" &&
+      button.getAttribute("aria-expanded") === String(expanded) &&
+      document.getElementById("bt-popup-drawer").hidden === !expanded;
+  };
+  await until(focusOnToggle, false);
+  await press("Space");
+  await until(focusOnToggle, true);
+  await until(() => {
+    const first = document.querySelector("#bt-popup-drawer button");
+    const r = first.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 &&
+      first.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  });
+  // 抽屉位于底栏前，从“更多”逆向 Tab 到首项，再顺向回到触发按钮。
+  const order = await read(() => [
+    ...document.querySelectorAll("#bt-popup-drawer :is(button,input):enabled, #bt-popup-session-toggle"),
+  ].map((el) => el.id));
+  assert(order.length === 13 && order[0] === "bt-popup-block-tool-config-convert" &&
+    order.includes("bt-popup-module-keyboard"), `抽屉键盘顺序不完整：${JSON.stringify(order)}`);
+  for (const id of [...order].reverse()) {
+    await press("Tab", true);
+    const focus = await read(() => ({
+      id: document.activeElement?.id, visible: document.activeElement?.matches(":focus-visible"),
+    }));
+    assert(focus.id === id && focus.visible, `Shift+Tab 应到达 ${id}：${JSON.stringify(focus)}`);
+  }
+  for (let i = 0; i < order.length; i++) await press("Tab");
+  await until(focusOnToggle, true);
+  await press("Space");
+  await until(focusOnToggle, false);
+  await press("Tab", true);
+  await press("Tab", true);
+  assert(await read(() => document.activeElement?.dataset.blockId === "action:commandCenter"),
+    "抽屉收起后隐藏项不得进入 Tab 顺序");
+}
+
+async function testNativeSessions(popup) {
+  const { click, until } = popup;
+  await click("#bt-popup-drawer-toggle");
+  await until(() => !document.querySelector("#bt-popup-drawer").hidden &&
+    ["mouse", "keyboard", "superDrag", "wheel"].every((name) =>
+      document.querySelector(`#bt-popup-module-${name}:enabled:checked`)));
+  // 每次等真实存储和重绘都完成，再操作新节点。
+  for (const name of ["mouse", "superDrag", "wheel"]) {
+    await click(`#bt-popup-module-${name}`);
+    await until(async (name) => {
+      const key = "browserToolboxSessionOverrides";
+      const state = (await chrome.storage.session.get(key))[key];
+      return state?.[name] === false && (name !== "wheel" || state.rocker === false) &&
+        document.querySelector(`#bt-popup-module-${name}`)?.checked === false &&
+        document.querySelector(".bt-popup-banner-text")?.textContent ===
+          BrowserToolboxI18n.message("popupPartialSessionBanner");
+    }, name);
+  }
+  const restored = async () => {
+    const key = "browserToolboxSessionOverrides";
+    const toggles = [...document.querySelectorAll("#bt-popup-drawer input[data-module-key]")];
+    return !Object.hasOwn(await chrome.storage.session.get(key), key) &&
+      !document.querySelector(".bt-popup-session-hint, .bt-popup-banner") &&
+      !!document.querySelector("#bt-popup-site-toggle:enabled:checked") &&
+      document.querySelector("#bt-popup-session-toggle:enabled")?.textContent.trim() ===
+        BrowserToolboxI18n.message("disableForSession") &&
+      toggles.length === 4 && toggles.every((node) => !node.disabled && node.checked);
+  };
+  await until(async () => {
+    const state = (await chrome.storage.session.get("browserToolboxSessionOverrides"))
+      .browserToolboxSessionOverrides;
+    return ["mouse", "superDrag", "wheel", "rocker"].every((key) => state?.[key] === false);
+  });
+  await click("#bt-popup-session-toggle");
+  await until(restored);
+  await click("#bt-popup-session-toggle");
+  await until(async () => {
+    const key = "browserToolboxSessionOverrides";
+    const state = (await chrome.storage.session.get(key))[key];
+    const toggles = [...document.querySelectorAll("#bt-popup-drawer input[data-module-key]")];
+    return state?.enabled === false && Object.keys(state).length === 1 &&
+      document.querySelector(".bt-popup-banner-text")?.textContent === BrowserToolboxI18n.message("popupAllSitesPaused") &&
+      document.querySelector("#bt-popup-session-toggle:enabled")?.textContent.trim() === BrowserToolboxI18n.message("restoreSession") &&
+      !!document.querySelector("#bt-popup-site-toggle:disabled") &&
+      toggles.length === 4 && toggles.every((node) => node.disabled && !node.checked);
+  });
+  await click("#bt-popup-session-toggle");
+  await until(restored);
+  await click("#bt-popup-drawer-toggle");
+  await until(() => document.querySelector("#bt-popup-drawer").hidden &&
+    document.activeElement === document.querySelector("#bt-popup-drawer-toggle"));
+}
+
+async function checkPopupReview(page, sourceId, rules, pickIndex) {
+  await page.waitForSelector('[data-settings-ready="true"]');
+  await page.waitForSelector("#site-rule-alternatives:not([hidden]) #site-rule-matching", { visible: true });
+  const result = await page.evaluate(async ({ sourceId, rules }) => {
+    const tab = await chrome.tabs.getCurrent();
+    const options = [...document.querySelector("#site-rule-matching").options];
+    const badge = (matched) => BrowserToolboxI18n.message(
+      matched ? "popupReviewMatchedBadge" : "popupReviewSameOriginBadge",
+    );
+    const expected = sourceId ? [1, 0, 2] : [0];
+    return {
+      opener: sourceId != null ? tab.openerTabId === sourceId :
+        tab.openerTabId == null || tab.openerTabId === chrome.tabs.TAB_ID_NONE,
+      route: !location.search && location.hash === "#siteRules" &&
+        !document.querySelector('[data-panel="siteRules"]').hidden,
+      clean: document.querySelector("#save-settings").disabled &&
+        document.querySelector("#site-rule-create-exact").hidden &&
+        document.querySelectorAll("#site-rules tr[data-rule-id]").length === rules.length &&
+        ![...document.querySelectorAll("input,textarea")].some((input) => input.value.includes("private-probe")),
+      hint: document.querySelector("#site-rule-choice-hint").textContent === BrowserToolboxI18n.message(
+        sourceId ? "popupReviewMatchedSourceHint" : "popupReviewOriginOnlyHint",
+      ),
+      candidates: options.length === expected.length && expected.every((index, position) => {
+        const rule = rules[index];
+        const option = options[position];
+        return option.value === rule.id && option.text.includes(rule.pattern) &&
+          option.text.includes(badge(sourceId && index !== 2));
+      }),
+    };
+  }, { sourceId, rules });
+  assert(Object.values(result).every(Boolean), `站点管理缺少来源、候选或只读保护：${JSON.stringify(result)}`);
+  const chosen = rules[pickIndex];
+  await page.select("#site-rule-matching", chosen.id);
+  await page.click("#site-rule-edit-match");
+  await page.waitForFunction(({ id, pattern }) => {
+    const field = document.activeElement;
+    return field.matches('[data-field="pattern"]') && field.closest("tr")?.dataset.ruleId === id &&
+      field.value === pattern && field.getClientRects().length &&
+      document.querySelector("#save-settings").disabled;
+  }, { timeout: 10000 }, chosen);
+}
+
+async function testNativeSiteReview(browser, controller, fixture, setSettings, initial) {
+  const origin = new URL(fixture.url()).origin;
+  const rules = [`${origin}/*`, `${origin}/html*`, `${origin}/other/*`, "https://other.example.invalid/*"]
+    .map((pattern, index) => ({
+      id: `e2e-review-${index}`, matchType: "glob", pattern, enabled: true,
+      modules: index === 1 ? { mouse: false } : {},
+    }));
+  await setSettings({ ...initial, siteRules: rules });
+  const popup = await openNativePopup(browser, controller, fixture, "review");
+  try {
+    await popup.click(".bt-popup-banner-action");
+    await popup.until(() => {
+      const lists = [...document.querySelectorAll(".bt-popup-banner-details ul")];
+      const indices = lists.map((list) =>
+        [...list.querySelectorAll("li")].map((li) => li.textContent.match(/^#(\d+)/)?.[1]));
+      return lists.length === 2 && indices[0].length === 2 && indices[0].includes("1") &&
+        indices[0].includes("2") && indices[1].join(",") === "3" &&
+        !document.querySelector("#bt-popup-module-mouse").checked &&
+        document.querySelector("#bt-popup-module-wheel").checked;
+    });
+    const existing = new Set(browser.targets());
+    await popup.click(".bt-popup-manage-link", { closes: true });
+    const target = await browser.waitForTarget((candidate) =>
+      !existing.has(candidate) && candidate.type() === "page" &&
+      candidate.url().split(/[?#]/)[0] === controller.url().split(/[?#]/)[0],
+    { timeout: 10000 });
+    const page = await target.page();
+    try {
+      await checkPopupReview(page, popup.sourceId, rules, 2);
+    } finally {
+      await page.close();
+    }
+    // 浏览器可能给新前台标签自动分配 opener。用扩展 API 创建后台标签，导航前后都核对来源。
+    const other = new Set(browser.targets());
+    const standaloneId = await controller.evaluate(async (origin) => {
+      const url = new URL(location.href);
+      url.searchParams.set("siteMode", "review");
+      url.searchParams.set("siteOrigin", origin);
+      url.hash = "siteRules";
+      const tab = await chrome.tabs.create({ url: "about:blank", active: false });
+      if (tab.openerTabId != null && tab.openerTabId !== chrome.tabs.TAB_ID_NONE) {
+        await chrome.tabs.remove(tab.id);
+        throw new Error(`独立复核页意外继承来源标签 ${tab.openerTabId}`);
+      }
+      await chrome.tabs.update(tab.id, { url: url.href, active: true });
+      return tab.id;
+    }, origin);
+    const standalone = await (await browser.waitForTarget((target) =>
+      !other.has(target) && target.type() === "page" &&
+      target.url().split(/[?#]/)[0] === controller.url().split(/[?#]/)[0],
+    { timeout: 10000 })).page();
+    try {
+      assert(await standalone.evaluate(async (id) => (await chrome.tabs.getCurrent()).id === id,
+        standaloneId), "须检查本次新建的无来源复核页");
+      await checkPopupReview(standalone, null, rules, 0);
+    } finally {
+      await standalone.close();
+    }
+    const saved = await controller.evaluate(async () =>
+      (await BrowserToolboxConfigurationClientInstance.read()).toolboxSource.value.siteRules);
+    deepStrictEqual(saved, rules, "管理页不得改写规则或新增精确规则");
+  } finally {
+    await popup.close();
+    await setSettings(initial);
+  }
+}
+
+async function testNativeTallPopup(popup, fixture) {
+  await popup.until(() => {
+    const root = document.scrollingElement;
+    return root === document.documentElement && root.scrollHeight > root.clientHeight &&
+      root.scrollTop === 0 && innerHeight <= 600 &&
+      root.scrollWidth <= root.clientWidth + 1;
+  });
+  await popup.session.send("Input.dispatchMouseEvent", {
+    type: "mouseWheel", x: 100, y: 100, deltaX: 0, deltaY: 1200,
+  });
+  await popup.until(() => {
+    const root = document.scrollingElement;
+    const last = document.querySelector('[data-zone="main"] .bt-popup-row:last-child button');
+    const footer = document.querySelector(".bt-popup-footer");
+    return root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 1 &&
+      last?.dataset.blockId === "action:help" && !last.disabled &&
+      last.getBoundingClientRect().top >= 0 &&
+      last.getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1 &&
+      footer.getBoundingClientRect().bottom <= innerHeight + 1;
+  });
+  await popup.click('button[data-block-id="action:help"]', { closes: true });
+  await waitFor(() => fixture.evaluate(() =>
+    [...document.querySelectorAll(".vimium-reset")].some((wrapper) =>
+      wrapper.shadowRoot?.querySelector("iframe.vimium-help-dialog-frame.vimium-ui-component-visible")
+    )
+  ));
+  const frame = await waitFor(async () =>
+    fixture.frames().find((candidate) => candidate.url().includes("/pages/help_dialog_page.html")));
+  await frame.waitForFunction(() =>
+    document.querySelector("#browser-toolbox-help-status")?.textContent.trim().length > 0,
+    { timeout: 10000 });
+  assert(await frame.evaluate(() => {
+    const dialog = document.querySelector("#dialog");
+    const status = dialog.querySelector("#browser-toolbox-help-status");
+    return dialog.getAttribute("role") === "dialog" &&
+      dialog.getAttribute("aria-labelledby") === "browser-toolbox-help-dialog-title" &&
+      dialog.getAttribute("aria-describedby") === "browser-toolbox-help-intro" &&
+      status.getAttribute("role") === "status" && status.getAttribute("aria-live") === "polite" &&
+      /Disabled modules on this page|当前页面停用的模块/.test(status.textContent) &&
+      /Custom pointer|自定义指针/.test(status.textContent) &&
+      /Browser Toolbox Help|浏览器工具箱帮助/.test(dialog.querySelector("#browser-toolbox-help-title").textContent) &&
+      /Site Rules|站点规则/.test(dialog.textContent) && /Privacy|隐私/.test(dialog.textContent) &&
+      /Close|关闭/.test(dialog.querySelector("#close").getAttribute("aria-label"));
+  }), "从末项打开帮助后应显示真实模块状态、帮助内容和对话框语义");
+  await frame.click("#close");
+}
+
+async function testNativeActionPopup(browser, id, baseUrl) {
+  const fixture = await newPage(browser);
+  const controller = await newPage(browser);
+  const sessionKey = "browserToolboxSessionOverrides";
+  const sourceUrl = `${baseUrl}/html?private-probe=1`;
+  const settingsUrl = `chrome-extension://${id}/pages/mouse_options.html#toolsOverview`;
+  const snapshot = () => controller.evaluate(() => BrowserToolboxConfigurationClientInstance.read());
+  const setSettings = (value) => controller.evaluate(async (toolbox) => {
+    const client = BrowserToolboxConfigurationClientInstance;
+    const before = await client.read();
+    await client.commit({ toolbox, baseline: { toolbox: before.toolboxSource.value } });
+  }, value);
+  const preparePreview = async () => {
+    await controller.bringToFront();
+    await controller.reload({ waitUntil: "load" });
+    await controller.waitForSelector('[data-settings-ready="true"] #popup-layout-builder[data-layout-tier="wide"] .bt-popup-surface',
+      { visible: true, timeout: 10000 });
+    await controller.evaluate(() => {
+      const button = document.querySelector("#bt-preview-drawer-toggle");
+      if (button?.getAttribute("aria-expanded") === "false") button.click();
+    });
+    return await controller.evaluate(popupGrid);
+  };
+  const inspectCustomize = async (popup, selector) => {
+    const existing = new Set(browser.targets());
+    await popup.click(selector, { closes: true });
+    const target = await browser.waitForTarget((candidate) =>
+      !existing.has(candidate) && candidate.url() === settingsUrl, { timeout: 10000 });
+    const page = await target.page();
+    try {
+      await page.waitForSelector('[data-settings-ready="true"] [data-tools-tabpanel="layout"]:not([hidden]) .bt-builder-root',
+        { visible: true, timeout: 10000 });
+      assert(await page.$eval('[data-tools-tab="layout"]', (tab) => tab.getAttribute("aria-selected") === "true"),
+        "定制按钮应打开可操作的布局子页");
+    } finally {
+      await page.close();
+    }
+  };
+  let baseline, previousSession, popup;
+  try {
+    await fixture.goto(sourceUrl, { waitUntil: "load" });
+    await controller.setViewport({ width: 1440, height: 900 });
+    await controller.goto(settingsUrl, { waitUntil: "load" });
+    await controller.waitForSelector('[data-settings-ready="true"]');
+    baseline = (await snapshot()).toolboxSource.value;
+    previousSession = await controller.evaluate((key) => chrome.storage.session.get(key), sessionKey);
+    assert(!Object.hasOwn(previousSession, sessionKey) && baseline.tools.tabFullTextSearch.enabled,
+      "新配置不应带会话覆盖，全文搜索应默认开启");
+    const developer = await preparePreview();
+    popup = await openNativePopup(browser, controller, fixture);
+    const checkDefaultSize = async () => {
+      await popup.until(() => innerHeight >= 241 && innerHeight <= 251);
+      const geometry = await popup.read(() => {
+        const surface = document.querySelector(".bt-popup-surface").getBoundingClientRect();
+        const footer = document.querySelector(".bt-popup-footer").getBoundingClientRect();
+        const root = document.scrollingElement;
+        return {
+          width: surface.width, height: surface.height, viewport: innerHeight,
+          header: document.querySelector(".bt-popup-header").getBoundingClientRect().height,
+          footer: footer.height, footerBottom: footer.bottom, scroll: root.scrollTop,
+          overflow: root.scrollWidth - root.clientWidth,
+          rows: [...document.querySelectorAll('[data-zone="main"] .bt-popup-row')]
+            .map((node) => node.getBoundingClientRect().height),
+          tools: [...document.querySelectorAll('[data-zone="main"] button[data-tool-id]')]
+            .map((button) => button.dataset.toolId),
+          collapsed: document.querySelector("#bt-popup-drawer")?.hidden,
+        };
+      });
+      assert(Math.abs(geometry.width - 284) <= 1 && Math.abs(geometry.height - 246) <= 5 &&
+        Math.abs(geometry.header - 40) <= 1 && Math.abs(geometry.footer - 34) <= 1 &&
+        geometry.rows.length === 5 && geometry.rows.every((h) => Math.abs(h - 34) <= 1) &&
+        geometry.overflow <= 1 && geometry.scroll === 0 && geometry.footerBottom <= geometry.viewport + 1 &&
+        geometry.collapsed && geometry.tools.join(",") === "json.format,codec.transform,time.convert,text.diff",
+        `原生弹窗首屏尺寸、内容或折叠状态错误：${JSON.stringify(geometry)}`);
+      return geometry;
+    };
+    const first = await checkDefaultSize();
+    await testNativeDrawer(popup);
+    await popup.click("#bt-popup-drawer-toggle");
+    comparePopupGrids("developer", await popup.read(popupGrid), developer, [7, 9, 5, 5]);
+    await popup.click("#bt-popup-drawer-toggle");
+    await testNativeSessions(popup);
+    const fullText = 'button[data-block-id="action:fullText"]';
+    const disabled = structuredClone(baseline);
+    disabled.tools.tabFullTextSearch.enabled = false;
+    await setSettings(disabled);
+    await popup.until((selector) => document.querySelector(selector)?.disabled === true, fullText);
+    assert(!(await snapshot()).toolboxSource.value.tools.tabFullTextSearch.enabled, "关闭全文搜索必须落盘");
+    await setSettings(baseline);
+    await popup.until((selector) => document.querySelector(selector)?.disabled === false &&
+      !!document.querySelector("#bt-popup-site-toggle:enabled:checked"), fullText);
+    assert((await snapshot()).toolboxSource.value.tools.tabFullTextSearch.enabled, "重新开启全文搜索必须落盘");
+    await popup.click(fullText, { closes: true });
+    const result = await browser.waitForTarget((target) =>
+      target.url() === `chrome-extension://${id}/pages/tab_full_text_search.html`, { timeout: 10000 });
+    const fullTextPage = await result.page();
+    try {
+      await fullTextPage.waitForSelector("#search-query", { timeout: 10000 });
+    } finally {
+      await fullTextPage.close();
+    }
+    popup = await openNativePopup(browser, controller, fixture);
+    const reopened = await checkDefaultSize();
+    console.log("原生弹窗首开和重开", JSON.stringify({ first, reopened }));
+    await inspectCustomize(popup, "#bt-popup-customize");
+
+    // 在同一来源上同时验证拒绝越权和正常写入，防止通过禁用全部入口来通过测试。
+    popup = await openNativePopup(browser, controller, fixture);
+    const beforeSite = await snapshot();
+    const denied = await popup.read(async (revision) => {
+      const request = (action, input) =>
+        chrome.runtime.sendMessage({ handler: "browserToolbox.configuration", action, input });
+      const commit = await request("commit", { legacyPatch: { scrollStepSize: 76 } });
+      const other = await request("setPopupSiteEnabled", {
+        origin: "https://other.example.invalid", enabled: false, expectedRevision: revision,
+      });
+      return [commit, other].map((reply) => ({ ok: reply?.ok, code: reply?.code }));
+    }, beforeSite.revision);
+    deepStrictEqual(denied, [
+      { ok: false, code: "PERMISSION_DENIED" }, { ok: false, code: "ORIGIN_MISMATCH" },
+    ], "原生弹窗无权通用写入或修改其他站点");
+    deepStrictEqual(await snapshot(), beforeSite, "原生拒绝路径不应修改数据和版本");
+    await popup.click("#bt-popup-site-toggle");
+    await popup.until(() => !!document.querySelector("#bt-popup-site-toggle:enabled:not(:checked)") &&
+      document.querySelector(".bt-popup-banner-text")?.textContent === BrowserToolboxI18n.message("popupSiteDisabledBanner"));
+    const afterSite = await snapshot();
+    const rules = afterSite.toolboxSource.value.siteRules;
+    const added = rules.at(-1);
+    assert(afterSite.revision > beforeSite.revision && added?.id?.startsWith("popup-site-") &&
+      added.pattern === `${baseUrl}/*` && added.matchType === "glob" && added.enabled === false &&
+      Object.keys(added.modules).length === 0, "应新增且只新增当前来源的精确停用规则");
+    deepStrictEqual(rules.slice(0, -1), baseline.siteRules);
+    await popup.close();
+    popup = await openNativePopup(browser, controller, fixture);
+    assert(await popup.read(() => !document.querySelector("#bt-popup-site-toggle").checked &&
+      !!document.querySelector("#bt-popup-module-wheel:disabled")), "重开必须读回持久停用状态");
+    await popup.click("#bt-popup-site-toggle");
+    await popup.until(() => !!document.querySelector("#bt-popup-site-toggle:enabled:checked") &&
+      !document.querySelector(".bt-popup-banner") && !!document.querySelector("#bt-popup-module-wheel:enabled:checked"));
+    const restored = await snapshot();
+    assert(restored.revision > afterSite.revision, "恢复站点必须写入新的修订");
+    deepStrictEqual(restored.toolboxSource.value, baseline, "恢复只应移除本次弹窗创建的规则");
+
+    // 同标签、同源、仅路径变化。原生目标仍然存在时，旧绑定也必须失效。
+    await fixture.evaluate(() => history.pushState(null, "", "/html?changed=1"));
+    await popup.until(() => !!document.querySelector('button[data-block-id="action:fullText"]:disabled'));
+    const stale = await popup.read(async (origin, expectedRevision) => {
+      const reply = await chrome.runtime.sendMessage({
+        handler: "browserToolbox.configuration", action: "setPopupSiteEnabled",
+        input: { origin, enabled: false, expectedRevision },
+      });
+      return { ok: reply?.ok, code: reply?.code, clickable: !!document.querySelector("#bt-popup-site-toggle:enabled") };
+    }, baseUrl, restored.revision);
+    deepStrictEqual(stale, { ok: false, code: "SOURCE_CHANGED", clickable: false },
+      "原生弹窗失去来源后必须锁定并拒绝旧请求");
+    deepStrictEqual(await snapshot(), restored, "来源失效后不得写入");
+    await popup.close();
+    await fixture.goto(sourceUrl, { waitUntil: "load" });
+    await testNativeSiteReview(browser, controller, fixture, setSettings, baseline);
+
+    const all = await controller.evaluate(() => [
+      ...BrowserToolboxPopupBlocks.listBlocks().map(({ id }) => id).filter((id) => id !== "action:help"),
+      "action:help",
+    ]);
+    assert(all.length === 40 && new Set(all).size === 40, "全 L 应装配 40 个不同积木");
+    const large = {
+      preset: "custom", main: all, drawer: [],
+      overrides: Object.fromEntries(all.filter((id) => !id.startsWith("block:")).map((id) => [id, { size: "l" }])),
+    };
+    for (const [name, layout, expected] of [
+      ["geekCompact", { preset: "geekCompact" }, [10, 4, 5, 2]],
+      ["minimal", { preset: "minimal" }, [2, 4, 2, 2]],
+      ["clipper", { preset: "clipper" }, [8, 1, 6, 1]],
+      ["empty", { preset: "custom", main: [], drawer: [] }, [0, 0, 0, 0]],
+      ["noDrawer", { preset: "custom", main: ["action:commandCenter"], drawer: [] }, [1, 0, 1, 0]],
+      ["allLarge", large, [40, 0, 40, 0]],
+    ]) {
+      const next = structuredClone(baseline);
+      next.tools.popup = layout;
+      next.tools.pinnedIds = await controller.evaluate((tools) =>
+        BrowserToolboxPopupBlocks.resolvePopupLayout(tools).derivedPinnedIds, next.tools);
+      if (name === "allLarge") {
+        // 先验证 8,192 B 单项同步配额保护生效，再切到本地保存完整的 40 块全 L 布局。
+        assert(next.general.browserSyncEnabled === true, "基线应默认开启配置同步");
+        await rejects(
+          () => setSettings(next),
+          /browser-toolbox-sync-quota/,
+          "全 L 40 块布局在开启同步时必须触发单项同步配额保护",
+        );
+        next.general.browserSyncEnabled = false;
+      }
+      await setSettings(next);
+      const preview = await preparePreview();
+      popup = await openNativePopup(browser, controller, fixture);
+      if (expected[1]) {
+        await popup.until(() => document.querySelector("#bt-popup-drawer")?.hidden &&
+          document.querySelector("#bt-popup-drawer-toggle")?.getAttribute("aria-expanded") === "false");
+        await popup.click("#bt-popup-drawer-toggle");
+        await popup.until(() => document.querySelector("#bt-popup-drawer")?.hidden === false);
+      } else {
+        assert(await popup.read(() => !document.querySelector("#bt-popup-drawer,#bt-popup-drawer-toggle") &&
+          !!document.querySelector("#bt-popup-footer-customize:enabled")), `${name} 不得显示空抽屉入口`);
+      }
+      const actual = await popup.read(popupGrid);
+      if (name === "allLarge" && actual.scrolling && actual.available < 284) {
+        assert(Math.abs(preview.width - 284) <= 1, "全 L 预览初始宽度应为 284px");
+        comparePopupGrids(name, actual, await controller.evaluate(popupGrid, actual.available), expected);
+      } else {
+        comparePopupGrids(name, actual, preview, expected);
+      }
+      if (name === "allLarge") {
+        assert(actual.cells.every((cell, i) => cell.cols === 6 && cell.id === all[i]),
+          "40 块全 L 必须依次独占整行");
+        await testNativeTallPopup(popup, fixture);
+      } else if (name === "empty" || name === "noDrawer") {
+        await inspectCustomize(popup, name === "empty" ? ".bt-popup-empty-main" : "#bt-popup-footer-customize");
+      } else {
+        await popup.close();
+      }
+      console.log("原生弹窗和设置预览布局对照通过", name, expected);
+    }
+    await setSettings(baseline);
+    deepStrictEqual(
+      (await snapshot()).toolboxSource.value,
+      baseline,
+      "全 L 校验结束后应从本地干净恢复完整同步配置",
+    );
+    await fixture.goto("about:blank", { waitUntil: "load" });
+    popup = await openNativePopup(browser, controller, fixture, "restricted");
+    assert(await popup.read(() =>
+      !!document.querySelector("#bt-popup-settings:enabled") &&
+      !!document.querySelector('button[data-block-id="action:commandCenter"]:enabled') &&
+      document.querySelectorAll("button[data-page-action]:disabled").length === 3
+    ), "受限页面应禁用页面动作并保留设置及命令中心");
+  } finally {
+    try {
+      await popup?.close();
+    } finally {
+      try {
+        if (previousSession) await controller.evaluate(async (key, before) => {
+          if (Object.hasOwn(before, key)) await chrome.storage.session.set(before);
+          else await chrome.storage.session.remove(key);
+        }, sessionKey, previousSession);
+        if (baseline) {
+          const current = (await snapshot()).toolboxSource.value;
+          if (JSON.stringify(current) !== JSON.stringify(baseline)) await setSettings(baseline);
+          deepStrictEqual((await snapshot()).toolboxSource.value, baseline, "原生测试结束时应恢复完整配置");
+        }
+      } finally {
+        await controller.close().catch(() => {});
+        await fixture.close().catch(() => {});
+      }
+    }
+  }
+}
 async function testCommandCenterKeyboard(browser, _id, action) {
   const countBefore = (await browser.pages()).length;
-  await action.click("#browser-toolbox-open-command-center");
+  await action.bringToFront();
+  await action.waitForSelector('[data-block-id="action:commandCenter"] button', { visible: true });
+  await action.$eval('[data-block-id="action:commandCenter"] button', (el) => {
+    el.scrollIntoView({ block: "center" });
+    el.click();
+  });
   await action.waitForFunction(() => document.activeElement?.id === "command-center-search" &&
     document.querySelectorAll("#command-center-results [role='option']").length > 2);
   assert((await browser.pages()).length === countBefore, "工具栏打开面板应留在原弹窗。");
@@ -834,315 +1123,54 @@ async function testCommandCenterKeyboard(browser, _id, action) {
     item.dataset.entryId === "command:togglePinTab"), "移动选项后应能继续搜索。");
 }
 
-// 只在起点设置焦点，后续每个入口都必须能从上一个入口通过真实 Tab 键到达。
-async function checkPopupTabOrder(page, pinned, restricted = false) {
-  const expected = ["settings-link", "url", "title", "markdown"];
-  if (!restricted) expected.push("copy-page", "preview-link", "tables", "images", "highlight");
-  expected.push("open-tab-management");
-  if (!restricted) expected.push("manage-site");
-  expected.push("disable-session", ...pinned);
-  if (!restricted) expected.push("toggle-mouse", "toggle-keyboard", "toggle-drag", "toggle-wheel");
-  expected.push("open-command-center", "all-tools");
-  if (!restricted) expected.push("open-help");
-  await page.focus("#browser-toolbox-open-full-text-search");
-  for (const name of expected) {
-    await page.keyboard.press("Tab");
-    const focused = await page.evaluate(() => {
-      const item = document.activeElement;
-      const rect = (item.closest(".browser-toolbox-enhancement-card") || item).getBoundingClientRect();
-      const header = document.querySelector(".browser-toolbox-action-brand");
-      return { name: item.id.replace("browser-toolbox-", "") || item.dataset.linkFormat ||
-        item.dataset.pageAction || item.dataset.toolId,
-        visible: rect.width > 0 && rect.height > 0 && rect.bottom <= innerHeight + 1 &&
-          rect.top >= (header.contains(item) ? 0 : header.getBoundingClientRect().bottom) - 1 };
-    });
-    assert(focused.name === name && focused.visible,
-      `弹窗 Tab 应到达可见入口 ${name}：${JSON.stringify(focused)}`);
-  }
-}
-
 async function testActionPopup(browser, id, baseUrl) {
   const fixture = await newPage(browser);
   const action = await newPage(browser);
   try {
     action.on("pageerror", (error) => console.log(`动作弹窗 pageerror：${error}`));
-    action.on("console", (message) => console.log(`动作弹窗 console：${message.text()}`));
-    action.on("requestfailed", (request) => console.log(`动作弹窗 requestfailed：${request.url()} ${request.failure()?.errorText}`));
     await fixture.goto(`${baseUrl}/html`, { waitUntil: "load" });
     await fixture.evaluate(() => { document.title = "工具栏标题回归样本"; });
     await fixture.bringToFront();
     await action.goto(`chrome-extension://${id}/pages/action.html`, { waitUntil: "load" });
-    try {
-      await waitFor(() =>
-        action.$eval("#browser-toolbox-controls", (element) => getComputedStyle(element).display !== "none")
-          .catch(() => false)
-      );
-    } catch (error) {
-      const diagnostics = await action.evaluate(async () => ({
-        activeTabs: (await chrome.tabs.query({ active: true, currentWindow: true })).map((tab) => ({
-          id: tab.id,
-          url: tab.url,
-          status: tab.status,
-        })),
-        controls: getComputedStyle(document.querySelector("#browser-toolbox-controls")).display,
-        restricted: getComputedStyle(document.querySelector("#not-enabled-error")).display,
-      })).catch((diagnosticError) => ({ error: String(diagnosticError) }));
-      console.log(`动作弹窗诊断：${JSON.stringify(diagnostics)}`);
-      throw error;
-    }
-    const state = await action.evaluate(() => {
-      const shell = document.querySelector(".browser-toolbox-action-shell");
-      return {
-        layers: [...shell.children]
-          .flatMap((node) => node.matches(".browser-toolbox-scope-bar") ? [...node.children] : [node])
-          .filter((element) => [
-            "browser-toolbox-action-brand",
-            "browser-toolbox-universal",
-            "browser-toolbox-controls",
-            "browser-toolbox-session-controls",
-            "browser-toolbox-enhancement-summary",
-            "browser-toolbox-tools",
-            "not-enabled-error",
-          ].some((name) => element.id === name || element.classList.contains(name)) ||
-            element.classList.contains("browser-toolbox-action-footer"))
-          .map((element) => element.id || [...element.classList].find((name) => name.startsWith("browser-toolbox-action-"))),
-        cards: [...document.querySelectorAll("#browser-toolbox-tool-buttons [data-tool-id]")]
-          .map((button) => button.dataset.toolId),
-        pinned: BrowserToolboxSettingsRepositoryInstance.getSettings().tools.pinnedIds,
-        universal: {
-          present: Boolean(document.querySelector("#browser-toolbox-universal")),
-          actions: ["#browser-toolbox-copy-page", "#browser-toolbox-preview-link", "#browser-toolbox-open-tab-management"]
-            .map((selector) => Boolean(document.querySelector(selector))),
-          formats: [...document.querySelectorAll("#browser-toolbox-universal [data-link-format]")]
-            .map((node) => node.dataset.linkFormat),
-        },
-        scopeButtons: ["#browser-toolbox-manage-site", "#browser-toolbox-disable-session"].map((selector) => {
-          const node = document.querySelector(selector);
-          const rect = node.getBoundingClientRect();
-          const center = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-          return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
-            clickable: !node.disabled && node.contains(center) };
-        }),
-        sectionGeometry: ["#browser-toolbox-universal", ".browser-toolbox-scope-bar", "#browser-toolbox-tools",
-          "#browser-toolbox-enhancement-summary"].map((selector) => {
-          const rect = document.querySelector(selector).getBoundingClientRect();
-          return { top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height };
-        }),
-        expectedCards: BrowserToolboxToolRegistry.list({ source: "action", surface: "popup" }).length,
-        icons: document.querySelectorAll("#browser-toolbox-tool-buttons .browser-toolbox-tool-icon").length,
-        fullTextEntry: (() => {
-          const element = document.querySelector(".browser-toolbox-action-brand > #browser-toolbox-open-full-text-search");
-          if (!element) return null;
-          const icon = element.querySelector(".browser-toolbox-footer-icon");
-          const path = icon?.querySelector("svg path");
-          const bounds = path?.getBBox();
-          return { id: element.id, tag: element.tagName, type: element.getAttribute("type"),
-            icon: icon?.dataset.toolboxIcon, svg: Boolean(path),
-            path: path?.getAttribute("d")?.trim() || "", pathWidth: bounds?.width || 0,
-            pathHeight: bounds?.height || 0,
-            label: element.textContent.trim(), tabIndex: element.tabIndex,
-            visible: getComputedStyle(element).display !== "none" &&
-              getComputedStyle(element).visibility !== "hidden" && element.getBoundingClientRect().width > 0 };
-        })(),
-        footerEntries: [...document.querySelectorAll(".browser-toolbox-action-footer > *")]
-          .map((element) => element.id),
-        footerLinks: [...document.querySelectorAll(".browser-toolbox-action-footer > .browser-toolbox-footer-link")]
-          .map((element) => {
-            const icon = element.querySelector(".browser-toolbox-footer-icon");
-            const path = icon?.querySelector("svg path");
-            const bounds = path?.getBBox();
-            return { id: element.id, tag: element.tagName, type: element.getAttribute("type"),
-              icon: icon?.dataset.toolboxIcon, svg: Boolean(path),
-              path: path?.getAttribute("d")?.trim() || "", pathWidth: bounds?.width || 0,
-              pathHeight: bounds?.height || 0,
-              label: element.textContent.trim(), tabIndex: element.tabIndex,
-              visible: getComputedStyle(element).display !== "none" &&
-                getComputedStyle(element).visibility !== "hidden" && element.getBoundingClientRect().width > 0 };
-          }),
-        fullTextLabel: BrowserToolboxI18n.message("tabFullTextAction"),
-        statuses: [
-          ".browser-toolbox-action-brand > p#browser-toolbox-action-status:last-child",
-          "#browser-toolbox-tools p#browser-toolbox-tool-status",
-          ".browser-toolbox-action-footer > p#browser-toolbox-footer-status",
-        ].map((selector) => {
-          const element = document.querySelector(selector);
-          if (!element) return null;
-          return { tag: element.tagName, hidden: element.hidden, role: element.getAttribute("role"),
-            live: element.getAttribute("aria-live"), text: element.textContent };
-        }),
-        settingsLink: (() => {
-          const link = document.querySelector(".browser-toolbox-action-brand > a#browser-toolbox-settings-link");
-          return link?.href === chrome.runtime.getURL("pages/mouse_options.html") && link.target === "_blank" &&
-            link.getBoundingClientRect().width > 0 && link.getBoundingClientRect().height > 0 &&
-            link.dataset.toolboxIcon === "settings" && link.querySelector("svg path")?.getBBox().width > 0 &&
-            link.getAttribute("aria-label") === BrowserToolboxI18n.message("openSettings") && link.tabIndex === 0;
-        })(),
-        settingsTargets: [...shell.querySelectorAll('a[href*="mouse_options.html"]')].map((link) => link.id),
-        duplicateEntries: Boolean(shell.querySelector("#browser-toolbox-settings-footer-link, #browser-toolbox-tool-settings-link")) ||
-          shell.querySelectorAll("#browser-toolbox-all-tools").length !== 1,
-        legacyDetails: Boolean(document.querySelector("#browser-toolbox-site-details")),
-      };
+    await action.waitForSelector(".bt-popup-surface", { timeout: 15000 });
+    // 普通标签页打开的 action.html 必须被后台拒绝通用写与持久站点开关写请求。
+    const tabWriteDenied = await action.evaluate(async () => {
+      const setRes = await chrome.runtime.sendMessage({
+        handler: "browserToolbox.configuration",
+        action: "setPopupSiteEnabled",
+        input: { origin: "https://example.test", enabled: false, expectedRevision: 0 },
+      });
+      const commitRes = await chrome.runtime.sendMessage({
+        handler: "browserToolbox.configuration",
+        action: "commit",
+        input: { legacyPatch: {}, toolbox: {} },
+      });
+      return { setRes, commitRes };
     });
-    assert(
-      state.layers.includes("browser-toolbox-controls") &&
-        state.layers.includes("browser-toolbox-universal") &&
-        state.layers.includes("browser-toolbox-session-controls") &&
-        state.layers.includes("browser-toolbox-enhancement-summary") &&
-        state.layers.includes("browser-toolbox-tools") &&
-        state.layers.includes("browser-toolbox-action-footer"),
-      `动作弹窗应保留站点、工具、增强及底部入口并加入通用操作：${JSON.stringify(state)}`,
-    );
-    assert(state.universal.present && state.universal.actions.every(Boolean) &&
-      state.universal.formats.join(",") === "url,title,markdown",
-      `动作弹窗应展示复制、预览、管理及三种格式：${JSON.stringify(state.universal)}`);
-    assert(
-      state.layers.join(">") === [
-        "browser-toolbox-action-brand",
-        "browser-toolbox-universal",
-        "browser-toolbox-controls",
-        "browser-toolbox-session-controls",
-        "browser-toolbox-tools",
-        "browser-toolbox-enhancement-summary",
-        "not-enabled-error",
-        "browser-toolbox-action-footer",
-      ].join(">"),
-      `站点与全站会话相邻，随后为快捷工具和浏览增强：${JSON.stringify(state.layers)}`,
-    );
-    const [site, session] = state.scopeButtons;
-    assert(site.clickable && session.clickable && site.right <= session.left &&
-      site.top < session.bottom && session.top < site.bottom,
-      `站点和会话按钮应并排可点：${JSON.stringify(state.scopeButtons)}`);
-    assert(state.sectionGeometry.every((rect, index, sections) => rect.width > 0 && rect.height > 0 &&
-      (index === 0 || sections[index - 1].bottom <= rect.top + 1)),
-    `弹窗各分区实际显示顺序应与菜单顺序一致：${JSON.stringify(state.sectionGeometry)}`);
-    assert(
-      state.cards.length === state.expectedCards && state.cards.join(",") === state.pinned.join(","),
-      `动作弹窗应按固定顺序显示所有已配置的可用快捷工具：${JSON.stringify(state)}`,
-    );
-    assert(state.cards.length === state.icons, "动作弹窗工具卡片应使用本地图标。 ");
-    assert(await action.$eval('#browser-toolbox-tool-buttons [data-tool-id="qr.code"]', (button) =>
-      button.querySelector("strong")?.textContent === BrowserToolboxI18n.message("toolQrCode") &&
-      button.querySelector("svg path")?.getBBox().width > 0), "固定的二维码卡片应显示本地化标题和图标。");
-    assert(
-      state.footerEntries.join(",") === [
-        "browser-toolbox-open-command-center", "browser-toolbox-all-tools",
-        "browser-toolbox-open-help", "browser-toolbox-footer-status",
-      ].join(",") && !state.legacyDetails && state.settingsLink && !state.duplicateEntries &&
-        state.settingsTargets.join(",") === "browser-toolbox-settings-link",
-      `动作弹窗只保留顶栏设置和底栏全部工具，底栏共三个入口：${JSON.stringify(state)}`,
-    );
-    assert(
-      state.fullTextEntry && state.fullTextEntry.tag === "BUTTON" && state.fullTextEntry.type === "button" &&
-        state.fullTextEntry.icon === "search" && state.fullTextEntry.svg && state.fullTextEntry.visible &&
-        state.fullTextEntry.tabIndex === 0 && state.fullTextEntry.label === state.fullTextLabel &&
-        state.fullTextEntry.pathWidth > 0 && state.fullTextEntry.pathHeight > 0 &&
-        state.footerLinks.length === 3 &&
-        state.footerLinks.every((item) => item.tag === "BUTTON" && item.type === "button") &&
-        state.footerLinks.map((item) => item.icon).join(",") === "command,grid,info" &&
-        state.footerLinks.every((item) => item.svg && item.visible && item.label && item.tabIndex === 0) &&
-        state.statuses.every((status) => status?.tag === "P" && status.hidden && status.role === "status" &&
-          status.live === "polite" && status.text === ""),
-      `顶栏和底栏入口的图标、名称及三处初始状态语义应完整：${JSON.stringify(state)}`,
-    );
-    assert(
-      state.footerLinks[0].path && state.footerLinks[0].pathWidth > 0 &&
-        state.footerLinks[0].pathHeight > 0 && state.footerLinks[0].path !== state.fullTextEntry.path,
-      `命令中心图标应有实际图形且不同于搜索图标：${JSON.stringify([state.fullTextEntry, state.footerLinks[0]])}`,
-    );
-    await action.bringToFront();
-    await action.waitForFunction(() =>
-      document.querySelector("#browser-toolbox-current-page-title")?.textContent === "工具栏标题回归样本" &&
-      !document.querySelector('[data-link-format="url"]')?.disabled, { timeout: 15000 });
-    await action.click('[data-link-format="url"]');
-    await action.waitForFunction(() => {
-      const reset = document.querySelector("#browser-toolbox-reset-link-preferences");
-      return reset && !reset.hidden && !reset.disabled;
-    }, { timeout: 10000 });
-    assert(await action.evaluate(() => {
-      const row = document.querySelector(".browser-toolbox-current-page-row");
-      const title = document.querySelector("#browser-toolbox-current-page-title");
-      const reset = document.querySelector("#browser-toolbox-reset-link-preferences");
-      const rect = title.getBoundingClientRect(), rowRect = row.getBoundingClientRect();
-      return title.textContent === "工具栏标题回归样本" && !row.contains(reset) &&
-        rect.width > 0 && rect.left >= rowRect.left && rect.right <= rowRect.right + 1 &&
-        document.querySelector('[data-link-format="url"]').getAttribute("aria-pressed") === "true" &&
-        document.querySelector("#browser-toolbox-copy-page").textContent.includes(
-          BrowserToolboxI18n.message("actionLinksFormatUrl"));
-    }), "切换格式并显示恢复入口时不能挤占当前页标题行");
-    await action.focus("#browser-toolbox-reset-link-preferences");
-    await action.keyboard.press("Enter");
-    await action.waitForFunction(() => document.querySelector("#browser-toolbox-reset-link-preferences").hidden &&
-      document.activeElement === document.querySelector('[data-link-format="markdown"]') &&
-      document.activeElement.getAttribute("aria-pressed") === "true", { timeout: 10000 });
-    await action.screenshot({ path: "/tmp/browser-toolbox-quick-tools-popup.png", fullPage: true });
+    assert(tabWriteDenied.setRes?.ok === false && tabWriteDenied.setRes?.code === "PERMISSION_DENIED" &&
+      tabWriteDenied.commitRes?.ok === false && tabWriteDenied.commitRes?.code === "PERMISSION_DENIED",
+      `普通标签页打开的 action.html 必须拒绝写请求：${JSON.stringify(tabWriteDenied)}`);
 
-    await action.setViewport({ width: 350, height: 760, deviceScaleFactor: 1 });
-    await sleep(100);
-    const narrow = await action.evaluate(() => ({
-      width: innerWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-      doubleColumn: getComputedStyle(document.querySelector(".browser-toolbox-enhancement-grid")).gridTemplateColumns.split(" ").length === 2,
-      brandTitleLines: Math.round(document.querySelector(".browser-toolbox-brand-copy h1").getBoundingClientRect().height / parseFloat(getComputedStyle(document.querySelector(".browser-toolbox-brand-copy h1")).lineHeight)),
-      siteTitleLines: Math.round(document.querySelector("#browser-toolbox-current-site-title").getBoundingClientRect().height / parseFloat(getComputedStyle(document.querySelector("#browser-toolbox-current-site-title")).lineHeight)),
-      enhancementCopyWidths: [...document.querySelectorAll(".browser-toolbox-enhancement-copy")].map((element) => Math.round(element.getBoundingClientRect().width)),
+    // 默认开发者布局 7+9 且抽屉默认收起。
+    const layout = await action.evaluate(() => ({
+      width: Math.round(document.querySelector(".bt-popup-surface").getBoundingClientRect().width),
+      mainCount: document.querySelectorAll('[data-zone="main"] .bt-popup-cell[data-block-id]').length,
+      drawerCount: document.querySelectorAll("#bt-popup-drawer .bt-popup-cell[data-block-id]").length,
+      drawerHidden: document.querySelector("#bt-popup-drawer")?.hidden === true,
+      hasSettings: !document.querySelector("#bt-popup-settings")?.disabled,
+      hasCustomize: !document.querySelector("#bt-popup-customize")?.disabled,
     }));
-    assert(
-      narrow.scrollWidth <= narrow.width && narrow.doubleColumn &&
-        narrow.brandTitleLines === 1 && narrow.siteTitleLines === 1 &&
-        narrow.enhancementCopyWidths.every((width) => width >= 120),
-      `动作弹窗窄屏布局不应横向溢出或逐字换行：${JSON.stringify(narrow)}`,
-    );
-    await action.screenshot({ path: "/tmp/browser-toolbox-quick-tools-popup-narrow.png", fullPage: true });
-    await checkPopupTabOrder(action, state.cards);
+    assert(layout.width === 284 && layout.mainCount === 7 && layout.drawerCount === 9 &&
+      layout.drawerHidden && layout.hasSettings && layout.hasCustomize,
+      `V6 action.html 布局断言失败：${JSON.stringify(layout)}`);
+    await action.$eval("#bt-popup-drawer-toggle", (button) => button.click());
+    await action.waitForSelector("#bt-popup-drawer:not([hidden])");
+    await action.$eval("#bt-popup-drawer-toggle", (button) => button.click());
+    await action.waitForSelector("#bt-popup-drawer[hidden]");
     await testCommandCenterKeyboard(browser, id, action);
   } finally {
     await action.close().catch(() => {});
     await fixture.close().catch(() => {});
-  }
-
-  const restricted = await newPage(browser);
-  try {
-    await restricted.goto(`chrome-extension://${id}/pages/action.html`, { waitUntil: "load" });
-    await waitFor(() =>
-      restricted.$eval("#not-enabled-error", (element) => getComputedStyle(element).display !== "none")
-        .catch(() => false)
-    );
-    const restrictedState = await restricted.evaluate(() => ({
-      notice: getComputedStyle(document.querySelector("#not-enabled-error")).display !== "none",
-      helpDisabled: document.querySelector("#browser-toolbox-open-help").disabled,
-      controls: getComputedStyle(document.querySelector("#browser-toolbox-controls")).display,
-      enhancements: getComputedStyle(document.querySelector("#browser-toolbox-enhancement-summary")).display,
-      footer: getComputedStyle(document.querySelector(".browser-toolbox-action-footer")).display,
-      fullTextVisible: (() => {
-        const button = document.querySelector("#browser-toolbox-open-full-text-search");
-        return !button.disabled && getComputedStyle(button).display !== "none";
-      })(),
-      statusHidden: document.querySelector("#browser-toolbox-action-status").hidden,
-    }));
-    assert(restrictedState.notice && restrictedState.helpDisabled &&
-      restrictedState.controls === "none" && restrictedState.enhancements === "none" &&
-      restrictedState.footer !== "none" && restrictedState.fullTextVisible && restrictedState.statusHidden,
-      "受限页面应只隐藏站点控制，保留底部入口及隐藏状态提示，不得误显示增强开关。 ");
-    await restricted.bringToFront();
-    await restricted.setViewport({ width: 350, height: 760, deviceScaleFactor: 1 });
-    const restrictedOrder = await restricted.evaluate(() => {
-      const sections = ["#browser-toolbox-universal", ".browser-toolbox-scope-bar",
-        "#browser-toolbox-tools", "#not-enabled-error", ".browser-toolbox-action-footer"];
-      return sections.map((selector) => {
-        const node = document.querySelector(selector);
-        const rect = node.getBoundingClientRect();
-        return { index: [...node.parentElement.children].indexOf(node),
-          top: rect.top, bottom: rect.bottom, height: rect.height };
-      });
-    });
-    assert(restrictedOrder.every((item, index, list) => item.height > 0 && (index === 0 ||
-      (list[index - 1].index < item.index && list[index - 1].bottom <= item.top + 1))),
-      `受限页的可见分区与文档顺序应一致：${JSON.stringify(restrictedOrder)}`);
-    await checkPopupTabOrder(restricted, await restricted.evaluate(() =>
-      BrowserToolboxSettingsRepositoryInstance.getSettings().tools.pinnedIds), true);
-    await restricted.screenshot({ path: "/tmp/browser-toolbox-quick-tools-popup-restricted.png", fullPage: true });
-  } finally {
-    await restricted.close().catch(() => {});
   }
 }
 
@@ -1759,20 +1787,50 @@ async function testCommandCenterTarget(browser, id, baseUrl) {
 
     const movingCenter = await openCenter(last);
     const movedTabId = await sourceId(lastUrl);
+    // 等目标窗完成首个页面加载并容纳正常视口，再移入已打开命令面板的标签。
+    const destinationUrl = `${baseUrl}/html?tab=destination`;
     const destination = await worker.evaluate((url) =>
-      chrome.windows.create({ url, focused: false }), `${baseUrl}/html?tab=destination`);
+      chrome.windows.create({ url, focused: false }), destinationUrl);
     windows.push(destination.id);
+    const movedViewport = headless ? last.viewport() : null;
+    const destinationSize = () => worker.evaluate(async (windowId, url) => {
+      const win = await chrome.windows.get(windowId, { populate: true });
+      const [tab] = win.tabs;
+      if (tab?.url !== url || tab.status !== "complete" || tab.pendingUrl || !tab.width || !tab.height) return null;
+      return { width: tab.width, height: tab.height, outerWidth: win.width, outerHeight: win.height };
+    }, destination.id, destinationUrl);
+    const size = await waitFor(destinationSize);
+    if (movedViewport && (size.width < movedViewport.width || size.height < movedViewport.height)) {
+      await worker.evaluate((id, bounds) => chrome.windows.update(id, bounds), destination.id, {
+        width: size.outerWidth + Math.max(0, movedViewport.width - size.width),
+        height: size.outerHeight + Math.max(0, movedViewport.height - size.height),
+      });
+      await waitFor(async () => {
+        const current = await destinationSize();
+        return current?.width >= movedViewport.width && current.height >= movedViewport.height;
+      });
+    }
     await worker.evaluate((tabId, windowId) =>
       chrome.tabs.move(tabId, { windowId, index: 0 }), movedTabId, destination.id);
     await last.bringToFront();
+    await waitFor(() => worker.evaluate(async (tabId, windowId) => {
+      const tab = await chrome.tabs.get(tabId);
+      return tab.windowId === windowId && tab.active && !tab.pinned && (await chrome.windows.get(windowId)).focused;
+    }, movedTabId, destination.id));
     await movingCenter.waitForSelector(pin);
-    await movingCenter.click(pin);
+    // 移窗后 DOM 几何就绪不代表指针已到达跨进程子框架。等真实悬停命中后只按下一次。
+    await prepareCommandEntry(last, movingCenter, pin);
+    await clickReal(last, movingCenter, pin);
     await closed(last);
-    const pinned = await worker.evaluate(async (tabId, windowId) => ({
+    const pinned = await worker.evaluate(async (tabId, sourceId, destinationId) => ({
       target: (await chrome.tabs.get(tabId)).pinned,
-      others: (await chrome.tabs.query({ windowId, pinned: true })).length,
-    }), movedTabId, sourceWindow.id);
-    if (!pinned.target || pinned.others !== 0) navigation.push("固定标签作用到了其它窗口");
+      sourcePins: (await chrome.tabs.query({ windowId: sourceId, pinned: true })).length,
+      destinationPins: (await chrome.tabs.query({ windowId: destinationId, pinned: true })).map((tab) => tab.id),
+    }), movedTabId, sourceWindow.id, destination.id);
+    if (!pinned.target || pinned.sourcePins !== 0 ||
+      pinned.destinationPins.length !== 1 || pinned.destinationPins[0] !== movedTabId) {
+      navigation.push("固定标签未仅作用于移入的原标签");
+    }
     assert(navigation.length === 0, `命令中心的标签操作应跟随原网页：${navigation.join("；")}`);
     const urls = ["pin", "left1", "left2", "left3", "source", "right1", "right2", "right3"]
       .map((name) => `${baseUrl}/html?range=${name}`);
@@ -2088,13 +2146,22 @@ async function testWorkbenchPages(browser, id) {
     await page.click(toolSelector("json-view", "tree"));
     await page.click("#tool-restore");
     await page.waitForSelector("#json-result-tree [data-json-key='app']");
+    const jsonUrl = page.url();
     await page.click(".workbench-breadcrumb a");
-    await page.waitForSelector("[data-panel='toolsOverview']:not([hidden]) #browser-tool-directory a");
-    assert(new URL(page.url()).hash === "#toolsOverview", "面包屑应真正打开工具目录。");
-    await page.goBack();
-    await page.waitForSelector('body[data-tool-ready="true"]');
-    await page.click("#tool-restore");
-    await page.waitForSelector("#json-result-tree [data-json-key='app']");
+    await page.waitForSelector("dialog.studio-dialog.studio-directory[open] .bt-catalog .bt-catalog-search", { visible: true });
+    await page.waitForSelector("dialog.studio-dialog.studio-directory[open] .bt-catalog .bt-catalog-row", { visible: true });
+    assert(
+      await page.evaluate(() =>
+        document.querySelector("dialog.studio-dialog.studio-directory[open] #studio-dialog-title")?.textContent ===
+          globalThis.BrowserToolboxI18n.message("allTools")
+      ),
+      "面包屑打开的页内工具目录标题应为全部工具。",
+    );
+    assert(page.url() === jsonUrl, "面包屑应打开页内工具目录而非跳转离开工作台。");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("dialog.studio-dialog.studio-directory"));
+    assert(page.url() === jsonUrl, "关闭页内工具目录后应停留在当前 JSON 工作台。");
+    await page.waitForSelector("#json-result-tree [data-json-key='app']", { visible: true });
   });
 
   await withWorkbench(browser, id, "config.convert", async (page) => {
@@ -2382,11 +2449,14 @@ async function testWorkbenchPages(browser, id) {
       })) throw new Error("无法绑定测试工作台");
       return value;
     }, destination);
-    await page.goto(`chrome-extension://${id}/pages/tools/index.html?tool=time.convert&source=selection&inputToken=${token}`);
+    const tokenUrl = `chrome-extension://${id}/pages/tools/index.html?tool=time.convert&source=selection&inputToken=${token}`;
+    await page.goto(tokenUrl);
     await waitText(page, result("iso"), "2026-11-20T04:30:00.000Z");
     assert(await page.$eval("#time-input", (el) => el.value === "2026-11-20T04:30:00Z" && el.selectionEnd === el.value.length),
       "从选区打开应填入原文并把光标放在末尾。");
-    await page.reload();
+    // clearInputToken() 会从地址栏剥离一次性令牌，后续重放须显式回访原 tokenUrl。
+    assert(!new URL(page.url()).searchParams.has("inputToken"), "消费令牌后应从地址栏剥离 inputToken。");
+    await page.goto(tokenUrl, { waitUntil: "load" });
     await page.waitForFunction(() => document.querySelector("#tool-status")?.textContent === BrowserToolboxI18n.message("toolTokenInvalid"));
     assert(await page.$eval("#tool-copy", (el) => el.disabled), "已消费令牌重载后应提示失效并禁用复制。");
     assert(await page.$eval("#time-input", (el) => el.value) === "", "令牌失效后输入框应为空。");
@@ -3404,7 +3474,10 @@ export async function testSettings(browser, id) {
       )
     );
     const counts = await page.evaluate(() => ({
-      action: document.querySelectorAll("#action-tool-list input").length,
+      action: new Set([
+        ...document.querySelectorAll('#popup-layout-builder [data-editor-row^="tool:"]'),
+        ...document.querySelectorAll('#popup-layout-builder .bt-builder-lib-chip'),
+      ].map((el) => el.dataset.editorRow || el.textContent.trim())).size,
       context: document.querySelectorAll("#context-menu-tool-list input").length,
       auto: document.querySelectorAll("#document-auto-json, #document-auto-xml, #document-auto-css, #document-auto-javascript, #document-auto-java").length,
       groups: document.querySelectorAll("[data-nav-group]").length,
@@ -3413,7 +3486,8 @@ export async function testSettings(browser, id) {
       openLinks: document.querySelectorAll("#browser-tool-directory a").length,
       expectedAction: BrowserToolboxToolRegistry.list({ source: "action", surface: "popup" }).length,
       expectedContext: BrowserToolboxToolRegistry.list({ source: "selection", surface: "contextMenu" }).length,
-      expectedDirectory: BrowserToolboxToolRegistry.entries.length,
+      expectedDirectory: BrowserToolboxToolRegistry.list({ surface: "catalog" }).length,
+      pageActions: document.querySelectorAll("#browser-tool-directory [data-catalog-id^=\"page:\"]").length,
     }));
     console.log(`设置页工具数量：${JSON.stringify(counts)}`);
     const savedOrder = await page.evaluate(() => {
@@ -3439,22 +3513,38 @@ export async function testSettings(browser, id) {
     assert(JSON.stringify(savedOrder) === JSON.stringify(["json.format", "page.markdown", "text.diff", "codec.transform"]),
       `右键工具应保留原顺序，并按勾选顺序追加：${JSON.stringify(savedOrder)}`);
     await focusTargetPage(browser, page);
-    assert(counts.action === counts.expectedAction, "动作弹窗设置应列出全部支持弹窗的工具。 ");
+    // V6: 在默认 layout 子页验证拼装台列出全部 31 个支持弹窗的工具（含抽屉与未装配库）。
+    const builderToolCount = await page.evaluate(() => {
+      const state = BrowserToolboxPopupBlocks.resolvePopupLayout(
+        BrowserToolboxSettingsRepositoryInstance.getSettings().tools || {},
+      );
+      const allIds = [
+        ...state.main.map((x) => x.id),
+        ...state.drawer.map((x) => x.id),
+        ...state.libraryIds,
+      ];
+      return allIds.filter((id) => id.startsWith("tool:")).length;
+    });
+    assert(builderToolCount === counts.expectedAction, "动作弹窗拼装台应覆盖全部支持弹窗的工具。 ");
     assert(counts.context === counts.expectedContext, "右键菜单设置应列出全部支持右键菜单的工具。 ");
-    const actionInputs = await page.$$("#action-tool-list input");
-    for (const input of actionInputs) {
-      if (!await input.evaluate((element) => element.checked)) await input.click();
-    }
-    assert(
-      await page.$$eval("#action-tool-list input:checked", (inputs) => inputs.length) === counts.action,
-      "动作弹窗工具应能选择所有支持该入口的工具，不受数量限制。 ",
-    );
-    assert(await page.$eval("#action-tool-list-status", (element) => element.textContent) === "", "全选动作弹窗工具后不应显示数量上限错误。 ");
+    // 切换至 tools 子页验证右键菜单工具全部可勾选、保存与刷新保留。
+    await page.click('[data-tools-tab="tools"]');
+    await page.waitForSelector('[data-tools-tabpanel="tools"]:not([hidden])', { visible: true });
     const contextInputs = await page.$$("#context-menu-tool-list input");
     assert(contextInputs.length >= 4, "右键菜单工具设置应有可测试的第四个选项。 ");
+    const selectionWarning = await page.evaluate(() => BrowserToolboxI18n.message("catalogSelectionWarning"));
+    const syncWarning = await page.evaluate(() => BrowserToolboxI18n.message("catalogSyncWarning"));
+    const warnings = [];
+    const confirmTool = async (dialog) => {
+      warnings.push(dialog.message());
+      if ([selectionWarning, syncWarning].includes(dialog.message())) await dialog.accept();
+      else await dialog.dismiss();
+    };
+    page.on("dialog", confirmTool);
     for (const input of contextInputs) {
       if (!await input.evaluate((element) => element.checked)) await input.click();
     }
+    assert(warnings.filter((text) => text === selectionWarning).length === 4, "敏感右键选项应逐项说明暂存风险");
     assert(
       await page.$$eval("#context-menu-tool-list input:checked", (inputs) => inputs.length) === counts.context,
       "右键菜单工具应能全部勾选，不受三个工具的限制。 ",
@@ -3470,22 +3560,21 @@ export async function testSettings(browser, id) {
     }
     await page.reload({ waitUntil: "load" });
     await page.waitForSelector('[data-settings-ready="true"]', { timeout: 10000 });
-    assert(
-      await page.$$eval("#action-tool-list input:checked", (inputs) => inputs.length) === counts.action,
-      "保存并刷新后应保留全部动作弹窗工具。 ",
-    );
+    await page.click('[data-tools-tab="tools"]');
+    await page.waitForSelector('[data-tools-tabpanel="tools"]:not([hidden])', { visible: true });
     assert(
       await page.$$eval("#context-menu-tool-list input:checked", (inputs) => inputs.length) === counts.context,
       "保存并刷新后应保留全部右键菜单工具。 ",
     );
+    page.off("dialog", confirmTool);
+    assert(warnings.includes(syncWarning), "首次同步新右键入口必须提示旧端风险");
     assert(counts.auto === 5, "设置页应有五种自动格式化开关。 ");
     assert(counts.groups === 4 && counts.panels === 12, "设置页应收敛为四大分组和十二个功能分区。 ");
-    assert(counts.directory === counts.expectedDirectory && counts.openLinks === counts.expectedDirectory, "工具总览应由注册表生成完整工具目录。 ");
+    assert(counts.expectedDirectory === 31 && counts.pageActions === 3 && counts.directory === counts.expectedDirectory && counts.openLinks === counts.expectedDirectory, "工具总览应由注册表生成完整工具目录。 ");
     assert(await page.evaluate(() =>
-      document.querySelector('#action-tool-list input[data-tool-id="qr.code"]')?.checked &&
       document.querySelector('#context-menu-tool-list input[data-tool-id="qr.code"]')?.checked &&
       document.querySelector('#browser-tool-directory a[href$="?tool=qr.code&source=settings"]')?.target === "_blank"),
-    "二维码应可同时加入弹窗和右键菜单，并从工具总览独立打开。");
+    "二维码应可加入右键菜单，并从工具总览独立打开。");
     const worker = await (await browser.waitForTarget((target) => target.type() === "service_worker" &&
       target.url() === `chrome-extension://${id}/background_scripts/main.js`)).worker();
     const menuReady = await worker.evaluate(async () => {

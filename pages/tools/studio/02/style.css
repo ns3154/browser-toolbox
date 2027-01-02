@@ -1,0 +1,316 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+.studio .s02-origin {
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.studio[data-tool-id="code.format"] .origin-strip {
+  background: var(--bg);
+  color: var(--muted);
+  min-height: 32px;
+}
+.s02-run,
+.s02-sql,
+.s02-toggle,
+.s02-alert {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.s02-run {
+  margin-inline-start: auto;
+  gap: 12px;
+}
+.s02-toggle {
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+.s02-toggle input {
+  accent-color: var(--accent);
+  margin: 0;
+}
+#s02-auto {
+  appearance: none;
+  background: var(--muted);
+  width: 30px;
+  height: 17px;
+  padding: 2px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+#s02-auto:checked {
+  background: var(--accent);
+}
+#s02-auto::before {
+  content: "";
+  display: block;
+  width: 13px;
+  height: 13px;
+  background: white;
+  border-radius: 50%;
+}
+#s02-auto:checked::before {
+  margin-left: auto;
+}
+#s02-auto:disabled {
+  opacity: .65;
+}
+.s02-board > .studio-panel:first-child {
+  flex: 0 0 var(--s02-width);
+}
+.s02-divider {
+  width: 1px;
+  flex: none;
+  background: var(--line);
+  cursor: col-resize;
+  position: relative;
+  touch-action: none;
+}
+.s02-divider::after {
+  content: "";
+  position: absolute;
+  inset: 0 -3px;
+  z-index: 2;
+}
+.s02-divider:focus-visible {
+  outline: 2px solid var(--accent);
+  z-index: 3;
+}
+.s02-board .s02-editor {
+  display: flex;
+  overflow: hidden;
+  position: relative;
+}
+.s02-board :is(.s02-source,.s02-result,.s02-overlay,.s02-mirror,.s02-gutter) {
+  font: 13.5px/26px var(--mono);
+  font-variant-ligatures: none;
+  tab-size: 4;
+  box-sizing: border-box;
+  border: none;
+  margin: 0;
+  padding: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  color: var(--text);
+  background: transparent;
+  text-align: left;
+  letter-spacing: normal;
+}
+.s02-board :is(.s02-source,.s02-result) {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  resize: none;
+  overflow: auto;
+  border-radius: 0;
+  outline-offset: -3px;
+  user-select: text;
+}
+.s02-board .s02-mirror {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  inset: 0 auto auto 0;
+}
+.s02-board .s02-nowrap :is(.s02-source,.s02-result,.s02-overlay) {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.s02-board .s02-gutter {
+  flex: none;
+  overflow: hidden;
+  user-select: none;
+  text-align: right;
+  white-space: pre;
+  font-size: 12px;
+  padding: 12px 10px 0 0;
+  background: var(--subtle);
+  border-right: 1px solid var(--line);
+  color: var(--ln-color);
+}
+.s02-board .s02-stale {
+  color: var(--muted);
+  opacity: .68;
+  user-select: none;
+}
+.s02-alert {
+  padding: 10px 14px;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-bottom: 1px solid var(--warn-border);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.s02-alert:empty {
+  display: none;
+}
+.s02-more summary {
+  list-style: none;
+  cursor: pointer;
+}
+.s02-more summary::-webkit-details-marker {
+  display: none;
+}
+.s02-more[open] {
+  display: flex;
+  flex-wrap: wrap;
+}
+.s02-comment {
+  color: var(--muted);
+  font-style: italic;
+}
+.s02-string {
+  color: var(--accent-strong);
+}
+.s02-keyword {
+  color: var(--info-text);
+  font-weight: 700;
+}
+.s02-function,
+.s02-number {
+  color: var(--warn-text);
+  font-weight: 600;
+}
+.s02-class {
+  color: var(--info-text);
+}
+@media (max-width:1119px) {
+  .s02-board .pane-title-group .pane-meta {
+    white-space: normal;
+  }
+  .s02-board .pane-head {
+    gap: 4px;
+  }
+}
+@media (max-width:839px) {
+  .s02-divider {
+    display: none;
+  }
+  .studio .s02-board {
+    flex-direction: column;
+  }
+  .s02-board > .studio-panel:first-child,
+  .s02-board > .studio-panel.result {
+    flex: 1 0 210px;
+  }
+  .s02-board > .studio-panel.result {
+    border-top: 1px solid var(--line);
+  }
+  .s02-note {
+    display: none;
+  }
+}
+@media (forced-colors:active) {
+  #s02-auto {
+    appearance: auto;
+  }
+}
+
+.s02-board .s02-overlay {
+  position: absolute;
+  top: 0;
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none;
+}
+.s02-board .s02-source.s02-tinted {
+  color: transparent;
+  caret-color: var(--text);
+}
+.s02-board .s02-overlay .s02-comment {
+  font-weight: inherit;
+}
+@media (forced-colors:active) {
+  .s02-board .s02-overlay {
+    display: none;
+  }
+  .s02-board .s02-source.s02-tinted {
+    color: CanvasText;
+  }
+}
+
+.s02-picker {
+  position: relative;
+}
+.s02-menu {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-start: 0;
+  z-index: 12;
+  min-width: max(96px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px;
+  box-shadow: 0 8px 20px rgba(20, 38, 28, .16);
+}
+.s02-menu .btn {
+  width: 100%;
+  justify-content: space-between;
+  border: none;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+.s02-menu [aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+.s02-menu [aria-selected="true"]::after {
+  content: "✓";
+}
+#s02-indent-button[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+.s02-alert:has(.s02-uncertain) {
+  display: block;
+  max-height: 55%;
+  overflow: auto;
+  background: var(--surface);
+  border: none;
+  padding: 12px 14px;
+}
+.s02-uncertain {
+  padding: 10px 12px;
+  border: 1px solid var(--warn-border);
+  border-radius: 6px;
+  background: var(--warn-bg);
+  line-height: 1.5;
+}
+.s02-choices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 8px;
+}
+.s02-lock {
+  color: var(--muted);
+  margin-top: 10px;
+  font-size: 12px;
+}
+.s02-board .s02-class {
+  color: #5b21b6;
+  font-weight: 600;
+}
+.s02-board .s02-overlay .s02-block .s02-comment {
+  font-style: normal;
+}
+.s02-board .s02-nowrap :is(.s02-result,.s02-source) {
+  scrollbar-color: #6d8979 var(--subtle);
+}
+.s02-origin .s02-size {
+  margin-inline-start: auto;
+}
+.s02-origin .s02-note:empty {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  .s02-board .s02-class {
+    color: #c4b5fd;
+  }
+}

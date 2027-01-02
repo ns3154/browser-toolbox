@@ -6,8 +6,10 @@
     <title data-i18n="browserToolbox">Browser Toolbox</title>
     <link rel="stylesheet" href="theme_tokens.css">
     <link rel="stylesheet" href="gesture_editor.css">
-    <link rel="stylesheet" href="tool_settings.css">
+    <link rel="stylesheet" href="popup_layout.css">
     <link rel="stylesheet" href="tools/markdown/template_view.css">
+    <link rel="stylesheet" href="tools/studio/catalog/catalog.css">
+    <link rel="stylesheet" href="tool_settings.css">
     <script src="../lib/i18n.js"></script>
     <script src="../lib/utils.js"></script>
     <script src="../lib/browser_toolbox/configuration_client.js"></script>
@@ -21,6 +23,7 @@
     <script src="../lib/browser_toolbox/command_invocation.js"></script>
     <script src="../lib/browser_toolbox/message_protocol.js"></script>
     <script src="../lib/browser_toolbox/settings_schema.js"></script>
+    <script src="../lib/browser_toolbox/popup_blocks.js"></script>
     <script src="../lib/browser_toolbox/theme.js"></script>
     <script src="../lib/browser_toolbox/regex_safety.js"></script>
     <script src="../lib/browser_toolbox/module_registry.js"></script>
@@ -41,6 +44,9 @@
     <script src="settings_commit_coordinator.js"></script>
     <script src="../lib/browser_toolbox/settings_application_service.js"></script>
     <script src="settings_sections.js"></script>
+    <script src="popup_renderer.js"></script>
+    <script src="popup_layout_builder.js"></script>
+    <script src="../lib/browser_toolbox/tools/tool_catalog.js"></script>
     <script src="tool_settings.js"></script>
     <script src="settings_navigation.js"></script>
     <script src="settings_change_summary.js"></script>
@@ -345,8 +351,8 @@
                   <span aria-hidden="true">·</span>
                   <span class="browser-toolbox-mouse-how-pill is-accent" data-i18n="mouseHoldAndDrag">Hold and drag</span>
                   <small data-i18n="mouseRunGesture">Run a mouse gesture</small>
-                  <a class="browser-toolbox-settings-card-link" href="#toolsOverview"
-                    data-i18n="manageToolMenu">Manage tool menu</a>
+                  <a class="browser-toolbox-settings-card-link" href="?toolsTab=tools#toolsOverview"
+                    data-tools-target="tools" data-i18n="manageToolMenu">Manage tool menu</a>
                 </div>
               </section>
 
@@ -640,84 +646,106 @@
               <span class="browser-toolbox-page-kicker"
                 data-i18n="navToolsAndRendering">Tools &amp; rendering</span>
               <h2 data-i18n="shortcutToolsConfig">Quick tools</h2>
-              <p class="browser-toolbox-note" data-i18n="toolOverviewDescription">
-                Choose the local tools shown in the popup and native selection menu.
-              </p>
             </div>
           </div>
-          <p class="browser-toolbox-note" data-i18n="toolLocalOnly">
-            All tools run locally in this extension page. Page text is passed through a short-lived, one-time session token.
-          </p>
-          <div class="browser-toolbox-tool-overview-toggles">
-            <label class="browser-toolbox-tool-toggle">
-              <input id="tools-enabled" type="checkbox">
-              <span><strong data-i18n="toolEnabled">Enable local tools</strong><small data-i18n="toolEnabledHint">Keep tools available from extension pages.</small></span>
-              <i aria-hidden="true"></i>
-            </label>
-            <label class="browser-toolbox-tool-toggle">
-              <input id="context-menu-enabled" type="checkbox">
-              <span><strong data-i18n="contextMenuEnabled">Enable native context-menu tools</strong><small data-i18n="contextMenuEnabledHint">Show native tool entries when enabled; selected text is passed in when available.</small></span>
-              <i aria-hidden="true"></i>
-            </label>
-            <label class="browser-toolbox-tool-toggle">
-              <input id="smart-selection-enabled" type="checkbox">
-              <span><strong data-i18n="smartSelectionEnabled">Enable smart selection</strong><small data-i18n="smartSelectionEnabledHint">Process selected text locally when explicitly requested.</small></span>
-              <i aria-hidden="true"></i>
-            </label>
-            <label class="browser-toolbox-tool-toggle browser-toolbox-tool-toggle-sub">
-              <input id="smart-selection-context-menu" type="checkbox">
-              <span><strong data-i18n="smartSelectionContextMenu">Show smart selection in the context menu</strong><small data-i18n="smartSelectionContextMenuHint">Requires tools and context-menu tools to be enabled; available for selected text.</small></span>
-              <i aria-hidden="true"></i>
-            </label>
-            <label class="browser-toolbox-tool-toggle">
-              <input id="tool-tab-full-text-search-enabled" type="checkbox">
-              <span><strong data-i18n="tabFullTextSearchEnabled">Enable cross-tab full-text search</strong><small data-i18n="tabFullTextSearchEnabledHint">Read accessible pages in the selected scope only after a search is submitted.</small></span>
-              <i aria-hidden="true"></i>
-            </label>
+
+          <div class="bt-tools-subtabs-bar">
+            <div class="bt-tools-subtabs" role="tablist" aria-label="Quick tools tabs"
+              data-i18n-aria-label="shortcutToolsConfig">
+              <button type="button" role="tab" id="tools-tab-layout" data-tools-tab="layout"
+                aria-selected="true" aria-controls="tools-tabpanel-layout"
+                data-i18n="popupSubtabLayout">Popup layout</button>
+              <button type="button" role="tab" id="tools-tab-tools" data-tools-tab="tools"
+                aria-selected="false" aria-controls="tools-tabpanel-tools" tabindex="-1"
+                data-i18n="popupSubtabTools">Tools &amp; context menu</button>
+              <button type="button" role="tab" id="tools-tab-templates" data-tools-tab="templates"
+                aria-selected="false" aria-controls="tools-tabpanel-templates" tabindex="-1"
+                data-i18n="popupSubtabTemplates">Markdown templates</button>
+            </div>
+            <div id="popup-builder-mode-switch" class="bt-builder-mode-switch" role="group"
+              aria-label="Editor view mode" data-i18n-aria-label="popupEditorViewMode">
+              <button type="button" data-builder-mode="simple" aria-pressed="true"
+                data-i18n="popupModeSimple">Simple list</button>
+              <button type="button" data-builder-mode="table" aria-pressed="false"
+                data-i18n="popupModeTable">Full table</button>
+            </div>
           </div>
-          <div class="browser-toolbox-settings-subcard">
-            <h3 data-i18n="actionTools">Action popup tools</h3>
-            <p id="action-tool-list-description" class="browser-toolbox-note"
-              data-i18n="actionToolsHint">Choose tools to show in the action popup.</p>
-            <div id="action-tool-list" class="browser-toolbox-tool-list"
-              aria-describedby="action-tool-list-description"></div>
-            <p id="action-tool-list-status" class="browser-toolbox-error" role="status"></p>
+
+          <div id="tools-tabpanel-layout" role="tabpanel" aria-labelledby="tools-tab-layout"
+            data-tools-tabpanel="layout">
+            <div id="popup-layout-builder" class="bt-builder-host"></div>
           </div>
-          <div class="browser-toolbox-settings-subcard">
-            <h3 data-i18n="contextMenuTools">Context-menu tools</h3>
-            <p id="context-menu-tool-list-description" class="browser-toolbox-note"
-              data-i18n="contextMenuToolsHint">Choose tools for the native context menu. Selected text is passed in when available.</p>
-            <div id="context-menu-tool-list" class="browser-toolbox-tool-list"
-              aria-describedby="context-menu-tool-list-description"></div>
-            <p id="context-menu-tool-list-status" class="browser-toolbox-error" role="status"></p>
-          </div>
-          <div class="browser-toolbox-settings-subcard">
-            <div class="browser-toolbox-template-card-head">
-              <div>
-                <h3 data-i18n="markdownTemplateManage">Markdown templates</h3>
-                <p class="browser-toolbox-note" data-i18n="markdownTemplateLocalNote">Templates stay on this device and are not included in settings backups. Export them separately.</p>
+
+          <div id="tools-tabpanel-tools" role="tabpanel" aria-labelledby="tools-tab-tools"
+            data-tools-tabpanel="tools" hidden>
+            <div class="browser-toolbox-settings-subcard bt-tools-switch-card">
+              <h3 data-i18n="popupToolSwitchesTitle">Tool switches</h3>
+              <div class="browser-toolbox-tool-overview-toggles">
+                <label class="browser-toolbox-tool-toggle">
+                  <input id="tools-enabled" type="checkbox">
+                  <span><strong data-i18n="toolEnabled">Enable local tools</strong><small data-i18n="toolEnabledHint">Keep tools available from extension pages.</small></span>
+                  <i aria-hidden="true"></i>
+                </label>
+                <label class="browser-toolbox-tool-toggle">
+                  <input id="context-menu-enabled" type="checkbox">
+                  <span><strong data-i18n="contextMenuEnabled">Enable native context-menu tools</strong><small data-i18n="contextMenuEnabledHint">Show native tool entries when enabled; selected text is passed in when available.</small></span>
+                  <i aria-hidden="true"></i>
+                </label>
+                <label class="browser-toolbox-tool-toggle">
+                  <input id="smart-selection-enabled" type="checkbox">
+                  <span><strong data-i18n="smartSelectionEnabled">Enable smart selection</strong><small data-i18n="smartSelectionEnabledHint">Process selected text locally when explicitly requested.</small></span>
+                  <i aria-hidden="true"></i>
+                </label>
+                <label class="browser-toolbox-tool-toggle browser-toolbox-tool-toggle-sub">
+                  <input id="smart-selection-context-menu" type="checkbox">
+                  <span><strong data-i18n="smartSelectionContextMenu">Show smart selection in the context menu</strong><small data-i18n="smartSelectionContextMenuHint">Requires tools and context-menu tools to be enabled; available for selected text.</small></span>
+                  <i aria-hidden="true"></i>
+                </label>
+                <label class="browser-toolbox-tool-toggle">
+                  <input id="tool-tab-full-text-search-enabled" type="checkbox">
+                  <span><strong data-i18n="tabFullTextSearchEnabled">Enable cross-tab full-text search</strong><small data-i18n="tabFullTextSearchEnabledHint">Read accessible pages in the selected scope only after a search is submitted.</small></span>
+                  <i aria-hidden="true"></i>
+                </label>
               </div>
-              <button type="button" id="markdown-template-manage" data-i18n="markdownTemplateManage">Manage Markdown templates</button>
+            </div>
+            <div class="browser-toolbox-settings-subcard">
+              <div class="bt-tools-card-head">
+                <h3 data-i18n="contextMenuTools">Context-menu tools</h3>
+                <span id="context-menu-selected-count" class="browser-toolbox-note"></span>
+              </div>
+              <p id="context-menu-tool-list-description" class="browser-toolbox-visually-hidden"
+                data-i18n="contextMenuToolsHint">Choose tools for the native context menu. Selected text is passed in when available.</p>
+              <div id="context-menu-tool-list" class="browser-toolbox-tool-list"
+                aria-describedby="context-menu-tool-list-description"></div>
+              <p id="context-menu-tool-list-status" class="browser-toolbox-error" role="status"></p>
+            </div>
+            <div class="browser-toolbox-settings-subcard">
+              <div class="browser-toolbox-directory-heading">
+                <h3 data-i18n="toolDirectory">Tool directory</h3>
+                <label class="browser-toolbox-field browser-toolbox-directory-search">
+                  <span class="browser-toolbox-visually-hidden"
+                    data-i18n="toolDirectorySearch">Search tool directory</span>
+                  <input id="browser-tool-directory-search" type="search" autocomplete="off"
+                    data-i18n-placeholder="catalogHint">
+                </label>
+              </div>
+              <div id="browser-tool-directory" class="browser-toolbox-tool-directory"></div>
+              <p id="browser-tool-directory-status" class="browser-toolbox-note" role="status"
+                aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div id="tools-tabpanel-templates" role="tabpanel" aria-labelledby="tools-tab-templates"
+            data-tools-tabpanel="templates" hidden>
+            <div class="browser-toolbox-settings-subcard">
+              <div class="browser-toolbox-template-card-head">
+                <h3 data-i18n="popupSubtabTemplates">Markdown templates</h3>
+                <button type="button" id="markdown-template-manage" aria-controls="markdown-template-settings"
+                  data-i18n="markdownTemplateManage">Manage Markdown templates</button>
+              </div>
+              <p class="browser-toolbox-note" data-i18n="markdownTemplateLocalNote">Templates stay on this device and are not included in settings backups. Export them separately.</p>
             </div>
             <div id="markdown-template-settings"></div>
-          </div>
-          <div class="browser-toolbox-settings-subcard">
-            <div class="browser-toolbox-directory-heading">
-              <div>
-                <h3 data-i18n="toolDirectory">Tool directory</h3>
-                <p class="browser-toolbox-note"
-                  data-i18n="toolDirectoryHint">Every local tool is listed here with its category and entry point.</p>
-              </div>
-              <label class="browser-toolbox-field browser-toolbox-directory-search">
-                <span class="browser-toolbox-visually-hidden"
-                  data-i18n="toolDirectorySearch">Search tool directory</span>
-                <input id="browser-tool-directory-search" type="search" autocomplete="off"
-                  data-i18n-placeholder="toolDirectorySearchHint">
-              </label>
-            </div>
-            <div id="browser-tool-directory" class="browser-toolbox-tool-directory"></div>
-            <p id="browser-tool-directory-status" class="browser-toolbox-note" role="status"
-              aria-live="polite"></p>
           </div>
         </section>
 

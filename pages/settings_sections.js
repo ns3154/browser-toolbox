@@ -17,6 +17,54 @@
     { id: "rulesAndData", labelKey: "navRulesAndData" },
   ]);
 
+  // 搜索只索引静态字段名、别名和当前语言的文案，不读取输入值或用户自定义的积木名。
+  const layout = (selector, ...keys) => ({ tab: "layout", selector, keys });
+  const tools = (selector, ...keys) => ({ tab: "tools", selector, keys });
+  const templates = (selector, ...keys) => ({ tab: "templates", selector, keys });
+  const TOOL_SEARCH_TARGETS = Object.freeze([
+    layout("#tools-tab-layout", "popupSubtabLayout", "actionTools"),
+    layout('[data-preset="developer"]', "popupPresetDeveloper"),
+    layout('[data-preset="geekCompact"]', "popupPresetGeekCompact"),
+    layout('[data-preset="minimal"]', "popupPresetMinimal"),
+    layout('[data-preset="clipper"]', "popupPresetClipper"),
+    layout('[data-builder-mode="simple"]', "popupModeSimple", "popupEditorViewMode"),
+    layout('[data-builder-mode="table"]', "popupModeTable"),
+    layout("input[data-label-block-id]", "popupDisplayNameLabel", "popupUseOriginalName"),
+    layout(".bt-builder-seg-btn", "popupPreferredSize"),
+    layout(".bt-builder-seg-icon-btn", "popupTextAlign", "popupUnifyAlign"),
+    layout(".bt-builder-zone-select", "popupZoneLabel", "popupZoneMain", "popupZoneDrawer"),
+    layout('[data-builder-action="undo"]', "popupUndo"),
+    layout('[data-builder-action="restoreSaved"]', "popupRestoreSaved"),
+    layout('[data-builder-action="restoreDefault"]', "popupRestoreDefault"),
+    tools("#tools-enabled", "popupSubtabTools", "popupToolSwitchesTitle", "toolEnabled",
+      "toolEnabledHint", "toolLocalOnly", "toolOverviewDescription"),
+    tools("#context-menu-enabled", "contextMenuEnabled", "contextMenuEnabledHint"),
+    tools("#context-menu-tool-list input", "contextMenuTools", "contextMenuToolsHint",
+      "toolSelectionLimit"),
+    tools("#smart-selection-enabled", "smartSelection", "smartSelectionEnabled",
+      "smartSelectionEnabledHint", "sel"),
+    tools("#smart-selection-context-menu", "smartSelectionContextMenu", "smartSelectionContextMenuHint"),
+    tools("#tool-tab-full-text-search-enabled", "tabFullTextSearch", "tabFullTextTitle",
+      "tabFullTextAction", "tabFullTextSearchEnabled", "tabFullTextSearchEnabledHint",
+      "smartSelectionLocalSearch", "ft"),
+    tools("#browser-tool-directory-search", "toolDirectory", "toolDirectorySearch",
+      "toolDirectorySearchHint", "toolOpen", "toolTextDiff", "toolCodecTransform",
+      "toolTimeConvert", "toolIdGenerate", "toolPasswordGenerate", "textDiff",
+      "codecTransform", "timeAndId"),
+    templates("#markdown-template-manage", "popupSubtabTemplates", "markdownTemplateManage",
+      "markdownTemplateLocalNote"),
+    // 模板编辑器按需打开。通用字段名只匹配完整名称，避免“站点”等词误命中隐藏的模板字段。
+    ...["select", "name", "tags", "host", "path", "rules", "import"].map((field) => ({
+      ...templates(`[data-template-field="${field}"]`,
+        "markdownTemplate" + field[0].toUpperCase() + field.slice(1)),
+      exact: true,
+    })),
+    ...["Preview", "Save", "Delete", "Export", "ConfirmImport"].map((action) => ({
+      ...templates(`[data-template-action="markdownTemplate${action}"]`, "markdownTemplate" + action),
+      exact: true,
+    })),
+  ]);
+
   const SECTIONS = Object.freeze([
     {
       id: "general",
@@ -143,35 +191,10 @@
       id: "toolsOverview",
       group: "utilityTools",
       labelKey: "shortcutToolsConfig",
+      searchTargets: TOOL_SEARCH_TARGETS,
       searchKeys: [
         "toolsOverview",
-        "actionTools",
-        "contextMenuTools",
-        "toolSelectionLimit",
-        "toolLocalOnly",
-        "toolEnabled",
-        "contextMenuEnabled",
-        "toolDirectory",
-        "toolOverviewDescription",
-        "toolOpen",
-        "smartSelection",
-        "smartSelectionEnabled",
-        "smartSelectionContextMenu",
-        "smartSelectionLocalSearch",
-        "sel",
-        "tabFullTextSearch",
-        "tabFullTextTitle",
-        "tabFullTextAction",
-        "tabFullTextSearchEnabled",
-        "ft",
-        "toolTextDiff",
-        "toolCodecTransform",
-        "toolTimeConvert",
-        "toolIdGenerate",
-        "toolPasswordGenerate",
-        "textDiff",
-        "codecTransform",
-        "timeAndId",
+        ...TOOL_SEARCH_TARGETS.filter((target) => !target.exact).flatMap(({ keys }) => keys),
       ],
     },
     {

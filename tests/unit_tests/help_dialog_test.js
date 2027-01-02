@@ -197,6 +197,17 @@ context("工具箱帮助入口", () => {
 
   should("Firefox 权限提示使用本地化产品名，启动说明不限定浏览器", async () => {
     await testHelper.jsdomStub("pages/action.html");
+    await import("../../lib/browser_toolbox/value_utils.js");
+    await import("../../lib/browser_toolbox/tools/tool_contract.js");
+    await import("../../lib/browser_toolbox/tools/tool_registry.js");
+    await import("../../lib/browser_toolbox/tools/tool_icons.js");
+    await import("../../lib/browser_toolbox/settings_schema.js");
+    await import("../../lib/browser_toolbox/popup_blocks.js");
+    await import("../../pages/popup_renderer.js");
+    globalThis.BrowserToolboxPopupRenderer.renderPopupSurface(
+      document.getElementById("bt-popup-root"),
+      { firefoxPermissionMissing: true, message: (key) => key },
+    );
     const panel = document.querySelector("#firefox-missing-permissions-error");
     const link = panel.querySelector("a[data-i18n=seePermissionsHelp]");
     assert.equal(project + "/blob/main/docs/permissions.md", link.getAttribute("href"));

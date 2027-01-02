@@ -3,7 +3,6 @@
   const registry = globalThis.BrowserToolboxToolRegistry;
   const message = (key) => globalThis.BrowserToolboxI18n?.message(key) || key;
   const groups = Object.freeze([
-    { id: "action-tool-list", path: ["pinnedIds"], source: "action", surface: "popup" },
     {
       id: "context-menu-tool-list",
       path: ["contextMenu", "toolIds"],
@@ -55,58 +54,40 @@
     return label;
   }
 
-  function searchableToolText(descriptor) {
-    return registry.searchTerms(descriptor, message).join(" ").toLocaleLowerCase();
+  function updateContextMenuCount(root = document) {
+    const badge = root.querySelector("#context-menu-selected-count");
+    const container = root.querySelector("#context-menu-tool-list");
+    if (!badge || !container) return;
+    const count = container.querySelectorAll('input[data-tool-group="context-menu-tool-list"]:checked').length;
+    badge.textContent = message("popupSelectedCount").replace("{count}", String(count));
   }
 
-  function createToolDirectoryItem(descriptor) {
-    const item = document.createElement("article");
-    item.className = "browser-toolbox-tool-directory-item";
-    const icon = createToolIcon(descriptor);
-    const copy = document.createElement("span");
-    copy.className = "browser-toolbox-tool-directory-copy";
-    const title = document.createElement("strong");
-    title.textContent = message(descriptor.titleKey);
-    const description = document.createElement("small");
-    description.textContent = message(descriptor.descriptionKey);
-    const id = document.createElement("code");
-    id.textContent = descriptor.id;
-    copy.append(title, description, id);
-    const link = document.createElement("a");
-    link.href = toolPageUrl(descriptor.id);
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.textContent = message("toolOpen");
-    item.append(icon, copy, link);
-    return item;
+  let catalogOptions = {};
+  function bindCatalog(options) {
+    catalogOptions = options;
   }
 
-  function renderDirectory(root = document, query = "") {
+  async function openPageAction(id) {
+    const status = document.querySelector("#browser-tool-directory-status");
+    try {
+      const page = await import("./tools/studio/shared/page/page_source.js");
+      const result = await page.openPageActionFromDirectory(id);
+      if (!result.ok) status.textContent = result.message || message("commandCenterExecuteFailed");
+    } catch {
+      status.textContent = message("commandCenterExecuteFailed");
+    }
+  }
+
+  function renderDirectory(root = document, query) {
     const container = root.querySelector("#browser-tool-directory");
     if (!container) return;
-    const normalized = String(query).trim().toLocaleLowerCase();
-    container.replaceChildren();
-    for (const category of registry.categories) {
-      const descriptors = registry.entries.filter((descriptor) =>
-        descriptor.categoryId === category.id &&
-        (!normalized || searchableToolText(descriptor).includes(normalized))
-      );
-      if (descriptors.length === 0) continue;
-      const group = document.createElement("section");
-      group.className = "browser-toolbox-tool-directory-group";
-      const heading = document.createElement("h4");
-      heading.textContent = message(category.labelKey);
-      const list = document.createElement("div");
-      list.className = "browser-toolbox-tool-directory-list";
-      descriptors.forEach((descriptor) => list.append(createToolDirectoryItem(descriptor)));
-      group.append(heading, list);
-      container.append(group);
-    }
-    const status = root.querySelector("#browser-tool-directory-status");
-    if (status) {
-      const count = container.querySelectorAll(".browser-toolbox-tool-directory-item").length;
-      status.textContent = count > 0 ? `${count} · ${message("toolDirectory")}` : message("toolCatalogNoResults");
-    }
+    const search = root.querySelector("#browser-tool-directory-search");
+    if (search && query !== undefined) search.value = query;
+    if (container.catalog) return container.catalog.refresh();
+    container.catalog = globalThis.BrowserToolboxToolCatalog.mount(container, {
+      mode: "settings", localize: message, onOpen: openPageAction, href: toolPageUrl,
+      search, status: root.querySelector("#browser-tool-directory-status"), ...catalogOptions,
+    });
   }
 
   function renderCapabilitySections(root = document) {
@@ -166,6 +147,7 @@
           const id = input.dataset.toolId;
           const previous = container.browserToolboxToolOrder.filter((item) => item !== id);
           container.browserToolboxToolOrder = input.checked ? [...previous, id] : previous;
+          updateContextMenuCount(root);
         });
       }
       for (const descriptor of registry.list({ source: group.source, surface: group.surface })) {
@@ -173,9 +155,30 @@
         const input = row.querySelector("input");
         input.checked = selected.has(descriptor.id);
         container.append(row);
+        if (["curl.convert", "log.view", "sql.restore", "data.mask"].includes(descriptor.id)) {
+          const manual = document.createElement("a");
+          manual.href = toolPageUrl(descriptor.id);
+          manual.target = "_blank";
+          manual.rel = "noopener";
+          manual.textContent = message("catalogManual");
+          manual.className = "bt-manual-input";
+          manual.setAttribute("aria-label", message(descriptor.titleKey) + " · " + manual.textContent);
+          const wrap = document.createElement("div");
+          wrap.className = "bt-sensitive-option";
+          wrap.append(row, manual);
+          container.append(wrap);
+          input.addEventListener("click", (event) => {
+            if (input.checked && !globalThis.confirm(message("catalogSelectionWarning"))) {
+              event.preventDefault();
+              manual.focus();
+            }
+          });
+        }
       }
     }
-    renderDirectory(root);
+    updateContextMenuCount(root);
+    const directorySearch = root.querySelector("#browser-tool-directory-search");
+    renderDirectory(root, directorySearch?.value);
     renderCapabilitySections(root);
     const templateButton = root.querySelector("#markdown-template-manage");
     if (templateButton && !templateButton.dataset.bound) {
@@ -192,12 +195,15 @@
         }
       });
     }
-    const directorySearch = root.querySelector("#browser-tool-directory-search");
     if (directorySearch && directorySearch.dataset.bound !== "true") {
       directorySearch.dataset.bound = "true";
-      directorySearch.addEventListener("input", (event) => {
-        renderDirectory(root, event.target.value);
+      const icon = globalThis.BrowserToolboxToolIcons?.createIcon("search", {
+        className: "browser-toolbox-directory-search-icon",
       });
+      if (icon) directorySearch.after(icon);
+      // 目录筛选只影响列表，不进入设置页的全局草稿。
+      directorySearch.addEventListener("input", (event) => event.stopPropagation());
+      directorySearch.addEventListener("change", (event) => event.stopPropagation());
     }
     return settings;
   }
@@ -227,7 +233,7 @@
       );
       const checkedSet = new Set(checked);
       const ordered = (container.browserToolboxToolOrder || readPath(settings.tools, group.path) || [])
-        .filter((id) => checkedSet.has(id));
+        .filter((id) => checkedSet.has(id) || (registry.has(id) && !registry.isActive(id)));
       const seen = new Set(ordered);
       writePath(settings.tools, group.path, [...ordered, ...checked.filter((id) => !seen.has(id))]);
     }
@@ -264,6 +270,8 @@
     writeForm,
     bindLimitFeedback,
     renderDirectory,
+    bindCatalog,
     renderCapabilitySections,
+    updateContextMenuCount,
   });
 })();

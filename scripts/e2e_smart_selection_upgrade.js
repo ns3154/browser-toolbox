@@ -214,7 +214,7 @@ async function verify(worker, before, phase) {
       JSON.stringify(canonical(left)) === JSON.stringify(canonical(right));
     const restored = structuredClone(view.toolboxSource.value);
     if (
-      restored.schemaVersion !== 11 ||
+      restored.schemaVersion !== 12 ||
       !equal(restored.tools.smartSelection, { enabled: true, contextMenu: true })
     ) {
       throw new Error(`${phase} 智能划词默认设置不符`);
@@ -281,7 +281,7 @@ async function verifyQuotaUpgrade(released, bytes) {
         intact: equal(sync, original),
         backup: equal(local[keys.legacyBackup], original),
         bytes: await chrome.storage.sync.getBytesInUse(keys.toolbox),
-        saved: (sync || local[keys.toolbox])?.schemaVersion === 11 &&
+        saved: (sync || local[keys.toolbox])?.schemaVersion === 12 &&
           equal(sync || local[keys.toolbox], view.toolboxSource.value),
         noteLength: view.toolboxSource.value.siteRules.at(-1).notes.length,
         local: !sync && local[keys.toolbox]?.general.browserSyncEnabled === false,
@@ -318,7 +318,7 @@ async function verifyQuotaUpgrade(released, bytes) {
   }
   assert(await warning(page) === blocked, "升级容量提示与实际状态不符");
   if (shorten) {
-    // 只减一字节，恰好容纳 v11。
+    // 只减一字节，恰好容纳 v12。
     await worker.evaluate(async () => {
       const writer = globalThis.BrowserToolboxConfigurationWriterInstance;
       const before = (await writer.read()).toolboxSource.value;
@@ -427,7 +427,7 @@ async function verifyRollbackRoundTrip(scenario) {
       return;
     }
     const toolbox = view.toolboxSource.value;
-    if (preview.code || toolbox.schemaVersion !== 11 ||
+    if (preview.code || toolbox.schemaVersion !== 12 ||
       !toolbox.tools.contextMenu.toolIds.includes("page.markdown") ||
       toolbox.tools.smartSelection?.enabled !== false ||
       toolbox.tools.smartSelection?.contextMenu !== false ||
@@ -441,7 +441,7 @@ async function verifyRollbackRoundTrip(scenario) {
     if (scenario === "unchanged" && (sync.browserToolboxSettings?.schemaVersion !== 9 || !marker)) {
       throw new Error("未编辑时兼容回退准备被自动撤销");
     }
-    if (scenario === "edited" && (sync.browserToolboxSettings?.schemaVersion !== 11 || marker)) {
+    if (scenario === "edited" && (sync.browserToolboxSettings?.schemaVersion !== 12 || marker)) {
       throw new Error("旧版修改后未正常升级或残留兼容标记");
     }
     await writer.commit({ legacyPatch: { scrollStepSize: 83 } });
@@ -493,7 +493,7 @@ async function verifyActualV10Upgrade(v10) {
       : value;
     const equal = (left, right) => JSON.stringify(canonical(left)) === JSON.stringify(canonical(right));
     const original = structuredClone(view.toolboxSource.value);
-    if (original.schemaVersion !== 11 || original.tools.tabFullTextSearch?.enabled !== true) {
+    if (original.schemaVersion !== 12 || original.tools.tabFullTextSearch?.enabled !== true) {
       throw new Error("v10 升级后全文搜索默认设置不符");
     }
     original.schemaVersion = 10;
@@ -553,7 +553,7 @@ async function verifyActualV10Upgrade(v10) {
   await recovered.evaluate(async () => {
     const writer = globalThis.BrowserToolboxConfigurationWriterInstance;
     const view = await writer.read();
-    if ((await writer.preview()).code || view.toolboxSource.value.schemaVersion !== 11 ||
+    if ((await writer.preview()).code || view.toolboxSource.value.schemaVersion !== 12 ||
       view.toolboxSource.value.tools.smartSelection?.enabled !== false ||
       view.toolboxSource.value.tools.tabFullTextSearch?.enabled !== false ||
       view.toolboxSource.value.tools.futureSection?.marker !== "keep" ||

@@ -4,12 +4,10 @@ import assert from "node:assert/strict";
 import vm from "node:vm";
 import { JSDOM } from "jsdom";
 
-globalThis.BrowserToolboxToolRegistry = {
-  DEFAULT_CONTEXT_MENU_TOOL_IDS: ["json.format"],
-  validateToolIds: (ids) => Array.isArray(ids),
-  get: (id) => ({ id, titleKey: id, allowedSources: ["selection"], inputMode: "single" }),
-  list: () => [{ id: "json.format", titleKey: "json.format" }],
-};
+// 与生产菜单共用激活状态、选区能力及旧配置校验，避免手写注册表漏掉新契约。
+import "../../lib/browser_toolbox/tools/tool_contract.js";
+import "../../lib/browser_toolbox/tools/tool_registry.js";
+
 globalThis.chrome = {
   runtime: { id: "test", getURL: (path) => `chrome-extension://test/${path}` },
 };
@@ -133,6 +131,28 @@ Deno.test("单父菜单保留选区工具，格式仅在可安全识别的普通
   assert.equal(state.reads, 1);
   assert.ok(state.updates.at(-2).title.includes("Markdown"));
   assert.ok(state.refreshes >= 2);
+});
+
+Deno.test("单父菜单按原顺序保留旧配置，新增代码美化须显式勾选", async () => {
+  const { state, manager } = menuFixture();
+  const legacy = ["codec.transform", "text.diff", "json.format"];
+  for (const ids of [legacy, [], ["code.format", ...legacy], legacy]) {
+    state.settings.tools.contextMenu.toolIds = [...ids];
+    const before = structuredClone(state.settings);
+    assert.equal(await manager.reconcile(), true);
+    const roots = state.created.filter((entry) => !entry.parentId);
+    assert.equal(roots.length, 1);
+    const configured = state.created.filter((entry) =>
+      entry.id.startsWith("browser-toolbox.configured-tool.")
+    );
+    assert.deepEqual(
+      configured.map((entry) => entry.id),
+      ids.map((id) => "browser-toolbox.configured-tool." + id),
+    );
+    assert(configured.every((entry) => entry.parentId === roots[0].id));
+    assert(state.created.some((entry) => entry.id === "browser-toolbox.tool.code.format"));
+    assert.deepEqual(state.settings, before);
+  }
 });
 
 Deno.test("同址不同文字只使用本次回执，当前页与同址链接明确区分", async () => {

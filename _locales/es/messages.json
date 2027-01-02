@@ -8274,6 +8274,15 @@
   "pageImagesPickerDownloadPng": {
     "message": "Descargar un PNG"
   },
+  "pageImagesPickerDownloadOriginal": {
+    "message": "Descargar original"
+  },
+  "pageImagesRemoteFetch": {
+    "message": "Original de origen cruzado (obtener al hacer clic)"
+  },
+  "pageImagesRemoteHighRes": {
+    "message": "Original de alta resolución disponible"
+  },
   "pageImagesPickerPngRequested": {
     "message": "Se solicitó la descarga del PNG."
   },
@@ -8298,5 +8307,5774 @@
   "onboardingDragMac": {
     "message": "Pulsa ? para ver la ayuda del teclado. Mantén Opción (⌥) al arrastrar para usar el comportamiento nativo del navegador.",
     "description": "平台修饰键显示"
+  },
+  "popupShortCodec": {
+    "message": "Códec"
+  },
+  "popupShortTime": {
+    "message": "Hora"
+  },
+  "popupShortDiff": {
+    "message": "Diff"
+  },
+  "popupShortConfig": {
+    "message": "YAML"
+  },
+  "popupShortId": {
+    "message": "UUID"
+  },
+  "popupShortQr": {
+    "message": "QR"
+  },
+  "popupShortTabs": {
+    "message": "Pestañas"
+  },
+  "popupShortFullText": {
+    "message": "Texto"
+  },
+  "popupPresetDeveloper": {
+    "message": "Desarrollador"
+  },
+  "popupPresetGeekCompact": {
+    "message": "Compacto 3 col"
+  },
+  "popupPresetMinimal": {
+    "message": "Mínimo"
+  },
+  "popupPresetClipper": {
+    "message": "Recortador"
+  },
+  "popupPresetRecommended": {
+    "message": "Recomendado"
+  },
+  "popupBlockHelp": {
+    "message": "Ayuda de teclado"
+  },
+  "popupBlockHelpDesc": {
+    "message": "Mostrar la referencia de atajos de teclado."
+  },
+  "popupBlockTabsDesc": {
+    "message": "Explorar, buscar y organizar pestañas."
+  },
+  "popupBlockFullTextDesc": {
+    "message": "Buscar texto en las pestañas accesibles."
+  },
+  "popupBlockCommandCenterDesc": {
+    "message": "Buscar y ejecutar comandos o herramientas."
+  },
+  "popupBlockPageTablesDesc": {
+    "message": "Extraer tablas de la página actual."
+  },
+  "popupBlockPageImagesDesc": {
+    "message": "Extraer imágenes de la página actual."
+  },
+  "popupBlockPageHighlightDesc": {
+    "message": "Resaltar palabras clave en la página actual."
+  },
+  "popupBlockModules": {
+    "message": "Interruptores temporales"
+  },
+  "popupBlockModulesDesc": {
+    "message": "Alternar cuatro módulos solo durante esta sesión."
+  },
+  "popupBlockLinkCopy": {
+    "message": "Copia y vista previa"
+  },
+  "popupBlockLinkCopyDesc": {
+    "message": "Copiar o previsualizar el enlace actual."
+  },
+  "popupModulesTitle": {
+    "message": "Temporal"
+  },
+  "popupModuleKeyboard": {
+    "message": "Teclado"
+  },
+  "popupLinkResetShort": {
+    "message": "Restablecer"
+  },
+  "popupLinkCopyShort": {
+    "message": "Copiar"
+  },
+  "popupSiteShortLabel": {
+    "message": "Sitio"
+  },
+  "popupSiteEnableAria": {
+    "message": "Activar en este sitio"
+  },
+  "popupSiteToggleHint": {
+    "message": "Persiste al guardar; las reglas específicas tienen prioridad."
+  },
+  "popupManageRules": {
+    "message": "Gestionar reglas"
+  },
+  "popupManageSiteRules": {
+    "message": "Gestionar reglas del sitio"
+  },
+  "popupCustomizeLayout": {
+    "message": "Personalizar diseño"
+  },
+  "popupRestrictedHostLabel": {
+    "message": "Página del navegador"
+  },
+  "popupPageRestricted": {
+    "message": "No se permite el acceso en esta página"
+  },
+  "popupAllSitesPaused": {
+    "message": "Pausado en todos los sitios"
+  },
+  "popupGlobalDisabledBanner": {
+    "message": "Desactivado para todos los sitios. Actívalo en Ajustes."
+  },
+  "popupConfirmRestoreRequired": {
+    "message": "Confirma la restauración en reglas del sitio"
+  },
+  "popupSeparateRulesExist": {
+    "message": "Existen reglas específicas"
+  },
+  "popupViewDetails": {
+    "message": "Detalles"
+  },
+  "popupRulesMatchedCurrent": {
+    "message": "Coinciden en esta página:"
+  },
+  "popupRulesOtherSameOrigin": {
+    "message": "Otras reglas del origen:"
+  },
+  "popupSiteDisabledBanner": {
+    "message": "Desactivado en este sitio"
+  },
+  "popupPartialSessionBanner": {
+    "message": "Algunos módulos ajustados en esta sesión"
+  },
+  "popupViewAdjustments": {
+    "message": "Ver"
+  },
+  "popupRestoreSessionHint": {
+    "message": "Restaurar borra todos los ajustes temporales de la sesión"
+  },
+  "popupMoreCount": {
+    "message": "Más ({count})"
+  },
+  "popupAddCommonActions": {
+    "message": "Añadir acciones rápidas"
+  },
+  "popupSettingsShort": {
+    "message": "Ajustes"
+  },
+  "popupToolsDisabledReason": {
+    "message": "Las herramientas están desactivadas"
+  },
+  "popupSyncQuotaFailed": {
+    "message": "No guardado: cuota de sincronización agotada"
+  },
+  "popupSiteConflictReload": {
+    "message": "Las reglas cambiaron; recarga e inténtalo de nuevo"
+  },
+  "popupSiteSaveFailed": {
+    "message": "Error al guardar; se conserva el estado anterior"
+  },
+  "popupLivePreview": {
+    "message": "Vista previa"
+  },
+  "popupSubtabLayout": {
+    "message": "Diseño emergente"
+  },
+  "popupSubtabTools": {
+    "message": "Herramientas y menú"
+  },
+  "popupSubtabTemplates": {
+    "message": "Plantillas Markdown"
+  },
+  "popupEditorViewMode": {
+    "message": "Modo de edición"
+  },
+  "popupModeSimple": {
+    "message": "Lista simple"
+  },
+  "popupModeTable": {
+    "message": "Tabla completa"
+  },
+  "popupToolSwitchesTitle": {
+    "message": "Interruptores de herramientas"
+  },
+  "popupSelectedCount": {
+    "message": "{count} seleccionados"
+  },
+  "popupSizeS": {
+    "message": "P"
+  },
+  "popupSizeM": {
+    "message": "M"
+  },
+  "popupSizeL": {
+    "message": "G"
+  },
+  "popupAlignLeft": {
+    "message": "Alinear izquierda"
+  },
+  "popupAlignCenter": {
+    "message": "Centrar"
+  },
+  "popupAlignRight": {
+    "message": "Alinear derecha"
+  },
+  "popupUndo": {
+    "message": "Deshacer"
+  },
+  "popupUndoDone": {
+    "message": "Se deshizo el último cambio"
+  },
+  "popupRestoreSaved": {
+    "message": "Revertir"
+  },
+  "popupRestoredSaved": {
+    "message": "Se restauró el diseño guardado"
+  },
+  "popupRestoreDefault": {
+    "message": "Restablecer"
+  },
+  "popupRestoredDefault": {
+    "message": "Borrador restablecido (se puede deshacer)"
+  },
+  "popupZoneMain": {
+    "message": "Principal"
+  },
+  "popupZoneDrawer": {
+    "message": "Cajón"
+  },
+  "popupZoneLabel": {
+    "message": "Zona"
+  },
+  "popupRowCount": {
+    "message": "{count} filas"
+  },
+  "popupUnifyAlign": {
+    "message": "Alinear todo"
+  },
+  "popupDisplayNameLabel": {
+    "message": "Etiqueta"
+  },
+  "popupUseOriginalName": {
+    "message": "Nombre original"
+  },
+  "popupPreferredSize": {
+    "message": "Tamaño preferido"
+  },
+  "popupActualColsPreferred": {
+    "message": "Real {actual}/6 columnas (preferido)"
+  },
+  "popupActualColsExpanded": {
+    "message": "Real {actual}/6 columnas (autocompletado)"
+  },
+  "popupTextAlign": {
+    "message": "Alineación"
+  },
+  "popupCompositeFixedHint": {
+    "message": "Los bloques compuestos ocupan toda la fila."
+  },
+  "popupFixedStyle": {
+    "message": "Estilo fijo"
+  },
+  "popupFullRowFixed": {
+    "message": "G · Fila"
+  },
+  "popupFixed": {
+    "message": "Fijo"
+  },
+  "popupColName": {
+    "message": "Nombre"
+  },
+  "popupColAlign": {
+    "message": "Alinear"
+  },
+  "popupColSortRemove": {
+    "message": "Orden y quitar"
+  },
+  "popupRemoveBlock": {
+    "message": "Quitar"
+  },
+  "popupLibraryTitle": {
+    "message": "Disponibles"
+  },
+  "popupLibraryAddHint": {
+    "message": "+ añade al principal; menú al cajón"
+  },
+  "popupLibraryEmpty": {
+    "message": "Todos los bloques están colocados"
+  },
+  "popupLibraryTools": {
+    "message": "Herramientas"
+  },
+  "popupLibraryOthers": {
+    "message": "Espacio y compuestos"
+  },
+  "popupAddToMain": {
+    "message": "Añadir al principal"
+  },
+  "popupAddToDrawer": {
+    "message": "Añadir al cajón"
+  },
+  "popupMainEmptyHint": {
+    "message": "La sección principal está vacía."
+  },
+  "popupDrawerEmpty": {
+    "message": "Sin elementos"
+  },
+  "popupExpandEdit": {
+    "message": "Editar"
+  },
+  "popupCollapseDrawer": {
+    "message": "Contraer cajón"
+  },
+  "popupExpandDrawer": {
+    "message": "Expandir cajón"
+  },
+  "popupBuilderFootnote": {
+    "message": "Las filas se rellenan automáticamente hasta 6 columnas."
+  },
+  "popupPreviewCollapsed": {
+    "message": "Contraído"
+  },
+  "popupPreviewClickHint": {
+    "message": "Pulsa un bloque para ubicarlo; no ejecuta acciones"
+  },
+  "popupPreviewLocated": {
+    "message": "Ubicado en {zone} #{index}"
+  },
+  "popupCustomBadge": {
+    "message": "Personalizado"
+  },
+  "popupCustomLayoutLabel": {
+    "message": "Diseño personalizado"
+  },
+  "popupChoosePreset": {
+    "message": "Preajustes"
+  },
+  "popupBasedOnModified": {
+    "message": "Basado en {preset}, {count} cambios"
+  },
+  "popupSaveToTakeEffect": {
+    "message": "Se aplica tras guardar en la próxima apertura"
+  },
+  "popupPendingSaveTitle": {
+    "message": "Listo para guardar"
+  },
+  "popupOnlyLayoutChanged": {
+    "message": "Solo cambió el diseño"
+  },
+  "popupSyncUsageLabel": {
+    "message": "Uso de sincronización"
+  },
+  "popupSyncQuotaRemaining": {
+    "message": "Quedan {remaining} bytes de cuota"
+  },
+  "popupSyncQuotaOver": {
+    "message": "Cuota excedida en {over} bytes"
+  },
+  "popupSyncQuotaHint": {
+    "message": "Aún puedes guardar; nombres largos pueden superar el límite."
+  },
+  "popupSyncQuotaExceededTitle": {
+    "message": "Cuota de sincronización insuficiente"
+  },
+  "popupCheckDisplayNames": {
+    "message": "Revisar etiquetas"
+  },
+  "popupOpenSyncSettings": {
+    "message": "Ajustes de sincronización"
+  },
+  "popupLabelControlCharsError": {
+    "message": "La etiqueta no puede contener caracteres de control"
+  },
+  "popupLabelComposingError": {
+    "message": "Termina de escribir el nombre antes de guardar."
+  },
+  "popupLabelTooLongError": {
+    "message": "Máximo {max} caracteres"
+  },
+  "popupMismatchTitle": {
+    "message": "El diseño difiere de las herramientas fijadas"
+  },
+  "popupMismatchDesc": {
+    "message": "Se mantienen ambos valores. Elige cuál aplicar."
+  },
+  "popupAdoptCurrentLayout": {
+    "message": "Usar diseño actual"
+  },
+  "popupRebuildFromPinned": {
+    "message": "Reconstruir"
+  },
+  "popupCorruptTitle": {
+    "message": "Diseño no reconocido"
+  },
+  "popupCorruptDesc": {
+    "message": "Edición en pausa. La configuración original sigue intacta."
+  },
+  "popupViewErrorFields": {
+    "message": "Ver campos"
+  },
+  "popupOpenRecovery": {
+    "message": "Recuperación"
+  },
+  "popupConflictTitle": {
+    "message": "Los ajustes cambiaron en otro lugar"
+  },
+  "popupConflictDesc": {
+    "message": "No guardado. Revisa los conflictos antes de recargar."
+  },
+  "popupViewChanges": {
+    "message": "Ver cambios"
+  },
+  "popupReloadSettings": {
+    "message": "Recargar"
+  },
+  "popupReviewMatchedSourceHint": {
+    "message": "Comprobado en memoria con la pestaña de origen (solo lectura)."
+  },
+  "popupReviewOriginOnlyHint": {
+    "message": "No se pudo verificar la página de origen. Solo se muestran las reglas de todo el sitio."
+  },
+  "popupReviewMatchedBadge": {
+    "message": "Coincide"
+  },
+  "popupReviewSameOriginBadge": {
+    "message": "Mismo origen"
+  },
+  "popupDrawerCollapseShort": {
+    "message": "Contraer"
+  },
+  "toolMarkdownEdit": {
+    "message": "Editor de Markdown"
+  },
+  "toolMarkdownEditDescription": {
+    "message": "Escribe y previsualiza un documento y descárgalo como .md"
+  },
+  "toolMarkdownEditKeywords": {
+    "message": "Markdown MD escribir notas editar vista previa documento lista"
+  },
+  "toolCodeFormat": {
+    "message": "Formateador de código"
+  },
+  "toolCodeFormatDescription": {
+    "message": "Formatea JavaScript, CSS, Java, XML y SQL"
+  },
+  "toolCodeFormatKeywords": {
+    "message": "formato código formatear sangría JavaScript JS CSS Java XML MySQL SQL"
+  },
+  "studio01Untitled": {
+    "message": "Sin título.md"
+  },
+  "studio01Name": {
+    "message": "Nombre del documento"
+  },
+  "studio01Dirty": {
+    "message": "Sin guardar"
+  },
+  "studio01Source": {
+    "message": "Solo código"
+  },
+  "studio01Preview": {
+    "message": "Solo vista previa"
+  },
+  "studio01Split": {
+    "message": "Dos paneles"
+  },
+  "studio01Mode": {
+    "message": "Vista"
+  },
+  "studio01Sync": {
+    "message": "Sincronizar desplazamiento"
+  },
+  "studio01Hint": {
+    "message": "Escribe Markdown, pega texto o arrastra un archivo .md…"
+  },
+  "studio01Live": {
+    "message": "Vista previa en vivo"
+  },
+  "studio01Import": {
+    "message": "Importar .md"
+  },
+  "studio01ImportLocal": {
+    "message": "Abrir .md local"
+  },
+  "studio01Paste": {
+    "message": "Pegar contenido"
+  },
+  "studio01PasteHint": {
+    "message": "Pulsa Ctrl+V o ⌘V en el editor"
+  },
+  "studio01CopySource": {
+    "message": "Copiar código"
+  },
+  "studio01Copy": {
+    "message": "Copiar"
+  },
+  "studio01Copied": {
+    "message": "✓ Copiado"
+  },
+  "studio01Download": {
+    "message": "Descargar .md"
+  },
+  "studio01Undo": {
+    "message": "Deshacer"
+  },
+  "studio01Redo": {
+    "message": "Rehacer"
+  },
+  "studio01Heading": {
+    "message": "Título"
+  },
+  "studio01Bold": {
+    "message": "Negrita"
+  },
+  "studio01Italic": {
+    "message": "Cursiva"
+  },
+  "studio01Quote": {
+    "message": "Cita"
+  },
+  "studio01List": {
+    "message": "Lista"
+  },
+  "studio01Number": {
+    "message": "Lista numerada"
+  },
+  "studio01Task": {
+    "message": "Lista de tareas"
+  },
+  "studio01Link": {
+    "message": "Enlace"
+  },
+  "studio01Image": {
+    "message": "Imagen"
+  },
+  "studio01Table": {
+    "message": "Tabla"
+  },
+  "studio01Rule": {
+    "message": "Separador"
+  },
+  "studio01Code": {
+    "message": "Bloque de código"
+  },
+  "studio01Clear": {
+    "message": "Vaciar"
+  },
+  "studio01Position": {
+    "message": "Línea {line}, columna {column}"
+  },
+  "studio01Totals": {
+    "message": "{lines} líneas · {chars} caracteres con espacios y saltos"
+  },
+  "studio01Pending": {
+    "message": "Vista previa pendiente"
+  },
+  "studio01Updated": {
+    "message": "Vista previa actualizada"
+  },
+  "studio01Plain": {
+    "message": "Código largo mostrado sin formato"
+  },
+  "studio01PreviewLimit": {
+    "message": "Límite de vista previa. Puedes editar y descargar el código."
+  },
+  "studio01Inserted": {
+    "message": "Insertadas líneas {first}–{last} de {origin} · {count} caracteres"
+  },
+  "studio01Moved": {
+    "message": "La línea {old} pasó a la {next}."
+  },
+  "studio01UndoInsert": {
+    "message": "Deshacer inserción"
+  },
+  "studio01Limit": {
+    "message": "Límite superado. Divide el texto. Se conserva el original."
+  },
+  "studio01Started": {
+    "message": "Descarga iniciada. Comprueba el archivo."
+  },
+  "studio01Failed": {
+    "message": "Error de descarga. Reintenta o copia el código."
+  },
+  "studio01Invalid": {
+    "message": "Elige un archivo .md válido en UTF-8"
+  },
+  "studio01ReplaceTitle": {
+    "message": "¿Reemplazar el documento por «{incoming}»?"
+  },
+  "studio01ReplaceConfirm": {
+    "message": "Reemplazar"
+  },
+  "studio01ClearTitle": {
+    "message": "¿Vaciar {lines} líneas?"
+  },
+  "studio01ClearConfirm": {
+    "message": "Vaciar documento"
+  },
+  "studio01LeaveTitle": {
+    "message": "¿Volver al catálogo de herramientas?"
+  },
+  "studio01LeaveConfirm": {
+    "message": "Salir del editor"
+  },
+  "studio01Guard": {
+    "message": "«{title}» tiene {lines} líneas y {chars} caracteres. Descarga y verifica el original. El navegador controla los avisos al cerrar."
+  },
+  "studio01Incoming": {
+    "message": "Vista del nuevo documento ({lines} líneas · {chars} caracteres) {sample}"
+  },
+  "studio01Send": {
+    "message": "Abrir en el editor Markdown"
+  },
+  "studio01Reading": {
+    "message": "Página a Markdown · Rango de lectura"
+  },
+  "studio02Source": {
+    "message": "Código original"
+  },
+  "studio02Compare": {
+    "message": "Se conserva el original"
+  },
+  "studio02Result": {
+    "message": "Código formateado"
+  },
+  "studio02Placeholder": {
+    "message": "Escribe o pega código aquí"
+  },
+  "studio02Local": {
+    "message": "Solo local · No se ejecuta código"
+  },
+  "studio02Language": {
+    "message": "Lenguaje"
+  },
+  "studio02Auto": {
+    "message": "Auto"
+  },
+  "studio02Indent": {
+    "message": "Sangría"
+  },
+  "studio02Spaces": {
+    "message": "{n} espacios"
+  },
+  "studio02Case": {
+    "message": "Mayúsculas y minúsculas"
+  },
+  "studio02Upper": {
+    "message": "Mayúsculas"
+  },
+  "studio02Lower": {
+    "message": "Minúsculas"
+  },
+  "studio02Keep": {
+    "message": "Conservar"
+  },
+  "studio02Terminate": {
+    "message": "Añadir punto y coma"
+  },
+  "studio02Automatic": {
+    "message": "Formato automático"
+  },
+  "studio02Format": {
+    "message": "Formatear"
+  },
+  "studio02Stop": {
+    "message": "Detener"
+  },
+  "studio02Wrap": {
+    "message": "Ajustar líneas"
+  },
+  "studio02Copy": {
+    "message": "Copiar resultado"
+  },
+  "studio02CopyCount": {
+    "message": "Copiar resultado ({n} car.)"
+  },
+  "studio02CopyFailed": {
+    "message": "No se pudo copiar. Copia la selección o descarga el archivo."
+  },
+  "studio02Download": {
+    "message": "Descargar"
+  },
+  "studio02DownloadFailed": {
+    "message": "No se inició la descarga. Reintenta o copia manualmente."
+  },
+  "studio02Replace": {
+    "message": "{name} modificará el original. Puedes descargar una copia antes."
+  },
+  "studio02Import": {
+    "message": "Importar"
+  },
+  "studio02ReadFailed": {
+    "message": "Error de lectura. Revisa el tamaño y la codificación UTF-8."
+  },
+  "studio02Paste": {
+    "message": "Pegar"
+  },
+  "studio02ManualPaste": {
+    "message": "Pega manualmente en el editor."
+  },
+  "studio02Undo": {
+    "message": "Deshacer"
+  },
+  "studio02Redo": {
+    "message": "Rehacer"
+  },
+  "studio02Clear": {
+    "message": "Vaciar"
+  },
+  "studio02More": {
+    "message": "Más"
+  },
+  "studio02Draft": {
+    "message": "Descargar original"
+  },
+  "studio02Counts": {
+    "message": "{lines} líneas / {n} car."
+  },
+  "studio02Stale": {
+    "message": "Resultado anterior obsoleto"
+  },
+  "studio02Again": {
+    "message": "Volver a formatear"
+  },
+  "studio02Hint": {
+    "message": "Pega un método Java. Se conservan los comentarios."
+  },
+  "studio02OnlyCode": {
+    "message": "Solo se copian código y comentarios"
+  },
+  "studio02Large": {
+    "message": "Texto grande · Formato manual"
+  },
+  "studio02Pending": {
+    "message": "Pendiente de formatear"
+  },
+  "studio02Locate": {
+    "message": "Ir al error"
+  },
+  "studio02Python": {
+    "message": "Ejemplo de solicitud Python"
+  },
+  "studio02PythonOnly": {
+    "message": "Solo se aceptan ejemplos Python sin editar con marcadores de cURL. Vuelve a generarlo en el origen."
+  },
+  "studio02Method": {
+    "message": "Método aislado"
+  },
+  "studio02Detected": {
+    "message": "Detectado {lang}"
+  },
+  "studio02Comments": {
+    "message": "Comentarios conservados"
+  },
+  "studio02Unsure": {
+    "message": "Lenguaje incierto. Se usa {lang}. Puedes cambiarlo."
+  },
+  "studio02Choose": {
+    "message": "Usar {lang}"
+  },
+  "studio02Done": {
+    "message": "✓ Formateado ({lang})"
+  },
+  "studio02Confirm": {
+    "message": "El original supera 5 MiB. Puede tardar."
+  },
+  "studio02Busy": {
+    "message": "Comprobando y formateando…"
+  },
+  "studio02Timeout": {
+    "message": "Tiempo agotado. Acorta el texto y reintenta."
+  },
+  "studio02Failed": {
+    "message": "Formateador no disponible. Reintenta."
+  },
+  "studio02Stopped": {
+    "message": "Detenido. Se conserva el original."
+  },
+  "studio02Missing": {
+    "message": "Línea {line}, columna {column}. Añade </{expected}> antes de </{actual}>."
+  },
+  "studio02Unclosed": {
+    "message": "Línea {line}, columna {column}. Falta </{expected}>."
+  },
+  "studio02Limit": {
+    "message": "Se excedió el límite de tamaño, profundidad o procesamiento. Reduce la entrada."
+  },
+  "studio02Invalid": {
+    "message": "No se puede formatear con seguridad. Revisa el lenguaje, las comillas y los paréntesis. Se conserva el original."
+  },
+  "studio02Selection": {
+    "message": "Desde la selección de la página"
+  },
+  "studio02Batch": {
+    "message": "Desde texto por lotes · SQL"
+  },
+  "studio02Restore": {
+    "message": "Desde la reconstrucción SQL"
+  },
+  "studio02Curl": {
+    "message": "Desde cURL · Ejemplo con marcadores"
+  },
+  "studio02Split": {
+    "message": "Ajustar ancho del original y el resultado"
+  },
+  "studio02Horizontal": {
+    "message": "Texto largo · Solo desplazamiento horizontal"
+  },
+  "studio04pattern": {
+    "message": "Expresión"
+  },
+  "studio04sample": {
+    "message": "Texto de prueba (pega aquí)"
+  },
+  "studio04replacement": {
+    "message": "Reemplazar por"
+  },
+  "studio04Run": {
+    "message": "Volver a buscar"
+  },
+  "studio04Stop": {
+    "message": "Detener"
+  },
+  "studio04Undo": {
+    "message": "Deshacer"
+  },
+  "studio04Redo": {
+    "message": "Rehacer"
+  },
+  "studio04Clear": {
+    "message": "Vaciar"
+  },
+  "studio04ClearMessage": {
+    "message": "¿Vaciar la expresión, el texto y el reemplazo?"
+  },
+  "studio04Import": {
+    "message": "Importar texto"
+  },
+  "studio04ImportMessage": {
+    "message": "¿Reemplazar el texto de prueba por {name}?"
+  },
+  "studio04Download": {
+    "message": "Descargar borrador"
+  },
+  "studio04Limit": {
+    "message": "Limita la entrada a 2 MiB y la expresión a 2048 unidades UTF-16"
+  },
+  "studio04ReadError": {
+    "message": "No se pudo leer. Usa texto UTF-8."
+  },
+  "studio04Edit": {
+    "message": "Editar"
+  },
+  "studio04Local": {
+    "message": "Solo local · Puedes detener la búsqueda"
+  },
+  "studio04Fix": {
+    "message": "Añadir )"
+  },
+  "studio04Flagg": {
+    "message": "Global"
+  },
+  "studio04Flagi": {
+    "message": "Ignorar mayúsculas"
+  },
+  "studio04Flagm": {
+    "message": "Multilínea"
+  },
+  "studio04Flags": {
+    "message": "El punto incluye saltos de línea"
+  },
+  "studio04CopyFull": {
+    "message": "Copiar coincidencias"
+  },
+  "studio04Select": {
+    "message": "Grupo para extraer"
+  },
+  "studio04CopyGroup": {
+    "message": "Copiar ({n})"
+  },
+  "studio04CopyResult": {
+    "message": "Copiar resultado"
+  },
+  "studio04Send": {
+    "message": "Enviar al procesador de texto →"
+  },
+  "studio04Intervals": {
+    "message": "UTF-16 [inicio, fin) desde 0, sin incluir el fin"
+  },
+  "studio04Extract": {
+    "message": "Extraer"
+  },
+  "studio04Preview": {
+    "message": "Vista previa del reemplazo"
+  },
+  "studio04Line": {
+    "message": "Escapa los saltos de línea en la expresión"
+  },
+  "studio04Literal": {
+    "message": "Comprueba delimitadores y opciones. Se conserva el texto."
+  },
+  "studio04Details": {
+    "message": "Coincidencias ({n})"
+  },
+  "studio04Full": {
+    "message": "Coincidencia completa"
+  },
+  "studio04Group": {
+    "message": "Grupo ${n}"
+  },
+  "studio04Range": {
+    "message": "Intervalo"
+  },
+  "studio04More": {
+    "message": "Página siguiente"
+  },
+  "studio04Empty": {
+    "message": "Cadena vacía"
+  },
+  "studio04Missing": {
+    "message": "Sin coincidencia"
+  },
+  "studio04Locate": {
+    "message": "Localizar en el original"
+  },
+  "studio04Pending": {
+    "message": "Pendiente"
+  },
+  "studio04Idle": {
+    "message": "Introduce una expresión"
+  },
+  "studio04Manual": {
+    "message": "Texto largo. Ejecuta manualmente."
+  },
+  "studio04Stopped": {
+    "message": "Detenida manualmente. Entrada conservada."
+  },
+  "studio04Legend": {
+    "message": "Morado para el grupo ${n}"
+  },
+  "studio04Heavy": {
+    "message": "Resaltado desactivado por volumen. Pulsa una coincidencia."
+  },
+  "studio04Excerpt": {
+    "message": "Vista abreviada. Copia para obtener todo."
+  },
+  "studio04Stats": {
+    "message": "Coincidencias {n} · Grupos {groups}"
+  },
+  "studio04Partial": {
+    "message": "Resultados parciales. Reduce el alcance."
+  },
+  "studio04Zero": {
+    "message": "Válida · Sin coincidencias"
+  },
+  "studio04Hits": {
+    "message": "Coincidencias {n} · {ms} ms"
+  },
+  "studio04Done": {
+    "message": "✓ Finalizado ({n})"
+  },
+  "studio04Running": {
+    "message": "Buscando · {ms} ms"
+  },
+  "studio04Risk": {
+    "message": "Puede haber retroceso excesivo. Puedes detener la búsqueda."
+  },
+  "studio04Syntax": {
+    "message": "Error de sintaxis. Revisa grupos, clases y cuantificadores."
+  },
+  "studio04Parenthesis": {
+    "message": "Falta el paréntesis de cierre. Añade ) al final."
+  },
+  "studio04Timeout": {
+    "message": "Tiempo agotado a los 2000 ms. Entrada conservada."
+  },
+  "studio04Failure": {
+    "message": "Proceso no disponible. Vuelve a intentarlo."
+  },
+  "studio04Previous": {
+    "message": "Página anterior"
+  },
+  "studio04ManualCopy": {
+    "message": "Copia manualmente el texto seleccionado."
+  },
+  "studio04SingleLine": {
+    "message": "Usa una sola línea para el reemplazo."
+  },
+  "studioHandoffSourceChanged": {
+    "message": "El origen cambió. Vuelve a seleccionarlo."
+  },
+  "studioHandoffSelectionLost": {
+    "message": "La selección cambió. Vuelve a seleccionarla."
+  },
+  "studioHandoffStaleResult": {
+    "message": "El resultado está desactualizado. Vuelve a calcularlo."
+  },
+  "studioHandoffTargetDirty": {
+    "message": "El destino ya tiene contenido. Elige cómo insertarlo."
+  },
+  "studioHandoffTargetChanged": {
+    "message": "El contenido o la posición cambió. Confirma de nuevo."
+  },
+  "studioHandoffExpired": {
+    "message": "La transferencia caducó. Vuelve a seleccionar."
+  },
+  "studioHandoffLimit": {
+    "message": "Se superó el límite. Reduce la selección o importa por partes."
+  },
+  "studioHandoffUnsupported": {
+    "message": "Entrada no admitida. Revisa el formato y el destino."
+  },
+  "studioHandoffReview": {
+    "message": "Revisa los datos sensibles y sustitúyelos por marcadores."
+  },
+  "studioHandoffCancelled": {
+    "message": "Transferencia cancelada."
+  },
+  "studioHandoffTimeout": {
+    "message": "Se agotó el tiempo. Vuelve a seleccionar."
+  },
+  "studioHandoffDenied": {
+    "message": "No se pudo verificar el acceso. Revisa el origen y la configuración."
+  },
+  "studioHandoffDisconnected": {
+    "message": "Se perdió la conexión. Vuelve a elegir el destino."
+  },
+  "studioHandoffUnknown": {
+    "message": "Sin confirmación. Revisa el destino para evitar duplicados."
+  },
+  "studioHandoffDisabled": {
+    "message": "La herramienta o el menú está desactivado. Revisa la configuración de herramienta, sitio y sesión."
+  },
+  "studioHandoffNewInstance": {
+    "message": "Se eligió un documento nuevo."
+  },
+  "studioHandoffBlank": {
+    "message": "Abrir en blanco"
+  },
+  "studioHandoffManual": {
+    "message": "La transferencia de selección está desactivada. Pega o importa manualmente."
+  },
+  "studioHandoffStorage": {
+    "message": "No se pudo guardar la selección. Pega o importa manualmente."
+  },
+  "studioDTarget": {
+    "message": "Destino"
+  },
+  "studioDDiffA": {
+    "message": "Comparar JSON A"
+  },
+  "studioDDiffB": {
+    "message": "Comparar JSON B"
+  },
+  "studioDExtract": {
+    "message": "Extraer campos JSON"
+  },
+  "studioDEntity": {
+    "message": "Añadir ejemplo de entidad"
+  },
+  "studioDSend": {
+    "message": "Enviar selección o JSON completo"
+  },
+  "studioDDuplicate": {
+    "message": "Corrige las claves duplicadas antes de enviar."
+  },
+  "studioDPreview": {
+    "message": "¿Convertir al siguiente JSON estricto y enviar?"
+  },
+  "studioDInvalid": {
+    "message": "Selecciona un valor JSON completo o quita la selección y corrige el documento."
+  },
+  "studioDRootInvalid": {
+    "message": "Corrige primero el documento JSON."
+  },
+  "studioDConversion": {
+    "message": "No se puede convertir a JSON estricto sin perder datos."
+  },
+  "studioDConfirm": {
+    "message": "Confirmar y enviar"
+  },
+  "studioDChanged": {
+    "message": "El documento o la selección cambió. Vuelve a enviarlo."
+  },
+  "studioDSendFailed": {
+    "message": "No se pudo enviar. Inténtalo de nuevo."
+  },
+  "studioPageSourcePick": {
+    "message": "Elegir página de origen"
+  },
+  "studioPageSourceCancel": {
+    "message": "Cancelar"
+  },
+  "studioPageSourceConfirm": {
+    "message": "Permitir una vez"
+  },
+  "studioPageSourceStop": {
+    "message": "Detener captura"
+  },
+  "studioPageSourceChanged": {
+    "message": "El origen cambió. Vuelve a elegir la página."
+  },
+  "studioPageSourceLost": {
+    "message": "Se perdió la selección. Vuelve a seleccionar en la página."
+  },
+  "studioPageSourceDenied": {
+    "message": "Elige una página web normal a la que tengas acceso."
+  },
+  "studioPageSourceDisabled": {
+    "message": "Herramientas desactivadas en este sitio o sesión."
+  },
+  "studioPageSourceLimit": {
+    "message": "Se alcanzó el límite. Reduce el área."
+  },
+  "studioPageSourceExpired": {
+    "message": "El permiso caducó. Vuelve a elegir el origen."
+  },
+  "studioPageSourceEmpty": {
+    "message": "Primero abre el panel de extracción en esta ventana."
+  },
+  "studioPageSourceImage": {
+    "message": "Imagen cargada no disponible."
+  },
+  "studioPageSourceInvalid": {
+    "message": "Intervalo no válido."
+  },
+  "studioPageSourceOpen": {
+    "message": "Abrir herramienta"
+  },
+  "studioPageSourceTables": {
+    "message": "Extraer tablas"
+  },
+  "studioPageSourceImages": {
+    "message": "Extraer imágenes"
+  },
+  "studioPageSourceHighlight": {
+    "message": "Resaltar texto"
+  },
+  "studioPageSourceLinks": {
+    "message": "Extraer enlaces"
+  },
+  "studioPageSourceUrl": {
+    "message": "URL de la página"
+  },
+  "studioPageSourceReader": {
+    "message": "Leer texto e imágenes cargadas"
+  },
+  "studioPageSourceOutline": {
+    "message": "Abrir índice y leer sección elegida"
+  },
+  "studioPageSourceCapture": {
+    "message": "Capturar página"
+  },
+  "studioPageSourceColor": {
+    "message": "Capturar para elegir color"
+  },
+  "studioPageSourcePullTable": {
+    "message": "Enviar tabla elegida a la pestaña de comparación anterior"
+  },
+  "studioPageSourcePullImage": {
+    "message": "Enviar imagen elegida a la pestaña de compresión anterior"
+  },
+  "studioPageSourcePage": {
+    "message": "Toda la página"
+  },
+  "studioPageSourceSelection": {
+    "message": "Solo selección"
+  },
+  "studioPageSourceFull": {
+    "message": "Desplazar y capturar toda la página"
+  },
+  "studioPageSourceVisible": {
+    "message": "Solo área visible"
+  },
+  "studioPageSourceRegion": {
+    "message": "Área elegida"
+  },
+  "studioPageSourceDrag": {
+    "message": "Arrastra para seleccionar. Flechas para mover, Mayús y flechas para ajustar."
+  },
+  "studioPageSourceAddress": {
+    "message": "Leer solo la dirección"
+  },
+  "studioPageSourceSection": {
+    "message": "Solo sección elegida"
+  },
+  "catalogWriting": {
+    "message": "Escritura y desarrollo"
+  },
+  "catalogReading": {
+    "message": "Páginas y lectura"
+  },
+  "catalogData": {
+    "message": "JSON y tablas"
+  },
+  "catalogImage": {
+    "message": "Capturas, color e imágenes"
+  },
+  "catalogLogs": {
+    "message": "Diagnóstico de API y registros"
+  },
+  "catalogCodec": {
+    "message": "Codificación, ajustes y generación"
+  },
+  "catalogHint": {
+    "message": "Buscar por nombre, alias o uso (SQL, OCR, deduplicar)"
+  },
+  "catalogAll": {
+    "message": "Todo"
+  },
+  "catalogNew": {
+    "message": "Nuevas"
+  },
+  "catalogActions": {
+    "message": "Acciones de página"
+  },
+  "catalogPage": {
+    "message": "Acción de página"
+  },
+  "catalogBadge": {
+    "message": "Nueva"
+  },
+  "catalogInMain": {
+    "message": "En inicio"
+  },
+  "catalogInDrawer": {
+    "message": "En el cajón"
+  },
+  "catalogAdd": {
+    "message": "Añadir al panel"
+  },
+  "catalogConfigure": {
+    "message": "Editar panel"
+  },
+  "catalogPending": {
+    "message": "Sin guardar"
+  },
+  "catalogPageHint": {
+    "message": "Elige una página accesible para extraer tablas o imágenes o resaltar palabras."
+  },
+  "catalogRelated": {
+    "message": "Herramientas relacionadas"
+  },
+  "catalogManual": {
+    "message": "Abrir en blanco y pegar a mano"
+  },
+  "catalogSelectionWarning": {
+    "message": "Este menú guarda la selección durante la sesión. Puede incluir credenciales o datos personales. ¿Activarlo? Cancela para pegar a mano."
+  },
+  "catalogRows": {
+    "message": "Hay {rows} filas. El elemento irá en la fila {next}."
+  },
+  "catalogLocate": {
+    "message": "Ubicar este bloque"
+  },
+  "catalogAfterPassword": {
+    "message": "Colocar junto al generador de contraseñas"
+  },
+  "catalogAfter": {
+    "message": "Después de los {count} elementos"
+  },
+  "catalogAdjust": {
+    "message": "Ajustar posición"
+  },
+  "catalogDraft": {
+    "message": "Aplicar al borrador"
+  },
+  "catalogSave": {
+    "message": "Guardar diseño"
+  },
+  "catalogSyncWarning": {
+    "message": "Los dispositivos antiguos pueden perder ajustes. Actualízalos o cancela y desactiva la sincronización para guardar en local. ¿Continuar?"
+  },
+  "catalogDraftLabel": {
+    "message": "Borrador actual"
+  },
+  "catalogStoredLabel": {
+    "message": "Diseño guardado"
+  },
+  "catalogToolCount": {
+    "message": "Herramientas coincidentes: {count}"
+  },
+  "toolTextBatch": {
+    "message": "Texto por lotes y conjuntos"
+  },
+  "toolTextBatchKeywords": {
+    "message": "文本批量与集合运算 文字批次與集合運算 Batch text and sets テキスト一括処理と集合演算 Texto por lotes y conjuntos"
+  },
+  "toolTextBatchDescription": {
+    "message": "Deduplicar listas, comparar conjuntos y generar SQL IN"
+  },
+  "toolRegexTest": {
+    "message": "Prueba de expresiones regulares"
+  },
+  "toolRegexTestKeywords": {
+    "message": "正则表达式测试 正規表示式測試 Regex tester 正規表現テスト Prueba de expresiones regulares"
+  },
+  "toolRegexTestDescription": {
+    "message": "Buscar coincidencias y extraer grupos"
+  },
+  "toolCronExpression": {
+    "message": "Expresiones Cron"
+  },
+  "toolCronExpressionKeywords": {
+    "message": "Cron 表达式 Cron 表達式 Cron expressions Cron 式 Expresiones Cron"
+  },
+  "toolCronExpressionDescription": {
+    "message": "Crear horarios y prever ejecuciones"
+  },
+  "toolJsonDiff": {
+    "message": "Comparación de JSON"
+  },
+  "toolJsonDiffKeywords": {
+    "message": "JSON 结构对比 JSON 結構比較 JSON comparison JSON 構造比較 Comparación de JSON"
+  },
+  "toolJsonDiffDescription": {
+    "message": "Comparar valores por ruta"
+  },
+  "toolJsonExtract": {
+    "message": "Extracción de campos JSON"
+  },
+  "toolJsonExtractKeywords": {
+    "message": "JSON 字段提取 JSON 欄位擷取 JSON field extraction JSON フィールド抽出 Extracción de campos JSON"
+  },
+  "toolJsonExtractDescription": {
+    "message": "Extraer campos como columnas"
+  },
+  "toolJsonEntity": {
+    "message": "JSON a clases"
+  },
+  "toolJsonEntityKeywords": {
+    "message": "JSON 转实体类 JSON 轉實體類別 JSON to classes JSON からクラスへ JSON a clases"
+  },
+  "toolJsonEntityDescription": {
+    "message": "Inferir tipos y generar código a partir de ejemplos"
+  },
+  "toolTableCompare": {
+    "message": "Comparación de tablas"
+  },
+  "toolTableCompareKeywords": {
+    "message": "数据表格核对 資料表格核對 Table comparison 表データの照合 Comparación de tablas"
+  },
+  "toolTableCompareDescription": {
+    "message": "Comparar dos tablas por clave"
+  },
+  "toolUrlParse": {
+    "message": "Análisis de URL"
+  },
+  "toolUrlParseKeywords": {
+    "message": "URL 解析 URL 解析 URL parser URL 解析 Análisis de URL"
+  },
+  "toolUrlParseDescription": {
+    "message": "Revisar componentes, consulta y fragmento"
+  },
+  "toolCurlConvert": {
+    "message": "cURL a código"
+  },
+  "toolCurlConvertKeywords": {
+    "message": "cURL 转代码 cURL 轉程式碼 cURL to code cURL をコードに変換 cURL a código"
+  },
+  "toolCurlConvertDescription": {
+    "message": "Generar código sin enviar peticiones"
+  },
+  "toolLogView": {
+    "message": "Visor de registros"
+  },
+  "toolLogViewKeywords": {
+    "message": "日志查看器 記錄檔檢視器 Log viewer ログビューア Visor de registros"
+  },
+  "toolLogViewDescription": {
+    "message": "Filtrar líneas y revisar contexto"
+  },
+  "toolSqlRestore": {
+    "message": "Restauración de SQL"
+  },
+  "toolSqlRestoreKeywords": {
+    "message": "SQL 日志还原 SQL 記錄檔還原 SQL log reconstruction SQL ログ復元 Restauración de SQL"
+  },
+  "toolSqlRestoreDescription": {
+    "message": "Analizar plantillas y valores de MyBatis Preparing / Parameters"
+  },
+  "toolDataMask": {
+    "message": "Enmascarado de datos"
+  },
+  "toolDataMaskKeywords": {
+    "message": "数据脱敏 資料遮罩 Data masking データのマスキング Enmascarado de datos"
+  },
+  "toolDataMaskDescription": {
+    "message": "Revisar y ocultar campos sensibles"
+  },
+  "toolLinkExtract": {
+    "message": "Extracción de enlaces"
+  },
+  "toolLinkExtractKeywords": {
+    "message": "网页链接提取 網頁連結擷取 Page link extraction ページリンク抽出 Extracción de enlaces"
+  },
+  "toolLinkExtractDescription": {
+    "message": "Filtrar y exportar enlaces"
+  },
+  "toolPageRead": {
+    "message": "Modo lectura"
+  },
+  "toolPageReadKeywords": {
+    "message": "阅读模式 閱讀模式 Reader mode リーダーモード Modo lectura"
+  },
+  "toolPageReadDescription": {
+    "message": "Leer el artículo o un capítulo"
+  },
+  "toolPageOutline": {
+    "message": "Índice de página"
+  },
+  "toolPageOutlineKeywords": {
+    "message": "网页目录 網頁目錄 Page outline ページ目次 Índice de página"
+  },
+  "toolPageOutlineDescription": {
+    "message": "Navegar por encabezados"
+  },
+  "toolPageCapture": {
+    "message": "Captura de página"
+  },
+  "toolPageCaptureKeywords": {
+    "message": "网页截图 網頁截圖 Page screenshot ページ撮影 Captura de página"
+  },
+  "toolPageCaptureDescription": {
+    "message": "Capturar una zona y tapar datos privados"
+  },
+  "toolColorPick": {
+    "message": "Selector de color"
+  },
+  "toolColorPickKeywords": {
+    "message": "取色器 取色器 Color picker スポイト Selector de color"
+  },
+  "toolColorPickDescription": {
+    "message": "Tomar colores de páginas o imágenes"
+  },
+  "toolImageCompress": {
+    "message": "Compresión y conversión de imágenes"
+  },
+  "toolImageCompressKeywords": {
+    "message": "图片压缩与转换 圖片壓縮與轉換 Image compression and conversion 画像圧縮と変換 Compresión y conversión de imágenes"
+  },
+  "toolImageCompressDescription": {
+    "message": "Ajustar dimensiones, calidad y formato"
+  },
+  "toolImageOcr": {
+    "message": "OCR de imágenes"
+  },
+  "toolImageOcrKeywords": {
+    "message": "图片文字识别 OCR 圖片文字辨識 OCR Image OCR 画像文字認識 OCR OCR de imágenes"
+  },
+  "toolImageOcrDescription": {
+    "message": "Reconocer y corregir texto localmente"
+  },
+  "catalogPosition": {
+    "message": "{zone}, elemento {index}"
+  },
+  "catalogRemoveDrawer": {
+    "message": "Quitar del cajón"
+  },
+  "catalogRemoveMain": {
+    "message": "Quitar de inicio"
+  },
+  "catalogRemoveHint": {
+    "message": "Solo se quita este acceso. Se conserva el orden de los demás. Podrás abrirlo o añadirlo desde el directorio."
+  },
+  "catalogResize": {
+    "message": "El generador pasa de L a M. Puedes deshacerlo."
+  },
+  "catalogInsert": {
+    "message": "Después del generador sin cambiar su tamaño"
+  },
+  "catalogOtherDraft": {
+    "message": "Hay cambios pendientes. Solo se actualizará el borrador. Revisa los cambios antes de guardar los ajustes."
+  },
+  "catalogDiscard": {
+    "message": "Descartar este cambio"
+  },
+  "catalogQuota": {
+    "message": "Acorta nombres, quita accesos o desactiva la sincronización y guarda en local. Se conserva el borrador."
+  },
+  "catalogDraftPending": {
+    "message": "Pendiente de guardar"
+  },
+  "studioSharedCompress": {
+    "message": "Compresión de imágenes"
+  },
+  "studioSharedDownloadFirst": {
+    "message": "Descargar el original primero"
+  },
+  "studioSharedDownloadFailed": {
+    "message": "No se pudo iniciar la descarga. Se conserva el borrador."
+  },
+  "studioSharedDownloadStarted": {
+    "message": "Descarga iniciada. Comprueba el archivo antes de continuar."
+  },
+  "studioSharedSample": {
+    "message": "Texto de prueba o muestra"
+  },
+  "studioSharedRange": {
+    "message": "Líneas originales {range}"
+  },
+  "studioSharedOffsets": {
+    "message": "Intervalo {range}"
+  },
+  "studioSharedItems": {
+    "message": "Elementos · {count}"
+  },
+  "studioSharedLines": {
+    "message": "Líneas · {count}"
+  },
+  "studioSharedBlocks": {
+    "message": "Bloques · {count}"
+  },
+  "studioSharedImages": {
+    "message": "Imágenes · {count}"
+  },
+  "studioSharedChars": {
+    "message": "Caracteres · {count}"
+  },
+  "studioSharedBelow": {
+    "message": "Insertar debajo de esta línea"
+  },
+  "studioSharedBelowRange": {
+    "message": "Debajo de la línea {line} (líneas {first}–{last})"
+  },
+  "studioSharedAfterLine": {
+    "message": "Debajo de la línea {line}"
+  },
+  "studioSharedCursor": {
+    "message": "Insertar en el cursor"
+  },
+  "studioSharedAtColumn": {
+    "message": "Línea {line}, columna {column}"
+  },
+  "studioSharedAtCursor": {
+    "message": "En el cursor de la línea {line}"
+  },
+  "studioSharedAppend": {
+    "message": "Añadir al final"
+  },
+  "studioSharedAfterLast": {
+    "message": "Después de la última línea ({lines})"
+  },
+  "studioSharedAtEnd": {
+    "message": "Conservar el contenido y añadir al final"
+  },
+  "studioSharedNew": {
+    "message": "Abrir en un borrador nuevo"
+  },
+  "studioSharedKeepOriginal": {
+    "message": "Conservar el borrador y los cambios sin guardar"
+  },
+  "studioSharedReplace": {
+    "message": "Reemplazar contenido actual"
+  },
+  "studioSharedReplaceHint": {
+    "message": "Podrían perderse los cambios sin exportar de «{title}»."
+  },
+  "studioSharedUnsaved": {
+    "message": "Cambios sin guardar en «{title}»"
+  },
+  "studioSharedOccupied": {
+    "message": "«{title}» ya tiene contenido"
+  },
+  "studioSharedReturn": {
+    "message": "Volver a {name}"
+  },
+  "studioSharedCancelReturn": {
+    "message": "Cancelar y volver a {name}"
+  },
+  "studioSharedLine": {
+    "message": "La línea {line} contiene «{preview}». Se conservará el borrador."
+  },
+  "studioSharedCreate": {
+    "message": "Crear borrador"
+  },
+  "studioSharedConfirmReplace": {
+    "message": "Confirmar reemplazo"
+  },
+  "studioSharedInsert": {
+    "message": "Confirmar inserción"
+  },
+  "studioSharedDraft": {
+    "message": "Borrador · Líneas {lines} · Caracteres {chars}"
+  },
+  "studioSharedSessions": {
+    "message": "Herramientas abiertas"
+  },
+  "studioSharedDirty": {
+    "message": "Sin guardar"
+  },
+  "studioSharedClose": {
+    "message": "Cerrar esta herramienta"
+  },
+  "studioSharedKeep": {
+    "message": "Conservar y volver"
+  },
+  "studioSharedCapacity": {
+    "message": "Hay cuatro orígenes abiertos. Cierra uno o cancela y abre otra pestaña."
+  },
+  "studioSharedSent": {
+    "message": "Enviado a {name}"
+  },
+  "studioSharedDestination": {
+    "message": "Elegir destino"
+  },
+  "studioSharedThisTab": {
+    "message": "Esta pestaña"
+  },
+  "studioSharedOtherTab": {
+    "message": "Otra pestaña"
+  },
+  "studioSharedChangeSide": {
+    "message": "Cambiar al lado {side}"
+  },
+  "studioSharedUnavailable": {
+    "message": "No se puede abrir la herramienta. Revisa la configuración y vuelve a intentarlo."
+  },
+  "studioSharedAppendPosition": {
+    "message": "Añadir desde la línea {line} · Saltos de línea adicionales: {count}"
+  },
+  "studio18Scope": {
+    "message": "Área"
+  },
+  "studio18Region": {
+    "message": "Región"
+  },
+  "studio18Visible": {
+    "message": "Parte visible"
+  },
+  "studio18Full": {
+    "message": "Página completa"
+  },
+  "studio18Mark": {
+    "message": "Anotar"
+  },
+  "studio18Crop": {
+    "message": "Recortar"
+  },
+  "studio18Arrow": {
+    "message": "Flecha"
+  },
+  "studio18Box": {
+    "message": "Rectángulo"
+  },
+  "studio18Text": {
+    "message": "Texto"
+  },
+  "studio18TextHint": {
+    "message": "Escribe y marca la zona"
+  },
+  "studio18Mask": {
+    "message": "■ Máscara opaca"
+  },
+  "studio18Blur": {
+    "message": "Desenfoque"
+  },
+  "studio18BlurHint": {
+    "message": "El desenfoque es visual. Usa máscaras para datos privados."
+  },
+  "studio18Undo": {
+    "message": "Deshacer"
+  },
+  "studio18Redo": {
+    "message": "Rehacer"
+  },
+  "studio18Copy": {
+    "message": "Copiar imagen"
+  },
+  "studio18Save": {
+    "message": "Guardar PNG"
+  },
+  "studio18More": {
+    "message": "Enviar a ▾"
+  },
+  "studio18Capture": {
+    "message": "Capturar"
+  },
+  "studio18Retake": {
+    "message": "Repetir captura"
+  },
+  "studio18Start": {
+    "message": "Elegir página"
+  },
+  "studio18Instructions": {
+    "message": "Elige el área y confirma en la página de origen o importa una imagen local."
+  },
+  "studio18Import": {
+    "message": "Importar imagen"
+  },
+  "studio18Select": {
+    "message": "Definir selección"
+  },
+  "studio18Keyboard": {
+    "message": "Arrastra para anotar. Intro selecciona o aplica. Flechas para mover, Mayús o Alt para ajustar el final o inicio. Esc cancela."
+  },
+  "studio18X": {
+    "message": "Izquierda"
+  },
+  "studio18Y": {
+    "message": "Arriba"
+  },
+  "studio18Width": {
+    "message": "Ancho"
+  },
+  "studio18Height": {
+    "message": "Alto"
+  },
+  "studio18Apply": {
+    "message": "Aplicar"
+  },
+  "studio18Cancel": {
+    "message": "Cancelar"
+  },
+  "studio18Stop": {
+    "message": "Detener"
+  },
+  "studio18Zoom": {
+    "message": "Tamaño real / Ajustar"
+  },
+  "studio18Review": {
+    "message": "Revisar imagen final"
+  },
+  "studio18Back": {
+    "message": "Volver a editar"
+  },
+  "studio18Preview": {
+    "message": "Vista a escala · Imagen final {size} · Puedes deshacer máscaras en esta sesión"
+  },
+  "studio18Result": {
+    "message": "✓ Imagen final {size} · Máscaras opacas {count} · Al copiar, guardar y enviar se usa la misma imagen final"
+  },
+  "studio18Reminder": {
+    "message": "Revisa las máscaras antes de compartir"
+  },
+  "studio18Merged": {
+    "message": "Copia final ({size})"
+  },
+  "studio18Ocr": {
+    "message": "Reconocer texto (OCR)"
+  },
+  "studio18OcrHint": {
+    "message": "Sin original ni capas separables"
+  },
+  "studio18Compress": {
+    "message": "Comprimir o convertir"
+  },
+  "studio18CompressHint": {
+    "message": "WebP / JPEG · Máscaras conservadas {count}"
+  },
+  "studio18Color": {
+    "message": "Elegir colores"
+  },
+  "studio18ColorHint": {
+    "message": "Solo píxeles de la copia final"
+  },
+  "studio18Count": {
+    "message": "Máscaras opacas aplicadas {count}"
+  },
+  "studio18Safety": {
+    "message": "Solo se envía la imagen final. Comprueba que todos los datos sensibles estén cubiertos."
+  },
+  "studio18History": {
+    "message": "Puedes deshacer y rehacer aquí. El historial se queda en esta página."
+  },
+  "studio18Replace": {
+    "message": "¿Sustituir la imagen?"
+  },
+  "studio18Protect": {
+    "message": "Al cargar otra imagen se borrarán la actual y su historial. Descarga antes para conservar una copia."
+  },
+  "studio18ReplaceConfirm": {
+    "message": "Sustituir al cargar"
+  },
+  "studio18Progress": {
+    "message": "Total {total} px · Hasta la fila {end} ({percent}%)"
+  },
+  "studio18Range": {
+    "message": "Tramo {start}–{end}. Quedan {next}–{total} ({remaining} filas)."
+  },
+  "studio18Last": {
+    "message": "Tramo {start}–{end} · Filas restantes {remaining}"
+  },
+  "studio18SavePart": {
+    "message": "Guardar este tramo"
+  },
+  "studio18Resume": {
+    "message": "Capturar siguiente tramo"
+  },
+  "studio18Switch": {
+    "message": "Capturar una región"
+  },
+  "studio18PartLimit": {
+    "message": "Límite alcanzado. Guarda este tramo antes de continuar."
+  },
+  "studio18Restricted": {
+    "message": "No se puede capturar esta página. Elige otra página web o importa una imagen."
+  },
+  "studio18Access": {
+    "message": "Los requisitos varían según el área. No se solicitarán permisos nuevos."
+  },
+  "studio18Working": {
+    "message": "Procesando…"
+  },
+  "studio18Copied": {
+    "message": "Imagen final copiada"
+  },
+  "studio18Cancelled": {
+    "message": "Cancelado"
+  },
+  "studio18Invalid": {
+    "message": "Imagen o selección no válida"
+  },
+  "studio18Unsupported": {
+    "message": "Elige una imagen PNG, JPEG o WebP estática"
+  },
+  "studio18Animated": {
+    "message": "No se admiten animaciones. Importa una imagen estática."
+  },
+  "studio18Lock": {
+    "message": "No se pudo bloquear la tarea. Reinténtalo más tarde."
+  },
+  "studio18Image": {
+    "message": "Operación de imagen no disponible"
+  },
+  "studio18Alpha": {
+    "message": "Hay píxeles transparentes"
+  },
+  "studio18Stale": {
+    "message": "La imagen cambió. Revísala de nuevo."
+  },
+  "studio18Limit": {
+    "message": "Límite de imagen o memoria. Reduce el área o cierra otras imágenes."
+  },
+  "studio18CopyError": {
+    "message": "No se pudo copiar. Guarda el PNG."
+  },
+  "studio18SaveError": {
+    "message": "No se pudo iniciar la descarga. Reinténtalo."
+  },
+  "studio18Failed": {
+    "message": "La operación falló. Reinténtalo."
+  },
+  "studio01Local": {
+    "message": "Edición local"
+  },
+  "studio01Counts": {
+    "message": "Líneas: {lines} · Caracteres: {chars}"
+  },
+  "studio01ReplaceWarning": {
+    "message": "La importación reemplazará los cambios sin guardar. Puedes descargar primero el borrador actual."
+  },
+  "studio01ClearWarning": {
+    "message": "Se borrará todo el contenido, incluidos los cambios sin guardar. Los archivos descargados no se verán afectados."
+  },
+  "studio01ClearSaved": {
+    "message": "Se borrará todo el texto del editor. El archivo local no cambiará."
+  },
+  "studio01LeaveWarning": {
+    "message": "Hay cambios sin guardar. Descarga el borrador antes de salir para conservarlos."
+  },
+  "studio01BrowserNote": {
+    "message": "El navegador decide si muestra un aviso al cerrar o recargar la pestaña."
+  },
+  "studio01DownloadDraft": {
+    "message": "Descargar primero el borrador (.md)"
+  },
+  "studio01ContinueReplace": {
+    "message": "Continuar con la importación"
+  },
+  "studio01ContinueClear": {
+    "message": "Continuar con el borrado"
+  },
+  "studio02Alternatives": {
+    "message": "Idioma incierto. El fragmento {snippet} podría ser {first} o {second}. Por ahora se interpreta como {first}."
+  },
+  "studio02SwitchTo": {
+    "message": "Cambiar a {lang}"
+  },
+  "studio02KeepLanguage": {
+    "message": "Mantener {lang}"
+  },
+  "studio02OtherLanguage": {
+    "message": "Elegir otro lenguaje"
+  },
+  "studio02ManualChoice": {
+    "message": "Al seguir escribiendo se mantendrá el lenguaje que elijas."
+  },
+  "studio02Edited": {
+    "message": "Original modificado"
+  },
+  "studio02AddedParameter": {
+    "message": "Parámetro añadido {name}"
+  },
+  "studio02Updated": {
+    "message": "Actualizado"
+  },
+  "studio02LargeDetail": {
+    "message": "{lines} líneas · Sangría de {indent}"
+  },
+  "studio02Scroll": {
+    "message": "Desplazamiento horizontal"
+  },
+  "studio02CopyAll": {
+    "message": "Copiar todo el código"
+  },
+  "studio02Cleared": {
+    "message": "Resultado anterior eliminado"
+  },
+  "studio03ListA": {
+    "message": "Lista A"
+  },
+  "studio03ListB": {
+    "message": "Lista B"
+  },
+  "studio03Both": {
+    "message": "Ambas listas"
+  },
+  "studio03Scope": {
+    "message": "Aplicar a"
+  },
+  "studio03Result": {
+    "message": "Resultado actual"
+  },
+  "studio03Intersection": {
+    "message": "Intersección"
+  },
+  "studio03Union": {
+    "message": "Unión"
+  },
+  "studio03OnlyA": {
+    "message": "Solo A"
+  },
+  "studio03OnlyB": {
+    "message": "Solo B"
+  },
+  "studio03Difference": {
+    "message": "Diferencia simétrica"
+  },
+  "studio03Split": {
+    "message": "Dividir"
+  },
+  "studio03Mixed": {
+    "message": "Coma / salto de línea"
+  },
+  "studio03Comma": {
+    "message": "Coma"
+  },
+  "studio03CommaSpace": {
+    "message": "Coma y espacio"
+  },
+  "studio03Tab": {
+    "message": "Tabulación"
+  },
+  "studio03Lines": {
+    "message": "Salto de línea"
+  },
+  "studio03Custom": {
+    "message": "Personalizado"
+  },
+  "studio03DelimiterLabel": {
+    "message": "Delimitador"
+  },
+  "studio03Delimiter": {
+    "message": "Escribe un delimitador no vacío"
+  },
+  "studio03Trim": {
+    "message": "Recortar espacios"
+  },
+  "studio03Drop": {
+    "message": "Quitar vacíos"
+  },
+  "studio03Unique": {
+    "message": "Quitar duplicados"
+  },
+  "studio03Ignore": {
+    "message": "Comparar sin distinguir mayúsculas"
+  },
+  "studio03More": {
+    "message": "Sustitución, afijos y comillas"
+  },
+  "studio03Find": {
+    "message": "Buscar texto"
+  },
+  "studio03Replace": {
+    "message": "Sustituir por"
+  },
+  "studio03Prefix": {
+    "message": "Prefijo"
+  },
+  "studio03Suffix": {
+    "message": "Sufijo"
+  },
+  "studio03Quote": {
+    "message": "Comillas"
+  },
+  "studio03None": {
+    "message": "Ninguna"
+  },
+  "studio03Single": {
+    "message": "Simples"
+  },
+  "studio03Double": {
+    "message": "Dobles"
+  },
+  "studio03Decorate": {
+    "message": "Afijos y comillas"
+  },
+  "studio03Case": {
+    "message": "Mayúsculas y minúsculas"
+  },
+  "studio03Keep": {
+    "message": "Conservar mayúsculas"
+  },
+  "studio03Upper": {
+    "message": "Mayúsculas"
+  },
+  "studio03Lower": {
+    "message": "Minúsculas"
+  },
+  "studio03Sort": {
+    "message": "Ordenar"
+  },
+  "studio03Original": {
+    "message": "Orden original"
+  },
+  "studio03Asc": {
+    "message": "Ascendente"
+  },
+  "studio03Desc": {
+    "message": "Descendente"
+  },
+  "studio03Join": {
+    "message": "Unir con"
+  },
+  "studio03Filter": {
+    "message": "Filtrar"
+  },
+  "studio03Preview": {
+    "message": "Vista previa del filtro"
+  },
+  "studio03Unapplied": {
+    "message": "Sin aplicar"
+  },
+  "studio03Contains": {
+    "message": "Contiene"
+  },
+  "studio03Apply": {
+    "message": "Aplicar filtro"
+  },
+  "studio03Cancel": {
+    "message": "Cancelar"
+  },
+  "studio03PreviewHint": {
+    "message": "Al aplicar, se actualizan la lista y SQL y se conserva el original."
+  },
+  "studio03Steps": {
+    "message": "Pasos"
+  },
+  "studio03Current": {
+    "message": "Salida actual"
+  },
+  "studio03CopyList": {
+    "message": "Copiar lista"
+  },
+  "studio03CopyJoined": {
+    "message": "Copiar texto unido"
+  },
+  "studio03Export": {
+    "message": "Exportar conjunto"
+  },
+  "studio03SQL": {
+    "message": "Fragmento SQL IN"
+  },
+  "studio03Number": {
+    "message": "Números"
+  },
+  "studio03String": {
+    "message": "Cadenas"
+  },
+  "studio03Escape": {
+    "message": "Escape de MySQL"
+  },
+  "studio03Ask": {
+    "message": "Elige el escape"
+  },
+  "studio03Literal": {
+    "message": "Literal (NO_BACKSLASH_ESCAPES)"
+  },
+  "studio03MySQL": {
+    "message": "Escape con barra inversa de MySQL"
+  },
+  "studio03CopySQL": {
+    "message": "Copiar fragmento SQL"
+  },
+  "studio03Full": {
+    "message": "Editar consulta completa"
+  },
+  "studio03Fragment": {
+    "message": "Solo fragmento"
+  },
+  "studio03Manual": {
+    "message": "Escribe la consulta completa. La lista no la modificará."
+  },
+  "studio03Send": {
+    "message": "Formatear fragmento SQL →"
+  },
+  "studio03SendFull": {
+    "message": "Formatear consulta completa →"
+  },
+  "studio03Empty": {
+    "message": "Sin elementos"
+  },
+  "studio03InvalidNumber": {
+    "message": "Decimal no válido. Usa cadenas. Posición"
+  },
+  "studio03NonValue": {
+    "message": "Filtra primero los valores ausentes o null"
+  },
+  "studio03Control": {
+    "message": "Carácter de control incompatible"
+  },
+  "studio03Ambiguous": {
+    "message": "Hay barras inversas o caracteres de control. Revisa el escape de MySQL."
+  },
+  "studio03Leading": {
+    "message": "Usa cadenas para conservar los ceros iniciales"
+  },
+  "studio03Preserved": {
+    "message": "Se conservan los ceros iniciales"
+  },
+  "studio03Escaped": {
+    "message": "Comillas simples duplicadas"
+  },
+  "studio03Undo": {
+    "message": "Deshacer"
+  },
+  "studio03Redo": {
+    "message": "Rehacer"
+  },
+  "studio03Run": {
+    "message": "Ejecutar"
+  },
+  "studio03Stop": {
+    "message": "Detener"
+  },
+  "studio03Clear": {
+    "message": "Vaciar"
+  },
+  "studio03Import": {
+    "message": "Importar"
+  },
+  "studio03Save": {
+    "message": "Descargar original"
+  },
+  "studio03Flatten": {
+    "message": "Convertir a texto editable"
+  },
+  "studio03Protect": {
+    "message": "Se sustituirá la lista {slot} y se perderán tipos y números de fila. {name}"
+  },
+  "studio03Hint": {
+    "message": "Pega una lista o importa texto local"
+  },
+  "studio03Fallback": {
+    "message": "Copia manualmente"
+  },
+  "studio03Records": {
+    "message": "Se conservan {n} celdas. Primeras 100 filas, columnas, tipos y valores"
+  },
+  "studio03Removed": {
+    "message": "{n} duplicados eliminados"
+  },
+  "studio03Count": {
+    "message": "{n} elementos"
+  },
+  "studio03Special": {
+    "message": "Ausentes {m} · null {n} · vacíos {e}"
+  },
+  "studio03Pending": {
+    "message": "Pendiente"
+  },
+  "studio03Stopped": {
+    "message": "Detenido. Puedes volver a ejecutar."
+  },
+  "studio03Failed": {
+    "message": "Error de procesamiento. Se conserva el original. Vuelve a intentarlo."
+  },
+  "studio03Timeout": {
+    "message": "Tiempo agotado. Prueba lotes menores."
+  },
+  "studio03Limit": {
+    "message": "Se superan 10 MiB o 100 000 elementos. Divide la entrada."
+  },
+  "studio16Body": {
+    "message": "Modo de lectura"
+  },
+  "studio16Page": {
+    "message": "Leer artículo"
+  },
+  "studio16Selection": {
+    "message": "Leer solo la selección"
+  },
+  "studio16Stop": {
+    "message": "Detener"
+  },
+  "studio16Undo": {
+    "message": "Deshacer reemplazo"
+  },
+  "studio16Redo": {
+    "message": "Rehacer reemplazo"
+  },
+  "studio16Restore": {
+    "message": "Restaurar posición original"
+  },
+  "studio16Locate": {
+    "message": "Volver al punto de lectura original"
+  },
+  "studio16Headings": {
+    "message": "Ir a sección"
+  },
+  "studio16Settings": {
+    "message": "Secciones, interlineado y origen"
+  },
+  "studio16Choose": {
+    "message": "Elige una página y confirma allí el alcance"
+  },
+  "studio16Smaller": {
+    "message": "Reducir texto"
+  },
+  "studio16Larger": {
+    "message": "Ampliar texto"
+  },
+  "studio16Theme": {
+    "message": "Tema de lectura"
+  },
+  "studio16Light": {
+    "message": "Claro"
+  },
+  "studio16Paper": {
+    "message": "Papel"
+  },
+  "studio16Dark": {
+    "message": "Oscuro"
+  },
+  "studio16Narrow": {
+    "message": "Estrecho"
+  },
+  "studio16Medium": {
+    "message": "Ancho medio"
+  },
+  "studio16Wide": {
+    "message": "Ancho"
+  },
+  "studio16Spacing": {
+    "message": "Interlineado {n}"
+  },
+  "studio16Find": {
+    "message": "Buscar en el texto"
+  },
+  "studio16Prev": {
+    "message": "Anterior"
+  },
+  "studio16Next": {
+    "message": "Siguiente"
+  },
+  "studio16Close": {
+    "message": "Cerrar"
+  },
+  "studio16NoMatch": {
+    "message": "Sin coincidencias"
+  },
+  "studio16Copy": {
+    "message": "Copiar selección · {n} caracteres"
+  },
+  "studio16Send": {
+    "message": "Enviar a Web a Markdown"
+  },
+  "studio16Chapter": {
+    "message": "Solo «{title}»"
+  },
+  "studio16Keep": {
+    "message": "Conservar tablas, código y enlaces de origen"
+  },
+  "studio16NoChapter": {
+    "message": "Sin sección disponible"
+  },
+  "studio16Full": {
+    "message": "Artículo completo (todas las secciones)"
+  },
+  "studio16Include": {
+    "message": "Incluir autor, fecha e imágenes"
+  },
+  "studio16Authorize": {
+    "message": "Autoriza primero la lectura del artículo completo"
+  },
+  "studio16Selected": {
+    "message": "Texto seleccionado"
+  },
+  "studio16Chars": {
+    "message": "{n} caracteres (puedes copiar antes)"
+  },
+  "studio16Progress": {
+    "message": "Progreso de lectura {n}%"
+  },
+  "studio16Source": {
+    "message": "Fuente: "
+  },
+  "studio16Section": {
+    "message": "Solo la sección seleccionada"
+  },
+  "studio16Failed": {
+    "message": "Acción incompleta. Se conserva el original"
+  },
+  "studio16Incomplete": {
+    "message": "El texto puede estar incompleto. Vuelve al origen, lee la selección o elige de nuevo."
+  },
+  "studio16Loading": {
+    "message": "Esperando confirmación o leyendo la página…"
+  },
+  "studio16Filtered": {
+    "message": "Navegación y sugerencias filtradas · Se conservan imágenes, citas, tablas, código y enlaces"
+  },
+  "studio16Fallback": {
+    "message": "Párrafo no disponible. Posición original restaurada"
+  },
+  "studio16NoImage": {
+    "message": "Sin copia de imagen legible"
+  },
+  "studio16Figure": {
+    "message": "Fig. {n}"
+  },
+  "studio21Original": {
+    "message": "Original (solo lectura)"
+  },
+  "studio21Result": {
+    "message": "Texto editable"
+  },
+  "studio21Manual": {
+    "message": "Escribir a mano"
+  },
+  "studio21Drop": {
+    "message": "Arrastra una imagen, pega una captura o elige un archivo"
+  },
+  "studio21Formats": {
+    "message": "PNG, JPEG o WebP sin animación · OCR local"
+  },
+  "studio21Import": {
+    "message": "Importar imagen"
+  },
+  "studio21Paste": {
+    "message": "Pegar imagen"
+  },
+  "studio21Scope": {
+    "message": "Zona de reconocimiento"
+  },
+  "studio21Full": {
+    "message": "Imagen completa"
+  },
+  "studio21Region": {
+    "message": "Región"
+  },
+  "studio21ClearBox": {
+    "message": "Quitar región"
+  },
+  "studio21Clear": {
+    "message": "Quitar selección de texto"
+  },
+  "studio21Language": {
+    "message": "Idioma de OCR"
+  },
+  "studio21mixed": {
+    "message": "Chino, inglés y números"
+  },
+  "studio21zh": {
+    "message": "Chino"
+  },
+  "studio21en": {
+    "message": "Inglés"
+  },
+  "studio21digits": {
+    "message": "Números"
+  },
+  "studio21Layout": {
+    "message": "Saltos de línea"
+  },
+  "studio21Lines": {
+    "message": "Conservar saltos"
+  },
+  "studio21Merge": {
+    "message": "Unir líneas"
+  },
+  "studio21Run": {
+    "message": "Reconocer"
+  },
+  "studio21Again": {
+    "message": "Reconocer de nuevo"
+  },
+  "studio21Stop": {
+    "message": "Detener"
+  },
+  "studio21UndoReplace": {
+    "message": "Cambiar al borrador anterior"
+  },
+  "studio21Saved": {
+    "message": "Cambiar a copia guardada"
+  },
+  "studio21Change": {
+    "message": "Cambiar imagen"
+  },
+  "studio21Reselect": {
+    "message": "Volver a seleccionar"
+  },
+  "studio21Resize": {
+    "message": "Ajustar columnas"
+  },
+  "studio21Undo": {
+    "message": "Deshacer"
+  },
+  "studio21Redo": {
+    "message": "Rehacer"
+  },
+  "studio21Preview": {
+    "message": "Vista previa del texto unido"
+  },
+  "studio21Continue": {
+    "message": "Seguir editando"
+  },
+  "studio21Save": {
+    "message": "Exportar .txt"
+  },
+  "studio21Copy": {
+    "message": "Copiar todo ({n} caracteres)"
+  },
+  "studio21CopySelection": {
+    "message": "Copiar {n} caracteres"
+  },
+  "studio21All": {
+    "message": "Copiar todo"
+  },
+  "studio21Markdown": {
+    "message": "Insertar en Markdown"
+  },
+  "studio21Batch": {
+    "message": "Enviar a procesamiento por lotes"
+  },
+  "studio21Local": {
+    "message": "OCR local · Sin subir imágenes"
+  },
+  "studio21Merged": {
+    "message": "Captura aplanada"
+  },
+  "studio21Imported": {
+    "message": "Imagen local"
+  },
+  "studio21Count": {
+    "message": "Líneas {lines} · Caracteres {n}"
+  },
+  "studio21Corrected": {
+    "message": "Corrección manual"
+  },
+  "studio21Selected": {
+    "message": "Se exportan y envían los {n} caracteres seleccionados"
+  },
+  "studio21Raw": {
+    "message": "OCR original · Similitud {n}%"
+  },
+  "studio21Review": {
+    "message": "Revisa los caracteres dudosos"
+  },
+  "studio21Previous": {
+    "message": "Borrador anterior. Repite el OCR con la nueva región o idioma."
+  },
+  "studio21Tip": {
+    "message": "Saltos del borrador: {n}. Elige la posición y revisa la nota antes de insertar."
+  },
+  "studio21Ready": {
+    "message": "Selecciona una región o reconoce toda la imagen"
+  },
+  "studio21GuardImage": {
+    "message": "Protege los cambios antes de cambiar la imagen"
+  },
+  "studio21GuardRun": {
+    "message": "Protege los cambios antes de repetir el OCR"
+  },
+  "studio21Protect": {
+    "message": "El resultado sustituirá este borrador. Copia, descarga o conserva el original y abre otro aquí."
+  },
+  "studio21Keep": {
+    "message": "Conservar y continuar"
+  },
+  "studio21Replace": {
+    "message": "Sustituir"
+  },
+  "studio21Limit": {
+    "message": "Límite superado. Reduce la imagen, selecciona hasta 4 MP o acorta el texto."
+  },
+  "studio21Timeout": {
+    "message": "Tiempo agotado. Prueba una región menor."
+  },
+  "studio21Stopped": {
+    "message": "Detenido. Se conservan imagen, selección y cambios."
+  },
+  "studio21Unavailable": {
+    "message": "Modelo no disponible. Escribe a mano."
+  },
+  "studio21Failed": {
+    "message": "Error. Se conserva el borrador. Reintenta."
+  },
+  "studio21Lock": {
+    "message": "Bloqueo de imagen no disponible. Reintenta."
+  },
+  "studio21Invalid": {
+    "message": "No se pudo leer la imagen. Elige otra."
+  },
+  "studio21Animated": {
+    "message": "Elige una imagen sin animación."
+  },
+  "studio21Empty": {
+    "message": "Sin texto. Cambia la región o imagen, o escribe. Se conserva el borrador."
+  },
+  "studio21PasteHelp": {
+    "message": "Usa el atajo de pegar o importa una imagen"
+  },
+  "studio21One": {
+    "message": "Importa una sola imagen"
+  },
+  "studio21loading": {
+    "message": "Cargando el modelo local"
+  },
+  "studio21preparing": {
+    "message": "Preparando imagen"
+  },
+  "studio21recognizing": {
+    "message": "Reconociendo región"
+  },
+  "studio21Width": {
+    "message": "Ancho"
+  },
+  "studio21Height": {
+    "message": "Alto"
+  },
+  "studio21Keys": {
+    "message": "Flechas para mover, Mayús ajusta el final, Alt el inicio, Esc cancela, Mayús y arrastre vuelve a seleccionar"
+  },
+  "studio21Apply": {
+    "message": "Aplicar región"
+  },
+  "studio21Adjust": {
+    "message": "Arrastra o introduce coordenadas"
+  },
+  "studio21Bounds": {
+    "message": "Usa píxeles enteros dentro de la imagen y dimensiones positivas"
+  },
+  "studio21UseDraft": {
+    "message": "Usar borrador anterior"
+  },
+  "studio21Using": {
+    "message": "Usando el borrador previo sin repetir el OCR"
+  },
+  "studio21Close": {
+    "message": "Cerrar borrador actual"
+  },
+  "studio21CloseHint": {
+    "message": "No se podrá recuperar este borrador. Se conservarán los demás."
+  },
+  "studio21Backup": {
+    "message": "Descargar borrador original"
+  },
+  "studioSharedKeepDraft": {
+    "message": "Se conserva el borrador actual"
+  },
+  "studioSharedNoAutoDiscard": {
+    "message": "Al iniciar la descarga, el borrador no se sustituye, borra ni cierra automáticamente."
+  },
+  "studioSharedContinueEditing": {
+    "message": "Seguir editando"
+  },
+  "studioSharedStartingDownload": {
+    "message": "Preparando la descarga del borrador…"
+  },
+  "pageTablesSendCompare": {
+    "message": "Enviar a comparación"
+  },
+  "pageImagesSendCompress": {
+    "message": "Enviar a compresión"
+  },
+  "pageActionSending": {
+    "message": "Enviando. Cierra este panel para detener el envío."
+  },
+  "pageActionStarted": {
+    "message": "Envío iniciado. Mantén abierto el panel y comprueba la herramienta de destino."
+  },
+  "pageActionSendFailed": {
+    "message": "No se pudo enviar. Vuelve a abrir el panel de extracción y comprueba el origen."
+  },
+  "studio07Source": {
+    "message": "Ejemplo JSON"
+  },
+  "studio07Paste": {
+    "message": "Pega JSON estricto y elige campos o escribe una ruta"
+  },
+  "studio07Resize": {
+    "message": "Ajustar paneles"
+  },
+  "studio07Root": {
+    "message": "Ruta de registros (auto)"
+  },
+  "studio07Placeholder": {
+    "message": "Marcador para ausentes"
+  },
+  "studio07Separator": {
+    "message": "Separador personalizado"
+  },
+  "studio07Run": {
+    "message": "Extraer"
+  },
+  "studio07Stop": {
+    "message": "Detener"
+  },
+  "studio07Copy": {
+    "message": "Copiar"
+  },
+  "studio07Csv": {
+    "message": "Exportar CSV"
+  },
+  "studio07Missing": {
+    "message": "Ausencias"
+  },
+  "studio07Blank": {
+    "message": "Ausente → vacío"
+  },
+  "studio07Custom": {
+    "message": "Usar marcador"
+  },
+  "studio07Skip": {
+    "message": "Omitir filas incompletas"
+  },
+  "studio07Dedup": {
+    "message": "Criterio de duplicados"
+  },
+  "studio07Keep": {
+    "message": "✓ Mantener duplicados"
+  },
+  "studio07Row": {
+    "message": "Filas idénticas"
+  },
+  "studio07Key": {
+    "message": "Columna actual"
+  },
+  "studio07By": {
+    "message": "Por {key}"
+  },
+  "studio07All": {
+    "message": "Conservar todo ({n})"
+  },
+  "studio07Format": {
+    "message": "Formato de copia"
+  },
+  "studio07Lines": {
+    "message": "Una por línea"
+  },
+  "studio07Join": {
+    "message": "Separado"
+  },
+  "studio07Table": {
+    "message": "Tabla alineada"
+  },
+  "studio07Selected": {
+    "message": "Columna para copiar, deduplicar y enviar"
+  },
+  "studio07Target": {
+    "message": "Lista destino"
+  },
+  "studio07Settings": {
+    "message": "Ajustes"
+  },
+  "studio07Undo": {
+    "message": "Deshacer"
+  },
+  "studio07Redo": {
+    "message": "Rehacer"
+  },
+  "studio07Edit": {
+    "message": "Editar"
+  },
+  "studio07Preview": {
+    "message": "Elegir campos"
+  },
+  "studio07Add": {
+    "message": "Añadir columna"
+  },
+  "studio07Remove": {
+    "message": "Quitar columna"
+  },
+  "studio07Null": {
+    "message": "Dejar null vacío en texto y tablas"
+  },
+  "studio07Raw": {
+    "message": "Exportar sin protección"
+  },
+  "studio07Risk": {
+    "message": "La hoja de cálculo podría ejecutar fórmulas. ¿Desactivar la protección?"
+  },
+  "studio07Import": {
+    "message": "Importar"
+  },
+  "studio07Clear": {
+    "message": "Vaciar"
+  },
+  "studio07Download": {
+    "message": "Descargar original"
+  },
+  "studio07Send": {
+    "message": "Enviar al lote"
+  },
+  "studio07Pending": {
+    "message": "Extracción pendiente, puedes detenerla"
+  },
+  "studio07Stopped": {
+    "message": "Se detuvo sin cambiar el original"
+  },
+  "studio07Manual": {
+    "message": "Entrada grande. Ejecuta manualmente."
+  },
+  "studio07Large": {
+    "message": "Supera 5 MiB. ¿Extraer?"
+  },
+  "studio07Invalid": {
+    "message": "JSON no válido"
+  },
+  "studio07DuplicateKey": {
+    "message": "Corrige las claves duplicadas del objeto"
+  },
+  "studio07InvalidPath": {
+    "message": "Sintaxis de ruta incorrecta"
+  },
+  "studio07Unsupported": {
+    "message": "Expresión de ruta no admitida"
+  },
+  "studio07Expand": {
+    "message": "Indica la ruta de registros de matrices anidadas en Ajustes"
+  },
+  "studio07Unaligned": {
+    "message": "Elige rutas distintas bajo la misma raíz"
+  },
+  "studio07Limit": {
+    "message": "Límite superado. Reduce el rango."
+  },
+  "studio07Timeout": {
+    "message": "Tiempo agotado. Reduce la entrada."
+  },
+  "studio07Failed": {
+    "message": "Error. Se conserva el original."
+  },
+  "studio07Position": {
+    "message": "Línea {line}, columna {column}"
+  },
+  "studio07Column": {
+    "message": "Columna {n}"
+  },
+  "studio07Choose": {
+    "message": "Fila a conservar"
+  },
+  "studio07Apply": {
+    "message": "Aplicar"
+  },
+  "studio07Cancel": {
+    "message": "Cancelar"
+  },
+  "studio07Prev": {
+    "message": "Anterior"
+  },
+  "studio07Next": {
+    "message": "Continuar con {n} valores de {key}"
+  },
+  "studio07Forward": {
+    "message": "Siguiente"
+  },
+  "studio07After": {
+    "message": "Filas tras aplicar: {n}"
+  },
+  "studio07Conflict": {
+    "message": "Por {key} · Conflicto sin aplicar"
+  },
+  "studio07Warning": {
+    "message": "Hay filas distintas con {key} = {value}. Se conservan las {n} filas."
+  },
+  "studio07Hits": {
+    "message": "Coincidencias: {n}"
+  },
+  "studio07Count": {
+    "message": "Elementos: {n}"
+  },
+  "studio07Duplicates": {
+    "message": "Duplicados: {n} ({value})"
+  },
+  "studio07Stats": {
+    "message": "Aciertos {n} · Filas {rows} · Ausentes {missing} · Salida {out}"
+  },
+  "studio07Zero": {
+    "message": "Ruta válida, cero coincidencias en {n} registros"
+  },
+  "studio07Valid": {
+    "message": "Ruta válida · Coincidencias: {n}"
+  },
+  "studio07Aligned": {
+    "message": "Vista alineada ({n} filas)"
+  },
+  "studio07Result": {
+    "message": "Resultado en orden original"
+  },
+  "studio07Distinct": {
+    "message": "Distingue ausencia, null y 0"
+  },
+  "studio07CsvPreview": {
+    "message": "Vista previa de CSV"
+  },
+  "studio07Protected": {
+    "message": "Celdas protegidas: {n}"
+  },
+  "studio07Unprotected": {
+    "message": "Celdas sin proteger: {n}"
+  },
+  "studio07Advice": {
+    "message": "Elimina duplicados de A en orden para generar SQL IN."
+  },
+  "studio07ToBatch": {
+    "message": "Enviar al lote ({n}) →"
+  },
+  "studio07Example": {
+    "message": "Vista con comas"
+  },
+  "studio07Export": {
+    "message": "Exportar CSV ({n})"
+  },
+  "studio07CopyTable": {
+    "message": "Copiar tabla"
+  },
+  "studio07CopyColumn": {
+    "message": "Copiar columna ({n})"
+  },
+  "studio07Replace": {
+    "message": "¿Reemplazar toda la entrada JSON?"
+  },
+  "studio07Continue": {
+    "message": "Continuar"
+  },
+  "studio07Order": {
+    "message": "Fila original"
+  },
+  "studio07Absent": {
+    "message": "Campo ausente"
+  },
+  "studio11Local": {
+    "message": "Solo ejemplos · Sin ejecutar ni enviar"
+  },
+  "studio11Reveal": {
+    "message": "Mostrar original 10 s"
+  },
+  "studio11Hide": {
+    "message": "Ocultar original"
+  },
+  "studio11Undo": {
+    "message": "Deshacer"
+  },
+  "studio11Redo": {
+    "message": "Rehacer"
+  },
+  "studio11Language": {
+    "message": "Lenguaje"
+  },
+  "studio11Safe": {
+    "message": "Credenciales ocultas"
+  },
+  "studio11Wrap": {
+    "message": "Ajustar líneas"
+  },
+  "studio11Source": {
+    "message": "Comando cURL (oculto por defecto)"
+  },
+  "studio11Clear": {
+    "message": "Vaciar"
+  },
+  "studio11Paste": {
+    "message": "Pega un comando cURL. Se oculta hasta analizarlo."
+  },
+  "studio11Parsed": {
+    "message": "Campos editables"
+  },
+  "studio11Restore": {
+    "message": "Restaurar campos"
+  },
+  "studio11Generate": {
+    "message": "Regenerar"
+  },
+  "studio11Copy": {
+    "message": "Copiar ejemplo"
+  },
+  "studio11Send": {
+    "message": "Formatear código protegido"
+  },
+  "studio11Example": {
+    "message": "Ejemplo protegido"
+  },
+  "studio11Title": {
+    "message": "Ejemplo de {name} (protegido)"
+  },
+  "studio11CopyName": {
+    "message": "Copiar {name}"
+  },
+  "studio11Detected": {
+    "message": "{method} detectado"
+  },
+  "studio11Pending": {
+    "message": "{count} cambios · Regenera"
+  },
+  "studio11Applied": {
+    "message": "{count} cambios conservados"
+  },
+  "studio11Hint": {
+    "message": "Regenera tras editar."
+  },
+  "studio11Queries": {
+    "message": "Parámetros: {count}"
+  },
+  "studio11Headers": {
+    "message": "Cabecera"
+  },
+  "studio11HeaderCount": {
+    "message": "Cabeceras: {count}"
+  },
+  "studio11Conflict": {
+    "message": "Resuelve cada conflicto"
+  },
+  "studio11Stale": {
+    "message": "Vuelve a generar"
+  },
+  "studio11Shared": {
+    "message": "✓ Copia y formato usan el mismo ejemplo protegido"
+  },
+  "studio11Proceed": {
+    "message": "Aceptar diferencias y generar"
+  },
+  "studio11Copied": {
+    "message": "Ejemplo protegido copiado"
+  },
+  "studio11Failed": {
+    "message": "Error. Vuelve a intentarlo."
+  },
+  "studio11Original": {
+    "message": "Original: {value}"
+  },
+  "studio11Part": {
+    "message": "Sección"
+  },
+  "studio11Field": {
+    "message": "Campo"
+  },
+  "studio11Value": {
+    "message": "Valor"
+  },
+  "studio11Load": {
+    "message": "Mostrar más campos"
+  },
+  "studio11Method": {
+    "message": "Método (puede no admitirse)"
+  },
+  "studio11Url": {
+    "message": "Dirección"
+  },
+  "studio11Params": {
+    "message": "Parámetro"
+  },
+  "studio11Cookies": {
+    "message": "Cookie"
+  },
+  "studio11Json": {
+    "message": "Cuerpo JSON"
+  },
+  "studio11Body": {
+    "message": "Cuerpo"
+  },
+  "studio11Data": {
+    "message": "Formulario"
+  },
+  "studio11Edit": {
+    "message": "Editar"
+  },
+  "studio11Discard": {
+    "message": "¿Vaciar el comando y las ediciones?"
+  },
+  "studio11Cancel": {
+    "message": "Cancelar"
+  },
+  "studio11Use": {
+    "message": "Usar nuevo: {value}"
+  },
+  "studio11Deleted": {
+    "message": "Eliminado"
+  },
+  "studio11Keep": {
+    "message": "Conservar cambio: {value}"
+  },
+  "studio11Compare": {
+    "message": "N.º {index} {key} · Original {old}, nuevo {fresh}, editado {value}."
+  },
+  "studio11Shell": {
+    "message": "Solo un comando estático. Revisa comillas, variables, archivos y redirecciones."
+  },
+  "studio11Invalid": {
+    "message": "Revisa el comando y los campos."
+  },
+  "studio11Loss": {
+    "message": "Se detuvo por claves duplicadas, pérdida de precisión o null raíz."
+  },
+  "studio11JsonError": {
+    "message": "JSON no válido o demasiado grande."
+  },
+  "studio11Ambiguous": {
+    "message": "Formatos de cuerpo ambiguos o mezclados."
+  },
+  "studio11Encoding": {
+    "message": "Revisa nombres, signos igual y codificación porcentual."
+  },
+  "studio11Confirm": {
+    "message": "Revisa las opciones omitidas y los cambios del cuerpo."
+  },
+  "studio11Address": {
+    "message": "Introduce la URL base sin parámetros."
+  },
+  "studio11Limit": {
+    "message": "Reduce el tamaño o número de campos."
+  },
+  "studio11Blocked": {
+    "message": "Salida bloqueada por seguridad o herramienta no disponible."
+  },
+  "studio11CompressedFetch": {
+    "message": "--compressed: Fetch gestiona la descompresión."
+  },
+  "studio11CompressedPython": {
+    "message": "--compressed: requests descomprime formatos compatibles."
+  },
+  "studio11CompressedJava": {
+    "message": "--compressed omitido. Descomprime en Java."
+  },
+  "studio11Ignored": {
+    "message": "{arg} omitido. Revisa los valores predeterminados."
+  },
+  "studio11Unknown": {
+    "message": "Opción desconocida en {arg} omitida con su valor. Puede cambiar el método o cuerpo."
+  },
+  "studio11Removed": {
+    "message": "Se quitaron credenciales, fragmento o ruta sensible."
+  },
+  "studio11JsonType": {
+    "message": "Se añadió Content-Type JSON en lugar del formulario predeterminado."
+  },
+  "studio11Opaque": {
+    "message": "Se ocultó todo el cuerpo no identificado."
+  },
+  "studio11Multipart": {
+    "message": "Solo texto. El formulario URL reemplaza las partes y límites multipart."
+  },
+  "studio11Dict": {
+    "message": "{arg} repetido. Se muestran todos los pares protegidos. dict conserva el último valor."
+  },
+  "studio11Restricted": {
+    "message": "{arg} omitido por control del entorno."
+  },
+  "studio11NoBody": {
+    "message": "Fetch no admite cuerpo en GET ni HEAD. Se omitió."
+  },
+  "studio11More": {
+    "message": "Hay {count} diferencias más. Reduce las opciones."
+  },
+  "studio12Local": {
+    "message": "Solo local · Sin subir registros"
+  },
+  "studio12Empty": {
+    "message": "Pega un registro o importa un archivo UTF-8 local (hasta 100 MiB)"
+  },
+  "studio12Content": {
+    "message": "Mensaje"
+  },
+  "studio12Line": {
+    "message": "Línea"
+  },
+  "studio12Entry": {
+    "message": "Entrada"
+  },
+  "studio12Time": {
+    "message": "Hora"
+  },
+  "studio12Level": {
+    "message": "Nivel"
+  },
+  "studio12Thread": {
+    "message": "Hilo"
+  },
+  "studio12Request": {
+    "message": "ID de solicitud"
+  },
+  "studio12Pick": {
+    "message": "Alternar línea {n}"
+  },
+  "studio12Around": {
+    "message": "[Contexto]"
+  },
+  "studio12Picked": {
+    "message": "[Seleccionada]"
+  },
+  "studio12Stack": {
+    "message": "{n} líneas de pila ({range})"
+  },
+  "studio12Include": {
+    "message": "Incluir pila"
+  },
+  "studio12Undo": {
+    "message": "Deshacer"
+  },
+  "studio12Redo": {
+    "message": "Rehacer"
+  },
+  "studio12Clear": {
+    "message": "Vaciar"
+  },
+  "studio12Stop": {
+    "message": "Detener"
+  },
+  "studio12Retry": {
+    "message": "Volver a filtrar"
+  },
+  "studio12Paste": {
+    "message": "Pegar registro"
+  },
+  "studio12Import": {
+    "message": "Importar archivo"
+  },
+  "studio12All": {
+    "message": "Todos"
+  },
+  "studio12From": {
+    "message": "Desde"
+  },
+  "studio12To": {
+    "message": "Hasta"
+  },
+  "studio12Prev": {
+    "message": "Anterior"
+  },
+  "studio12Next": {
+    "message": "Siguiente"
+  },
+  "studio12ContextSize": {
+    "message": "Líneas a cada lado"
+  },
+  "studio12Search": {
+    "message": "Palabra / patrón"
+  },
+  "studio12Regex": {
+    "message": "Exp. regular"
+  },
+  "studio12Only": {
+    "message": "Solo resultados"
+  },
+  "studio12Plain": {
+    "message": "Texto plano"
+  },
+  "studio12Wrap": {
+    "message": "Ajustar"
+  },
+  "studio12Context": {
+    "message": "Ver contexto"
+  },
+  "studio12Collapse": {
+    "message": "Ocultar contexto"
+  },
+  "studio12Reset": {
+    "message": "Deseleccionar"
+  },
+  "studio12Export": {
+    "message": "Exportar selección"
+  },
+  "studio12None": {
+    "message": "Sin entradas. Ajusta los filtros."
+  },
+  "studio12Waiting": {
+    "message": "Esperando entrada"
+  },
+  "studio12Syntax": {
+    "message": "Corrige la expresión regular."
+  },
+  "studio12Timeout": {
+    "message": "Tiempo agotado. Reduce el ámbito."
+  },
+  "studio12Stopped": {
+    "message": "Detenido. Vuelve a filtrar."
+  },
+  "studio12Limit": {
+    "message": "Límite superado. Reduce el intervalo o divide el archivo."
+  },
+  "studio12BadTime": {
+    "message": "Introduce un intervalo válido en HH:mm:ss"
+  },
+  "studio12Blank": {
+    "message": "Contenido vacío. Selecciona líneas con texto."
+  },
+  "studio12Multiline": {
+    "message": "Usa coincidencias de una sola línea."
+  },
+  "studio12ReadError": {
+    "message": "Error de lectura. Comprueba el archivo y la codificación UTF-8."
+  },
+  "studio12Failed": {
+    "message": "Error. Se conserva el original."
+  },
+  "studio12Working": {
+    "message": "Indexando o filtrando…"
+  },
+  "studio12Window": {
+    "message": "Buscando en las líneas candidatas {a}–{b}"
+  },
+  "studio12Range": {
+    "message": "Líneas seleccionadas {range} ({n})"
+  },
+  "studio12Hint": {
+    "message": "Selecciona números de línea. La búsqueda y el contexto conservan la selección."
+  },
+  "studio12Hidden": {
+    "message": "{n} líneas seleccionadas ocultas"
+  },
+  "studio12Copy": {
+    "message": "Copiar {n} líneas"
+  },
+  "studio12Sql": {
+    "message": "Restaurar SQL ({n} líneas) →"
+  },
+  "studio12Mask": {
+    "message": "Enmascarar ({n} líneas) →"
+  },
+  "studio12Omitted": {
+    "message": "Líneas excluidas {lines}"
+  },
+  "studio12Stats": {
+    "message": "{entries} entradas · {lines} líneas, {stack} de pila"
+  },
+  "studio12Unknown": {
+    "message": "Formato desconocido. Texto original."
+  },
+  "studio12Hits": {
+    "message": "{n} coincidencias · Línea {line}"
+  },
+  "studio12Return": {
+    "message": "Se mantienen filtros y selección al volver"
+  },
+  "studio12Progress": {
+    "message": "Indexando {n}%"
+  },
+  "studio12Replace": {
+    "message": "Reemplazar registro"
+  },
+  "studio12Guard": {
+    "message": "Se quitarán las {n} líneas de {name} y su selección."
+  },
+  "studio12Load": {
+    "message": "Ver registro"
+  },
+  "studio12Continue": {
+    "message": "Incluir líneas ocultas"
+  },
+  "studio12CopyError": {
+    "message": "Error al copiar. Exporta la selección."
+  },
+  "studio12Part": {
+    "message": "Línea larga {a}–{b} / {n}"
+  },
+  "studio21Preserved": {
+    "message": "Se conservaron tus cambios"
+  },
+  "studio21Finished": {
+    "message": "Reconocimiento y corrección completados"
+  },
+  "studio21Recognized": {
+    "message": "Reconocimiento completo. Revisa el texto."
+  },
+  "studio21RegionLines": {
+    "message": "Selección · {n} líneas"
+  },
+  "studio21Editable": {
+    "message": "Texto editable"
+  },
+  "studio21LayoutTitle": {
+    "message": "Resultado ({layout} · editable)"
+  },
+  "studio21SelectionCount": {
+    "message": "{n} caracteres seleccionados"
+  },
+  "studio21SelectionScope": {
+    "message": "Solo se exporta o envía la selección"
+  },
+  "studio21Sync": {
+    "message": "La copia y la vista previa se actualizan al editar"
+  },
+  "studio21LimitedDiff": {
+    "message": "No se muestran todos los cambios. Compara el original con el borrador."
+  },
+  "studio21Letter": {
+    "message": "letra {c}"
+  },
+  "studio21Digit": {
+    "message": "dígito {c}"
+  },
+  "studio21StoppedImage": {
+    "message": "Imagen y selección conservadas"
+  },
+  "studio21SourceTitle": {
+    "message": "Reconocimiento de texto (OCR)"
+  },
+  "studio21CompactTitle": {
+    "message": "Reconocimiento de texto"
+  },
+  "studio13Source": {
+    "message": "Fragmento del registro"
+  },
+  "studio13Hint": {
+    "message": "Pega registros Preparing y Parameters de MyBatis. Las líneas sin pareja se muestran por separado."
+  },
+  "studio13Undo": {
+    "message": "Deshacer"
+  },
+  "studio13Redo": {
+    "message": "Rehacer"
+  },
+  "studio13Clear": {
+    "message": "Borrar"
+  },
+  "studio13Download": {
+    "message": "Descargar original"
+  },
+  "studio13Paste": {
+    "message": "Pegar registros"
+  },
+  "studio13PasteHint": {
+    "message": "Pulsa Ctrl+V o ⌘V en el registro"
+  },
+  "studio13Import": {
+    "message": "Importar .log"
+  },
+  "studio13Stop": {
+    "message": "Detener"
+  },
+  "studio13Retry": {
+    "message": "Reintentar"
+  },
+  "studio13Other": {
+    "message": "Usar otros registros"
+  },
+  "studio13CopyAll": {
+    "message": "Copiar restauradas ({n})"
+  },
+  "studio13Export": {
+    "message": "Exportar restauradas ({n})"
+  },
+  "studio13ExportBoth": {
+    "message": "Exportar con pendientes ({n})"
+  },
+  "studio13Local": {
+    "message": "Solo revisión · Sin conexión a bases de datos"
+  },
+  "studio13Scope": {
+    "message": "Incluir pendientes ({pending}) como comentarios. Siempre se incluyen las restauradas ({n})."
+  },
+  "studio13Review": {
+    "message": "Por revisar"
+  },
+  "studio13Copied": {
+    "message": "Copiado"
+  },
+  "studio13CopyError": {
+    "message": "No se pudo copiar. Copia el texto seleccionado manualmente."
+  },
+  "studio13Working": {
+    "message": "Analizando registros…"
+  },
+  "studio13Empty": {
+    "message": "Pega o importa registros"
+  },
+  "studio13Stopped": {
+    "message": "Proceso detenido. Original conservado."
+  },
+  "studio13Timeout": {
+    "message": "Se agotó el tiempo. Divide el registro."
+  },
+  "studio13Limit": {
+    "message": "Se superó el límite. Divide el registro."
+  },
+  "studio13Status": {
+    "message": "Restauradas {n} · Pendientes {pending}"
+  },
+  "studio13Origin": {
+    "message": "Visor de registros · Líneas {range} ({n} en total)"
+  },
+  "studio13Replace": {
+    "message": "Esta operación ({name}) reemplaza las {n} líneas. Puedes descargar antes el original."
+  },
+  "studio13Read": {
+    "message": "Elige un archivo .log UTF-8 con contenido"
+  },
+  "studio13Failed": {
+    "message": "No se pudo completar. Vuelve a intentarlo."
+  },
+  "studio13Line": {
+    "message": "Línea {n}"
+  },
+  "studio13Filter": {
+    "message": "Solo mismo hilo"
+  },
+  "studio13Need": {
+    "message": "Parámetros necesarios: {n}"
+  },
+  "studio13Confirm": {
+    "message": "Confirmar pareja"
+  },
+  "studio13Cancel": {
+    "message": "Cancelar sin emparejar"
+  },
+  "studio13None": {
+    "message": "Sin coincidencias"
+  },
+  "studio13More": {
+    "message": "Mostrar más"
+  },
+  "studio13Conflict": {
+    "message": "Solicitud, hilo o sentencia diferentes"
+  },
+  "studio13Recommended": {
+    "message": "Mismo hilo"
+  },
+  "studio13Candidate": {
+    "message": "Candidata"
+  },
+  "studio13Count": {
+    "message": "Parámetros: {n}"
+  },
+  "studio13Caution": {
+    "message": "Comprueba líneas, solicitud e hilo. Cancela si hay dudas."
+  },
+  "studio13Manual": {
+    "message": "Emparejada manualmente"
+  },
+  "studio13Success": {
+    "message": "Emparejada"
+  },
+  "studio13Ratio": {
+    "message": "{n} / {total} sustituidos"
+  },
+  "studio13CopyReview": {
+    "message": "Copiar pendiente"
+  },
+  "studio13CopyOne": {
+    "message": "Copiar SQL"
+  },
+  "studio13Send": {
+    "message": "Formatear código →"
+  },
+  "studio13Locate": {
+    "message": "Ir al original"
+  },
+  "studio13Unlink": {
+    "message": "Desvincular"
+  },
+  "studio13Unused": {
+    "message": "Parámetro sin usar"
+  },
+  "studio13Position": {
+    "message": "? {n} → "
+  },
+  "studio13Offset": {
+    "message": "Columna {n} de la plantilla (UTF-16)"
+  },
+  "studio13Syntax": {
+    "message": "SQL vacío o comillas o comentario sin cerrar"
+  },
+  "studio13Unpaired": {
+    "message": "Plantilla sin pareja"
+  },
+  "studio13Unsafe": {
+    "message": "Revisa tipo, escape o separadores"
+  },
+  "studio13Ambiguous": {
+    "message": "Revisa los límites de los parámetros"
+  },
+  "studio13Missing": {
+    "message": "Faltan {n} parámetros"
+  },
+  "studio13Extra": {
+    "message": "Sobran {n} parámetros. Revisa los separadores."
+  },
+  "studio13Orphan": {
+    "message": "Parámetros sin pareja"
+  },
+  "studio13Corrected": {
+    "message": "Ver parámetros corregidos"
+  },
+  "studio13Correct": {
+    "message": "Corregir parámetros"
+  },
+  "studio13Explain": {
+    "message": "Un valor por línea con tipo o null sin tipo. Las comas son parte del valor. El original no cambia."
+  },
+  "studio13Apply": {
+    "message": "Aplicar cambios"
+  },
+  "studio13Discard": {
+    "message": "Cancelar cambios"
+  },
+  "studio13Revert": {
+    "message": "Restaurar parámetros"
+  },
+  "studio14Show": {
+    "message": "Mostrar 30 s"
+  },
+  "studio14Hide": {
+    "message": "Ocultar originales"
+  },
+  "studio14Local": {
+    "message": "Solo local · Una revisión para copiar y descargar"
+  },
+  "studio14Source": {
+    "message": "Original"
+  },
+  "studio14Result": {
+    "message": "Resultado"
+  },
+  "studio14Hits": {
+    "message": "Coincidencias"
+  },
+  "studio14Panels": {
+    "message": "Vista"
+  },
+  "studio14Rules": {
+    "message": "Reglas"
+  },
+  "studio14Format": {
+    "message": "Formato"
+  },
+  "studio14Text": {
+    "message": "Texto"
+  },
+  "studio14Log": {
+    "message": "Registro"
+  },
+  "studio14Json": {
+    "message": "JSON"
+  },
+  "studio14Csv": {
+    "message": "CSV"
+  },
+  "studio14Tsv": {
+    "message": "TSV"
+  },
+  "studio14Request": {
+    "message": "Solicitud HTTP"
+  },
+  "studio14Email": {
+    "message": "Correo"
+  },
+  "studio14Phone": {
+    "message": "Teléfono"
+  },
+  "studio14Cookie": {
+    "message": "Cookie"
+  },
+  "studio14Token": {
+    "message": "Token de acceso"
+  },
+  "studio14Card": {
+    "message": "Documento o tarjeta"
+  },
+  "studio14Custom": {
+    "message": "Campo o patrón"
+  },
+  "studio14Field": {
+    "message": "Campo"
+  },
+  "studio14Fields": {
+    "message": "Campos o rutas JSON (separados por comas)"
+  },
+  "studio14Pattern": {
+    "message": "Expresión regular"
+  },
+  "studio14Substitute": {
+    "message": "Sustitución del campo o patrón"
+  },
+  "studio14Strategy": {
+    "message": "Método"
+  },
+  "studio14Partial": {
+    "message": "Parcial"
+  },
+  "studio14Alias": {
+    "message": "Alias"
+  },
+  "studio14Whole": {
+    "message": "Valor completo"
+  },
+  "studio14AliasHint": {
+    "message": "Alias para correos e identificaciones, máscara parcial para teléfonos y total para credenciales."
+  },
+  "studio14Protect": {
+    "message": "Bloquear fórmulas"
+  },
+  "studio14Protected": {
+    "message": "{n} celdas de riesgo protegidas"
+  },
+  "studio14Unsafe": {
+    "message": "{n} celdas sin protección pueden ejecutar fórmulas"
+  },
+  "studio14Edit": {
+    "message": "Editar original"
+  },
+  "studio14Undo": {
+    "message": "Deshacer"
+  },
+  "studio14Redo": {
+    "message": "Rehacer"
+  },
+  "studio14Clear": {
+    "message": "Vaciar"
+  },
+  "studio14ClearHint": {
+    "message": "Se borrarán el original y las excepciones. Solo se descarga el resultado revisado."
+  },
+  "studio14Paste": {
+    "message": "Pega aquí o elige editar el original"
+  },
+  "studio14Run": {
+    "message": "Reintentar"
+  },
+  "studio14Stop": {
+    "message": "Detener"
+  },
+  "studio14View": {
+    "message": "Ver resultado"
+  },
+  "studio14Review": {
+    "message": "Revisé {lines} líneas, {hits} coincidencias y {count} excepciones"
+  },
+  "studio14Download": {
+    "message": "Descargar (.{ext})"
+  },
+  "studio14Copy": {
+    "message": "Copiar {lines} líneas protegidas"
+  },
+  "studio14Risk": {
+    "message": "Las líneas {rows} conservan {count} originales. Revisa antes de compartir."
+  },
+  "studio14Warning": {
+    "message": "Comprueba posibles omisiones y vuelve a revisar tras los cambios."
+  },
+  "studio14None": {
+    "message": "Sin coincidencias. Comprueba si quedan datos sensibles."
+  },
+  "studio14Conflict": {
+    "message": "Comprueba los intervalos combinados"
+  },
+  "studio14Type": {
+    "message": "Algunos valores JSON pasarán a texto"
+  },
+  "studio14Locked": {
+    "message": "Revisa antes de copiar o descargar."
+  },
+  "studio14Saved": {
+    "message": "Descargando {lines} líneas con {count} originales."
+  },
+  "studio14Copied": {
+    "message": "Se copiaron {lines} líneas con {count} originales."
+  },
+  "studio14Failed": {
+    "message": "Error. Vuelve a intentarlo."
+  },
+  "studio14Visible": {
+    "message": "Visible temporalmente"
+  },
+  "studio14Hidden": {
+    "message": "Originales ocultos"
+  },
+  "studio14Kept": {
+    "message": "Conservar original"
+  },
+  "studio14Counts": {
+    "message": "{hits} coincidencias · {count} excepciones"
+  },
+  "studio14Line": {
+    "message": "Línea {n}"
+  },
+  "studio14Cancel": {
+    "message": "Quitar excepción"
+  },
+  "studio14Keep": {
+    "message": "Conservar aquí en línea {n}"
+  },
+  "studio14All": {
+    "message": "Conservar las {n}"
+  },
+  "studio14Reset": {
+    "message": "Borrar excepciones"
+  },
+  "studio14Trace": {
+    "message": "ID conservado {id}"
+  },
+  "studio14More": {
+    "message": "Mostrar más líneas"
+  },
+  "studio14Limit": {
+    "message": "Se superó el límite. Reduce el contenido."
+  },
+  "studio14RegexError": {
+    "message": "Comprueba patrón, coincidencias vacías o sustitución"
+  },
+  "studio14Timeout": {
+    "message": "Tiempo agotado. Reduce el contenido."
+  },
+  "studio14Stopped": {
+    "message": "Detenido. Puedes reintentar."
+  },
+  "studio14Invalid": {
+    "message": "Comprueba el original y el formato."
+  },
+  "studio14Summary": {
+    "message": "{lines} líneas · {count} excepciones"
+  },
+  "studio14Origin": {
+    "message": "Registro · Líneas {range} ({lines} líneas)"
+  },
+  "studio14Working": {
+    "message": "Procesando localmente…"
+  },
+  "studio14Position": {
+    "message": "Línea"
+  },
+  "studio14Original": {
+    "message": "Original"
+  },
+  "studio14Expected": {
+    "message": "Resultado"
+  },
+  "studio14Action": {
+    "message": "Acción"
+  },
+  "studio14ValidJson": {
+    "message": "JSON válido"
+  },
+  "studio17Title": {
+    "message": "Índice de la página"
+  },
+  "studio17Open": {
+    "message": "Elegir página de origen"
+  },
+  "studio17Intro": {
+    "message": "Confirma en la página de origen para abrir el índice. Buscar y navegar no cambia el contenido. Solo se extrae la sección que decidas leer."
+  },
+  "studio17Waiting": {
+    "message": "Continúa en la página de origen"
+  },
+  "studio17Unavailable": {
+    "message": "Modo de lectura no disponible"
+  },
+  "studio17Cancel": {
+    "message": "Cancelar"
+  },
+  "studio17Refresh": {
+    "message": "Volver a detectar"
+  },
+  "studio17Back": {
+    "message": "Volver"
+  },
+  "studio17Close": {
+    "message": "Cerrar"
+  },
+  "studio17Hide": {
+    "message": "Contraer índice"
+  },
+  "studio17Search": {
+    "message": "Buscar sección"
+  },
+  "studio17Clear": {
+    "message": "Borrar búsqueda"
+  },
+  "studio17Hint": {
+    "message": "Al cerrar se restauran el ancho y la posición de lectura"
+  },
+  "studio17Matches": {
+    "message": "coincidencias"
+  },
+  "studio17Hit": {
+    "message": "Coincidencia"
+  },
+  "studio17Current": {
+    "message": "Leyendo"
+  },
+  "studio17Selected": {
+    "message": "Seleccionada"
+  },
+  "studio17CopyLink": {
+    "message": "Copiar enlace"
+  },
+  "studio17NoAnchor": {
+    "message": "Sin ancla"
+  },
+  "studio17Local": {
+    "message": "Puedes ir a «{name}» en esta página, pero no tiene un enlace para compartir."
+  },
+  "studio17Read": {
+    "message": "Leer «{name}» (sección elegida)"
+  },
+  "studio17Continue": {
+    "message": "Leer desde aquí"
+  },
+  "studio17Copy": {
+    "message": "Copiar texto del índice"
+  },
+  "studio17Copied": {
+    "message": "Copiado"
+  },
+  "studio17Failed": {
+    "message": "No se pudo copiar. Revisa el permiso del portapapeles."
+  },
+  "studio17Empty": {
+    "message": "No se encontraron encabezados válidos"
+  },
+  "studio17Changed": {
+    "message": "La página cambió. Vuelve a detectar las secciones."
+  },
+  "studio17Limit": {
+    "message": "Se alcanzó el límite. Se muestran los primeros {name} encabezados."
+  },
+  "studio17Fallback": {
+    "message": "La posición cambió. Se intentó volver al punto disponible más cercano."
+  },
+  "studio17Toggle": {
+    "message": "Expandir o contraer «{name}»"
+  },
+  "studio20Import": {
+    "message": "Importar / pegar imágenes"
+  },
+  "studio20Privacy": {
+    "message": "Procesamiento local sin subir imágenes"
+  },
+  "studio20Drop": {
+    "message": "Arrastra o pega PNG, JPEG o WebP"
+  },
+  "studio20Queue": {
+    "message": "Cola"
+  },
+  "studio20Original": {
+    "message": "Original"
+  },
+  "studio20Preview": {
+    "message": "Vista previa"
+  },
+  "studio20Compare": {
+    "message": "Arrastra para comparar · Mayús + flechas para mover"
+  },
+  "studio20Reset": {
+    "message": "Restablecer"
+  },
+  "studio20Page": {
+    "message": "Imágenes de la página"
+  },
+  "studio20Capture": {
+    "message": "Captura de página"
+  },
+  "studio20Local": {
+    "message": "Imagen local"
+  },
+  "studio20Undo": {
+    "message": "Deshacer"
+  },
+  "studio20Redo": {
+    "message": "Rehacer"
+  },
+  "studio20Include": {
+    "message": "Incluir en ZIP"
+  },
+  "studio20Clear": {
+    "message": "Vaciar"
+  },
+  "studio20Remove": {
+    "message": "Quitar"
+  },
+  "studio20Discard": {
+    "message": "¿Vaciar todas las imágenes y resultados?"
+  },
+  "studio20Params": {
+    "message": "Imagen {n}"
+  },
+  "studio20Only": {
+    "message": "Solo esta imagen"
+  },
+  "studio20Batch": {
+    "message": "Aplicar a todas"
+  },
+  "studio20Format": {
+    "message": "Formato de salida"
+  },
+  "studio20Quality": {
+    "message": "Calidad"
+  },
+  "studio20Locked": {
+    "message": "Proporción fija"
+  },
+  "studio20Unlocked": {
+    "message": "Proporción libre"
+  },
+  "studio20width": {
+    "message": "Ancho"
+  },
+  "studio20height": {
+    "message": "Alto"
+  },
+  "studio20Size": {
+    "message": "Dimensiones"
+  },
+  "studio20Expand": {
+    "message": "Mostrar ajustes"
+  },
+  "studio20Collapse": {
+    "message": "Ocultar ajustes"
+  },
+  "studio20Fill": {
+    "message": "Rellenar transparencia"
+  },
+  "studio20white": {
+    "message": "Fondo blanco"
+  },
+  "studio20black": {
+    "message": "Fondo negro"
+  },
+  "studio20Custom": {
+    "message": "Color personalizado"
+  },
+  "studio20AlphaNote": {
+    "message": "JPEG no admite transparencia. Solo esta imagen se rellenará con {color}."
+  },
+  "studio20Transparent": {
+    "message": "Usar WebP para conservar transparencia"
+  },
+  "studio20Cancel": {
+    "message": "Cancelar"
+  },
+  "studio20Confirm": {
+    "message": "Confirmar relleno {color}"
+  },
+  "studio20Increase": {
+    "message": "Aumento"
+  },
+  "studio20Keep": {
+    "message": "Conservar original"
+  },
+  "studio20Stop": {
+    "message": "Detener"
+  },
+  "studio20Retry": {
+    "message": "Reintentar"
+  },
+  "studio20Pending": {
+    "message": "Revisar imagen {n}"
+  },
+  "studio20Download": {
+    "message": "Descargar actual"
+  },
+  "studio20All": {
+    "message": "Descargar todas ({n})"
+  },
+  "studio20ReadyCount": {
+    "message": "Descargar listas ({n})"
+  },
+  "studio20Receiving": {
+    "message": "Esperando autorización"
+  },
+  "studio20Append": {
+    "message": "Añadir a esta cola"
+  },
+  "studio20Saved": {
+    "message": "Ahorro"
+  },
+  "studio20Check": {
+    "message": "Revisa las ocultaciones antes de compartir"
+  },
+  "studio20Limit": {
+    "message": "Límite excedido. Reduce el tamaño o divide el lote."
+  },
+  "studio20Invalid": {
+    "message": "Imagen dañada. Reintenta o quítala."
+  },
+  "studio20Waiting": {
+    "message": "En espera"
+  },
+  "studio20Decoding": {
+    "message": "Decodificando"
+  },
+  "studio20Encoding": {
+    "message": "Codificando"
+  },
+  "studio20Alpha": {
+    "message": "Confirmar fondo"
+  },
+  "studio20Failed": {
+    "message": "Error"
+  },
+  "studio20Stopped": {
+    "message": "Detenida"
+  },
+  "studio20Unsupported": {
+    "message": "Formato no compatible. Usa PNG, JPEG o WebP estático."
+  },
+  "studio20Animated": {
+    "message": "No se admiten imágenes animadas"
+  },
+  "studio20Unavailable": {
+    "message": "Procesamiento no disponible. Reintenta."
+  },
+  "studio20larger": {
+    "message": "Mayor tamaño"
+  },
+  "studio20ready": {
+    "message": "Lista"
+  },
+  "studio20List": {
+    "message": "Revisar contenido del ZIP"
+  },
+  "studio20Zip": {
+    "message": "Descargar ZIP"
+  },
+  "studio20Expired": {
+    "message": "Imagen ausente o caducada. Reenvíala o impórtala manualmente."
+  },
+  "studio03Clean": {
+    "message": "Recortar / quitar vacíos"
+  },
+  "studio03Affix": {
+    "message": "Prefijos, sufijos y comillas"
+  },
+  "studio03Substitute": {
+    "message": "Reemplazar"
+  },
+  "studio03Options": {
+    "message": "Más opciones"
+  },
+  "studio03AfterUnique": {
+    "message": "{n} sin duplicados"
+  },
+  "studio03UniqueA": {
+    "message": "A sin duplicados"
+  },
+  "studio03CopyCount": {
+    "message": "Copiar IDs ({n})"
+  },
+  "studio03CopyItems": {
+    "message": "Copiar IDs ({n})"
+  },
+  "studio03CopyIN": {
+    "message": "Copiar fragmento SQL IN"
+  },
+  "studio03Based": {
+    "message": "SQL IN de {op} ({n})"
+  },
+  "studio03Output": {
+    "message": "Salida actual: {op} ({n})"
+  },
+  "studio03CurrentResult": {
+    "message": "Resultado actual: {op} ({n})"
+  },
+  "studio03CustomTitle": {
+    "message": "Texto en lote · Separadores, filtros y escape SQL"
+  },
+  "studio03OriginalA": {
+    "message": "Entrada original (lista A)"
+  },
+  "studio03SplitBy": {
+    "message": "Separar por {sep}"
+  },
+  "studio03EmptyCount": {
+    "message": "Vacíos: {n}"
+  },
+  "studio03DropCount": {
+    "message": "Se quitaron {n} vacíos"
+  },
+  "studio03RepeatExample": {
+    "message": "Se quitó el duplicado {value} (se conserva el elemento {i})"
+  },
+  "studio03Step": {
+    "message": "Paso"
+  },
+  "studio03Total": {
+    "message": "Total resultante"
+  },
+  "studio03Change": {
+    "message": "Cambio"
+  },
+  "studio03Remaining": {
+    "message": "Restantes: {n}"
+  },
+  "studio03PreviewSQL": {
+    "message": "Vista previa de SQL IN"
+  },
+  "studio03Numeric": {
+    "message": "Números (sin ceros iniciales)"
+  },
+  "studio03Strings": {
+    "message": "Texto (conservar ceros y escapar comillas)"
+  },
+  "studio03ZeroExample": {
+    "message": "{value} conserva los ceros iniciales {zeros}."
+  },
+  "studio03QuoteExample": {
+    "message": "Las comillas simples de {value} se duplican en SQL ({escaped})."
+  },
+  "studio03Identifiers": {
+    "message": "IDs actuales"
+  },
+  "studio03CopyHint": {
+    "message": "Copiar IDs y SQL IN por separado"
+  },
+  "studio03Blank": {
+    "message": "Vacío para todos"
+  },
+  "studio03Wrap": {
+    "message": "Ajustar líneas"
+  },
+  "studio11NoteSummary": {
+    "message": "Notas sobre parámetros para {name} ({count}): "
+  },
+  "studio11EditMethod": {
+    "message": "Editar método de solicitud"
+  },
+  "studio18Recapture": {
+    "message": "Volver a capturar"
+  },
+  "studio18Return": {
+    "message": "Volver"
+  },
+  "studio18ReviewCopy": {
+    "message": "Se enviará una copia de la imagen"
+  },
+  "studio18SaveRows": {
+    "message": "Guardar filas {start}–{end}"
+  },
+  "studio18SavedRows": {
+    "message": "Descarga iniciada para las filas {start}–{end}"
+  },
+  "studio18Finished": {
+    "message": "Se llegó al final de las {total} filas de píxeles. La imagen solo contiene el último tramo."
+  },
+  "studio18Limited": {
+    "message": "Las restricciones de la página impidieron continuar la captura."
+  },
+  "studio18Changed": {
+    "message": "No se pudo verificar el origen o la continuidad de las imágenes. Se detuvo la unión."
+  },
+  "studio18Interrupted": {
+    "message": "Se interrumpió la captura de página completa."
+  },
+  "studio18SegmentLimit": {
+    "message": "Se alcanzó el límite de una captura."
+  },
+  "studio18Local": {
+    "message": "Imagen local"
+  },
+  "studio18SendOcr": {
+    "message": "Enviar a OCR"
+  },
+  "studio18SendCompress": {
+    "message": "Enviar a compresión"
+  },
+  "studio18Segment": {
+    "message": "Filas {start}–{end} de la página"
+  },
+  "studio12ClearField": {
+    "message": "Quitar filtro de {field}"
+  },
+  "studio12Excluded": {
+    "message": "Se excluyeron {n} líneas de {id} por {filters}"
+  },
+  "studio12FixedRange": {
+    "message": "Mostrar contexto no amplía la selección"
+  },
+  "studio12PairOnly": {
+    "message": "Solo plantilla SQL y parámetros, sin correos ni trazas"
+  },
+  "studio12SqlPreview": {
+    "message": "Enviar a restauración de SQL"
+  },
+  "studio12MaskPreview": {
+    "message": "Enviar líneas originales para enmascarar"
+  },
+  "studio12Emails": {
+    "message": "Posibles correos: {n}"
+  },
+  "studio12PairTarget": {
+    "message": "Solo se enviarán esta plantilla SQL y sus parámetros"
+  },
+  "studio12RawTarget": {
+    "message": "Conservar hora, nivel, hilo, ID de solicitud y clase originales"
+  },
+  "studio12LineCount": {
+    "message": "Líneas: {n}"
+  },
+  "studio06Import": {
+    "message": "Importar a {s}"
+  },
+  "studio06Copy": {
+    "message": "Copiar informe ({n})"
+  },
+  "studio06Export": {
+    "message": "Exportar informe"
+  },
+  "studio06Match": {
+    "message": "Comparación de matrices"
+  },
+  "studio06Position": {
+    "message": "Por posición"
+  },
+  "studio06Field": {
+    "message": "Por campo"
+  },
+  "studio06Key": {
+    "message": "Campo clave"
+  },
+  "studio06Order": {
+    "message": "Ignorar orden de claves y formato"
+  },
+  "studio06Only": {
+    "message": "Solo diferencias"
+  },
+  "studio06Ignore": {
+    "message": "Omitir rutas"
+  },
+  "studio06Paths": {
+    "message": "Una ruta JSONPath por línea"
+  },
+  "studio06Run": {
+    "message": "Comparar"
+  },
+  "studio06Stop": {
+    "message": "Detener"
+  },
+  "studio06A": {
+    "message": "Respuesta anterior (A)"
+  },
+  "studio06B": {
+    "message": "Respuesta nueva (B)"
+  },
+  "studio06Clear": {
+    "message": "Vaciar"
+  },
+  "studio06Save": {
+    "message": "Descargar original"
+  },
+  "studio06Undo": {
+    "message": "Deshacer"
+  },
+  "studio06Redo": {
+    "message": "Rehacer"
+  },
+  "studio06Title": {
+    "message": "Diferencias estructurales"
+  },
+  "studio06Distinguish": {
+    "message": "Ausente ≠ null ≠ \"\" (tipo y valor por separado)"
+  },
+  "studio06Kind": {
+    "message": "Cambio"
+  },
+  "studio06Path": {
+    "message": "Ruta lógica"
+  },
+  "studio06Old": {
+    "message": "Anterior A"
+  },
+  "studio06New": {
+    "message": "Nuevo B"
+  },
+  "studio06Value": {
+    "message": "Cambio de valor"
+  },
+  "studio06Type": {
+    "message": "Cambio de tipo"
+  },
+  "studio06Added": {
+    "message": "Añadido"
+  },
+  "studio06Removed": {
+    "message": "Eliminado"
+  },
+  "studio06Same": {
+    "message": "Igual"
+  },
+  "studio06Empty": {
+    "message": "Cadena vacía"
+  },
+  "studio06Absent": {
+    "message": "Campo ausente"
+  },
+  "studio06Fold": {
+    "message": "{n} registros sin cambios ocultos"
+  },
+  "studio06Expand": {
+    "message": "Mostrar todos los campos"
+  },
+  "studio06Moved": {
+    "message": "Orden cambiado"
+  },
+  "studio06Review": {
+    "message": "Revisar · {g} grupos, {n} registros"
+  },
+  "studio06Duplicate": {
+    "message": "Clave repetida"
+  },
+  "studio06Missing": {
+    "message": "Falta la clave"
+  },
+  "studio06Invalid": {
+    "message": "Clave no escalar"
+  },
+  "studio06Reference": {
+    "message": "Solo referencia"
+  },
+  "studio06Ready": {
+    "message": "Comparación terminada"
+  },
+  "studio06Waiting": {
+    "message": "Introduzca JSON en ambos lados"
+  },
+  "studio06Running": {
+    "message": "Comparando…"
+  },
+  "studio06Manual": {
+    "message": "Inicie la comparación manualmente"
+  },
+  "studio06Large": {
+    "message": "La entrada supera 5 MiB. ¿Continuar?"
+  },
+  "studio06Stopped": {
+    "message": "Detenido. Puede volver a comparar"
+  },
+  "studio06Timeout": {
+    "message": "Tiempo agotado. Reduzca la entrada"
+  },
+  "studio06Limit": {
+    "message": "Se superó el límite. Divida los datos"
+  },
+  "studio06BadPath": {
+    "message": "Revise las rutas omitidas"
+  },
+  "studio06BadKey": {
+    "message": "Indique un campo clave sin omitirlo"
+  },
+  "studio06Stale": {
+    "message": "Informe anterior invalidado"
+  },
+  "studio06Error": {
+    "message": "JSON inválido en línea {line}, columna {column}"
+  },
+  "studio06Comma": {
+    "message": "Añada una coma tras } en la línea {n} antes del siguiente objeto"
+  },
+  "studio06Locate": {
+    "message": "Ir a la línea {n}"
+  },
+  "studio06Repeated": {
+    "message": "Clave de objeto duplicada"
+  },
+  "studio06Replace": {
+    "message": "¿Reemplazar todo el contenido de {s}? {file}"
+  },
+  "studio06Failed": {
+    "message": "Error. Se conserva el original"
+  },
+  "studio06Changed": {
+    "message": "La entrada cambió. Inténtelo de nuevo"
+  },
+  "studio06Copied": {
+    "message": "Copiado"
+  },
+  "studio06CopyFailed": {
+    "message": "Error al copiar. Exporte el informe"
+  },
+  "studio06More": {
+    "message": "Mostrar más"
+  },
+  "studio06Csv": {
+    "message": "Cambios confirmados CSV"
+  },
+  "studio06Protected": {
+    "message": "Celdas CSV protegidas: {n}"
+  },
+  "studio06String": {
+    "message": "Cadena"
+  },
+  "studio06Number": {
+    "message": "Número"
+  },
+  "studio06Boolean": {
+    "message": "Booleano"
+  },
+  "studio06Object": {
+    "message": "Objeto"
+  },
+  "studio06Array": {
+    "message": "Matriz"
+  },
+  "studio05Linux": {
+    "message": "Linux · 5 campos"
+  },
+  "studio05Quartz": {
+    "message": "Quartz · 6/7 campos"
+  },
+  "studio05Dialect": {
+    "message": "Dialecto Cron"
+  },
+  "studio05Note": {
+    "message": "Solo vista previa. No se crean tareas."
+  },
+  "studio05Expression": {
+    "message": "Expresión Cron"
+  },
+  "studio05Copy": {
+    "message": "Copiar expresión"
+  },
+  "studio05Clear": {
+    "message": "Borrar"
+  },
+  "studio05Confirm": {
+    "message": "¿Borrar la expresión y conservar la simulación?"
+  },
+  "studio05Undo": {
+    "message": "Deshacer"
+  },
+  "studio05Redo": {
+    "message": "Rehacer"
+  },
+  "studio05Second": {
+    "message": "Segundo"
+  },
+  "studio05Minute": {
+    "message": "Minuto"
+  },
+  "studio05Hour": {
+    "message": "Hora"
+  },
+  "studio05Day": {
+    "message": "Día del mes"
+  },
+  "studio05Month": {
+    "message": "Mes"
+  },
+  "studio05Week": {
+    "message": "Día de la semana"
+  },
+  "studio05Year": {
+    "message": "Año"
+  },
+  "studio05Every": {
+    "message": "Cada {field}"
+  },
+  "studio05Daily": {
+    "message": "Cada día"
+  },
+  "studio05Monthly": {
+    "message": "Cada mes"
+  },
+  "studio05Ignore": {
+    "message": "Sin especificar"
+  },
+  "studio05Workdays": {
+    "message": "De lunes a viernes"
+  },
+  "studio05Run": {
+    "message": "{days} a las {time} ({zone})"
+  },
+  "studio05Value": {
+    "message": "{field} igual a {value}"
+  },
+  "studio05Or": {
+    "message": "o"
+  },
+  "studio05AtMinute": {
+    "message": "Minuto {value}"
+  },
+  "studio05AtHour": {
+    "message": "Hora {value}"
+  },
+  "studio05Last": {
+    "message": "{n} días antes de fin de mes"
+  },
+  "studio05End": {
+    "message": "Último día del mes"
+  },
+  "studio05LastWork": {
+    "message": "Día laborable más próximo a {n} días del fin de mes"
+  },
+  "studio05Near": {
+    "message": "Día laborable más próximo al día {n}"
+  },
+  "studio05Final": {
+    "message": "Último {day} del mes"
+  },
+  "studio05Nth": {
+    "message": "{day} número {n} del mes"
+  },
+  "studio05Settings": {
+    "message": "Regla y simulación"
+  },
+  "studio05Days": {
+    "message": "Días de ejecución"
+  },
+  "studio05Time": {
+    "message": "Hora de ejecución"
+  },
+  "studio05Zone": {
+    "message": "Zona horaria"
+  },
+  "studio05Start": {
+    "message": "Simular desde"
+  },
+  "studio05Offset": {
+    "message": "Elegir desfase inicial"
+  },
+  "studio05Count": {
+    "message": "Ejecuciones"
+  },
+  "studio05Next": {
+    "message": "Próximas {count} ejecuciones"
+  },
+  "studio05After": {
+    "message": "En unos {n} días"
+  },
+  "studio05First": {
+    "message": "Siguiente"
+  },
+  "studio05Past": {
+    "message": "Ya pasó el {day} a las {time}. Sigue el {next} ({date})."
+  },
+  "studio05Policy": {
+    "message": "Solo tras el inicio. Se omiten los saltos y se separan las horas repetidas. El planificador puede variar."
+  },
+  "studio05Valid": {
+    "message": "✓ Expresión válida ({dialect})"
+  },
+  "studio05Empty": {
+    "message": "Escribe una expresión o configura condiciones"
+  },
+  "studio05Invalid": {
+    "message": "{field} no válido. Revisa la sintaxis y el intervalo {range}."
+  },
+  "studio05NeedLinux": {
+    "message": "Hay {count} campos. Linux requiere 5. Quartz empieza con segundos y solo el séptimo es el año."
+  },
+  "studio05NeedQuartz": {
+    "message": "Hay {count} campos. Quartz requiere 6 o 7, con segundos al inicio y año opcional."
+  },
+  "studio05Question": {
+    "message": "Usa ? solo en el día del mes o en el día de la semana."
+  },
+  "studio05Loss": {
+    "message": "Los segundos, el año, reglas especiales o la disyunción de días impiden una conversión exacta. Se conserva el original."
+  },
+  "studio05Keep": {
+    "message": "Seguir editando el original"
+  },
+  "studio05Switch": {
+    "message": "Cambiar a {dialect}"
+  },
+  "studio05Special": {
+    "message": "Se conservan las condiciones complejas. Edita el campo de arriba."
+  },
+  "studio05Gap": {
+    "message": "Esta hora local no existe. Elige otro inicio."
+  },
+  "studio05Fold": {
+    "message": "La hora inicial se repite. Elige un desfase."
+  },
+  "studio05Impossible": {
+    "message": "No hay fecha válida. Comprueba el mes y el día."
+  },
+  "studio05February": {
+    "message": "Febrero no tiene día {day}."
+  },
+  "studio05Expired": {
+    "message": "Ya pasaron las ejecuciones de los años indicados."
+  },
+  "studio05Exhausted": {
+    "message": "No hay más ejecuciones en los años indicados."
+  },
+  "studio05Budget": {
+    "message": "Se alcanzó el límite de búsqueda. No se encontraron más resultados."
+  },
+  "studio05CountError": {
+    "message": "Introduce un entero de 1 a 100."
+  },
+  "studio05StartError": {
+    "message": "Usa un inicio válido como YYYY-MM-DD HH:mm. Segundos opcionales."
+  },
+  "studio05ZoneError": {
+    "message": "Elige una zona horaria válida."
+  },
+  "studio05Limit": {
+    "message": "La expresión supera 4 KiB. Acórtala. Se conserva el original."
+  },
+  "studio05Stop": {
+    "message": "Detener"
+  },
+  "studio05Stopped": {
+    "message": "Cálculo detenido. Se conserva el original."
+  },
+  "studio05Waiting": {
+    "message": "Calculando…"
+  },
+  "studio05Missing": {
+    "message": "Se omitieron todas las horas restantes porque no existen en esta zona horaria."
+  },
+  "studio05Example": {
+    "message": "Cargar ejemplo de lunes a viernes"
+  },
+  "studio05Converted": {
+    "message": "Se ajustaron segundos, día y día de la semana. No se añadió ningún año."
+  },
+  "studio08Paste": {
+    "message": "Pega ejemplos JSON en líneas separadas"
+  },
+  "studio08Samples": {
+    "message": "Ejemplos JSON"
+  },
+  "studio08Preview": {
+    "message": "Vista previa"
+  },
+  "studio08Run": {
+    "message": "Generar"
+  },
+  "studio08Stop": {
+    "message": "Detener"
+  },
+  "studio08Stopped": {
+    "message": "Proceso detenido. Ejemplos conservados"
+  },
+  "studio08Undo": {
+    "message": "Deshacer"
+  },
+  "studio08Redo": {
+    "message": "Rehacer"
+  },
+  "studio08Clear": {
+    "message": "Vaciar"
+  },
+  "studio08Replace": {
+    "message": "¿Vaciar los ejemplos? Puedes descargarlos antes."
+  },
+  "studio08Source": {
+    "message": "Guardar entrada"
+  },
+  "studio08Review": {
+    "message": "Ajustar tipos"
+  },
+  "studio08Back": {
+    "message": "Volver a ejemplos"
+  },
+  "studio08Download": {
+    "message": "Descargar {file}"
+  },
+  "studio08Zip": {
+    "message": "Descargar ZIP ({n} .{ext})"
+  },
+  "studio08Copy": {
+    "message": "Copiar {file}"
+  },
+  "studio08All": {
+    "message": "Copiar los {n} archivos"
+  },
+  "studio08Language": {
+    "message": "Idioma"
+  },
+  "studio08Java": {
+    "message": "Clase Java"
+  },
+  "studio08Ts": {
+    "message": "Interfaz TypeScript"
+  },
+  "studio08Kt": {
+    "message": "Clase de datos Kotlin"
+  },
+  "studio08Root": {
+    "message": "Nombre raíz"
+  },
+  "studio08Path": {
+    "message": "Ruta de ejemplos"
+  },
+  "studio08Layout": {
+    "message": "Organización"
+  },
+  "studio08Multi": {
+    "message": "Archivos separados"
+  },
+  "studio08Single": {
+    "message": "Un archivo"
+  },
+  "studio08Naming": {
+    "message": "Nombres"
+  },
+  "studio08Camel": {
+    "message": "camelCase"
+  },
+  "studio08Raw": {
+    "message": "Nombre original"
+  },
+  "studio08Annotation": {
+    "message": "Anotaciones"
+  },
+  "studio08NoAnnotation": {
+    "message": "Sin anotaciones"
+  },
+  "studio08Methods": {
+    "message": "Generar accesores"
+  },
+  "studio08Fields": {
+    "message": "Solo campos"
+  },
+  "studio08Duplicate": {
+    "message": "Corrige las claves duplicadas"
+  },
+  "studio08BadPath": {
+    "message": "Revisa la ruta, p. ej. $.orders"
+  },
+  "studio08Object": {
+    "message": "Elige un objeto o una lista no vacía de objetos"
+  },
+  "studio08Limit": {
+    "message": "Límite superado. Divide los ejemplos"
+  },
+  "studio08Decimal": {
+    "message": "Demasiadas cifras o exponente excesivo"
+  },
+  "studio08Name": {
+    "message": "Cambia los nombres duplicados, reservados o no válidos"
+  },
+  "studio08Timeout": {
+    "message": "Tiempo agotado. Reduce los ejemplos"
+  },
+  "studio08Worker": {
+    "message": "No se pudo inferir. Reintenta"
+  },
+  "studio08Invalid": {
+    "message": "Corrige el JSON y reintenta"
+  },
+  "studio08Position": {
+    "message": "Línea {line}, columna {col}"
+  },
+  "studio08Locate": {
+    "message": "Localizar"
+  },
+  "studio08Manual": {
+    "message": "Entrada extensa. Genera manualmente"
+  },
+  "studio08Stale": {
+    "message": "Entrada modificada. Actualización pendiente"
+  },
+  "studio08Large": {
+    "message": "Más de 5 MiB. ¿Continuar?"
+  },
+  "studio08Busy": {
+    "message": "Infiriendo tipos…"
+  },
+  "studio08Pending": {
+    "message": "Provisional, por confirmar"
+  },
+  "studio08Files": {
+    "message": "Archivos fuente"
+  },
+  "studio08Manifest": {
+    "message": "Vista previa y contenido ZIP ({n})"
+  },
+  "studio08One": {
+    "message": "Descargar archivo"
+  },
+  "studio08Count": {
+    "message": "{n} tipos por confirmar"
+  },
+  "studio08Unsafe": {
+    "message": "number puede perder precisión. Conserva los números originales antes de analizar"
+  },
+  "studio08Mapping": {
+    "message": "Renombrar no convierte los datos en ejecución"
+  },
+  "studio08ReviewTitle": {
+    "message": "Tipos y valores nulos ({n} ejemplos)"
+  },
+  "studio08Original": {
+    "message": "Por revisar {n} → {left}"
+  },
+  "studio08Issues": {
+    "message": "Elementos a revisar"
+  },
+  "studio08Every": {
+    "message": "Todos los campos"
+  },
+  "studio08References": {
+    "message": "Sin anotaciones de nulabilidad Java. Campos anulables"
+  },
+  "studio08Structure": {
+    "message": "Mapeo y declaraciones"
+  },
+  "studio08Ready": {
+    "message": "Confirmado y regenerado. Se puede exportar"
+  },
+  "studio08Viewing": {
+    "message": "Vista de {file} · {n} archivos"
+  },
+  "studio08Jackson": {
+    "message": "El mapeo requiere jackson-annotations"
+  },
+  "studio08Shared": {
+    "message": "Se conservan los ajustes al cambiar de lenguaje"
+  },
+  "studio08Hint": {
+    "message": "Un archivo usa clases estáticas anidadas en Java"
+  },
+  "studio08Temporary": {
+    "message": "Tipos provisionales. Se marcarán al copiar o descargar."
+  },
+  "studio08Proceed": {
+    "message": "Exportar resultado provisional"
+  },
+  "studio08Failed": {
+    "message": "Error. Vuelve a intentarlo"
+  },
+  "studio08Field": {
+    "message": "Campo"
+  },
+  "studio08Observed": {
+    "message": "Observaciones"
+  },
+  "studio08Type": {
+    "message": "Tipo ajustado"
+  },
+  "studio08Nullability": {
+    "message": "Anulable"
+  },
+  "studio08More": {
+    "message": "Mostrar más"
+  },
+  "studio08Missing": {
+    "message": "Ausente"
+  },
+  "studio08Null": {
+    "message": "Solo null"
+  },
+  "studio08Empty": {
+    "message": "Lista vacía"
+  },
+  "studio08Conflict": {
+    "message": "Conflicto de tipos"
+  },
+  "studio08Rename": {
+    "message": "Conflicto. Confirma el nuevo nombre"
+  },
+  "studio08Counts": {
+    "message": "Presente {n}/{total} · ausente {missing} · nulo {nulls}"
+  },
+  "studio08Precision": {
+    "message": "Precisión {p} · escala {s}"
+  },
+  "studio08Required": {
+    "message": "No nulo"
+  },
+  "studio08Nullable": {
+    "message": "Anulable"
+  },
+  "studio08Element": {
+    "message": "Elementos"
+  },
+  "studio08Property": {
+    "message": "Propiedad"
+  },
+  "studio08Class": {
+    "message": "Nombre de clase"
+  },
+  "studio08ConfirmName": {
+    "message": "Confirmar nombre"
+  },
+  "studio20QueueActions": {
+    "message": "Acciones de cola"
+  },
+  "studio20ChooseFill": {
+    "message": "Elegir fondo"
+  },
+  "studio20AlphaSource": {
+    "message": "Original · {format} transparente"
+  },
+  "studio20AlphaPreview": {
+    "message": "Vista previa · JPEG con {color}"
+  },
+  "studio20Unchanged": {
+    "message": "Las demás imágenes ({n}) conservan sus ajustes."
+  },
+  "studio20OriginalSize": {
+    "message": "Tamaño original"
+  },
+  "studio20AlphaHint": {
+    "message": "La imagen {n} «{name}» tiene transparencia. Selecciónala para elegir un fondo."
+  },
+  "studio20PendingTotal": {
+    "message": "Pendientes ({n}) · Solo las seleccionadas ({count}) en el ZIP"
+  },
+  "studio20FillAction": {
+    "message": "Confirmar color de fondo"
+  },
+  "studio20PendingPage": {
+    "message": "¿Añadir esta imagen de la página a la cola?"
+  },
+  "studio20LargerSkip": {
+    "message": "Los resultados más grandes se desmarcan por defecto."
+  },
+  "studio20StillReady": {
+    "message": "Las demás imágenes seleccionadas ({n}) siguen disponibles para descargar."
+  },
+  "studio09Table": {
+    "message": "Tabla {s}"
+  },
+  "studio09Pull": {
+    "message": "Usar tabla web extraída"
+  },
+  "studio09Export": {
+    "message": "Exportar diferencias · {format} ({n})"
+  },
+  "studio09ExportReview": {
+    "message": "Exportar pendientes · {format} ({n})"
+  },
+  "studio09Run": {
+    "message": "Comparar"
+  },
+  "studio09Stop": {
+    "message": "Detener"
+  },
+  "studio09Cancelled": {
+    "message": "Cancelado"
+  },
+  "studio09Undo": {
+    "message": "Deshacer"
+  },
+  "studio09Redo": {
+    "message": "Rehacer"
+  },
+  "studio09Map": {
+    "message": "Asignar columnas"
+  },
+  "studio09Trim": {
+    "message": "Ignorar espacios extremos"
+  },
+  "studio09Fold": {
+    "message": "Ignorar mayúsculas"
+  },
+  "studio09Limit": {
+    "message": "Se superó el límite de filas, celdas o bytes. Reduzca el intervalo."
+  },
+  "studio09BadTolerance": {
+    "message": "Indique una tolerancia decimal no negativa"
+  },
+  "studio09BadMap": {
+    "message": "Defina una clave y revise columnas repetidas o ausentes"
+  },
+  "studio09BadCsv": {
+    "message": "La tabla {s} está vacía o contiene comillas no válidas"
+  },
+  "studio09Width": {
+    "message": "Tabla {s}, fila {n} con {a} columnas, se esperaban {b}"
+  },
+  "studio09BadFile": {
+    "message": "Elija un archivo UTF-8 legible"
+  },
+  "studio09Expired": {
+    "message": "La transferencia caducó. Vuelva a extraer la tabla."
+  },
+  "studio09Failure": {
+    "message": "Error de operación. Revise los datos y vuelva a intentarlo."
+  },
+  "studio09Cancel": {
+    "message": "Cancelar"
+  },
+  "studio09Web": {
+    "message": "Tabla web extraída"
+  },
+  "studio09Pending": {
+    "message": "Cambiaron los datos o las reglas. Vuelva a comparar."
+  },
+  "studio09Working": {
+    "message": "Procesando…"
+  },
+  "studio09Replace": {
+    "message": "Confirmar sustitución"
+  },
+  "studio09Clear": {
+    "message": "Vaciar"
+  },
+  "studio09Guard": {
+    "message": "Se cambiará solo la tabla {s} ({name}). {file}"
+  },
+  "studio09Edit": {
+    "message": "Cambiar / pegar"
+  },
+  "studio09Import": {
+    "message": "Importar archivo"
+  },
+  "studio09Delimiter": {
+    "message": "Separador"
+  },
+  "studio09Header": {
+    "message": "Fila de encabezado"
+  },
+  "studio09Save": {
+    "message": "Descargar original"
+  },
+  "studio09Paste": {
+    "message": "Pegue una tabla, importe CSV / TSV o use una tabla extraída"
+  },
+  "studio09Key": {
+    "message": "Clave"
+  },
+  "studio09Fields": {
+    "message": "Campos"
+  },
+  "studio09Tolerance": {
+    "message": "Tolerancia"
+  },
+  "studio09Money": {
+    "message": "Importe"
+  },
+  "studio09Text": {
+    "message": "Texto"
+  },
+  "studio09Remove": {
+    "message": "Eliminar asignación"
+  },
+  "studio09Add": {
+    "message": "Añadir asignación"
+  },
+  "studio09Both": {
+    "message": "Complete ambas tablas"
+  },
+  "studio09Rows": {
+    "message": "Filas · {n}"
+  },
+  "studio09Dimensions": {
+    "message": "Filas · {r}, columnas · {c}"
+  },
+  "studio09Target": {
+    "message": "Importar en"
+  },
+  "studio09Continue": {
+    "message": "Continuar"
+  },
+  "studio09Unsaved": {
+    "message": "La tabla {s} tiene cambios sin guardar"
+  },
+  "studio09Only": {
+    "message": "Sustituir solo la tabla {s} ({name}). Se conservará {other}."
+  },
+  "studio09Before": {
+    "message": "Descargar tabla anterior"
+  },
+  "studio09Applied": {
+    "message": "Importado en {s}. Puede deshacer la acción."
+  },
+  "studio09State": {
+    "message": "Estado"
+  },
+  "studio09Same": {
+    "message": "Igual"
+  },
+  "studio09Changed": {
+    "message": "Valores distintos"
+  },
+  "studio09OnlyA": {
+    "message": "Solo A"
+  },
+  "studio09OnlyB": {
+    "message": "Solo B"
+  },
+  "studio09Review": {
+    "message": "Pendiente"
+  },
+  "studio09All": {
+    "message": "Todo"
+  },
+  "studio09Diff": {
+    "message": "Diferencias confirmadas"
+  },
+  "studio09SameNote": {
+    "message": "Coincide según las reglas"
+  },
+  "studio09ChangedNote": {
+    "message": "Valores distintos. Ninguna tabla tiene prioridad."
+  },
+  "studio09OnlyANote": {
+    "message": "Sin coincidencia en B"
+  },
+  "studio09OnlyBNote": {
+    "message": "Sin coincidencia en A"
+  },
+  "studio09Duplicate": {
+    "message": "Clave duplicada ({i}/{n})"
+  },
+  "studio09Candidate": {
+    "message": "Candidato de clave duplicada"
+  },
+  "studio09Missing": {
+    "message": "Falta la clave"
+  },
+  "studio09Invalid": {
+    "message": "Importe no válido en el grupo"
+  },
+  "studio09Reason": {
+    "message": "Motivo"
+  },
+  "studio09Line": {
+    "message": "Fila original {s}"
+  },
+  "studio09Absent": {
+    "message": "Columnas ausentes {s}"
+  },
+  "studio09Delta": {
+    "message": "Diferencia (B − A)"
+  },
+  "studio09Format": {
+    "message": "Formato de exportación"
+  },
+  "studio09Safe": {
+    "message": "CSV protegido"
+  },
+  "studio09Raw": {
+    "message": "CSV original"
+  },
+  "studio09Wrap": {
+    "message": "Ajustar"
+  },
+  "studio09AbsentValue": {
+    "message": "(ausente)"
+  },
+  "studio09SourceLine": {
+    "message": "{s} fila {n}"
+  },
+  "studio09Detail": {
+    "message": "Valores y diferencias"
+  },
+  "studio09Copy": {
+    "message": "Copiar diferencias ({n})"
+  },
+  "studio09CopyReview": {
+    "message": "Copiar pendientes ({n})"
+  },
+  "studio09Selected": {
+    "message": "Copiar fila elegida"
+  },
+  "studio09Protected": {
+    "message": "Celdas protegidas · {n}"
+  },
+  "studio09RiskCount": {
+    "message": "Celdas de riesgo · {n}"
+  },
+  "studio09Risk": {
+    "message": "Celdas de riesgo · {n}. La hoja puede ejecutar fórmulas. Abra el archivo solo en un entorno de confianza."
+  },
+  "studio09Source": {
+    "message": "Origen y fila"
+  },
+  "studio09Note": {
+    "message": "Nota"
+  },
+  "studio09Unique": {
+    "message": "Diferencias confirmadas · coincidencia única"
+  },
+  "studio09Scope": {
+    "message": "Las diferencias incluyen filas exclusivas de cada tabla"
+  },
+  "studio09Done": {
+    "message": "Comparación terminada"
+  },
+  "studio10Local": {
+    "message": "Análisis local · Sin visitar el sitio"
+  },
+  "studio10Paste": {
+    "message": "Pega una URL completa o elige una página de origen"
+  },
+  "studio10EditUrl": {
+    "message": "Editar URL reconstruida"
+  },
+  "studio10Undo": {
+    "message": "↶ Deshacer"
+  },
+  "studio10Redo": {
+    "message": "↷ Rehacer"
+  },
+  "studio10Take": {
+    "message": "Usar URL de página"
+  },
+  "studio10Clear": {
+    "message": "Vaciar"
+  },
+  "studio10Show": {
+    "message": "Ver detalles de URL"
+  },
+  "studio10CopyUrl": {
+    "message": "Copiar URL reconstruida"
+  },
+  "studio10Draft": {
+    "message": "Borrador"
+  },
+  "studio10Manual": {
+    "message": "No se pudo copiar. Copia manualmente."
+  },
+  "studio10Limit": {
+    "message": "La URL supera 256 KiB o la edición es demasiado grande. Divide la entrada. Se conserva el borrador."
+  },
+  "studio10Protect": {
+    "message": "Se cambiarán la URL y sus parámetros. Puedes descargar una copia antes."
+  },
+  "studio10New": {
+    "message": "Abrir en otro borrador"
+  },
+  "studio10Replace": {
+    "message": "Sustituir borrador"
+  },
+  "studio10Stop": {
+    "message": "Detener importación"
+  },
+  "studio10Invalid": {
+    "message": "Introduce una URL válida o un parámetro no vacío. Revisa protocolo, puerto y saltos de línea."
+  },
+  "studio10Edit": {
+    "message": "Editar"
+  },
+  "studio10Add": {
+    "message": "＋ Añadir parámetro"
+  },
+  "studio10Signed": {
+    "message": "⚠ Los cambios pueden invalidar la firma de la URL."
+  },
+  "studio10Form": {
+    "message": "Formulario · + es espacio, %2B es +"
+  },
+  "studio10Literal": {
+    "message": "URL · + y %2B equivalen a +"
+  },
+  "studio10Name": {
+    "message": "Nombre"
+  },
+  "studio10Value": {
+    "message": "Valor decodificado"
+  },
+  "studio10Equals": {
+    "message": "Incluir signo ="
+  },
+  "studio10Save": {
+    "message": "Aplicar"
+  },
+  "studio10NeedEquals": {
+    "message": "Un valor requiere el signo igual"
+  },
+  "studio10Clean": {
+    "message": "Quitar rastreo ▾"
+  },
+  "studio10Check": {
+    "message": "Quitar solo estas {count} entradas y mantener el orden de las demás."
+  },
+  "studio10Remove": {
+    "message": "Confirmar eliminación"
+  },
+  "studio10Empty": {
+    "message": "(vacío)"
+  },
+  "studio10Bare": {
+    "message": "Clave sin valor"
+  },
+  "studio10Keep": {
+    "message": "(conservar =)"
+  },
+  "studio10Segment": {
+    "message": "Segmento vacío"
+  },
+  "studio10BadName": {
+    "message": "Nombre mal codificado"
+  },
+  "studio10BadValue": {
+    "message": "Valor mal codificado"
+  },
+  "studio10Duplicate": {
+    "message": "Repetido #{n}"
+  },
+  "studio10Removed": {
+    "message": "Quitado"
+  },
+  "studio10Deleted": {
+    "message": "Eliminado"
+  },
+  "studio10UndoClean": {
+    "message": "Deshacer retiro"
+  },
+  "studio10Undelete": {
+    "message": "Deshacer eliminación"
+  },
+  "studio10Added": {
+    "message": "Añadido"
+  },
+  "studio10Renamed": {
+    "message": "Nuevo nombre (antes {old})"
+  },
+  "studio10Changed": {
+    "message": "Modificado (antes {old})"
+  },
+  "studio10Kept": {
+    "message": "Valor vacío conservado"
+  },
+  "studio10Decoded": {
+    "message": "Decodificado"
+  },
+  "studio10Same": {
+    "message": "Sin cambios"
+  },
+  "studio10Reset": {
+    "message": "Restaurar"
+  },
+  "studio10CopyRaw": {
+    "message": "Copiar valor original"
+  },
+  "studio10CopyValue": {
+    "message": "Copiar decodificado"
+  },
+  "studio10Delete": {
+    "message": "Eliminar"
+  },
+  "studio10Count": {
+    "message": "Parámetros ({total} originales, {kept} conservados)"
+  },
+  "studio10Number": {
+    "message": "#"
+  },
+  "studio10Raw": {
+    "message": "Valor original"
+  },
+  "studio10State": {
+    "message": "Estado"
+  },
+  "studio10Actions": {
+    "message": "Acciones"
+  },
+  "studio10Prev": {
+    "message": "Anterior"
+  },
+  "studio10Next": {
+    "message": "Siguiente"
+  },
+  "studio10Pending": {
+    "message": "Esperando análisis…"
+  },
+  "studio10Cleaned": {
+    "message": "✓ Parámetros de rastreo quitados · {n}"
+  },
+  "studio10Malformed": {
+    "message": "⚠ Codificación porcentual no válida. Los campos afectados conservan el texto original."
+  },
+  "studio10Scheme": {
+    "message": "Protocolo"
+  },
+  "studio10Host": {
+    "message": "Servidor"
+  },
+  "studio10Port": {
+    "message": "Puerto"
+  },
+  "studio10Path": {
+    "message": "Ruta"
+  },
+  "studio10Hash": {
+    "message": "Fragmento"
+  },
+  "studio10Live": {
+    "message": "URL con parámetros editados"
+  },
+  "studio10Built": {
+    "message": "URL completa reconstruida"
+  },
+  "studio10Download": {
+    "message": "Descargar URL"
+  },
+  "studio10CopyJson": {
+    "message": "Copiar pares ordenados en JSON"
+  },
+  "studio10Ordered": {
+    "message": "Pares JSON ordenados"
+  },
+  "studio10Summary": {
+    "message": "✓ Cambios {changed}, eliminaciones {deleted} · Restauración individual o deshacer"
+  },
+  "studio10Order": {
+    "message": "Se conservan claves repetidas y orden"
+  },
+  "studio07Fields": {
+    "message": "Campos seleccionados"
+  },
+  "studio07Retain": {
+    "message": "Conservar duplicados"
+  },
+  "studio07Review": {
+    "message": "Eliminar duplicados por {key} · Conflictos"
+  },
+  "studio07NotApplied": {
+    "message": "Sin aplicar"
+  },
+  "studio07Original": {
+    "message": "Fila original {n}"
+  },
+  "studio07Variants": {
+    "message": "Hay {groups} grupos en conflicto por {key}. Para {value} hay {variants} registros distintos. Se mantienen {n} filas."
+  },
+  "studio07WholeHint": {
+    "message": "Al comparar filas completas solo se combinan las idénticas. Se conservan los registros distintos."
+  },
+  "studio07NullLiteral": {
+    "message": "Conservar null literal"
+  },
+  "studio07NullEmpty": {
+    "message": "Dejar null en blanco"
+  },
+  "studio07RowsMissing": {
+    "message": "Faltan {n} · Exportar {out} filas"
+  },
+  "studio07BatchCount": {
+    "message": "Al quitar duplicados en orden en el procesamiento por lotes quedan {n} elementos."
+  },
+  "studio07SqlHint": {
+    "message": "Puedes generar una cláusula SQL IN."
+  },
+  "studio15Local": {
+    "message": "Solo se analiza el DOM local · No se visitan los enlaces"
+  },
+  "studio15Choose": {
+    "message": "Elegir página de origen"
+  },
+  "studio15Again": {
+    "message": "Extraer de nuevo"
+  },
+  "studio15Stop": {
+    "message": "Detener"
+  },
+  "studio15Stopped": {
+    "message": "Proceso detenido. Se conservan los resultados anteriores."
+  },
+  "studio15Working": {
+    "message": "Esperando confirmación del origen…"
+  },
+  "studio15Undo": {
+    "message": "Deshacer extracción"
+  },
+  "studio15Redo": {
+    "message": "Rehacer extracción"
+  },
+  "studio15From": {
+    "message": "Origen: "
+  },
+  "studio15Scope": {
+    "message": "Alcance de la extracción"
+  },
+  "studio15Page": {
+    "message": "Página completa"
+  },
+  "studio15PageCount": {
+    "message": "Página ({count} → {unique} únicos)"
+  },
+  "studio15Selection": {
+    "message": "Solo la selección"
+  },
+  "studio15SelectFirst": {
+    "message": "Para extraer una selección, marca el texto en la página y vuelve para elegir y confirmar el origen."
+  },
+  "studio15Boundary": {
+    "message": "Solo el mismo host es interno. Los subdominios se tratan por separado."
+  },
+  "studio15All": {
+    "message": "Todos"
+  },
+  "studio15Internal": {
+    "message": "Internos"
+  },
+  "studio15External": {
+    "message": "Externos"
+  },
+  "studio15Dedupe": {
+    "message": "Unir URL idénticas"
+  },
+  "studio15Anchors": {
+    "message": "Excluir anclas internas"
+  },
+  "studio15Domains": {
+    "message": "Todos los hosts"
+  },
+  "studio15Types": {
+    "message": "Todos los tipos"
+  },
+  "studio15Search": {
+    "message": "Filtrar título o URL…"
+  },
+  "studio15Include": {
+    "message": "Incluir selección oculta"
+  },
+  "studio15AllVisible": {
+    "message": "Seleccionar todos los resultados filtrados de todas las páginas"
+  },
+  "studio15Prev": {
+    "message": "Anterior"
+  },
+  "studio15Next": {
+    "message": "Siguiente"
+  },
+  "studio15Title": {
+    "message": "Texto del enlace"
+  },
+  "studio15Href": {
+    "message": "href original del DOM"
+  },
+  "studio15Resolved": {
+    "message": "URL resuelta"
+  },
+  "studio15Class": {
+    "message": "Clase"
+  },
+  "studio15Url": {
+    "message": "URL completa"
+  },
+  "studio15Domain": {
+    "message": "Host"
+  },
+  "studio15Times": {
+    "message": "Apariciones"
+  },
+  "studio15Count": {
+    "message": "× {count}"
+  },
+  "studio15Location": {
+    "message": "Posición de origen {position}"
+  },
+  "studio15Empty": {
+    "message": "No hay enlaces que coincidan en este ámbito"
+  },
+  "studio15Untitled": {
+    "message": "Sin título"
+  },
+  "studio15Summary": {
+    "message": "{site} · Visibles {visible} · Seleccionados {selected} · Ocultos seleccionados {hidden}"
+  },
+  "studio15Total": {
+    "message": "Apariciones {count} · Únicos {unique}"
+  },
+  "studio15Range": {
+    "message": "Selección filtrada ({site}): {count}"
+  },
+  "studio15Included": {
+    "message": "{site} los seleccionados, incluidos los ocultos: {count}"
+  },
+  "studio15Preview": {
+    "message": "Vista previa de Markdown · Selección {count} · {site}"
+  },
+  "studio15First": {
+    "message": "Se muestran los primeros {count}. Se exportará toda la selección."
+  },
+  "studio15Compare": {
+    "message": "Comparar URL relativas"
+  },
+  "studio15Base": {
+    "message": "URL base {url}"
+  },
+  "studio15Protection": {
+    "message": "Solo la selección · Recuperación"
+  },
+  "studio15Lost": {
+    "message": "Selección perdida"
+  },
+  "studio15Retained": {
+    "message": "Se perdió la selección. Se conservan los enlaces anteriores ({count}). No se ampliará el alcance automáticamente."
+  },
+  "studio15NoSelection": {
+    "message": "No hay una selección válida. No se leerá la página automáticamente."
+  },
+  "studio15Reselect": {
+    "message": "Volver a seleccionar en la página"
+  },
+  "studio15PickAgain": {
+    "message": "Elegir página y volver a seleccionar"
+  },
+  "studio15Whole": {
+    "message": "Extraer la página completa"
+  },
+  "studio15Keep": {
+    "message": "Conservar resultados anteriores ({count})"
+  },
+  "studio15Dismiss": {
+    "message": "Volver a la herramienta"
+  },
+  "studio15Waiting": {
+    "message": "Elige otra selección, toda la página o los resultados anteriores"
+  },
+  "studio15Hint": {
+    "message": "La barra inferior actualiza el número y el alcance al cambiar los filtros."
+  },
+  "studio15Partial": {
+    "message": "Resultados parciales. Enlaces analizados: {count}."
+  },
+  "studio15Excluded": {
+    "message": "Destinos vacíos, no válidos, con credenciales o ajenos a HTTP(S) excluidos: {count}"
+  },
+  "studio15Open": {
+    "message": "Abrir selección ({count})"
+  },
+  "studio15Urls": {
+    "message": "Copiar URL ({count})"
+  },
+  "studio15Csv": {
+    "message": "Exportar CSV ({count})"
+  },
+  "studio15Send": {
+    "message": "Insertar en el editor Markdown"
+  },
+  "studio15Md": {
+    "message": "Copiar Markdown ({count})"
+  },
+  "studio15Confirm": {
+    "message": "Revisa los hosts antes de visitar estas URL en pestañas nuevas ({count})."
+  },
+  "studio15Opened": {
+    "message": "Aperturas solicitadas: {opened} / {count}"
+  },
+  "studio15Risk": {
+    "message": "Celdas protegidas contra fórmulas: {count}."
+  },
+  "studio15Raw": {
+    "message": "Exportar CSV sin protección"
+  },
+  "studio15Unsafe": {
+    "message": "Hay {count} celdas que podrían ejecutar fórmulas. ¿Exportar sin protección?"
+  },
+  "studio15Error": {
+    "message": "Error en la operación. Revisa la selección y vuelve a intentarlo."
+  },
+  "studio15CopyFailed": {
+    "message": "No se pudo copiar. Copia el texto resaltado en la vista previa."
+  },
+  "studio19Page": {
+    "message": "Página actual"
+  },
+  "studio19Shot": {
+    "message": "Captura"
+  },
+  "studio19Local": {
+    "message": "Imagen local"
+  },
+  "studio19System": {
+    "message": "Color de pantalla"
+  },
+  "studio19Next": {
+    "message": "Seguir tomando colores"
+  },
+  "studio19Stop": {
+    "message": "Detener"
+  },
+  "studio19Undo": {
+    "message": "Deshacer cambio"
+  },
+  "studio19Hint": {
+    "message": "Elige una página, captura o imagen. Haz clic en un píxel para fijar el color."
+  },
+  "studio19Base": {
+    "message": "Fondo"
+  },
+  "studio19Copy": {
+    "message": "Copiar"
+  },
+  "studio19Clear": {
+    "message": "Borrar"
+  },
+  "studio19CheckClear": {
+    "message": "¿Borrar las muestras? Puedes deshacerlo hasta tomar otro color."
+  },
+  "studio19Restore": {
+    "message": "Deshacer borrado"
+  },
+  "studio19History": {
+    "message": "Muestras de la sesión · seleccionar o copiar"
+  },
+  "studio19Copied": {
+    "message": "Copiado"
+  },
+  "studio19CopyError": {
+    "message": "No se pudo copiar. Copia el valor manualmente."
+  },
+  "studio19Contrast": {
+    "message": "Texto blanco {ratio} ({grade})"
+  },
+  "studio19Raw": {
+    "message": "Aprox. {ratio} : 1. Texto normal según el valor sin redondear {grade}."
+  },
+  "studio19AA": {
+    "message": "AA"
+  },
+  "studio19AAA": {
+    "message": "AAA"
+  },
+  "studio19Fail": {
+    "message": "Inferior a AA"
+  },
+  "studio19SelectCopy": {
+    "message": "Seleccionar y copiar"
+  },
+  "studio19Selected": {
+    "message": "Actual"
+  },
+  "studio19Keep": {
+    "message": "Esc detiene la selección y conserva {count} muestras."
+  },
+  "studio19Fallback": {
+    "message": "Captura en vivo no disponible. Se usará una imagen. Se conservan {count} muestras."
+  },
+  "studio19Keys": {
+    "message": "Flechas para mover, Intro para fijar, Esc para salir"
+  },
+  "studio19Locked": {
+    "message": "Haz clic o toma otro color"
+  },
+  "studio19Bad": {
+    "message": "Elige una imagen estática PNG, JPEG o WebP válida."
+  },
+  "studio19Loading": {
+    "message": "Tomando color…"
+  },
+  "studio19Cancelled": {
+    "message": "Selección cancelada. Se conservan los resultados."
+  },
+  "studio19Replace": {
+    "message": "Sustituir imagen"
+  },
+  "studio19CheckReplace": {
+    "message": "¿Sustituir la imagen? Se conservan las muestras y puedes deshacer el último cambio."
+  },
+  "studio19Limit": {
+    "message": "Límite de imagen o memoria. Elige una imagen menor."
+  },
+  "studio19Lock": {
+    "message": "No se pudo iniciar el procesamiento. Inténtalo de nuevo."
+  },
+  "studio19Animated": {
+    "message": "Guarda primero una imagen estática."
+  },
+  "studioPageSourceConfirmRegion": {
+    "message": "Capturar selección"
   }
 }

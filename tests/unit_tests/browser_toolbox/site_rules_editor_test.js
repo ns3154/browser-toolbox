@@ -79,6 +79,114 @@ context("Site rules editor", () => {
     });
   });
 
+  const rows = () => [...document.querySelectorAll("#site-rules tr[data-rule-id]")];
+  const keys = () => rows().map((row) => row.dataset.ruleId);
+  const click = (row, action) => row.querySelector(`[data-action="${action}"]`).click();
+  const editPattern = (row, value) => {
+    const input = row.querySelector("[data-field=pattern]");
+    input.value = value;
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    input.dispatchEvent(new window.Event("change", { bubbles: true }));
+  };
+
+  should("真实 ID 形似临时键时，展开、编辑、移动、复制与删除只操作目标行", () => {
+    rules = [
+      { pattern: "https://a.example/*", enabled: true },
+      { id: "bt-view-rule-1", pattern: "https://b.example/*", enabled: true },
+    ];
+    const first = structuredClone(rules[0]);
+    editor.render();
+    const second = rows()[1];
+    click(second, "toggleRuleDetails");
+    editPattern(second, "https://b.example/docs/*");
+    assert.equal(first, rules[0]);
+    assert.equal("https://b.example/docs/*", rules[1].pattern);
+    assert.equal("bt-view-rule-1", rules[1].id);
+    assert.equal(["false", "true"], rows().map((row) => row.dataset.expanded));
+    const original = keys();
+    assert.equal(2, new Set(original).size);
+    assert.equal(rules[1].id, original[1]);
+    click(second, "moveUp");
+    assert.equal([original[1], original[0]], keys());
+    click(rows()[0], "duplicateRule");
+    assert.equal(rules[0].pattern, rules[1].pattern);
+    assert.equal(3, new Set(keys()).size);
+    click(rows()[0], "removeRule");
+    assert.equal(first, rules[1]);
+    assert.equal(original[0], keys()[1]);
+    assert.equal("false", rows()[1].dataset.expanded);
+  });
+
+  should("缺失、空白和重复 ID 的行跨重排保持独立，编辑后不会错绑事件或错误提示", () => {
+    rules = [undefined, "", " \t ", "重复", "重复", "真实 标识", "bt-view-rule-2"].map(
+      (id, index) => ({
+        ...(id === undefined ? {} : { id }),
+        pattern: `https://site${index}.example/*`,
+      }),
+    );
+    const original = structuredClone(rules);
+    editor.render();
+    const previousKeys = keys();
+    assert.equal(rules.length, new Set(previousKeys).size);
+    for (const row of rows()) {
+      click(row, "toggleRuleDetails");
+      const pattern = row.querySelector("[data-field=pattern]");
+      for (const id of pattern.getAttribute("aria-describedby").split(" ")) {
+        assert.isTrue(row.contains(document.getElementById(id)));
+      }
+    }
+    rules.reverse();
+    editor.render();
+    assert.equal(previousKeys.toReversed(), keys());
+    assert.equal(original.toReversed(), rules);
+    const before = structuredClone(rules);
+    for (const [index, row] of rows().entries()) {
+      const modified = `https://edited${index}.example/*`;
+      editPattern(row, modified);
+      row.querySelector("[data-module=mouse]").click();
+      const field = row.querySelector("[data-profile-field=name]");
+      field.value = String(index);
+      field.dispatchEvent(new window.Event("change", { bubbles: true }));
+      assert.equal(modified, rules[index].pattern);
+      assert.isFalse(rules[index].modules.mouse);
+      assert.equal(String(index), rules[index].profile.name);
+      assert.isTrue(Boolean(rules[index].id.trim()));
+      assert.equal(before.slice(index + 1), rules.slice(index + 1));
+    }
+    const after = structuredClone(rules);
+    editor.render();
+    assert.equal(after, rules);
+    assert.equal(rules.length, new Set(keys()).size);
+    assert.isTrue(rows().every((row) => row.dataset.expanded === "true"));
+  });
+
+  should("后加入的真实 ID、重复转唯一和同名替换不会继承其他行的展开或事件", () => {
+    rules = [
+      { pattern: "https://old.example/*" },
+      { id: "same", pattern: "https://b.example/*" },
+      { id: "same", pattern: "https://c.example/*" },
+    ];
+    editor.render();
+    const oldKey = keys()[0];
+    click(rows()[0], "toggleRuleDetails");
+    click(rows()[2], "toggleRuleDetails");
+    rules.push({ id: oldKey, pattern: "https://new.example/*" });
+    editor.render();
+    assert.equal(4, new Set(keys()).size);
+    assert.equal(oldKey, keys()[3]);
+    assert.equal("false", rows()[3].dataset.expanded);
+    click(rows()[1], "removeRule");
+    assert.equal(["true", "true", "false"], rows().map((row) => row.dataset.expanded));
+    const stale = rows()[2];
+    rules[2] = { id: oldKey, pattern: "https://replacement.example/*" };
+    editPattern(stale, "https://wrong.example/*");
+    assert.equal("https://replacement.example/*", rules[2].pattern);
+    editor.render();
+    assert.equal(3, new Set(keys()).size);
+    assert.equal("false", rows()[2].dataset.expanded);
+    assert.isFalse(Object.hasOwn(rules[0], "id"));
+  });
+
   should("带配置档的规则默认收起，移动另一行保留手动展开和收起状态", () => {
     rules = [
       { id: "a", pattern: "https://a.example/*", profile: { preset: "custom" }, modules: {} },

@@ -158,6 +158,8 @@
     ) return true;
     const style = view.getComputedStyle(element);
     if (layout) {
+      // 仅定位时暂存起点祖先的实时样式对象，滚动仍读取当时的溢出属性和实际矩形。
+      layout.scrollStyles?.set(element, style);
       // 与可见性共用一次样式读取，保留段落等语义边界，同时识别由 CSS 分块的行内标签。
       // BR 在扫描和复核中都表示段内换行。
       layout.boundary = tag !== "BR" && (BLOCKS.has(tag) ||
@@ -418,10 +420,18 @@
   }
 
   // 深层祖先和闭合详情可能很宽；复核时也按同一时间预算逐段让出。
-  async function readableIncremental(node, root, doc, checkpoint, detailsCache, parents) {
+  async function readableIncremental(
+    node,
+    root,
+    doc,
+    checkpoint,
+    detailsCache,
+    parents,
+    scrollStyles,
+  ) {
     if (!node?.isConnected || node.ownerDocument !== doc) return false;
     let child = node, inside = true;
-    const layout = {};
+    const layout = { scrollStyles };
     for (
       let element = node.nodeType === 1 ? node : node.parentElement;
       element;
@@ -444,7 +454,7 @@
     return !inside;
   }
 
-  async function nodesReadable(nodes, root, doc, checkpoint) {
+  async function nodesReadable(nodes, root, doc, checkpoint, scrollStyles) {
     const parents = new WeakSet();
     const detailsCache = new WeakMap();
     for (const node of nodes) {
@@ -452,7 +462,10 @@
       const parent = node.nodeType === 1 ? node : node.parentElement;
       if (!parent) return false;
       if (!parents.has(parent)) {
-        if (!(await readableIncremental(node, root, doc, checkpoint, detailsCache, parents))) {
+        const styles = node === nodes[0] ? scrollStyles : undefined;
+        if (
+          !(await readableIncremental(node, root, doc, checkpoint, detailsCache, parents, styles))
+        ) {
           return false;
         }
       }
@@ -461,14 +474,14 @@
     return true;
   }
 
-  async function directValid(anchor, doc, tracker, checkpoint) {
+  async function directValid(anchor, doc, tracker, checkpoint, scrollStyles) {
     if (
       !anchor.root?.isConnected || anchor.root.ownerDocument !== doc ||
       tracker.version(anchor.root) !== anchor.version
     ) return false;
     try {
       const nodes = [anchor.range.startContainer, ...anchor.nodes, anchor.range.endContainer];
-      if (!(await nodesReadable(nodes, anchor.root, doc, checkpoint))) return false;
+      if (!(await nodesReadable(nodes, anchor.root, doc, checkpoint, scrollStyles))) return false;
       return await checkpoint() && anchor.range.toString() === anchor.rangeText;
     } catch (_) {
       return false;
@@ -1235,7 +1248,7 @@
     }
 
     // Range 没有 scrollIntoView；逐个滚动其可滚动祖先，再校验命中矩形确实在屏内。
-    async function scrollRange(range, checkpoint) {
+    async function scrollRange(range, checkpoint, scrollStyles) {
       const view = doc.defaultView;
       if (typeof range.getClientRects !== "function") return false;
       const firstRect = () => [...range.getClientRects()].find((rect) => rect.width && rect.height);
@@ -1247,7 +1260,7 @@
       const clips = [];
       for (; element && element !== doc.documentElement; element = element.parentElement) {
         if (!(await checkpoint())) return false;
-        const style = view.getComputedStyle(element);
+        const style = scrollStyles.get(element) || view.getComputedStyle(element);
         const scrollX = /^(auto|scroll|overlay)$/.test(style.overflowX);
         const scrollY = /^(auto|scroll|overlay)$/.test(style.overflowY);
         const clipX = scrollX || /^(hidden|clip)$/.test(style.overflowX);
@@ -1301,27 +1314,31 @@
         deadline,
         () => version === locateVersion,
       );
-      if (!(await directValid(anchor, doc, tracker, checkpoint))) {
+      let scrollStyles = new WeakMap();
+      if (!(await directValid(anchor, doc, tracker, checkpoint, scrollStyles))) {
         const recovered = await recover(anchor, deadline - monotime());
         if (!recovered || version !== locateVersion || control.disposed) {
           return reply(message.id, false, "SOURCE_CHANGED");
         }
         anchor = recovered.anchor;
-        anchors.set(message.hitId, anchor);
         checkpoint = validationCheckpoint(
           anchor.root,
           anchor.version,
           deadline,
           () => version === locateVersion,
         );
+        // 重定位拿到了新范围，须重新核验。原范围已通过时无需再遍历整条祖先链。
+        scrollStyles = new WeakMap();
+        if (!(await directValid(anchor, doc, tracker, checkpoint, scrollStyles))) {
+          return reply(message.id, false, "SOURCE_CHANGED");
+        }
       }
-      if (
-        version !== locateVersion || control.disposed ||
-        !(await directValid(anchor, doc, tracker, checkpoint))
-      ) {
+      // 异步核验返回前仍可能收到新请求或页面变更，滚动前再核对代次和节点版本。
+      if (!(await checkpoint(true))) {
         return reply(message.id, false, "SOURCE_CHANGED");
       }
-      if (!(await scrollRange(anchor.range, checkpoint))) {
+      anchors.set(message.hitId, anchor);
+      if (!(await scrollRange(anchor.range, checkpoint, scrollStyles))) {
         return reply(message.id, false, "NOT_FOUND");
       }
       showControls(message.navigation);

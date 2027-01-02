@@ -18,6 +18,11 @@ context("BrowserToolbox static tool registry", () => {
         "table.convert",
         "page.markdown",
         "qr.code",
+        "markdown.edit",
+        "code.format",
+        "text.batch", "regex.test", "cron.expression", "json.diff", "json.extract", "json.entity",
+        "table.compare", "url.parse", "curl.convert", "log.view", "sql.restore", "data.mask",
+        "link.extract", "page.read", "page.outline", "page.capture", "color.pick", "image.compress", "image.ocr",
       ],
       registry.TOOL_IDS,
     );
@@ -30,6 +35,32 @@ context("BrowserToolbox static tool registry", () => {
     const count = registry.get("id.generate").controls.find((item) => item.key === "count");
     assert.equal(["1", "5", "10", "20"], count.options.map(([id]) => id));
     assert.equal("toolCount20", count.options.at(-1)[1]);
+  });
+
+  should("独立语义、输入与右键资格逐项一致，非法能力和重复能力拒绝", () => {
+    const registry = BrowserToolboxToolRegistry;
+    const contract = BrowserToolboxToolContract;
+    const primary = ["edit", "format", "generate", "match", "schedulePreview", "diff", "extract",
+      "generate", "diff", "inspect", "convert", "inspect", "convert", "mask", "extract", "read",
+      "outline", "capture", "sampleColor", "compress", "ocr"];
+    assert.equal(21, registry.STUDIO_IDS.length);
+    registry.STUDIO_IDS.forEach((id, index) => {
+      const tool = registry.get(id);
+      assert.equal(id, tool.entry);
+      assert.isTrue(tool.capabilities.includes(primary[index]));
+      assert.equal(index < 14, tool.surfaces.contextMenu);
+      assert.equal(index < 14, tool.allowedSources.includes("selection"));
+      assert.equal(index < 14, tool.maxInputBytes > 0);
+      assert.equal([8, 19].includes(index), tool.allowedSources.includes("page"));
+      assert.equal(registry.isActive(id), registry.list().includes(tool));
+      assert.isTrue(contract.validateDescriptor({ ...tool, capabilities: ["unknown"] }).length > 0);
+      assert.isTrue(contract.validateDescriptor({ ...tool, capabilities: [primary[index], primary[index]] }).length > 0);
+    });
+    const tools = { contextMenu: { toolIds: [] } };
+    const check = (value) => BrowserToolboxToolRegistryValidator.validateSettingsToolIds({ tools: value });
+    assert.equal([], check(tools));
+    assert.equal([], check({ ...tools, pinnedIds: [] }));
+    assert.isTrue(check({ ...tools, pinnedIds: null }).length > 0);
   });
 
   should("allow every eligible action and context menu tool", () => {
@@ -51,7 +82,8 @@ context("BrowserToolbox static tool registry", () => {
     assert.isFalse(registry.validateToolIds(["password.generate", "json.format"], {
       source: "selection",
     }));
-    assert.isFalse(registry.validateToolIds(["table.convert"], {
+    // V6 起表格转换开放 popup surface，同时保持原 allowedSources 和右键菜单资格不变。
+    assert.isTrue(registry.validateToolIds(["table.convert"], {
       source: "action",
       surface: "popup",
     }));

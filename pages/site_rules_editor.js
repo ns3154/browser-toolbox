@@ -169,14 +169,36 @@
       this.message = message;
       this.onChange = onChange;
       this.document = documentRef;
-      this.expandedRuleIds = new Set();
+      // 展开状态和事件都跟随规则对象，换表后同名的新规则不能接管旧行。
+      this.expandedRules = new WeakSet();
+      this.rowRules = new WeakMap();
+      this.viewKeys = new WeakMap();
+      this.viewKeySeq = 0;
       this.body.addEventListener("input", (event) => this.handleField(event));
       this.body.addEventListener("change", (event) => this.handleField(event));
       this.body.addEventListener("click", (event) => this.handleAction(event));
     }
 
-    ensureIds() {
-      for (const rule of this.getRules()) rule.id ||= newId();
+    ruleIdCounts() {
+      const counts = new Map();
+      for (const rule of this.getRules()) {
+        const id = rule?.id;
+        if (typeof id === "string" && id.trim()) counts.set(id, (counts.get(id) || 0) + 1);
+      }
+      return counts;
+    }
+
+    viewKeyFor(rule, counts = this.ruleIdCounts()) {
+      if (!rule || typeof rule !== "object") return "";
+      // 先预留全表真实 ID，包括排在后面和重复的 ID。后加入的真实 ID 也可能占用旧临时键。
+      let key = this.viewKeys.get(rule);
+      if (key && !counts.has(key)) return key;
+      if (counts.get(rule.id) === 1) return rule.id;
+      do {
+        key = `bt-view-rule-${++this.viewKeySeq}`;
+      } while (counts.has(key));
+      this.viewKeys.set(rule, key);
+      return key;
     }
 
     updateSummary(row, rule) {
@@ -205,13 +227,13 @@
       summary.title = summary.textContent;
     }
 
-    setRuleExpanded(id, expanded = true) {
-      if (!id) return;
-      if (expanded) this.expandedRuleIds.add(id);
-      else this.expandedRuleIds.delete(id);
+    setRuleExpanded(id, expanded = true, expectedRule = null) {
       const row = [...this.body.querySelectorAll("tr[data-rule-id]")]
         .find((candidate) => candidate.dataset.ruleId === id);
-      if (!row) return;
+      const rule = row && this.ruleFor(row);
+      if (!rule || (expectedRule && rule !== expectedRule)) return null;
+      if (expanded) this.expandedRules.add(rule);
+      else this.expandedRules.delete(rule);
       row.dataset.expanded = expanded ? "true" : "false";
       const toggle = row.querySelector("button[data-action='toggleRuleDetails']");
       if (toggle) {
@@ -220,11 +242,13 @@
         toggle.setAttribute("aria-label", label);
         toggle.textContent = label;
       }
+      return row;
     }
 
     ruleFor(element) {
-      const id = element.closest("tr")?.dataset.ruleId;
-      return this.getRules().find((rule) => rule.id === id) || null;
+      const row = element.closest("tr");
+      const rule = this.rowRules.get(row);
+      return rule && this.body.contains(row) && this.getRules().includes(rule) ? rule : null;
     }
 
     button(labelKey, action, disabled = false) {
@@ -275,10 +299,9 @@
     updateDuplicateWarnings() {
       const rules = this.getRules();
       const diagnostics = matcher?.diagnose?.(rules) || [];
-      const rows = [...this.body.querySelectorAll("tr[data-rule-id]")];
-      for (const [index, rule] of rules.entries()) {
-        const row = rows.find((candidate) => candidate.dataset.ruleId === rule.id);
-        this.updateDuplicateWarning(row, diagnostics[index]);
+      const byRule = new Map(rules.map((rule, index) => [rule, diagnostics[index]]));
+      for (const row of this.body.querySelectorAll("tr[data-rule-id]")) {
+        this.updateDuplicateWarning(row, byRule.get(this.rowRules.get(row)));
       }
     }
 
@@ -510,13 +533,8 @@
      * @returns {void}
      */
     render() {
-      this.ensureIds();
       const rules = this.getRules();
-      // 整份导入、恢复或放弃草稿时，清理已消失的规则，排序不改变展开状态。
-      const ids = new Set(rules.map((rule) => rule.id));
-      for (const id of this.expandedRuleIds) {
-        if (!ids.has(id)) this.expandedRuleIds.delete(id);
-      }
+      const counts = this.ruleIdCounts();
       const diagnostics = matcher?.diagnose?.(rules) || rules.map((_, index) => ({
         index,
         duplicateIndexes: [],
@@ -535,15 +553,16 @@
         return;
       }
       for (const [index, rule] of rules.entries()) {
-        this.renderRow(rule, index, rules.length, diagnostics[index]);
+        this.renderRow(rule, index, rules.length, diagnostics[index], this.viewKeyFor(rule, counts));
       }
     }
 
-    renderRow(rule, index, count, diagnostic = null) {
+    renderRow(rule, index, count, diagnostic, rowKey) {
       const row = this.document.createElement("tr");
+      this.rowRules.set(row, rule);
       row.className = "browser-toolbox-site-rule-card";
-      row.dataset.ruleId = rule.id;
-      const isExpanded = this.expandedRuleIds.has(rule.id);
+      row.dataset.ruleId = rowKey;
+      const isExpanded = this.expandedRules.has(rule);
       row.dataset.expanded = isExpanded ? "true" : "false";
       const matchType = this.document.createElement("select");
       matchType.dataset.field = "matchType";
@@ -571,12 +590,12 @@
       pattern.setAttribute("aria-label", this.message("urlPattern"));
       const patternError = this.document.createElement("div");
       patternError.className = "browser-toolbox-site-rule-error";
-      patternError.id = "browser-toolbox-site-rule-error-" + rule.id;
+      patternError.id = "browser-toolbox-site-rule-error-" + index;
       patternError.setAttribute("role", "status");
       patternError.setAttribute("aria-live", "polite");
       const patternWarning = this.document.createElement("div");
       patternWarning.className = "browser-toolbox-site-rule-warning";
-      patternWarning.id = "browser-toolbox-site-rule-warning-" + rule.id;
+      patternWarning.id = "browser-toolbox-site-rule-warning-" + index;
       patternWarning.setAttribute("role", "status");
       patternWarning.hidden = true;
       pattern.setAttribute("aria-describedby", `${patternError.id} ${patternWarning.id}`);
@@ -673,6 +692,8 @@
       if (!field) return;
       const rule = this.ruleFor(field);
       if (!rule) return;
+      // 只为正在编辑的无标识行生成持久 ID。保留本次编辑的视图键和输入框，连续事件仍指向原行。
+      if (typeof rule.id !== "string" || !rule.id.trim()) rule.id = newId();
       if (field.dataset.profileField) {
         const section = field.dataset.profileSection;
         const name = field.dataset.profileField;
@@ -733,13 +754,14 @@
       const rule = this.ruleFor(button);
       if (!rule) return;
       if (button.dataset.action === "toggleRuleDetails") {
-        this.setRuleExpanded(rule.id, !this.expandedRuleIds.has(rule.id));
+        const rowKey = button.closest("tr").dataset.ruleId;
+        this.setRuleExpanded(rowKey, !this.expandedRules.has(rule), rule);
         return;
       }
       const rules = this.getRules();
       const index = rules.indexOf(rule);
       if (button.dataset.action === "removeRule") {
-        this.expandedRuleIds.delete(rule.id);
+        this.expandedRules.delete(rule);
         rules.splice(index, 1);
       }
       if (button.dataset.action === "moveUp" && index > 0) {
@@ -751,7 +773,7 @@
       if (button.dataset.action === "duplicateRule") {
         const copy = clone(rule);
         copy.id = newId();
-        this.expandedRuleIds.add(copy.id);
+        this.expandedRules.add(copy);
         rules.splice(index + 1, 0, copy);
       }
       this.render();

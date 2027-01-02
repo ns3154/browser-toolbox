@@ -295,3 +295,44 @@ context("BrowserToolbox context menu manager", () => {
     }
   });
 });
+
+context("工具菜单来源和策略复验", () => {
+  should("撤销单项、站点、会话或更换文档后拒绝原票据", async () => {
+    const originalGet = chrome.tabs.get;
+    const originalFrame = chrome.webNavigation.getFrame;
+    const source = { id: 7, windowId: 2, incognito: false, url: "https://example.test/" };
+    const settings = { effectiveModules: { enabled: true },
+      tools: { enabled: true, contextMenu: { enabled: true, toolIds: ["json.format"] } } };
+    const repository = { ensureLoaded: () => Promise.resolve(settings), getEffectiveSettings: () => settings,
+      sessionOverrides: {} };
+    const manager = new BrowserToolboxToolContextMenuManager.ToolContextMenuManager({
+      settingsRepository: repository, contextMenus: {},
+    });
+    let documentId = "before";
+    const record = { tabId: 7, toolId: "json.format", target: { windowId: 2, incognito: false },
+      menu: { configured: true, documentId } };
+    try {
+      chrome.tabs.get = () => Promise.resolve(source);
+      chrome.webNavigation.getFrame = () => Promise.try(() => ({ documentId, url: source.url }));
+      assert.isTrue(await manager.verifyMenu(record));
+      for (const item of [settings.tools, settings.tools.contextMenu, settings.effectiveModules,
+        repository.sessionOverrides]) {
+        item.enabled = false;
+        assert.isFalse(await manager.verifyMenu(record));
+        item.enabled = true;
+      }
+      settings.tools.contextMenu.toolIds = [];
+      assert.isFalse(await manager.verifyMenu(record));
+      record.menu.configured = false;
+      assert.isTrue(await manager.verifyMenu(record));
+      documentId = "after";
+      assert.isFalse(await manager.verifyMenu(record));
+      assert.equal(null, BrowserToolboxToolLauncher.createToolUrl("page.markdown", {
+        token: "0".repeat(32), source: "selection",
+      }));
+    } finally {
+      chrome.tabs.get = originalGet;
+      chrome.webNavigation.getFrame = originalFrame;
+    }
+  });
+});

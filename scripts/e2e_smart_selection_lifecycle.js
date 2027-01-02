@@ -605,6 +605,11 @@ try {
     await installGate();
     await openTool(frame);
     const gate = await waitGate();
+    // 消费或拒绝令牌后页面会立即调用 clearInputToken()，最终地址不再包含 inputToken。
+    const clean = new URL(gate.url);
+    assert(clean.searchParams.has("inputToken"), "交接地址缺少待剥离的 inputToken");
+    clean.searchParams.delete("inputToken");
+    const cleanUrl = clean.href;
     const impostorId = await worker.evaluate(
       async ({ url, windowId }) => (await chrome.tabs.create({ url, active: false, windowId })).id,
       { url: gate.url, windowId: gate.target.windowId },
@@ -619,29 +624,52 @@ try {
       "真实目标未领取",
     );
     await waitFor(
-      async () =>
-        (await tabList()).some((item) => item.id === gate.target.tabId && item.url === gate.url),
-      "真实目标页面地址不匹配",
+      async () => {
+        const tabs = await tabList();
+        return tabs.some((item) => item.id === gate.target.tabId && item.url === cleanUrl) &&
+          tabs.some((item) => item.id === impostorId && item.url === cleanUrl);
+      },
+      "真实目标或冒领页面地址未剥离 inputToken",
     );
-    const matching = (await tabList()).filter((item) => item.url === gate.url);
+    const matching = (await tabList()).filter((item) => item.url === cleanUrl);
     assert(
-      matching.some((item) => item.id === impostorId) && matching.some((item) =>
-        item.id === gate.target.tabId
-      ) &&
+      matching.some((item) => item.id === impostorId) &&
+        matching.some((item) => item.id === gate.target.tabId) &&
         impostorId !== gate.target.tabId,
       "同 URL 双页面未建立",
     );
-    const pages = (await browser.pages()).filter((page) => page.url() === gate.url);
+    const toolPages = (await browser.pages()).filter((page) =>
+      page.url().startsWith(`${extensionBase}/pages/tools/index.html`)
+    );
+    const identified = await Promise.all(toolPages.map(async (page) => ({
+      page,
+      tabId: await page.evaluate(async () => (await chrome.tabs.getCurrent()).id),
+    })));
+    const pages = identified.filter((item) =>
+      item.tabId === gate.target.tabId || item.tabId === impostorId
+    );
     assert(pages.length === 2, "同 URL 双页面数量异常");
-    const results = await Promise.all(pages.map(async (page) => {
+    const results = await Promise.all(pages.map(async ({ page, tabId }) => {
       await page.waitForSelector('body[data-tool-ready="true"]', { timeout: 15000 });
-      return await page.evaluate(async () => ({
-        tabId: (await chrome.tabs.getCurrent()).id,
+      await page.waitForFunction(
+        (expected) => location.href === expected,
+        { timeout: 15000 },
+        cleanUrl,
+      );
+      return await page.evaluate((expectedTabId) => ({
+        tabId: expectedTabId,
+        href: location.href,
         input: document.querySelector("#time-input")?.value,
         invalid: document.querySelector("#tool-status")?.textContent ===
           BrowserToolboxI18n.message("toolTokenInvalid"),
-      }));
+      }), tabId);
     }));
+    assert(
+      results.every((item) =>
+        item.href === cleanUrl && !new URL(item.href).searchParams.has("inputToken")
+      ),
+      "地址栏未剥离 inputToken",
+    );
     assert(
       results.find((item) => item.tabId === gate.target.tabId)?.input === "1767225600",
       "真实目标未收到完整原文",

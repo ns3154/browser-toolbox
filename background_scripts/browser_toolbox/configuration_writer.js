@@ -433,6 +433,9 @@
       this.dirty = true;
       this.lastCaptureStatus = "none";
       this.ownedChanges = new Map();
+      this.toolboxChanges = 0;
+      // 仅在当前后台实例内存中保存由弹窗创建的整站禁用规则快照，绝不落盘；重启、导入、恢复或规则变化即清除。
+      this.popupCreatedSiteRules = new Map();
       this.storage.onChanged?.addListener?.((changes, area) => {
         if (!["sync", "local"].includes(area)) return;
         const relevant = area === "sync"
@@ -455,7 +458,13 @@
           const actual = Object.hasOwn(change, "newValue")
             ? { present: true, value: change.newValue }
             : { present: false };
-          if (!expected || !matching(actual, expected)) this.dirty = true;
+          if (!expected || !matching(actual, expected)) {
+            this.dirty = true;
+            if (key === KEYS.toolbox || key === KEYS.legacyToolbox) {
+              this.toolboxChanges++;
+              this.popupCreatedSiteRules.clear();
+            }
+          }
         }
       });
     }
@@ -717,6 +726,21 @@
       }
     }
 
+    // 只延后完整 v11 的版本标记，真实字段变化、旧版投影和故障恢复继续走原事务。
+    canDeferToolboxVersion(source, raw = this.physicalToolbox(source)) {
+      const physical = this.physicalToolbox(source);
+      if (
+        source.legacy || raw?.schemaVersion !== 11 || physical?.schemaVersion !== 11 ||
+        this.hasAmbiguousPhysicalToolbox(source) ||
+        !Object.hasOwn(source.raw[source.area + "Toolbox"], KEYS.toolbox)
+      ) {
+        return false;
+      }
+      const clean = this.cleanToolbox(physical);
+      return equal(clean, this.cleanToolbox(raw)) &&
+        globalThis.BrowserToolboxSettingsMigrations?.isVersionOnlyUpgrade(clean, source.toolbox);
+    }
+
     committedSnapshot(keyboard, rawToolbox, revision) {
       if (!record(rawToolbox) || !Number.isSafeInteger(rawToolbox.schemaVersion) ||
         rawToolbox.schemaVersion < 0) throw error("INVALID_CONFIGURATION_RECOVERY");
@@ -794,7 +818,7 @@
       }
     }
 
-    async writeImage(step, direction) {
+    async writeImage(step, direction, pending) {
       const area = this.storage[step.area];
       const values = await area.get(Object.keys(step.cells));
       const put = {};
@@ -819,8 +843,17 @@
       if (conflicts.length && direction === "after") {
         throw error("CONFIGURATION_RECOVERY_CONFLICT", { conflicts });
       }
+      // 同一套归属检查覆盖正向写入、重放和反向补偿。键位及代次仍按原步骤批量写入。
+      const change = globalThis.BrowserToolboxSettingsStorage?.changeOwnedValue;
+      if (change && (Object.hasOwn(put, KEYS.toolbox) || remove.includes(KEYS.toolbox))) {
+        const key = KEYS.toolbox;
+        await change(this.storage, step.area, key, values[key], put[key], undefined, pending);
+        delete put[key];
+        if (remove.includes(key)) remove.splice(remove.indexOf(key), 1);
+      }
       if (Object.keys(put).length) await area.set(put);
       if (remove.length) await area.remove(remove);
+      if (!Object.keys(put).length && !remove.length) return conflicts;
       const verified = await area.get([...Object.keys(put), ...remove]);
       for (const key of [...Object.keys(put), ...remove]) {
         if (!matching(cell(verified, key), step.cells[key][direction])) {
@@ -828,6 +861,24 @@
         }
       }
       return conflicts;
+    }
+
+    // 投影只选一个区域，不能证明切区后原处仍为空。仅检查实际含工具箱步骤的事务。
+    verifyToolboxLocations(steps, actual, area, version) {
+      if (!steps.some((step) => Object.hasOwn(step.cells, KEYS.toolbox))) return;
+      const other = area === "sync" ? "local" : "sync";
+      // source 并行读取两区后仍会等待其他设置。此时收到的新通知会使刚取得的快照失效。
+      if (
+        version !== this.toolboxChanges ||
+        Object.hasOwn(actual.raw[other + "Toolbox"], KEYS.toolbox) ||
+        !Object.hasOwn(actual.raw[area + "Toolbox"], KEYS.toolbox) ||
+        steps.some((step) =>
+          step.cells[KEYS.toolbox] && !matching(
+            cell(actual.raw[step.area + "Toolbox"], KEYS.toolbox),
+            step.cells[KEYS.toolbox].after,
+          )
+        )
+      ) throw error("CONFIGURATION_RECOVERY_CONFLICT", { conflicts: ["configuration"] });
     }
 
     async persist(state) {
@@ -883,8 +934,14 @@
         throw error("UNSUPPORTED_CONFIGURATION_FIELDS");
       }
       this.assertSupportedObservationOptions(snapshot.toolbox);
-      const toolbox = this.validateToolbox(clone(snapshot.toolbox));
-      if (!equal(toolbox, snapshot.toolbox)) throw error("UNSUPPORTED_CONFIGURATION_FIELDS");
+      const toolbox = this.validateBackupToolbox(snapshot.toolbox);
+      if (
+        !equal(toolbox, snapshot.toolbox) &&
+        !globalThis.BrowserToolboxSettingsMigrations?.isVersionOnlyUpgrade(
+          snapshot.toolbox,
+          toolbox,
+        )
+      ) throw error("UNSUPPORTED_CONFIGURATION_FIELDS");
       const area = toolbox.general?.browserSyncEnabled === false ? "local" : "sync";
       if (area !== snapshot.area) throw error("INVALID_CONFIGURATION_RECOVERY");
     }
@@ -1204,8 +1261,8 @@
           ? { ...committed, toolbox: clone(committed.rawToolbox) }
           : committed;
         await this.commitInternal({}, source, previous, {
-          localOnly: !committed.rawToolbox,
-          upgradeToolbox: Boolean(committed.rawToolbox),
+          localOnly: !committed.rawToolbox || this.canDeferToolboxVersion(source),
+          upgradeToolbox: Boolean(committed.rawToolbox) && !this.canDeferToolboxVersion(source),
           beforeSnapshot: rawSnapshot,
         });
         this.dirty = true;
@@ -1443,7 +1500,7 @@
       }
     }
 
-    async recover() {
+    async recover(abortCode = null) {
       const stored = await this.storage.local.get([
         KEYS.state,
         KEYS.index,
@@ -1469,15 +1526,24 @@
       }
       this.assertRecoveryState(state);
       state = { ...state, phase: "RECOVERING" };
+      if (abortCode) state.code = abortCode;
       await this.persist(state);
+      const pending = [];
       this.busy = true;
       try {
+        // 已确认冲突或补偿失败时，只能反向撤销。正向重放可能把残留的后像误判为成功。
+        if (
+          ["CONFIGURATION_COMPENSATION_PENDING", "CONFIGURATION_EXTERNAL_CONFLICT"].includes(
+            state.code,
+          )
+        ) {
+          throw error(state.code, { conflicts: ["configuration"] });
+        }
         for (let position = 0; position < state.steps.length; position++) {
-          await this.writeImage(state.steps[position], "after");
+          await this.writeImage(state.steps[position], "after", pending);
           state.completedSteps = position + 1;
           await this.persist(state);
         }
-        const actual = await this.source();
         const completed = await readGeneration(state.afterIndex, this.storage.local, {
           legacyLocalChunks: true,
         });
@@ -1491,6 +1557,10 @@
         const recovered = this.committedSnapshot(
           this.validateKeyboard(completed), completed.toolbox, state.revision,
         );
+        const version = this.toolboxChanges;
+        const actual = await this.source();
+        if (pending.length) await globalThis.BrowserToolboxSettingsStorage.finishChanges(pending);
+        this.verifyToolboxLocations(state.steps, actual, recovered.area, version);
         const physical = this.physicalToolbox(actual);
         if (
           state.afterSnapshot.area !== recovered.area ||
@@ -1503,20 +1573,32 @@
         delete state.quotaRetry;
         await this.persist(state);
         this.lastSnapshot = recovered;
-        this.dirty = false;
+        this.dirty = version !== this.toolboxChanges;
         await this.finishCleanup(state);
         await this.onCommit(this.view(this.lastSnapshot));
         return { state, index: state.afterIndex };
-      } catch (failure) {
+      } catch (caught) {
+        let failure = caught;
+        try {
+          if (pending.length) await globalThis.BrowserToolboxSettingsStorage.finishChanges(pending);
+        } catch (late) {
+          failure = late;
+        }
         const conflicts = [...(failure.conflicts || [])];
-        for (const step of [...state.steps].reverse()) {
+        try {
           try {
-            conflicts.push(...await this.writeImage(step, "before"));
-          } catch (_) {
-            state.code = "CONFIGURATION_COMPENSATION_PENDING";
-            await this.persist(state);
-            throw error(state.code);
+            for (const step of [...state.steps].reverse()) {
+              conflicts.push(...await this.writeImage(step, "before", pending));
+            }
+          } finally {
+            if (pending.length) {
+              await globalThis.BrowserToolboxSettingsStorage.finishChanges(pending);
+            }
           }
+        } catch (_) {
+          state.code = "CONFIGURATION_COMPENSATION_PENDING";
+          await this.persist(state);
+          throw error(state.code);
         }
         state.phase = "ABORTED";
         state.code = conflicts.length
@@ -1535,8 +1617,11 @@
     initialQuotaSnapshot(source) {
       const raw = source.raw.syncToolbox[KEYS.toolbox];
       // 换设备首次只收到同步旧值。代次 0 只在内存中供用户减量，不能冒充本机已提交的代次。
-      if (source.area !== "sync" || source.legacy || ![9, 10].includes(raw?.schemaVersion) ||
-        Object.keys(source.raw.localToolbox).length || raw.schemaVersion >= source.toolbox.schemaVersion) {
+      if (
+        source.area !== "sync" || source.legacy || ![9, 10, 11].includes(raw?.schemaVersion) ||
+        Object.keys(source.raw.localToolbox).length ||
+        raw.schemaVersion >= source.toolbox.schemaVersion
+      ) {
         return null;
       }
       const snapshot = this.committedSnapshot(source.keyboard, this.cleanToolbox(raw), 0);
@@ -1584,7 +1669,7 @@
       return before;
     }
 
-    async readInternal({ reconcile = true, retry = null } = {}) {
+    async readInternal({ reconcile = true, retry = null, deferInitial = false } = {}) {
       const previous = await this.recover();
       const { state, index, transitionPending, conflictPending, conflictKeys } = previous;
       let snapshot = await this.loadGuardedCommitted({ state, index, conflictPending });
@@ -1704,6 +1789,21 @@
         return this.view(this.lastSnapshot);
       }
       if (!snapshot) {
+        // 两份有效配置沿用本地优先规则。缺少已提交代次时，损坏的规范键不能被另一处掩盖。
+        if (
+          [source.raw.syncToolbox, source.raw.localToolbox].some((area) =>
+            Object.hasOwn(area, KEYS.toolbox) && !record(area[KEYS.toolbox])
+          )
+        ) throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+        // 换设备只收到合法 11 时，查看和撤销不创建键盘代次，也不消耗同步写入额度。
+        // 代次零只供本次读取使用。明确提交时重新核对来源并走完整事务。
+        if (
+          deferInitial && state === undefined && index === undefined &&
+          !source.legacyImplicitSearch && this.canDeferToolboxVersion(source)
+        ) {
+          if (retry) retry.initial = source.raw;
+          return this.view(this.snapshot(source, 0));
+        }
         try {
           return await this.commitInternal({}, source, { state, index });
         } catch (failure) {
@@ -1732,6 +1832,14 @@
                 (snapshot.revision < marker.preparedRevision ||
                   (snapshot.revision === marker.preparedRevision &&
                     !equal(snapshot.rawToolbox, projectionGuard.projection)) ||
+                  !this.schema9PreservesNewFields(
+                    projectionGuard.snapshot.toolbox,
+                    snapshot.toolbox,
+                  ))) ||
+              (snapshot.rawToolbox.schemaVersion === 11 &&
+                (snapshot.revision < marker.preparedRevision - 1 ||
+                  (snapshot.revision === marker.preparedRevision - 1 &&
+                    !equal(snapshot, projectionGuard.snapshot)) ||
                   !this.schema9PreservesNewFields(projectionGuard.snapshot.toolbox, snapshot.toolbox))) ||
               (snapshot.rawToolbox.schemaVersion === 10 &&
                 (snapshot.revision < marker.preparedRevision - 1 ||
@@ -1783,7 +1891,13 @@
         this.lastReadCode = "CONFIGURATION_EXTERNAL_CONFLICT";
         return this.view(snapshot);
       }
-      if (reconcile && snapshot.rawToolbox && !projectionPrepared && state?.phase === "COMMITTED") {
+      const deferVersion = !projectionGuard && !state?.code &&
+        equal(state?.committedIndex, index) &&
+        snapshot.rawToolbox && this.canDeferToolboxVersion(source, snapshot.rawToolbox);
+      if (
+        reconcile && snapshot.rawToolbox && !deferVersion && !projectionPrepared &&
+        state?.phase === "COMMITTED"
+      ) {
         if (this.hasAmbiguousPhysicalToolbox(source)) {
           this.lastSnapshot = snapshot;
           this.dirty = true;
@@ -1835,7 +1949,7 @@
           ? { keyboard: this.keyboardSettings(snapshot), revision: snapshot.revision }
           : this.view(snapshot));
       }
-      const pending = this.enqueue(() => this.readInternal());
+      const pending = this.enqueue(() => this.readInternal({ deferInitial: true }));
       return keyboardOnly ? pending.then(({ keyboard, revision }) => ({ keyboard, revision })) : pending;
     }
 
@@ -1843,7 +1957,7 @@
       return this.enqueue(async () => {
         let code;
         try {
-          await this.readInternal();
+          await this.readInternal({ deferInitial: true });
         } catch (failure) {
           code = failure.code || "CONFIGURATION_UNAVAILABLE";
         }
@@ -1860,8 +1974,9 @@
       });
     }
 
-    async preflight(steps, state, backup) {
+    async preflight(steps, state, backup, { deferFrequencyWrite = false } = {}) {
       const syncValues = await this.storage.sync.get(null);
+      const itemLimit = this.syncPreparationLimits().item;
       let projected = clone(syncValues);
       let peakBytes = Object.entries(projected).reduce(
         (n, [key, value]) => n + itemBytes(key, value),
@@ -1873,11 +1988,11 @@
         for (const [key, { after }] of Object.entries(step.cells)) {
           if (after.present) {
             const size = itemBytes(key, after.value);
-            if (size > (this.storage.sync.QUOTA_BYTES_PER_ITEM || 8192)) {
+            if (size > itemLimit) {
               throw error("browser-toolbox-sync-quota", {
                 quota: "item",
                 requiredBytes: size,
-                limitBytes: this.storage.sync.QUOTA_BYTES_PER_ITEM || 8192,
+                limitBytes: itemLimit,
               });
             }
             projected[key] = after.value;
@@ -1963,8 +2078,17 @@
           limitBytes: this.storage.local.QUOTA_BYTES || 10 * 1024 * 1024,
         });
       }
-      await this.storage.local.set({ [KEYS.frequency]: additions[KEYS.frequency] });
-      return { peakBytes, peakItems, syncWrites, ownedBytes, requiredBytes };
+      if (!deferFrequencyWrite) {
+        await this.storage.local.set({ [KEYS.frequency]: additions[KEYS.frequency] });
+      }
+      return {
+        peakBytes,
+        peakItems,
+        syncWrites,
+        ownedBytes,
+        requiredBytes,
+        ...(deferFrequencyWrite ? { nextFrequency: additions[KEYS.frequency] } : {}),
+      };
     }
 
     planCommit(input, source, { backupBeforeImport = false, preferIncoming = false } = {}) {
@@ -2003,14 +2127,54 @@
         const proposed = this.cleanToolbox(
           this.validateToolbox(this.migrateToolbox(input.toolbox)),
         );
+        const baselineClean = baseline.toolbox
+          ? this.cleanToolbox(baseline.toolbox)
+          : source.toolbox;
+        const popupGroup = (box) => ({
+          hasPopup: Boolean(box?.tools && Object.hasOwn(box.tools, "popup")),
+          popup: box?.tools?.popup,
+          pinnedIds: box?.tools?.pinnedIds,
+        });
+        const baseGroup = popupGroup(baselineClean);
+        const propGroup = popupGroup(proposed);
+        const srcGroup = popupGroup(source.toolbox);
+        const popupGroupChangedByIncoming = !equal(baseGroup, propGroup);
+        const popupGroupChangedBySource = !equal(baseGroup, srcGroup);
+        const popupGroupConflict = popupGroupChangedByIncoming && popupGroupChangedBySource &&
+          !equal(propGroup, srcGroup);
+        // 即使启用 preferIncoming，布局组与站点规则组在双端改出不同结果时也必须报冲突，禁止逐字段覆盖。
+        const baseRules = baselineClean?.siteRules;
+        const propRules = proposed?.siteRules;
+        const srcRules = source.toolbox?.siteRules;
+        const siteRulesConflict = !backupBeforeImport && Boolean(baseline.toolbox) &&
+          !equal(baseRules, propRules) && !equal(baseRules, srcRules) &&
+          !equal(propRules, srcRules);
+        const hardConflicts = [];
+        if (popupGroupConflict) {
+          hardConflicts.push("toolbox.tools.popup", "toolbox.tools.pinnedIds");
+        }
+        if (siteRulesConflict) hardConflicts.push("toolbox.siteRules");
+        if (hardConflicts.length) {
+          throw error("browser-toolbox-settings-conflict", {
+            conflicts: [{ name: "BrowserToolbox", paths: hardConflicts, truncated: false }],
+          });
+        }
         nextToolbox = merge(
-          baseline.toolbox ? this.cleanToolbox(baseline.toolbox) : source.toolbox,
+          baselineClean,
           proposed,
           source.toolbox,
           "toolbox",
           conflicts,
           preferIncoming,
         );
+        // 按原子组写回 (tools.popup, tools.pinnedIds)，严格区分缺失与空数组。
+        nextToolbox.tools ||= {};
+        const chosenGroup = popupGroupChangedByIncoming ? propGroup : srcGroup;
+        if (chosenGroup.hasPopup) nextToolbox.tools.popup = clone(chosenGroup.popup);
+        else delete nextToolbox.tools.popup;
+        if (chosenGroup.pinnedIds !== undefined) {
+          nextToolbox.tools.pinnedIds = clone(chosenGroup.pinnedIds);
+        } else delete nextToolbox.tools.pinnedIds;
       }
       if (conflicts.length && !preferIncoming) {
         throw error("browser-toolbox-settings-conflict", {
@@ -2252,6 +2416,7 @@
         retryQuota = null,
         physicalProjection = null,
         compatibilityMarker = null,
+        verifyBeforeWrite = null,
       } = {},
     ) {
       const { nextKeyboard, nextToolbox } = this.planCommit(input, source, {
@@ -2265,7 +2430,15 @@
       const revision = (previous.state?.committedIndex?.revision || previous.index?.revision || 0) +
         1;
       const operationId = restoredCursor?.operationId ?? crypto.randomUUID();
-      const committedToolbox = physicalProjection || nextToolbox;
+      // 初始化本地键盘代次或仅保存键位时，同步区仍保留原始版本。
+      // 代次摘要也以该版本计算，不能只跳过物理写入却提交另一份摘要。
+      const oldVersion = this.canDeferToolboxVersion(source);
+      const deferVersion = !upgradeToolbox && !physicalProjection &&
+        !backupBeforeImport && !previous.state?.code && oldVersion &&
+        equal(source.toolbox, nextToolbox);
+      const committedToolbox = deferVersion
+        ? this.cleanToolbox(this.physicalToolbox(source))
+        : physicalProjection || nextToolbox;
       const afterSnapshot = this.snapshot({
         keyboard: nextKeyboard,
         toolbox: committedToolbox,
@@ -2311,27 +2484,35 @@
       const otherArea = targetArea === "sync" ? "local" : "sync";
       const physical = this.physicalToolbox(source);
       const outdatedPhysical = physical && physical.schemaVersion !== nextToolbox.schemaVersion;
-      const writeToolbox = !localOnly && !this.hasAmbiguousPhysicalToolbox(source) && (
-        physicalProjection || upgradeToolbox || outdatedPhysical || previous.state?.phase !== "COMMITTED" ||
-        !equal(nextToolbox, source.toolbox) || targetArea !== source.area
-      );
-      if (writeToolbox) addStep(
-        targetArea,
-        Object.hasOwn(source.raw[`${targetArea}Toolbox`], KEYS.toolbox)
-          ? { [KEYS.toolbox]: source.raw[`${targetArea}Toolbox`][KEYS.toolbox] }
-          : {},
-        { [KEYS.toolbox]: physicalProjection || nextToolbox },
-      );
-      if (writeToolbox) addStep(
-        otherArea,
-        Object.hasOwn(source.raw[`${otherArea}Toolbox`], KEYS.toolbox)
-          ? { [KEYS.toolbox]: source.raw[`${otherArea}Toolbox`][KEYS.toolbox] }
-          : {},
-        {},
-      );
+      const writeToolbox = !deferVersion && !localOnly &&
+        !this.hasAmbiguousPhysicalToolbox(source) && (
+          physicalProjection || upgradeToolbox || outdatedPhysical ||
+          previous.state?.phase !== "COMMITTED" ||
+          !equal(nextToolbox, source.toolbox) || targetArea !== source.area
+        );
+      if (writeToolbox) {
+        addStep(
+          targetArea,
+          Object.hasOwn(source.raw[`${targetArea}Toolbox`], KEYS.toolbox)
+            ? { [KEYS.toolbox]: source.raw[`${targetArea}Toolbox`][KEYS.toolbox] }
+            : {},
+          { [KEYS.toolbox]: physicalProjection || nextToolbox },
+        );
+      }
+      if (writeToolbox) {
+        addStep(
+          otherArea,
+          Object.hasOwn(source.raw[`${otherArea}Toolbox`], KEYS.toolbox)
+            ? { [KEYS.toolbox]: source.raw[`${otherArea}Toolbox`][KEYS.toolbox] }
+            : {},
+          {},
+        );
+      }
       addStep("local", {}, generation.chunks);
       const rawIndex = await this.storage.local.get(KEYS.index);
       addStep("local", rawIndex, { [KEYS.index]: generation.index });
+      const original = this.snapshot(source, revision - 1);
+      if (oldVersion) original.toolbox = this.cleanToolbox(this.physicalToolbox(source));
       const state = {
         formatVersion: FORMAT_VERSION,
         operationId,
@@ -2342,7 +2523,7 @@
         beforeIndex,
         afterIndex: generation.index,
         committedIndex: beforeIndex,
-        beforeSnapshot: beforeSnapshot || this.snapshot(source, revision - 1),
+        beforeSnapshot: beforeSnapshot || original,
         afterSnapshot,
         code: null,
         sourceVersion: source.sourceVersion,
@@ -2358,23 +2539,25 @@
       };
       this.assertRecoveryState(state);
       const backupKeys = [KEYS.backup, KEYS.legacyBackup];
-      if (upgradeToolbox) backupKeys.push(KEYS.schema9Projection);
+      if (upgradeToolbox || oldVersion) backupKeys.push(KEYS.schema9Projection);
       const storedBackups = await this.storage.local.get(backupKeys);
       const backup = {};
-      if (!storedBackups[KEYS.backup]) {
+      if (!Object.hasOwn(storedBackups, KEYS.backup)) {
         backup[KEYS.backup] = {
           formatVersion: FORMAT_VERSION,
           sourceVersion: source.sourceVersion,
           createdAt: new Date().toISOString(),
           sourceDigest: await digest({
             keyboard: source.keyboard,
-            toolbox: source.toolbox,
+            toolbox: original.toolbox,
             area: source.area,
           }),
-          baseline: this.snapshot(source, revision - 1),
+          baseline: original,
         };
       }
-      if (source.legacyBackup && !storedBackups[KEYS.legacyBackup]) {
+      if (
+        !deferVersion && source.legacyBackup && !Object.hasOwn(storedBackups, KEYS.legacyBackup)
+      ) {
         backup[KEYS.legacyBackup] = clone(source.legacyBackup);
       }
       if (retryQuota) {
@@ -2399,7 +2582,7 @@
         if (Object.hasOwn(await this.storage.local.get(importKey), importKey)) {
           throw error("CONFIGURATION_EXTERNAL_CONFLICT");
         }
-        const snapshot = this.snapshot(source, revision - 1);
+        const snapshot = original;
         const id = snapshot.toolbox.cursor?.localAssetId;
         let cursorAsset = null;
         if (id) {
@@ -2422,16 +2605,50 @@
         await this.inspectImportBackup(importBackup);
         backup[importKey] = importBackup;
       }
-      state.capacity = await this.preflight(steps, state, backup);
+      const hasVerifyBeforeWrite = typeof verifyBeforeWrite === "function";
+      const capacity = await this.preflight(steps, state, backup, {
+        deferFrequencyWrite: hasVerifyBeforeWrite || oldVersion,
+      });
+      const deferredFrequency = hasVerifyBeforeWrite || oldVersion ? capacity.nextFrequency : null;
+      if (hasVerifyBeforeWrite || oldVersion) delete capacity.nextFrequency;
+      state.capacity = capacity;
       // 配额预检会让出执行权；期间有新备份或其他设备改写旧值时，不能用旧前像覆盖。
-      if (upgradeToolbox && (!equal((await this.source()).raw, source.raw) ||
-        !equal(await this.storage.local.get(backupKeys), storedBackups))) {
+      if (
+        (upgradeToolbox || oldVersion) && (!equal((await this.source()).raw, source.raw) ||
+          !equal(await this.storage.local.get(backupKeys), storedBackups))
+      ) {
         throw error("CONFIGURATION_EXTERNAL_CONFLICT");
       }
       if (importKey && Object.hasOwn(await this.storage.local.get(importKey), importKey)) {
         throw error("CONFIGURATION_EXTERNAL_CONFLICT");
       }
-      if (Object.keys(backup).length) await this.storage.local.set(backup);
+      // 在第一次持久写入（频率记录、备份、PREPARED 事务）之前完成最终核验；
+      // 拒绝发生在事务开始前，绝不进入 recover() 补写路径。
+      if (hasVerifyBeforeWrite) {
+        try {
+          const recheck = await verifyBeforeWrite();
+          if (recheck?.ok !== true) throw error(recheck?.code || "SOURCE_CHANGED");
+          // 最后一次等待也可能让出执行权，紧贴首笔写入同步检查事件失效和会话状态。
+          recheck.assertCurrent();
+        } catch (failure) {
+          throw failure?.code ? failure : error("SOURCE_CHANGED");
+        }
+      }
+      if (deferredFrequency) {
+        await this.storage.local.set({ [KEYS.frequency]: deferredFrequency });
+      }
+      if (Object.keys(backup).length) {
+        // 频率记录、来源检查都可能让另一写入方先建备份。不得用旧预检结果覆盖同名原件。
+        if (!equal(await this.storage.local.get(backupKeys), storedBackups)) {
+          throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+        }
+        const change = globalThis.BrowserToolboxSettingsStorage?.changeOwnedBatch;
+        if (change) await change(this.storage, "local", storedBackups, backup);
+        else await this.storage.local.set(backup);
+        if (!equal(await this.storage.local.get(Object.keys(backup)), backup)) {
+          throw error("CONFIGURATION_READBACK_FAILED");
+        }
+      }
       if (compatibilityMarker) {
         const storedMarker = (await this.storage.local.get(KEYS.schema9Projection))[KEYS.schema9Projection];
         if (!equal(storedMarker, compatibilityMarker)) throw error("CONFIGURATION_READBACK_FAILED");
@@ -2467,7 +2684,7 @@
         await this.afterStep("import-backup", clone(state));
         await verify();
       }
-      if (upgradeToolbox || physicalProjection) {
+      if (upgradeToolbox || physicalProjection || oldVersion) {
         if (retryQuota && previous.state?.phase === "ABORTED") {
           // 预检期间也可能出现未恢复的旧片或新的外部配置，写事务之前再核对一次。
           const committed = await this.loadCommitted(previous.state, previous.index);
@@ -2484,9 +2701,8 @@
           Object.hasOwn(observed, SYNC_PUBLISH_JOURNAL_KEY) ||
           !equal(observed[KEYS.state], previous.state) ||
           !equal(observed[KEYS.index], previous.index) ||
-          (upgradeToolbox && backupKeys.some((key) =>
-            !equal(observed[key], backup[key] ?? storedBackups[key])
-          )) ||
+          ((upgradeToolbox || oldVersion) &&
+            backupKeys.some((key) => !equal(observed[key], backup[key] ?? storedBackups[key]))) ||
           (await this.compatibilityConflictKeys()).length ||
           !equal((await this.source()).raw, source.raw) ||
           (compatibilityMarker && !equal(
@@ -2501,39 +2717,51 @@
           Object.entries(step.cells).map(([key, images]) => [`${step.area}.${key}`, images.after])
         ),
       );
+      const pending = [];
       this.busy = true;
       try {
         state.phase = "APPLYING";
         await this.persist(state);
         for (let position = 0; position < steps.length; position++) {
-          await this.writeImage(steps[position], "after");
+          await this.writeImage(steps[position], "after", pending);
           state.completedSteps = position + 1;
           await this.persist(state);
           await this.afterStep(position, clone(state));
         }
-        const actual = await this.source();
-        const expectedSnapshot = physicalProjection
-          ? this.committedSnapshot(nextKeyboard, committedToolbox, revision)
-          : afterSnapshot;
-        if (!equal(this.snapshot(actual, revision), expectedSnapshot)) {
-          throw error("CONFIGURATION_RECOVERY_CONFLICT", { conflicts: ["configuration"] });
-        }
         const verified = await readGeneration(generation.index, this.storage.local);
         if (!equal(verified, { ...nextKeyboard, toolbox: committedToolbox })) {
           throw error("CONFIGURATION_READBACK_FAILED");
+        }
+        const version = this.toolboxChanges;
+        const actual = await this.source();
+        const expectedSnapshot = physicalProjection || deferVersion
+          ? this.committedSnapshot(nextKeyboard, committedToolbox, revision)
+          : afterSnapshot;
+        if (pending.length) await globalThis.BrowserToolboxSettingsStorage.finishChanges(pending);
+        this.verifyToolboxLocations(steps, actual, expectedSnapshot.area, version);
+        if (!equal(this.snapshot(actual, revision), expectedSnapshot)) {
+          throw error("CONFIGURATION_RECOVERY_CONFLICT", { conflicts: ["configuration"] });
         }
         state.phase = "COMMITTED";
         state.committedIndex = generation.index;
         delete state.quotaRetry;
         await this.persist(state);
         this.lastSnapshot = expectedSnapshot;
-        this.dirty = false;
+        this.dirty = version !== this.toolboxChanges;
         this.lastReadCode = null;
         await this.finishCleanup(state);
-      } catch (failure) {
+      } catch (caught) {
+        let failure = caught;
+        try {
+          if (pending.length) await globalThis.BrowserToolboxSettingsStorage.finishChanges(pending);
+        } catch (late) {
+          failure = late;
+        }
         if (failure.simulatedTermination) throw failure;
         // 不依赖当前 catch 的内存前像，补偿与下一次启动共用持久恢复协议。
-        const recovered = await this.recover();
+        const stop = ["CONFIGURATION_COMPENSATION_PENDING", "CONFIGURATION_EXTERNAL_CONFLICT"]
+          .includes(failure.code);
+        const recovered = await this.recover(stop ? failure.code : null);
         if (recovered.conflictPending) throw error("CONFIGURATION_EXTERNAL_CONFLICT");
         if (recovered.state?.phase !== "COMMITTED") throw failure;
         return this.view(this.lastSnapshot);
@@ -2547,7 +2775,11 @@
     async commitQueued(input, importSource = null, restoredCursor = null) {
       const backupBeforeImport = Boolean(importSource);
       const retry = {};
-      await this.readInternal({ retry });
+      // 不允许伪旧文件先触发本地代次创建，再在合并时才被拒绝。
+      if (importSource === "file" && input.toolbox !== undefined) {
+        this.validateToolbox(this.migrateToolbox(clone(input.toolbox)));
+      }
+      await this.readInternal({ retry, deferInitial: !backupBeforeImport });
       const previous = await this.recover();
       const explicitEdits = !backupBeforeImport && this.hasExplicitUserEdits(input);
       const marker = (await this.storage.local.get(KEYS.schema9Projection))[KEYS.schema9Projection];
@@ -2583,6 +2815,12 @@
           throw error("CONFIGURATION_EXTERNAL_CONFLICT");
         }
       }
+      if (
+        retry.initial &&
+        (committed || previous.state || previous.index || !equal(source.raw, retry.initial))
+      ) {
+        throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+      }
       const preferIncoming = explicitEdits && !retryUpgrade;
       if (importSource === "file" && input.toolbox !== undefined) {
         // 文件无权替换或删除存量同名字段。合并前以队列内重读的配置为准，不取页面基线或本机工作区。
@@ -2598,6 +2836,15 @@
       }
       this.assertPhysicalToolboxWritable(source, plan);
       if (marker !== undefined) await this.inspectSchema9Projection(marker);
+      // 撤销后页面仍可能提交完整草稿。仅在原代次稳定且没有待恢复事务时跳过空提交。
+      if (
+        marker === undefined && !backupBeforeImport && !retryUpgrade && !previous.conflictPending &&
+        (retry.initial || committed?.rawToolbox) &&
+        this.canDeferToolboxVersion(source, committed?.rawToolbox) &&
+        equal(plan.nextKeyboard, source.keyboard) && equal(plan.nextToolbox, source.toolbox)
+      ) {
+        return this.view(committed || this.snapshot(source, 0));
+      }
       let archived;
       if (previous.conflictPending || plan.conflicts.length) {
         archived = await this.archiveUserSaveObservations(previous, committed, source, plan);
@@ -2625,6 +2872,11 @@
             this.lastReadCode = "CONFIGURATION_EXTERNAL_CONFLICT";
           }
         }
+        if (importSource) {
+          this.popupCreatedSiteRules.clear();
+        } else {
+          this.reconcilePopupCreatedSiteRules(result.toolboxSource?.value?.siteRules || []);
+        }
         return result;
       } catch (failure) {
         if (archived && !failure?.simulatedTermination) {
@@ -2632,6 +2884,239 @@
         }
         throw failure;
       }
+    }
+
+    hasPopupCreatedRule(rule) {
+      if (!rule || typeof rule.id !== "string") return false;
+      const recorded = this.popupCreatedSiteRules.get(rule.id);
+      return Boolean(recorded) && equal(recorded, rule);
+    }
+
+    reconcilePopupCreatedSiteRules(rules = []) {
+      const byId = new Map();
+      for (const rule of Array.isArray(rules) ? rules : []) {
+        if (rule && typeof rule.id === "string") {
+          byId.set(rule.id, (byId.get(rule.id) || []).concat(rule));
+        }
+      }
+      for (const [id, snapshot] of [...this.popupCreatedSiteRules.entries()]) {
+        const matches = byId.get(id) || [];
+        if (matches.length !== 1 || !equal(matches[0], snapshot)) {
+          this.popupCreatedSiteRules.delete(id);
+        }
+      }
+    }
+
+    estimateToolboxSyncBytes(toolbox) {
+      // 工具箱整项按浏览器单项配额计费，键盘数据的分块上限仅用于分块。
+      const limitBytes = this.syncPreparationLimits().item;
+      try {
+        const cleaned = this.cleanToolbox(toolbox);
+        const bytes = itemBytes(KEYS.toolbox, cleaned);
+        return { bytes, limitBytes, remainingBytes: limitBytes - bytes };
+      } catch (_) {
+        return { bytes: 0, limitBytes, remainingBytes: limitBytes };
+      }
+    }
+
+    // 受限弹窗持久站点开关：只允许针对已核验原生弹窗来源修改单一精确整站规则。
+    setPopupSiteEnabled({
+      origin,
+      enabled,
+      expectedRevision,
+      verifySource,
+      isSessionPaused = () => false,
+    } = {}) {
+      if (typeof origin !== "string" || typeof enabled !== "boolean") {
+        return Promise.reject(error("INVALID_CONFIGURATION"));
+      }
+      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+        return Promise.reject(error("INVALID_CONFIGURATION"));
+      }
+      if (typeof verifySource !== "function") {
+        return Promise.reject(error("SOURCE_CHANGED"));
+      }
+      return this.enqueue(async () => {
+        const matcher = globalThis.BrowserToolboxSiteRuleMatcher;
+        const parsedOrigin = matcher?.parseStrictHttpOrigin?.(`${origin}/`);
+        if (!parsedOrigin || parsedOrigin.origin !== origin) {
+          throw error("INVALID_ORIGIN");
+        }
+        await this.readInternal();
+        const previous = await this.recover();
+        const marker =
+          (await this.storage.local.get(KEYS.schema9Projection))[KEYS.schema9Projection];
+        if (previous.state?.code) {
+          throw error(previous.state.code, { conflicts: previous.state.conflicts || [] });
+        }
+        if (previous.transitionPending || marker !== undefined) {
+          throw error("CONFIGURATION_TRANSITION_PENDING");
+        }
+        // 弹窗无权替用户解决或吸收未决的外部冲突；保留冲突记录与两处原值。
+        if (previous.conflictPending || previous.conflictKeys?.length) {
+          this.popupCreatedSiteRules.clear();
+          throw error("CONFIGURATION_EXTERNAL_CONFLICT", { conflicts: ["configuration"] });
+        }
+        if (this.dirty && this.lastReadCode) {
+          throw error(this.lastReadCode, { conflicts: ["keyboardGeneration"] });
+        }
+        const source = await this.source();
+        const committed = await this.loadCommitted(previous.state, previous.index);
+        if (this.generationFailure) throw error(this.generationFailure);
+        if (this.hasAmbiguousPhysicalToolbox(source)) {
+          throw error("CONFIGURATION_CONFLICT_REVIEW_REQUIRED");
+        }
+        if (committed && !equal(this.snapshot(source, committed.revision), committed)) {
+          this.popupCreatedSiteRules.clear();
+          throw error("CONFIGURATION_EXTERNAL_CONFLICT", { conflicts: ["toolbox.siteRules"] });
+        }
+        const currentRevision = committed?.revision ?? previous.state?.committedIndex?.revision ??
+          previous.index?.revision ?? 0;
+        if (currentRevision !== expectedRevision) {
+          throw error("browser-toolbox-settings-conflict", {
+            conflicts: [{ name: "BrowserToolbox", paths: ["toolbox.siteRules"], truncated: false }],
+          });
+        }
+        const verified = await verifySource();
+        if (
+          verified?.ok !== true || verified.origin !== origin || !verified.url ||
+          typeof verified.documentId !== "string" || !verified.documentId ||
+          verified.isStillValid?.() !== true
+        ) {
+          throw error(verified?.code || "SOURCE_CHANGED");
+        }
+        if (source.toolbox.general?.enabled === false || isSessionPaused()) {
+          throw error("LOCKED_BY_SCOPE");
+        }
+        const rules = Array.isArray(source.toolbox.siteRules) ? source.toolbox.siteRules : [];
+        const analysis = matcher.analyzeOriginRules(rules, verified.url, origin);
+        if (!analysis.validOrigin) throw error("INVALID_ORIGIN");
+        if (analysis.hasComplexRules) {
+          throw error("MANAGE_REQUIRED", { reason: analysis.complexReason });
+        }
+        const exactCount = analysis.exactSiteRules.length;
+        const exactEntry = exactCount === 1 ? analysis.exactSiteRules[0] : null;
+        if (exactEntry) {
+          const ruleId = exactEntry.rule?.id;
+          if (typeof ruleId !== "string" || !ruleId.trim()) {
+            throw error("MANAGE_REQUIRED", { reason: "MISSING_RULE_ID" });
+          }
+          const duplicateIdCount = rules.filter((item) => item?.id === ruleId).length;
+          if (duplicateIdCount !== 1) {
+            throw error("MANAGE_REQUIRED", { reason: "DUPLICATE_RULE_ID" });
+          }
+        }
+        const currentBaseEnabled = exactEntry ? exactEntry.rule.enabled !== false : true;
+        if (currentBaseEnabled === enabled) {
+          return {
+            unchanged: true,
+            enabled,
+            revision: currentRevision,
+            toolbox: clone(source.toolbox),
+          };
+        }
+        const nextToolbox = clone(source.toolbox);
+        const nextRules = Array.isArray(nextToolbox.siteRules) ? nextToolbox.siteRules : [];
+        nextToolbox.siteRules = nextRules;
+        let createdRule = null;
+        let removedRuleId = null;
+
+        if (!exactEntry && enabled === false) {
+          const ruleId = `popup-site-${crypto.randomUUID()}`;
+          createdRule = {
+            id: ruleId,
+            matchType: "glob",
+            pattern: `${origin}/*`,
+            enabled: false,
+            modules: {},
+          };
+          nextRules.push(createdRule);
+        } else if (
+          exactEntry && enabled === true && typeof exactEntry.rule.id === "string" &&
+          exactEntry.rule.id.startsWith("popup-site-")
+        ) {
+          // 自动移除弹窗创建的规则必须同时满足内存创建凭据一致、字段外形完全一致、ID 唯一。
+          const idMatches = rules.filter((item) => item?.id === exactEntry.rule.id);
+          if (
+            idMatches.length !== 1 ||
+            !matcher.isExactPopupCreatedRuleShape(exactEntry.rule, origin) ||
+            !this.hasPopupCreatedRule(exactEntry.rule)
+          ) {
+            throw error("MANAGE_REQUIRED", { reason: "CONFIRM_RESTORE_REQUIRED" });
+          }
+          nextRules.splice(exactEntry.index, 1);
+          removedRuleId = exactEntry.rule.id;
+        } else if (exactEntry) {
+          if (typeof exactEntry.rule.enabled !== "boolean") {
+            throw error("MANAGE_REQUIRED", { reason: "NO_EXPLICIT_ENABLED" });
+          }
+          // 普通用户精确规则仅原位修改 enabled，保留 ID、顺序、模块、配置档、按键、备注和其他全部字段。
+          nextRules[exactEntry.index] = {
+            ...clone(exactEntry.rule),
+            enabled,
+          };
+        } else {
+          return {
+            unchanged: true,
+            enabled,
+            revision: currentRevision,
+            toolbox: clone(source.toolbox),
+          };
+        }
+
+        const input = {
+          legacyPatch: {},
+          toolbox: nextToolbox,
+          baseline: { keyboard: clone(source.keyboard), toolbox: clone(source.toolbox) },
+        };
+        const plan = this.planCommit(input, source, {
+          backupBeforeImport: false,
+          preferIncoming: false,
+        });
+        this.assertPhysicalToolboxWritable(source, plan);
+        const result = await this.commitInternal(input, source, previous, {
+          preferIncoming: false,
+          beforeSnapshot: committed?.rawToolbox
+            ? { ...committed, toolbox: clone(committed.rawToolbox) }
+            : null,
+          verifyBeforeWrite: async () => {
+            if (!verified.isStillValid()) {
+              return { ok: false, code: "SOURCE_CHANGED" };
+            }
+            const recheck = await verifySource();
+            if (
+              recheck?.ok !== true || recheck.origin !== origin || recheck.url !== verified.url ||
+              recheck.documentId !== verified.documentId
+            ) {
+              return { ok: false, code: recheck?.code || "SOURCE_CHANGED" };
+            }
+            return {
+              ok: true,
+              assertCurrent() {
+                if (!verified.isStillValid() || recheck.isStillValid?.() !== true) {
+                  throw error("SOURCE_CHANGED");
+                }
+                if (isSessionPaused()) throw error("LOCKED_BY_SCOPE");
+              },
+            };
+          },
+        });
+        if (createdRule) {
+          this.popupCreatedSiteRules.set(createdRule.id, clone(createdRule));
+        }
+        if (removedRuleId) {
+          this.popupCreatedSiteRules.delete(removedRuleId);
+        }
+        this.reconcilePopupCreatedSiteRules(result.toolboxSource?.value?.siteRules || []);
+        return {
+          unchanged: false,
+          enabled,
+          revision: result.revision,
+          toolbox: clone(result.toolboxSource.value),
+          createdRuleId: createdRule?.id || null,
+          removedRuleId,
+        };
+      });
     }
 
     commit(input) {
@@ -2775,8 +3260,11 @@
       const backup = (await this.storage.local.get(input.backupKey))[input.backupKey];
       const inspected = await this.inspectLegacyRollbackBackup(backup);
       if (backup.backupDigest !== input.backupDigest ||
-        ![10, 11].includes(inspected.snapshot.toolbox.schemaVersion) ||
+        ![10, 11, 12].includes(inspected.snapshot.toolbox.schemaVersion) ||
         input.preparedRevision !== inspected.revision + 1) {
+        throw error("INVALID_CONFIGURATION_RECOVERY");
+      }
+      if (this.schema9ToolConflicts(inspected.snapshot.toolbox).length) {
         throw error("INVALID_CONFIGURATION_RECOVERY");
       }
       const projection = clone(inspected.snapshot.toolbox);
@@ -2793,9 +3281,25 @@
       return { marker: clone(input), backup, projection, snapshot };
     }
 
+    schema9ToolConflicts(settings) {
+      return globalThis.BrowserToolboxSettingsMigrations.toolEntryConflicts(
+        settings.tools,
+        (id) => SCHEMA9_POPUP_TOOLS.has(id),
+        (id) => SCHEMA9_MENU_TOOLS.has(id),
+      );
+    }
+
     schema9PreservesNewFields(baseline, current) {
+      if (this.schema9ToolConflicts(baseline).length || this.schema9ToolConflicts(current).length) {
+        return false;
+      }
       if (!equal(baseline.tools?.smartSelection, current.tools?.smartSelection)) return false;
       if (!equal(baseline.tools?.tabFullTextSearch, current.tools?.tabFullTextSearch)) return false;
+      const baseHasPopup = Object.hasOwn(baseline.tools || {}, "popup");
+      const currHasPopup = Object.hasOwn(current.tools || {}, "popup");
+      if (baseHasPopup !== currHasPopup || !equal(baseline.tools?.popup, current.tools?.popup)) {
+        return false;
+      }
       const collect = globalThis.BrowserToolboxSettingsMigrations?.collectSettingsUnknownFields;
       if (typeof collect !== "function") return false;
       const paths = collect(baseline);
@@ -2841,7 +3345,7 @@
         (expectedRevision < marker.preparedRevision &&
           (expectedRevision !== marker.preparedRevision - 1 || !equal(snapshot, guard.snapshot))) ||
         (expectedRevision === marker.preparedRevision &&
-          !(guard.backup.snapshot.toolbox.schemaVersion === 10 &&
+          !([10, 11].includes(guard.backup.snapshot.toolbox.schemaVersion) &&
             equal(stored[KEYS.state].beforeSnapshot, guard.backup.snapshot))) ||
         !equal((await this.source()).raw, source.raw) ||
         !equal(await this.storage.local.get(keys), stored)) {
@@ -2854,13 +3358,15 @@
     prepareSchema9Projection(source, current) {
       const conflicts = new Set();
       const physical = this.physicalToolbox(source);
-      if (!record(physical) || ![9, 10, 11].includes(physical.schemaVersion) ||
-        current.toolbox.schemaVersion !== 11 || this.hasAmbiguousPhysicalToolbox(source)) {
+      if (
+        !record(physical) || ![9, 10, 11, 12].includes(physical.schemaVersion) ||
+        current.toolbox.schemaVersion !== 12 || this.hasAmbiguousPhysicalToolbox(source)
+      ) {
         throw error("CONFIGURATION_ROLLBACK_INCOMPATIBLE", { conflicts: ["toolbox"] });
       }
       const settings = current.toolbox;
       const normalizedPhysical = clone(physical);
-      normalizedPhysical.schemaVersion = 11;
+      normalizedPhysical.schemaVersion = settings.schemaVersion;
       if (!equal(normalizedPhysical, settings)) conflicts.add("toolbox");
       const invocation = globalThis.BrowserToolboxCommandInvocation;
       const definitions = globalThis.BrowserToolboxCommandDefinitions;
@@ -2882,12 +3388,7 @@
           conflicts.add("siteRules.modules");
         }
       }
-      if ((settings.tools?.pinnedIds || []).some((id) => !SCHEMA9_POPUP_TOOLS.has(id))) {
-        conflicts.add("tools.pinnedIds");
-      }
-      if ((settings.tools?.contextMenu?.toolIds || []).some((id) => !SCHEMA9_MENU_TOOLS.has(id))) {
-        conflicts.add("tools.contextMenu.toolIds");
-      }
+      for (const path of this.schema9ToolConflicts(settings)) conflicts.add(path);
       if (/BrowserToolbox\.(?:openSmartSelection|smartSelectionFromDrag|openTabFullTextSearch)\b/.test(current.keyboard.keyMappings)) {
         conflicts.add("keyboard.keyMappings");
       }
@@ -2927,8 +3428,14 @@
           throw error("CONFIGURATION_TRANSITION_PENDING");
         }
         const prepared = await this.prepareLegacyRollbackBackupInternal();
-        if (!equal(prepared.backup.snapshot, current)) throw error("CONFIGURATION_EXTERNAL_CONFLICT");
-        await this.assertPreparationInputs(prepared.index, prepared.syncBefore, prepared.budgetBefore);
+        if (!equal(prepared.backup.snapshot, this.generationSnapshot(current))) {
+          throw error("CONFIGURATION_EXTERNAL_CONFLICT");
+        }
+        await this.assertPreparationInputs(
+          prepared.index,
+          prepared.syncBefore,
+          prepared.budgetBefore,
+        );
         if (Object.hasOwn(await this.storage.local.get(prepared.key), prepared.key)) {
           throw error("CONFIGURATION_EXTERNAL_CONFLICT");
         }
@@ -2951,13 +3458,23 @@
           { legacyPatch: current.keyboard, toolbox: current.toolbox },
           source,
           previous,
-          { physicalProjection: projection, compatibilityMarker: marker },
+          {
+            physicalProjection: projection,
+            compatibilityMarker: marker,
+            beforeSnapshot: this.generationSnapshot(current),
+          },
         );
+        this.popupCreatedSiteRules.clear();
         if (!equal(result.keyboard, view.keyboard)) {
           throw error("CONFIGURATION_ROLLBACK_READBACK_FAILED");
         }
         return result;
       });
+    }
+
+    // 内存视图可能已迁移；原代次的摘要、备份和事务前像必须使用同一份旧值。
+    generationSnapshot(current) {
+      return current.rawToolbox ? { ...current, toolbox: clone(current.rawToolbox) } : current;
     }
 
     async readPreparationSnapshot() {
@@ -2976,7 +3493,7 @@
       if (!current || this.generationFailure) throw error("CONFIGURATION_ROLLBACK_UNAVAILABLE");
       const sourceDigest = await digest({
         keyboard: current.keyboard,
-        toolbox: current.toolbox,
+        toolbox: this.generationSnapshot(current).toolbox,
         area: current.area,
       });
       if (sourceDigest !== index.sourceDigest) throw error("CONFIGURATION_DIGEST_MISMATCH");
@@ -3064,7 +3581,7 @@
         kind: "rollback",
         createdAt: new Date().toISOString(),
         sourceDigest,
-        snapshot: clone(current),
+        snapshot: clone(this.generationSnapshot(current)),
       };
       const backup = { ...body, backupDigest: await digest(body) };
       await this.inspectLegacyRollbackBackup(backup);
@@ -3125,8 +3642,18 @@
       });
     }
 
-    // 旧备份先校验原始摘要，再仅接受可逐字段还原的 9→10→11 增补。
+    // 旧备份先校验原始摘要，再仅接受可逐字段还原的 9→10→11→12 增补。
     validateBackupToolbox(input) {
+      try {
+        return this.checkBackupFields(input);
+      } catch (failure) {
+        // 校验器抛出的普通字段错误也沿用备份接口的稳定错误码。
+        if (failure.code) throw failure;
+        throw error("UNSUPPORTED_CONFIGURATION_FIELDS");
+      }
+    }
+
+    checkBackupFields(input) {
       if (!record(input) || !Number.isSafeInteger(input.schemaVersion)) {
         throw error("UNSUPPORTED_CONFIGURATION_FIELDS");
       }
@@ -3139,7 +3666,9 @@
         return validated;
       }
       if (!(version === 10 && input.schemaVersion === 9) &&
-        !(version === 11 && [9, 10].includes(input.schemaVersion))) {
+        !(version === 11 && [9, 10].includes(input.schemaVersion)) &&
+        !(version === 12 && [9, 10, 11].includes(input.schemaVersion))
+      ) {
         throw error("UNSUPPORTED_CONFIGURATION_FIELDS");
       }
       const migrated = migrate(clone(input));
@@ -3431,6 +3960,7 @@
           "backup",
           restoredCursor,
         );
+        this.popupCreatedSiteRules.clear();
         return {
           snapshot,
           restoredFromKey: key,
@@ -3902,6 +4432,22 @@
         const previous = await this.recover();
         const committed = await this.loadGuardedCommitted(previous);
         if (committed) return { source: "committed", snapshot: this.view(committed) };
+        if (Object.hasOwn(await this.storage.local.get(KEYS.backup), KEYS.backup)) {
+          return this.exportBaseline();
+        }
+        if (
+          !previous.state && !previous.index && !previous.transitionPending &&
+          !previous.conflictPending &&
+          !Object.hasOwn(
+            await this.storage.local.get(KEYS.schema9Projection),
+            KEYS.schema9Projection,
+          )
+        ) {
+          const source = await this.source();
+          if (this.canDeferToolboxVersion(source)) {
+            return { source: "baseline", snapshot: this.view(this.snapshot(source, 0)) };
+          }
+        }
         return this.exportBaseline();
       });
     }

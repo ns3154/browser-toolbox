@@ -34,7 +34,7 @@ context("智能划词设置与主动绑定", () => {
     const payload = migrations.createExportPayload(old);
     const imported = migrations.migrateExportPayload(payload);
     assert.isTrue(imported.ok);
-    assert.equal(11, imported.settings.schemaVersion);
+    assert.equal(12, imported.settings.schemaVersion);
     assert.equal({ enabled: true, contextMenu: true }, imported.settings.tools.smartSelection);
     assert.equal(before.superDrag.bindings, imported.settings.superDrag.bindings);
     assert.isFalse(imported.settings.tools.enabled);

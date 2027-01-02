@@ -175,12 +175,20 @@
           !keyboard && Object.hasOwn(sections, key) &&
           isPlainObject(oldValue) && isPlainObject(newValue)
         ) {
+          const isTools = key === "tools";
+          const popupChanged = isTools &&
+            (!equalValues(read(oldValue, "popup"), read(newValue, "popup")) ||
+              Object.hasOwn(oldValue, "popup") !== Object.hasOwn(newValue, "popup"));
           for (const field of new Set([...Object.keys(oldValue), ...Object.keys(newValue)])) {
+            // 当弹窗布局变化时，派生的 pinnedIds 合并到“弹窗布局”一次提示，避免重复列出。
+            if (isTools && popupChanged && field === "pinnedIds") continue;
             const mappings = key === "keyboard" && field === "keyMappings";
             const distance = key === "mouse" && field === "activationDistancePx";
+            const isPopup = isTools && field === "popup";
             const name = mappings
               ? message("keyMappings")
               : distance ? `${message("siteProfileActivationDistance")} (activationDistancePx)`
+              : isPopup ? message("popupSubtabLayout")
               : field === "enabled" ? message("enabled")
               : field === "bindings" ? message("settingsEBindings")
               : message("settingsEOther");

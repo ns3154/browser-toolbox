@@ -32,7 +32,19 @@
       this.reloadPromise = null;
       this.reloadQueued = false;
       this.storageArea = null;
+      this.physicalSource = null;
+      this.deferredSource = null;
       this.listeners = new Set();
+    }
+
+    // 不用新的读盘结果替代编辑时的前像。跨区保存成功后只有目标区应存在规范键。
+    writtenSource(value) {
+      const area = this.storage.areaForSettings(value);
+      const locations = {};
+      for (const name of ["sync", "local"]) {
+        locations[name] = { canonicalPresent: name === area, value: name === area ? schema.clone(value) : undefined };
+      }
+      return { area, locations, legacy: false, canonicalPresent: true, value: locations[area].value };
     }
 
     /**
@@ -43,21 +55,28 @@
     async load(registry) {
       this.upgradeQuota = null;
       const stored = await this.storage.readSettings();
-      const raw = stored.value || {};
+      const raw = stored.value === undefined ? {} : stored.value;
       const previousSettings = this.settings;
       let migrated;
       let needsMigration = stored.legacy;
+      let migrationWritten = false;
       try {
         migrated = migrations.migrate(raw);
         // Chrome storage 可能重排对象键；只比较实际值，避免把规范配置误写成迁移备份。
-        needsMigration ||= !globalThis.BrowserToolboxValueUtils.equalValues(raw, migrated);
+        needsMigration ||= !migrations.isVersionOnlyUpgrade(raw, migrated) &&
+          !globalThis.BrowserToolboxValueUtils.equalValues(raw, migrated);
         // 旧版本可能把 browserSyncEnabled=false 错写进 sync；首次读取时搬到 local。
         const expectedArea = this.storage.areaForSettings(migrated);
         needsMigration ||= stored.area != null && stored.area !== expectedArea;
-        if (needsMigration) await this.storage.writeMigrationBackup(raw);
         const validation = validator.validate(migrated, registry);
         if (!validation.ok) throw new Error(validation.errors.join("\n"));
-        if (needsMigration) await this.storage.writeSettings(migrated);
+        // 未通过校验时没有任何写操作，也不能用原值覆盖先前的迁移备份。
+        if (needsMigration) {
+          if (expectedArea === "sync") await this.storage.assertSyncBudget?.(migrated);
+          await this.storage.writeMigrationBackup(raw);
+          await this.storage.writeSettings(migrated, stored);
+          migrationWritten = true;
+        }
         // 首读只标记会话变更，避免在设置尚未就绪时启动并行加载或发布旧快照。
         const events = this.listenerInstalled ? [] : [
           chrome.storage?.onChanged, this.storage.session?.browserToolboxChanges,
@@ -87,12 +106,15 @@
           for (const event of events) event.removeListener(observe);
         }
         // 仅缓存当前读结果的升级提示，不将其写入用户设置或导出文件。
+        this.physicalSource = needsMigration ? this.writtenSource(migrated) : schema.clone(stored);
+        this.deferredSource = !needsMigration && migrations.isVersionOnlyUpgrade(raw, migrated)
+          ? schema.clone(stored) : null;
         this.upgradeQuota = stored.upgradeQuota || null;
         return this.getSettings();
       } catch (error) {
-        if (needsMigration) {
+        if (migrationWritten) {
           try {
-            await this.storage.restoreSettings(raw, stored);
+            await this.storage.restoreSettings(raw, stored, migrated);
           } catch (_) {
             // 保留原始错误；下次启动仍会重新执行校验和迁移。
           }
@@ -152,6 +174,9 @@
             try {
               this.settings = validator.assertValid(migrations.migrate(nextValue), registry);
               this.storageArea = expectedArea;
+              this.physicalSource = this.writtenSource(nextValue);
+              this.deferredSource = migrations.isVersionOnlyUpgrade(nextValue, this.settings)
+                ? this.physicalSource : null;
               this.emit();
             } catch (error) {
               // 外部设备配置可能被写坏；保留最后一份有效内存快照。
@@ -307,11 +332,34 @@
           });
           this.settings = result.toolboxSource.value;
           this.storageArea = result.toolboxSource.area;
+          this.deferredSource = null;
           this.upgradeQuota = null;
           this.emit();
           return this.getSettings();
         }
-        await this.storage.writeSettings(validation.value);
+        // 未启用统一客户端的存储适配器也要在首次实际修改时备份 11 的原文。
+        const original = this.deferredSource;
+        const expected = this.physicalSource;
+        const locations = expected?.locations;
+        if (locations?.local.canonicalPresent && locations.sync.canonicalPresent &&
+          !globalThis.BrowserToolboxValueUtils.equalValues(locations.local.value, locations.sync.value)) {
+          throw Object.assign(new Error("CONFIGURATION_EXTERNAL_CONFLICT"), { code: "CONFIGURATION_EXTERNAL_CONFLICT" });
+        }
+        if (original) {
+          const same = globalThis.BrowserToolboxValueUtils.equalValues;
+          if (same(previous, validation.value)) return this.getSettings();
+          if (this.storage.areaForSettings(validation.value) === "sync") {
+            await this.storage.assertSyncBudget?.(validation.value);
+          }
+          const latest = await this.storage.readSettings();
+          if (!same(latest, original)) {
+            throw Object.assign(new Error("CONFIGURATION_EXTERNAL_CONFLICT"), { code: "CONFIGURATION_EXTERNAL_CONFLICT" });
+          }
+          await this.storage.writeMigrationBackup(original.value);
+        }
+        await this.storage.writeSettings(validation.value, expected);
+        this.physicalSource = this.writtenSource(validation.value);
+        this.deferredSource = null;
       } catch (error) {
         this.settings = previous;
         throw error;
@@ -360,7 +408,7 @@
           const writer = globalThis.BrowserToolboxConfigurationWriterInstance;
           if (writer?.busy) throw new Error("SOURCE_CHANGED");
           const source = await this.storage.readSettings();
-          const checked = validator.validate(migrations.migrate(source.value || {}), registry);
+          const checked = validator.validate(migrations.migrate(source.value), registry);
           // 读取配置期间标签可能已开始导航。只在原网页仍有效时写入会话覆盖。
           const latest = await chrome.tabs.get(enhancementTab.id);
           if (

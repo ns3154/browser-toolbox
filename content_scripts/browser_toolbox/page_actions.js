@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// 仅由工具栏注入。第二次打开先清理上一面板，不能在普通页面常驻监听。
+// 由工具栏或已确认的网页动作按需注入。第二次打开先清理上一面板，不能在普通页面常驻监听。
 (function () {
   if (globalThis.BrowserToolboxPageActions) return;
   let active = null;
@@ -69,7 +69,7 @@
     shell.style.colorScheme = dark ? "dark" : "light";
   }
 
-  async function open(action, theme, messages) {
+  async function open(action, theme, messages, grant, fetchGrant = null) {
     const choice = {
       tables: [globalThis.BrowserToolboxPageTables, "pageActionTables", 740],
       images: [globalThis.BrowserToolboxPageImages, "pageActionImages", 640],
@@ -185,7 +185,78 @@
         if (document.hidden) close();
       };
       document.addEventListener("visibilitychange", cancelHiddenStart, { signal });
-      const ready = await tool.open({ root, host, message, close, signal });
+      const bridge = globalThis.BrowserToolboxPageSourceExport;
+      // 授权只属于本次面板。后台重启或注册失败时，旧提取和高亮仍可独立使用。
+      const transfer = bridge?.bind(action, grant) === true
+        ? {
+          register(kind, options) {
+            try {
+              return bridge.register(kind, options);
+            } catch (_) {
+              return false;
+            }
+          },
+          prepare: (kind, version) => bridge.prepare(kind, version),
+          withdraw: bridge.withdraw,
+          send: bridge.send,
+        }
+        : null;
+      // 仅提取图片且持有本次后台授权时暴露按需拉取回调，面板关闭时立即吊销授权。
+      const fetchImage = action === "images" && typeof fetchGrant === "string" && fetchGrant
+        ? async (imageUrl, { maxBytes, signal: reqSignal } = {}) => {
+          if (signal.aborted || reqSignal?.aborted || typeof imageUrl !== "string" || !imageUrl) {
+            return null;
+          }
+          try {
+            const payload = {
+              handler: "browserToolbox.pageImageFetch",
+              grant: fetchGrant,
+              url: imageUrl,
+              ...(maxBytes ? { maxBytes } : {}),
+            };
+            const send = globalThis.chrome?.runtime?.sendMessage?.(payload);
+            if (!send) return null;
+            let onAbort;
+            const aborted = new Promise((resolve) => {
+              onAbort = () => resolve(null);
+              signal.addEventListener("abort", onAbort, { once: true });
+              reqSignal?.addEventListener("abort", onAbort, { once: true });
+            });
+            let res;
+            try {
+              const pending = Promise.resolve(send).catch(() => null);
+              res = await Promise.race([pending, aborted]);
+            } finally {
+              signal.removeEventListener("abort", onAbort);
+              reqSignal?.removeEventListener("abort", onAbort);
+            }
+            if (
+              signal.aborted || reqSignal?.aborted || res?.ok !== true ||
+              typeof res.base64 !== "string" || !res.mime || !res.ext
+            ) return null;
+            const binary = globalThis.atob(res.base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            return { bytes, mime: res.mime, ext: res.ext };
+          } catch (_) {
+            return null;
+          }
+        }
+        : null;
+      if (fetchImage) {
+        signal.addEventListener("abort", () => {
+          try {
+            const revoke = globalThis.chrome?.runtime?.sendMessage?.({
+              handler: "browserToolbox.pageImageRevoke",
+              grant: fetchGrant,
+            });
+            revoke?.catch?.(() => {});
+          } catch (_) {
+            // 关闭面板时忽略后台已退出或通道断开的异常。
+          }
+        }, { once: true });
+      }
+      const ready = await tool.open({ root, host, message, close, signal, transfer, fetchImage });
       document.removeEventListener("visibilitychange", cancelHiddenStart);
       if (signal.aborted || document.hidden || !host.isConnected || location.href !== url) {
         close();

@@ -4,6 +4,9 @@
     let text = error?.message || String(error);
     if (error?.code === "browser-toolbox-sync-quota") {
       text = message(error.quota === "total" ? "syncQuotaTotalExceeded" : "syncQuotaItemExceeded");
+      if (Number.isFinite(error.requiredBytes) && Number.isFinite(error.limitBytes)) {
+        text += ` (${error.requiredBytes} / ${error.limitBytes} B)`;
+      }
     } else if (error?.code === "browser-toolbox-settings-conflict") {
       text = [
         message("settingsConflict"),

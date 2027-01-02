@@ -1,6 +1,6 @@
 #!/usr/bin/env -S deno run -A
 // 复用快捷工具测试的独立无头浏览器，避免连接或抢占用户的现有窗口。
-import { startBrowser } from "./e2e_quick_tools.js";
+import { openNativePopup, startBrowser } from "./e2e_quick_tools.js";
 
 if (Deno.env.get("BROWSER_TOOLBOX_E2E_HEADLESS") === "false" ||
   Deno.env.get("BROWSER_TOOLBOX_E2E_BROWSER_URL")) {
@@ -75,9 +75,23 @@ async function assertCheckedSlider(page, selector, context) {
 
 // 让真实内容滚到栏下，核对层叠顺序、顶栏可操作性及滚动后的底色。
 async function assertScrolledBar(page, context, surface) {
+  const viewport = page.viewport();
+  // 工具子页紧凑化后桌面首屏可能放得下所有内容。保持桌面宽度，缩短真实视口以产生根滚动。
+  const before = await page.evaluate(() => scrollY);
+  try {
+    await page.setViewport({ ...viewport, height: 480 });
+    await checkPinnedBar(page, context, surface);
+  } finally {
+    await page.setViewport(viewport);
+    await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), before);
+  }
+}
+
+async function checkPinnedBar(page, context, surface) {
   const result = await page.evaluate(() => {
     const bar = document.querySelector(".browser-toolbox-workspace-bar");
     const track = document.querySelector("#tools-enabled + span + i");
+    scrollTo({ top: 0, behavior: "instant" });
     const before = track.getBoundingClientRect();
     const y = scrollY;
     try {
@@ -89,7 +103,8 @@ async function assertScrolledBar(page, context, surface) {
       };
       const style = getComputedStyle(bar);
       return {
-        pinned: scrollY > y && Math.abs(box.top) <= 1 && bar.contains(hit(track)),
+        pinned: style.position === "sticky" && scrollY > y && Math.abs(box.top) <= 1 && bar.contains(hit(track)),
+        scroll: scrollY, height: innerHeight, trackTop: track.getBoundingClientRect().top,
         clear: ["#settings-section-search", "#dirty-status", "#save-settings"].every((key) => {
           const node = bar.querySelector(key);
           return node.contains(hit(node));
@@ -115,6 +130,9 @@ async function assertSettingsContrast(page) {
     ["jsonFormatter", "#document-auto-json:checked + span + i", "#document-auto-json:checked + span + i"],
   ]) {
     await page.$eval(`button[data-section='${panel}']`, (button) => button.click());
+    if (panel === "toolsOverview") {
+      await page.$eval('[data-tools-tab="tools"]', (tab) => tab.click());
+    }
     await page.waitForSelector(selector, { visible: true });
     for (const scheme of ["light", "dark"]) {
       await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
@@ -196,6 +214,78 @@ async function assertLocale(page, locale) {
     { polling: 50, timeout: 10000 },
     locale.replaceAll("_", "-"),
   );
+}
+
+async function checkCompactLabels(page, catalog, locale) {
+  await page.evaluate(() => document.querySelector('button[data-section="toolsOverview"]').click());
+  await page.click('[data-tools-tab="layout"]');
+  await page.waitForSelector('[data-preset="geekCompact"]', { visible: true });
+  await page.click('[data-preset="geekCompact"]');
+  const titles = await page.evaluate(() =>
+    Object.fromEntries([...document.querySelectorAll('[data-zone="main"] .bt-popup-block-btn')].map((button) => [
+      button.dataset.blockId, {
+        text: button.querySelector(".bt-popup-block-text").textContent.trim(),
+        name: button.getAttribute("aria-label"), title: button.title, visible: !!button.getClientRects().length,
+      },
+    ])));
+  assert(Object.keys(titles).length === 10, `${locale} 极客主屏应有十个积木`);
+  for (const [id, short, full] of [
+    ["tool:codec.transform", "popupShortCodec", "toolCodecTransform"],
+    ["tool:time.convert", "popupShortTime", "toolTimeConvert"],
+    ["tool:text.diff", "popupShortDiff", "toolTextDiff"],
+    ["tool:config.convert", "popupShortConfig", "toolConfigConvert"],
+    ["tool:id.generate", "popupShortId", "toolIdGenerate"],
+    ["tool:qr.code", "popupShortQr", "toolQrCode"],
+    ["action:tabs", "popupShortTabs", "actionLinksManageTabs"],
+    ["action:fullText", "popupShortFullText", "tabFullTextSearch"],
+  ]) {
+    const entry = titles[id];
+    assert(entry?.visible && entry.text === catalog[short].message &&
+      entry.name?.includes(entry.text) && entry.title.includes(entry.text) &&
+      entry.title.includes(catalog[full].message), `${locale}/${id} 短名、可访问名称或完整提示不符`);
+  }
+  await page.click("#discard-changes");
+  await page.waitForFunction(() => !document.querySelector("main").inert &&
+    document.querySelector("#save-settings").disabled &&
+    document.querySelectorAll('[data-zone="main"] .bt-popup-cell').length === 7 &&
+    document.querySelector('[data-builder-action="undo"]').disabled);
+}
+
+// 普通 action.html 标签只用于改变视口。网页始终保持活动，所有会话操作都在原生弹窗内完成。
+async function checkLocalizedSession(options, content, action, catalog, locale, width) {
+  const key = "browserToolboxSessionOverrides";
+  const saved = await options.evaluate((key) => chrome.storage.session.get(key), key);
+  assert(!Object.hasOwn(saved, key), `${locale}/${width} 暂停前不应有残留会话`);
+  const state = async (paused, banner, label, key) => {
+    const button = document.querySelector("#bt-popup-session-toggle:enabled");
+    const current = (await chrome.storage.session.get(key))[key];
+    return button?.textContent.trim() === label && (paused
+      ? current?.enabled === false && Object.keys(current).length === 1 &&
+        document.querySelector(".bt-popup-banner-text")?.textContent === banner
+      : current === undefined && !document.querySelector(".bt-popup-banner"));
+  };
+  const popup = await openNativePopup(browser, options, content);
+  try {
+    await popup.until(state, false, "", catalog.disableForSession.message, key);
+    for (const paused of [true, false]) {
+      const label = paused ? catalog.restoreSession.message : catalog.disableForSession.message;
+      await popup.click("#bt-popup-session-toggle");
+      await popup.until(state, paused, catalog.popupAllSitesPaused.message, label, key);
+      // 后台标签不会持续派发动画帧，使用定时轮询核对同一份存储和相应宽度的文案。
+      await action.waitForFunction(state, { polling: 50, timeout: 10000 },
+        paused, catalog.popupAllSitesPaused.message, label, key);
+      if (paused && locale === "zh_CN" && width === 360) {
+        const bounds = await action.evaluate(() => document.body.getBoundingClientRect().height);
+        await action.screenshot({ path: new URL("zh_CN-session-paused-360.png", evidence).pathname,
+          clip: { x: 0, y: 0, width, height: Math.ceil(bounds) } });
+      }
+    }
+  } finally {
+    await popup.close();
+    await options.evaluate(async (key) => {
+      if (Object.hasOwn(await chrome.storage.session.get(key), key)) await chrome.storage.session.remove(key);
+    }, key);
+  }
 }
 
 async function checkCommandCenter(extensionBase, locale, catalog, panelCount) {
@@ -490,12 +580,21 @@ try {
     );
     const titles = await options.evaluate(() => {
       const directory = [...document.querySelectorAll("#browser-tool-directory .browser-toolbox-tool-directory-item")]
-        .find((item) => item.querySelector("code")?.textContent === "page.markdown");
+        .find((item) => item.querySelector('a[href*="tool=page.markdown"]'));
+      const readCatalogTitle = (item) => {
+        // 公开目录将标题放在 .bt-catalog-open 内，读取时排除附加徽标文本；旧结构回退到 strong。
+        const link = item?.querySelector(".bt-catalog-open");
+        if (!link) return item?.querySelector("strong")?.textContent.trim();
+        const copy = link.cloneNode(true);
+        copy.querySelectorAll(".bt-catalog-tag").forEach((tag) => tag.remove());
+        return copy.textContent.trim();
+      };
       const row = document.querySelector('#context-menu-tool-list input[data-tool-id="page.markdown"]')?.closest("label");
-      return { directory: directory?.querySelector("strong")?.textContent, setting: row?.querySelector("strong")?.textContent };
+      return { directory: readCatalogTitle(directory), setting: row?.querySelector("strong")?.textContent };
     });
     assert(titles.directory === catalog.toolPageMarkdown.message && titles.setting === catalog.toolPageMarkdown.message,
       `${locale} 工具目录或右键设置标题不一致：${JSON.stringify(titles)}`);
+    await checkCompactLabels(options, catalog, locale);
     const serviceTarget = await browser.waitForTarget((target) => target.type() === "service_worker" &&
       target.url().endsWith("/background_scripts/main.js"), { timeout: 15000 });
     const service = await serviceTarget.worker();
@@ -510,15 +609,6 @@ try {
     }, locale);
     assert(menuTitles.length === 4 && menuTitles.every((title) => title === catalog.toolPageMarkdown.message),
       `${locale} 右键菜单构造标题不一致：${JSON.stringify(menuTitles)}`);
-    await options.click("button[data-section='toolsOverview']");
-    const popupOption = '#action-tool-list input[data-tool-id="page.markdown"]';
-    const wasPinned = await options.$eval(popupOption, (node) => node.checked);
-    if (!wasPinned) {
-      await options.click(popupOption);
-      await options.click("#save-settings");
-      await options.waitForFunction(() => document.querySelector("#save-settings").disabled &&
-        document.querySelector("#save-status").textContent === BrowserToolboxI18n.message("saved"));
-    }
     await options.click("button[data-section='general']");
     const wide = await checkWidth(options, "settings", 1280, locale);
     const medium = await checkWidth(options, "settings", 900, locale);
@@ -568,6 +658,28 @@ try {
       link.hash === "#toolsOverview" && link.textContent) === catalog.allTools.message,
       "编码双板应提供本地化工具目录入口");
     await checkWidth(tool, "codec", 390, locale);
+    await tool.setViewport({ width: 1280, height: 800 });
+    const codecUrl = tool.url();
+    await tool.click('.workbench-breadcrumb a[href="../mouse_options.html?toolsTab=tools#toolsOverview"]');
+    await tool.waitForSelector("dialog.studio-dialog.studio-directory[open] .bt-catalog .bt-catalog-search",
+      { visible: true });
+    assert(await tool.evaluate((expectedTitle, expectedUrl) => {
+      const dialog = document.querySelector("dialog.studio-dialog.studio-directory[open]");
+      return location.href === expectedUrl &&
+        dialog?.querySelector("#studio-dialog-title")?.textContent === expectedTitle &&
+        !!dialog?.querySelector(".bt-catalog .bt-catalog-row")?.getClientRects().length;
+    }, catalog.allTools.message, codecUrl), `${locale} 面包屑应打开本地化页内工具目录且不跳转离开`);
+    await tool.keyboard.press("Escape");
+    await tool.waitForFunction(() => !document.querySelector("dialog.studio-dialog.studio-directory"));
+    await tool.goto(`${extensionBase}/pages/mouse_options.html?toolsTab=tools#toolsOverview`,
+      { waitUntil: "load" });
+    await assertLocale(tool, locale);
+    await tool.waitForSelector('[data-settings-ready="true"] [data-tools-tabpanel="tools"] #browser-tool-directory-search',
+      { visible: true });
+    assert(await tool.evaluate(() => !location.search && location.hash === "#toolsOverview" &&
+      document.querySelector('[data-tools-tab="tools"]').getAttribute("aria-selected") === "true" &&
+      !!document.querySelector("#browser-tool-directory .browser-toolbox-tool-directory-item")?.getClientRects().length
+    ), `${locale} 工具目录深链应打开可操作的工具目录子页并消费一次性参数`);
 
     await tool.emulateTimezone("Asia/Shanghai");
     await tool.goto(`${extensionBase}/pages/tools/index.html?tool=time.convert`);
@@ -665,7 +777,7 @@ try {
       assert(copy === catalog[key].message, `${locale} 入门场景未本地化 ${key}`);
     }
     assert(await tool.evaluate(() =>
-      ["command_center.html", "tab_list.html", "mouse_options.html#toolsOverview"].every((href) =>
+      ["command_center.html", "tab_list.html", "mouse_options.html?toolsTab=tools#toolsOverview"].every((href) =>
         document.querySelector(`a[href="${href}"]`)?.getClientRects().length
       ) && !document.querySelector("form, input, select")
     ), "入门页应提供本地入口，不写入偏好");
@@ -682,33 +794,31 @@ try {
     await content.bringToFront();
     await titleAction.goto(`${extensionBase}/pages/action.html`);
     await assertLocale(titleAction, locale);
-    await titleAction.waitForSelector('#browser-toolbox-tool-buttons [data-tool-id="page.markdown"]');
-    assert(await titleAction.$eval('#browser-toolbox-tool-buttons [data-tool-id="page.markdown"] strong', (node) => node.textContent) ===
-      catalog.toolPageMarkdown.message, `${locale} 动作弹窗标题不一致`);
+    await titleAction.waitForSelector(".bt-popup-surface");
+    const titlesInPopup = await titleAction.evaluate(() => {
+      const toggle = document.querySelector("#bt-popup-drawer-toggle");
+      if (toggle.getAttribute("aria-expanded") === "false") toggle.click();
+      return ["tool:json.format", "tool:password.generate"].map((id) => {
+        const node = document.querySelector(`button[data-block-id="${id}"] .bt-popup-block-text`);
+        return node?.getClientRects().length && node.textContent.trim();
+      });
+    });
+    assert(titlesInPopup[0] === catalog.toolJsonFormat.message &&
+      titlesInPopup[1] === catalog.toolPasswordGenerate.message,
+      `${locale} 动作弹窗主屏或抽屉工具标题不一致`);
     await titleAction.close();
-    if (!wasPinned) {
-      await options.bringToFront();
-      await options.click("button[data-section='toolsOverview']");
-      await options.click(popupOption);
-      await options.click("#save-settings");
-      await options.waitForFunction(() => document.querySelector("#save-settings").disabled &&
-        document.querySelector("#save-status").textContent === BrowserToolboxI18n.message("saved"));
-    }
     console.log(`检查动作弹窗：${locale}`);
     await content.bringToFront();
     await action.goto(`${extensionBase}/pages/action.html`);
     await assertLocale(action, locale);
-    await action.waitForFunction(() =>
-      getComputedStyle(document.querySelector("#browser-toolbox-enhancement-summary")).display !== "none",
-      { polling: 50, timeout: 10000 },
-    );
-    // 弹窗已绑定测试网页；切回独立无头窗口中的弹窗，使后面的交互能收到渲染帧。
-    await action.bringToFront();
-    assert(
-      await action.$eval("[data-i18n='quickTools']", (node) => node.textContent) ===
-        catalog.quickTools.message,
-      "弹窗页语言不一致",
-    );
+    await action.waitForSelector(".bt-popup-surface");
+    await action.waitForSelector(".bt-popup-header-actions");
+    await action.waitForSelector(".bt-popup-site-toggle-wrap, .bt-popup-manage-link");
+    // 切换到普通动作标签会触发 tabs.onActivated，令已捕获的网页来源失效。
+    await action.waitForFunction((origin) =>
+      document.querySelector(".bt-popup-site-btn")?.title === origin &&
+      !!document.querySelector("#bt-popup-module-wheel:enabled"),
+      { polling: 50, timeout: 10000 }, new URL(content.url()).origin);
     const brand = catalog.extensionName.message;
     const permissionKeys = ["firefoxMissingHostsPermission", "firefoxPermissionPath"];
     const permissionCopy = await action.evaluate((keys) =>
@@ -719,29 +829,45 @@ try {
         `${locale} Firefox 权限说明品牌不一致：${key}`);
     }
     const labels = await action.evaluate(() => {
-      const search = document.querySelector("#browser-toolbox-open-full-text-search");
+      const search = document.querySelector("#bt-popup-block-action-fullText");
+      const customize = document.querySelector("#bt-popup-customize");
+      const settings = document.querySelector("#bt-popup-settings");
+      const site = document.querySelector(".bt-popup-site-btn");
+      const session = document.querySelector("#bt-popup-session-toggle");
+      const more = document.querySelector("#bt-popup-drawer-toggle");
       return {
-        brand: document.querySelector(".browser-toolbox-brand-copy h1").textContent.trim(),
-        scope: [...document.querySelectorAll('[data-i18n="sessionAllSites"]')].map((node) => node.innerText.trim()),
-        action: search.textContent.trim(),
-        title: search.title,
-        name: search.getAttribute("aria-label"),
+        siteText: site?.textContent.trim() || "",
+        siteOrigin: site?.title || "",
+        fullText: search?.querySelector(".bt-popup-block-text")?.textContent.trim() || "",
+        fullTextLabel: search?.getAttribute("aria-label") || "",
+        customizeLabel: customize?.getAttribute("aria-label") || "",
+        settingsLabel: settings?.getAttribute("aria-label") || "",
+        sessionText: session?.textContent.trim() || "",
+        moreText: more?.textContent.trim() || "",
+        title: document.title,
       };
     });
-    assert(labels.brand === brand && labels.scope.length === 2 &&
-      labels.scope.every((label) => label === catalog.sessionAllSites.message) &&
-      labels.action === catalog.tabFullTextAction.message && labels.title === catalog.tabFullTextSearch.message &&
-      labels.name === catalog.tabFullTextSearch.message, `${locale} 弹窗品牌、会话范围或全文入口文案异常`);
+    assert(
+      labels.title.includes(brand) &&
+        (labels.siteOrigin.startsWith("http://127.0.0.1:") ||
+          labels.siteText === catalog.popupRestrictedHostLabel.message) &&
+        labels.fullText === catalog.tabFullTextSearch.message &&
+        labels.customizeLabel === catalog.popupCustomizeLayout.message &&
+        labels.settingsLabel === catalog.openSettings.message &&
+        labels.sessionText === catalog.disableForSession.message &&
+        labels.moreText.includes("9"),
+      `${locale} V6 弹窗标题、站点、顶栏或底栏文案异常：${JSON.stringify(labels)}`,
+    );
     await checkWidth(action, "action", 440, locale);
     const popupWidths = [];
     // 先按低高度视口测实际命中，再做下方的全内容截图与常规高度检查。
-    for (const width of [320, 360, 400]) {
+    for (const width of [284, 320, 360, 400]) {
       await action.setViewport({ width, height: 498, deviceScaleFactor: 1 });
       const layout = await action.evaluate(async () => {
         await document.fonts.ready;
-        const header = document.querySelector(".browser-toolbox-action-brand");
-        const footer = document.querySelector(".browser-toolbox-action-footer");
-        const buttons = [...document.querySelectorAll("#browser-toolbox-tool-buttons button[data-tool-id]")];
+        const header = document.querySelector(".bt-popup-header");
+        const footer = document.querySelector(".bt-popup-footer");
+        const rows = [...document.querySelectorAll('.bt-popup-zone[data-zone="main"] .bt-popup-block-btn')];
         const clear = (node) => {
           const r = node.getBoundingClientRect();
           return r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1 &&
@@ -749,79 +875,74 @@ try {
             r.bottom <= Math.min(footer.getBoundingClientRect().top, innerHeight) + 1 &&
             node.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
         };
-        const firstRow = scrollY === 0 && buttons.length >= 2 && buttons.slice(0, 2).every(clear);
-        const controls = [...header.querySelectorAll(":scope > :not([hidden])")];
-        const top = controls.length === 4 && controls.every((node) => {
+        const firstRow = scrollY === 0 && rows.length >= 1 && clear(rows[0]);
+        const headerControls = [
+          document.querySelector(".bt-popup-site-btn"),
+          document.querySelector(".bt-popup-site-toggle-wrap, .bt-popup-manage-link"),
+          document.querySelector("#bt-popup-customize"),
+          document.querySelector("#bt-popup-settings"),
+        ];
+        const top = headerControls.every((node) => {
+          if (!node) return false;
           const rect = node.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0 && rect.left >= -1 && rect.right <= innerWidth + 1;
-        }) && controls[2].id === "browser-toolbox-open-full-text-search" &&
-          controls[3].id === "browser-toolbox-settings-link" &&
-          controls[3].getAttribute("aria-label") === BrowserToolboxI18n.message("openSettings");
-        const last = buttons.at(-1);
+        });
+        const last = rows.at(-1);
         last?.scrollIntoView({ block: "center" });
         const reachable = last && clear(last);
         scrollTo(0, 0);
-        return { top, firstRow, reachable, fits: document.documentElement.scrollWidth <=
-          document.documentElement.clientWidth + 1,
-          footerLabels: [...footer.querySelectorAll(".browser-toolbox-footer-link")].map((item) =>
-            item.getBoundingClientRect().height > 0 ? item.innerText.trim().replace(/\s+/g, " ") : "") };
+        return {
+          top,
+          firstRow,
+          reachable,
+          fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1,
+          footerBtns: [...footer.querySelectorAll("button")].map((item) => item.innerText.trim()),
+        };
       });
-      const labels = [catalog.commandCenter.message, catalog.allTools.message, catalog.openHelp.message];
-      assert(layout.top && layout.firstRow && layout.reachable && layout.fits &&
-        layout.footerLabels.join("|") === labels.join("|"),
-        `${locale}/${width} 弹窗首行、末项命中或底栏异常：${JSON.stringify(layout)}`);
+      assert(
+        layout.top && layout.firstRow && layout.reachable && layout.fits &&
+          layout.footerBtns.length === 2 && layout.footerBtns[0] === catalog.disableForSession.message,
+        `${locale}/${width} V6 弹窗首行、末项命中或底栏异常：${JSON.stringify(layout)}`,
+      );
     }
     for (const width of [320, 360, 400]) {
       await checkWidth(action, "action", width, locale);
-      const grid = await action.$eval("#browser-toolbox-tool-buttons", (element) => {
-        const cards = [...element.children].map((item) => item.getBoundingClientRect())
-          .filter((item) => item.width > 0 && item.height > 0);
-        return cards.slice(0, 2).map((item) => ({ left: item.left, right: item.right, top: item.top }));
-      });
-      assert(grid.length === 2 && Math.abs(grid[0].top - grid[1].top) < 1 &&
-        grid[1].left >= grid[0].right, `${locale}/${width} 快捷工具未按双列排列`);
-      const enhancements = await action.$eval(".browser-toolbox-enhancement-grid", (element) => {
-        const cards = [...element.children].map((item) => item.getBoundingClientRect())
-          .filter((item) => item.width > 0 && item.height > 0)
-          .sort((left, right) => left.top - right.top || left.left - right.left);
-        return cards.slice(0, 2).map((item) => ({ left: item.left, right: item.right, top: item.top }));
-      });
-      assert(enhancements.length === 2 && Math.abs(enhancements[0].top - enhancements[1].top) < 1 &&
-        enhancements[1].left >= enhancements[0].right, `${locale}/${width} 浏览增强未按双列排列`);
-      {
-        const clipped = await action.$$eval(
-          ".browser-toolbox-brand-copy h1, .browser-toolbox-header-search > [data-i18n], " +
-          ".browser-toolbox-enhancement-copy strong, .browser-toolbox-tool-card-copy strong, " +
-            ".browser-toolbox-footer-link > span:last-child, .browser-toolbox-session-heading-row h2, " +
-            ".browser-toolbox-site-status, .browser-toolbox-session-status, " +
-            ".browser-toolbox-secondary-button, .browser-toolbox-section-heading h2, .browser-toolbox-primary-button, " +
-            ".browser-toolbox-format-row button, #page-actions button",
-          (nodes) => nodes.filter((node) => {
-            const bounds = node.getBoundingClientRect();
-            if (bounds.width === 0 || bounds.height === 0) return false;
-            const range = document.createRange();
-            range.selectNodeContents(node);
-            return [...range.getClientRects()].some((rect) => rect.left < bounds.left - 1 ||
-              rect.right > bounds.right + 1 || rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1);
-          }).map((node) => node.textContent.trim()),
-        );
-        assert(clipped.length === 0, `${locale}/${width} 弹窗文字越界：${clipped}`);
-      }
+      const clipped = await action.$$eval(
+        ".bt-popup-block-text, .bt-popup-footer-btn, .bt-popup-site-toggle-label, .bt-popup-manage-link",
+        (nodes) => nodes.filter((node) => {
+          const bounds = node.getBoundingClientRect();
+          if (bounds.width === 0 || bounds.height === 0) return false;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const rects = [...range.getClientRects()];
+          const overflows = rects.some((rect) => rect.left < bounds.left - 1 ||
+            rect.right > bounds.right + 1 || rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1);
+          if (!overflows) return false;
+          if (!node.classList.contains("bt-popup-block-text")) return true;
+          const style = getComputedStyle(node);
+          const btn = node.closest("button");
+          const btnRect = btn?.getBoundingClientRect();
+          const text = node.textContent.trim();
+          const validEllipsis = style.textOverflow === "ellipsis" && style.overflowX === "hidden" &&
+            rects.every((rect) => rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1) &&
+            Boolean(btn && btnRect &&
+              bounds.left >= btnRect.left - 1 && bounds.right <= btnRect.right + 1 &&
+              (btn.title || "").includes(text) &&
+              (btn.getAttribute("aria-label") || "").includes(text));
+          return !validEllipsis;
+        }).map((node) => node.textContent.trim()),
+      );
+      assert(clipped.length === 0, `${locale}/${width} V6 弹窗文字越界：${clipped}`);
       const geometry = await action.evaluate(() => {
         const visible = (node) => {
           const rect = node.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0 && getComputedStyle(node).visibility !== "hidden";
         };
         const collisions = [];
-        for (const selector of [
-          ".browser-toolbox-action-brand", "#browser-toolbox-enhancement-summary .browser-toolbox-section-heading",
-          ".browser-toolbox-site-heading-row",
-          ".browser-toolbox-site-main", ".browser-toolbox-session-heading-row",
-          "#browser-toolbox-tools .browser-toolbox-section-heading",
-          ".browser-toolbox-enhancement-grid", "#browser-toolbox-tool-buttons",
-          ".browser-toolbox-action-footer",
-        ]) {
-          const nodes = [...document.querySelector(selector).children].filter(visible);
+        for (const selector of [".bt-popup-header", ".bt-popup-header-actions", ".bt-popup-footer"]) {
+          const container = document.querySelector(selector);
+          if (!container) continue;
+          const nodes = [...container.children].filter(visible);
           for (let left = 0; left < nodes.length; left++) {
             for (let right = left + 1; right < nodes.length; right++) {
               const a = nodes[left].getBoundingClientRect(), b = nodes[right].getBoundingClientRect();
@@ -834,11 +955,7 @@ try {
         }
         const brokenWords = [];
         for (const element of document.querySelectorAll(
-          ".browser-toolbox-brand-copy h1, .browser-toolbox-header-search > [data-i18n], " +
-          ".browser-toolbox-enhancement-copy strong, .browser-toolbox-tool-card-copy strong, " +
-            ".browser-toolbox-footer-link > span:last-child, .browser-toolbox-session-status, " +
-            ".browser-toolbox-site-status, .browser-toolbox-secondary-button, " +
-            ".browser-toolbox-session-heading-row h2, .browser-toolbox-section-heading h2, .browser-toolbox-primary-button",
+          ".bt-popup-block-text, .bt-popup-footer-btn, .bt-popup-site-toggle-label, .bt-popup-manage-link",
         )) {
           if (!visible(element)) continue;
           const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -848,53 +965,40 @@ try {
               const range = document.createRange();
               range.setStart(node, match.index);
               range.setEnd(node, match.index + match[0].length);
-              if (range.getClientRects().length > 1) brokenWords.push(match[0]);
+              const rects = [...range.getClientRects()];
+              const lines = new Set(rects.map((rect) => Math.round(rect.top)));
+              if (lines.size > 1) brokenWords.push(match[0]);
             }
           }
         }
-        return { collisions, brokenWords, height: document.body.scrollHeight,
-          viewport: innerWidth, documentWidth: document.documentElement.clientWidth,
-          bodyWidth: document.body.getBoundingClientRect().width, bodyClientWidth: document.body.clientWidth,
-          copyWidths: [...document.querySelectorAll(".browser-toolbox-enhancement-copy")]
-            .map((node) => node.getBoundingClientRect().width) };
+        return {
+          collisions,
+          brokenWords,
+          height: document.body.scrollHeight,
+          viewport: innerWidth,
+        };
       });
-      assert(geometry.collisions.length === 0, `${locale}/${width} 控件碰撞：${geometry.collisions}`);
-      assert(geometry.brokenWords.length === 0, `${locale}/${width} 单词被从中间拆开：${geometry.brokenWords}`);
-      assert(geometry.copyWidths.every((value) => value >= 126), `${locale}/${width} 瓦片文案宽度不足：${JSON.stringify(geometry)}`);
-      if (width >= 360) assert(geometry.height <= 600, `${locale}/${width} 常规弹窗超过 600px：${geometry.height}`);
+      assert(geometry.collisions.length === 0, `${locale}/${width} V6 控件碰撞：${geometry.collisions}`);
+      assert(geometry.brokenWords.length === 0, `${locale}/${width} V6 单词被从中间拆开：${geometry.brokenWords}`);
+      if (width >= 360) assert(geometry.height <= 600, `${locale}/${width} V6 常规弹窗超过 600px：${geometry.height}`);
       const longHostname = "console.cloud.enterprise-production.long-name.example.com";
       const longTitle = await action.evaluate((hostname) => {
-        const title = document.querySelector("#browser-toolbox-current-site-title");
+        const title = document.querySelector(".bt-popup-site-btn");
         const original = { text: title.textContent, title: title.title };
         title.textContent = hostname;
         title.title = hostname;
-        const result = { title: title.title, clipped: title.scrollWidth > title.clientWidth,
-          overflow: getComputedStyle(title).textOverflow };
+        const result = {
+          title: title.title,
+          clipped: title.scrollWidth > title.clientWidth,
+          overflow: getComputedStyle(title).textOverflow,
+        };
         title.textContent = original.text;
         title.title = original.title;
         return result;
       }, longHostname);
       assert(longTitle.title === longHostname && longTitle.clipped && longTitle.overflow === "ellipsis",
         `${locale}/${width} 长域名应保留完整提示并单行省略：${JSON.stringify(longTitle)}`);
-      await action.$eval("#browser-toolbox-disable-session", (button) => button.click());
-      await action.waitForFunction((expected) => {
-        const button = document.querySelector("#browser-toolbox-disable-session");
-        return !button.disabled &&
-          document.querySelector(".browser-toolbox-section-count").textContent === expected &&
-          document.querySelector("#browser-toolbox-enhancement-summary").classList.contains("is-paused-by-scope");
-      }, { timeout: 10000 }, catalog.actionScopeSessionPaused.message);
-      if (locale === "zh_CN" && width === 360) {
-        const bounds = await action.$eval("body", (body) => body.getBoundingClientRect().height);
-        await action.screenshot({ path: new URL("zh_CN-session-paused-360.png", evidence).pathname,
-          clip: { x: 0, y: 0, width, height: Math.ceil(bounds) } });
-      }
-      await action.$eval("#browser-toolbox-disable-session", (button) => button.click());
-      await action.waitForFunction(() => {
-        const button = document.querySelector("#browser-toolbox-disable-session");
-        return !button.disabled &&
-          !document.querySelector("#browser-toolbox-enhancement-summary").classList.contains("is-paused-by-scope") &&
-          /^\d\/4$/.test(document.querySelector(".browser-toolbox-section-count").textContent);
-      }, { timeout: 10000 });
+      await checkLocalizedSession(options, content, action, catalog, locale, width);
       popupWidths.push(width);
     }
 

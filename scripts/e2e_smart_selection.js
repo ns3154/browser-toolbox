@@ -1047,6 +1047,10 @@ try {
   const settingsControl = async (section, locale, screenshotName, exercise = true) => {
     await options.bringToFront();
     await openSection(section);
+    if (section === "toolsOverview") {
+      await options.click('[data-tools-tab="tools"]');
+      await options.waitForSelector('[data-tools-tabpanel="tools"]:not([hidden])');
+    }
     const selector = section === "superDrag"
       ? "#smart-selection-bind-up"
       : "#smart-selection-enabled";

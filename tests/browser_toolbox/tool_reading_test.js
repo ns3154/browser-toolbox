@@ -21,7 +21,7 @@ Deno.test("编码页与通用工作台共用目录目标和导航标识，双向
     const standard = template.querySelector("nav.workbench-breadcrumb");
     assert.equal(nav.dataset.i18nAriaLabel, "toolWorkbenchNavigation");
     assert.equal(nav.querySelector("a").dataset.i18n, "allTools");
-    assert.equal(nav.querySelector("a").getAttribute("href"), "../mouse_options.html#toolsOverview");
+    assert.equal(nav.querySelector("a").getAttribute("href"), "../mouse_options.html?toolsTab=tools#toolsOverview");
     assert.equal(nav.querySelector("a").getAttribute("href"), standard.querySelector("a").getAttribute("href"));
     assert.ok(nav.querySelector("h1#tool-title"));
     for (const direction of ["encode", "decode"]) {

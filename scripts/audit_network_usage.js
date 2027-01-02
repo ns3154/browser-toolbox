@@ -23,6 +23,10 @@ const roots = [
   "pages/action.html",
   "pages/action.css",
   "pages/action_links.js",
+  "pages/popup_context.js",
+  "pages/popup_renderer.js",
+  "pages/popup_layout.css",
+  "pages/popup_layout_builder.js",
   "pages/command_center.js",
   "pages/command_center.html",
   "pages/command_center.css",
@@ -73,7 +77,7 @@ const patterns = [
 // deno-fmt-ignore
 const allowed = [
   // 既有帮助链接、搜索示例和 SVG 命名空间只是静态内容，不属于网络调用。
-  { file: "pages/action.html", text: "<p><a href=\"https://github.com/ns3154/browser-toolbox/blob/main/docs/permissions.md\"" },
+  { file: "pages/popup_renderer.js", text: "link.href = \"https://github.com/ns3154/browser-toolbox/blob/main/docs/permissions.md\";" },
   { file: "pages/mouse_options.html", text: "<p data-i18n=\"searchStep1Desc\">One entry per line as \"keyword: search_url [name]\" (e.g. g: https://google.com/search?q=%s Google), then click Save settings.</p>" },
   { file: "pages/mouse_options.html", text: "placeholder=\"g: https://google.com/search?q=%s Google\"></textarea>" },
   { file: "pages/mouse_options.html", text: "<dd data-i18n=\"searchSyntaxFormatDesc\">Format: keyword: URL [display name] (e.g. g: https://google.com/search?q=%s Google). %s is replaced with the URL-encoded query, %S keeps the raw query, or it is appended if omitted.</dd>" },
@@ -112,6 +116,9 @@ const allowed = [
 const archiveRequestFile = "pages/tools/markdown/attachments.js";
 // deno-fmt-ignore
 const archiveRequest = 'const response = await fetch(record.info.requestUrl, { method: "GET", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store", signal: thisController.signal });';
+const pageImageFetchFile = "background_scripts/browser_toolbox/page_image_fetch.js";
+// deno-fmt-ignore
+const pageImageFetchRequest = 'const response = await fetch(current.requestUrl, { method: "GET", credentials: "omit", redirect: "manual", referrerPolicy: "no-referrer", cache: "no-store", signal: controller.signal });';
 const legacyCssFile = "background_scripts/main.js";
 const legacyCssSource = 'const url = chrome.runtime.getURL("content_scripts/vimium.css");';
 const legacyCssFetch = "fetch(url).then(async (response) => {";
@@ -122,13 +129,79 @@ const commandPanelFile = "pages/command_panel_page.js";
 const commandPanelFetch =
   'fetch(chrome.runtime.getURL("pages/command_center.html")).then((response) => response.text()),';
 
+// 只允许编辑器插入无主机的 Markdown 模板。连同本地包装函数和分支边界精确匹配。
+const markdownEdit = "pages/tools/studio/01/edit.js";
+const linkTemplate = [
+  "  const wrap = (a, b = a) => edit(start, end, a + fill + b, a.length, fill.length);",
+  '  if (kind === "Bold") return wrap("**");',
+  '  if (kind === "Italic") return wrap("*");',
+  '  if (kind === "Link" || kind === "Image") {',
+  '    return wrap(kind === "Image" ? "![" : "[", "](https://)");',
+  "  }",
+];
+
+// 仅接受请求转换器返回的示例字符串。锁定转义、拼接和相邻函数边界，
+// 即使在同一文件内也不能把调用移位、追加表达式或换成可执行请求。
+const requestExample = String.raw`function literal(v) {
+  return JSON.stringify(v).replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+}
+function fetchCode(r, url, headers, body) {
+  const duplicate = new Set(headers.map((x) => x[0].toLowerCase())).size !== headers.length;
+  const parts = ["method: " + literal(r.method)];
+  if (headers.length) {
+    const lines = headers.map(([k, v]) =>
+      duplicate ? literal([k, v]) : literal(k) + ": " + literal(v)
+    );
+    parts.push(
+      "headers: " + (duplicate ? "[" : "{") + "\n      " + lines.join(",\n      ") + "\n    " +
+        (duplicate ? "]" : "}"),
+    );
+  }
+  if (body !== undefined && !["GET", "HEAD"].includes(r.method)) {
+    parts.push("body: " + literal(body));
+  }
+  return "const res = await fetch(\n  " + literal(url) + ",\n  {\n    " + parts.join(",\n    ") +
+    "\n  }\n);";
+}
+function javaCode(r, url, headers, body) {`.split("\n");
+
+function exampleLine(file, lines) {
+  if (file !== "pages/tools/studio/11/generate.js") return -1;
+  const start = lines.indexOf(requestExample[0]);
+  if (start < 0 || !requestExample.every((line, offset) => lines[start + offset] === line)) {
+    return -1;
+  }
+  return start + requestExample.findIndex((line) => line.includes("await fetch("));
+}
+
 export function auditNetworkLines(file, contents) {
   const findings = [];
   let archiveRequests = 0;
+  let pageImageFetchRequests = 0;
   let legacyCssRequests = 0;
   let embeddedWorkbenchRequests = 0;
   let commandPanelRequests = 0;
-  const lines = contents.split("\n");
+  const lines = contents.split(/\r?\n/);
+  const example = exampleLine(file, lines);
+  // 仅编辑器工具栏的单个 SVG 元素使用此命名空间，重复声明仍须审计。
+  const iconNamespace =
+    'const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");';
+  const iconLine = file === "pages/tools/studio/01/index.js"
+    ? lines.findIndex((line) => line.trim() === iconNamespace)
+    : -1;
+  if (file === markdownEdit) {
+    // 分段字符串拼成协议、动态引入和协议相对地址均不属于模板。
+    const rest = lines.join("\n").replace(linkTemplate.join("\n"), "");
+    const joined = rest.replace(
+      /["'`]\s*\+\s*["'`]/g,
+      "",
+    );
+    if (
+      /https?:\/\//i.test(joined) ||
+      /\bimport\s*\(|["'`]\/\/\w/i.test(contents) ||
+      /\bkind\s*===\s*["'](?:Link|Image)["']/.test(rest)
+    ) findings.push(`${file}: 非模板地址或动态引入`);
+  }
   lines.forEach((line, index) => {
     for (const [regexp, label] of patterns) {
       if (!regexp.test(line)) continue;
@@ -137,6 +210,9 @@ export function auditNetworkLines(file, contents) {
       const isArchiveRequest = label === "fetch" && file === archiveRequestFile &&
         line.trim() === archiveRequest;
       if (isArchiveRequest) archiveRequests++;
+      const isPageImageFetch = label === "fetch" && file === pageImageFetchFile &&
+        line.trim() === pageImageFetchRequest;
+      if (isPageImageFetch) pageImageFetchRequests++;
       const isLegacyCss = label === "fetch" && file === legacyCssFile &&
         line.trim() === legacyCssFetch && lines[index - 1]?.trim() === legacyCssSource;
       if (isLegacyCss) legacyCssRequests++;
@@ -146,18 +222,28 @@ export function auditNetworkLines(file, contents) {
       const isCommandPanel = label === "fetch" && file === commandPanelFile &&
         line.trim() === commandPanelFetch;
       if (isCommandPanel) commandPanelRequests++;
-      const isAllowed = isArchiveRequest || isLegacyCss || isEmbeddedWorkbench || isCommandPanel ||
+      const isLinkTemplate = file === markdownEdit && label === "http(s) URL" &&
+        linkTemplate.every((expected, offset) => lines[index - 4 + offset] === expected) &&
+        lines.indexOf(line) === index;
+      const isIcon = index === iconLine && label === "http(s) URL";
+      const isExample = index === example && label === "fetch";
+      const isAllowed = isExample || isIcon || isLinkTemplate || isArchiveRequest ||
+        isPageImageFetch || isLegacyCss ||
+        isEmbeddedWorkbench ||
+        isCommandPanel ||
         allowed.some((item) => item.file === file && line.trim() === item.text);
       if (!isAllowed) findings.push(`${file}:${index + 1}: ${label}`);
     }
   });
   if (archiveRequests > 1) findings.push(`${file}: 附件请求调用点重复`);
+  if (pageImageFetchRequests > 1) findings.push(`${file}: 提取图片请求调用点重复`);
   if (legacyCssRequests > 1) findings.push(`${file}: 本地样式请求调用点重复`);
   if (embeddedWorkbenchRequests > 1) findings.push(`${file}: 本地工作台模板调用点重复`);
   if (commandPanelRequests > 1) findings.push(`${file}: 命令面板模板调用点重复`);
   return {
     findings,
     archiveRequests,
+    pageImageFetchRequests,
     legacyCssRequests,
     embeddedWorkbenchRequests,
     commandPanelRequests,
@@ -187,6 +273,7 @@ if (import.meta.main) {
   const files = await collectNetworkFiles();
   const findings = [];
   let archiveRequests = 0;
+  let pageImageFetchRequests = 0;
   let legacyCssRequests = 0;
   let embeddedWorkbenchRequests = 0;
   let commandPanelRequests = 0;
@@ -194,11 +281,13 @@ if (import.meta.main) {
     const result = auditNetworkLines(file, await Deno.readTextFile(file));
     findings.push(...result.findings);
     archiveRequests += result.archiveRequests;
+    pageImageFetchRequests += result.pageImageFetchRequests;
     legacyCssRequests += result.legacyCssRequests;
     embeddedWorkbenchRequests += result.embeddedWorkbenchRequests;
     commandPanelRequests += result.commandPanelRequests;
   }
   if (archiveRequests !== 1) findings.push("附件请求调用点必须恰好一处");
+  if (pageImageFetchRequests !== 1) findings.push("提取图片请求调用点必须恰好一处");
   if (legacyCssRequests !== 1) findings.push("原有本地样式请求调用点必须恰好一处");
   if (embeddedWorkbenchRequests !== 1) findings.push("本地工作台模板调用点必须恰好一处");
   if (commandPanelRequests !== 1) findings.push("命令面板模板调用点必须恰好一处");
@@ -208,6 +297,6 @@ if (import.meta.main) {
     Deno.exit(1);
   }
   console.log(
-    `网络审计通过：已扫描 ${files.length} 个模块文件，调用仅包含已登记的本地资源、既有在线建议及 Markdown 资源。`,
+    `网络审计通过：已扫描 ${files.length} 个模块文件，调用仅包含已登记的本地资源、既有在线建议、Markdown 资源及提取图片受控请求。`,
   );
 }

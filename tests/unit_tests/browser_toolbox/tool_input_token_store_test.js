@@ -259,3 +259,31 @@ context("BrowserToolbox tool input tokens", () => {
     assert.equal(null, await flakyStore.consume(survived, "json.format", "selection"));
   });
 });
+
+context("原生菜单工具票据", () => {
+  should("拒绝网页专用入口，保留旧命令票据，只有授权目标可销毁未知工具的票据", async () => {
+    const records = {};
+    const store = new BrowserToolboxToolInputTokenStore.ToolInputTokenStore({
+      get: () => Promise.try(() => structuredClone(records)),
+      set: (data) => Promise.try(() => Object.assign(records, data)),
+      remove: (key) =>
+        Promise.try(() => {
+          delete records[key];
+        }),
+    });
+    for (const toolId of ["page.markdown", "password.generate", "missing"]) {
+      let rejected = false;
+      try { await store.put({ toolId, input: "合成" }); } catch (_) { rejected = true; }
+      assert.isTrue(rejected);
+    }
+    const legacy = await store.put({ toolId: "json.format", input: "{}", source: "command" });
+    assert.equal("{}", (await store.consume(legacy, "json.format")).input);
+    const token = await store.put({ toolId: "json.format", input: "{}", tabId: 9,
+      menu: { documentId: "doc", configured: true, url: "https://example.test/" } });
+    assert.equal({ documentId: "doc", configured: true }, Object.values(records)[0].menu);
+    assert.equal(null, await store.consume(token, "missing", "selection", () => false));
+    assert.equal(1, Object.keys(records).length);
+    assert.equal(null, await store.consume(token, "missing", "selection", () => true));
+    assert.equal(0, Object.keys(records).length);
+  });
+});

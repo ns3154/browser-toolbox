@@ -1,6 +1,28 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* 网页转 Markdown · 极客命令台工作区（全主题与深浅模式自适应） */
 
+/* 阅读交接只有一个面板。让正文占满页头与底栏之间的空间，窄窗也不切回双栏工具的固定高度。 */
+.tool-workbench.md-reading {
+  height: 100dvh;
+}
+
+.md-reading > #tool-workspace {
+  flex: 1 0 0;
+  min-height: 18rem;
+}
+
+.md-reading > #tool-workspace > .workbench-pane,
+.md-reading .workbench-editor {
+  flex: 1 1 0;
+}
+
+.md-reading .workbench-editor {
+  height: auto;
+  grid-template-rows: minmax(0, 1fr);
+  --editor-line-height: 21px;
+  font-size: 13px;
+}
+
 .markdown-page {
   --md-chrome-bg: var(--bt-surface);
   --md-rail-bg: color-mix(in srgb, var(--bt-bg) 56%, var(--bt-surface));

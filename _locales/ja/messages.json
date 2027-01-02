@@ -8274,6 +8274,15 @@
   "pageImagesPickerDownloadPng": {
     "message": "PNG を1枚ダウンロード"
   },
+  "pageImagesPickerDownloadOriginal": {
+    "message": "原画像をダウンロード"
+  },
+  "pageImagesRemoteFetch": {
+    "message": "クロスオリジン原画像（クリック時取得）"
+  },
+  "pageImagesRemoteHighRes": {
+    "message": "高解像度の原画像を取得可能"
+  },
   "pageImagesPickerPngRequested": {
     "message": "PNG のダウンロードをリクエストしました。"
   },
@@ -8298,5 +8307,5774 @@
   "onboardingDragMac": {
     "message": "? キーでキーボードヘルプを開きます。ドラッグ中に Option (⌥) を押すと、一時的にブラウザー標準のドラッグ操作を使えます。",
     "description": "平台修饰键显示"
+  },
+  "popupShortCodec": {
+    "message": "変換"
+  },
+  "popupShortTime": {
+    "message": "時刻"
+  },
+  "popupShortDiff": {
+    "message": "Diff"
+  },
+  "popupShortConfig": {
+    "message": "YAML"
+  },
+  "popupShortId": {
+    "message": "UUID"
+  },
+  "popupShortQr": {
+    "message": "QR"
+  },
+  "popupShortTabs": {
+    "message": "タブ"
+  },
+  "popupShortFullText": {
+    "message": "全文検索"
+  },
+  "popupPresetDeveloper": {
+    "message": "開発者標準"
+  },
+  "popupPresetGeekCompact": {
+    "message": "コンパクト3列"
+  },
+  "popupPresetMinimal": {
+    "message": "ミニマル"
+  },
+  "popupPresetClipper": {
+    "message": "クリッパー"
+  },
+  "popupPresetRecommended": {
+    "message": "推奨"
+  },
+  "popupBlockHelp": {
+    "message": "キー操作ヘルプ"
+  },
+  "popupBlockHelpDesc": {
+    "message": "キーボードショートカット一覧を表示します。"
+  },
+  "popupBlockTabsDesc": {
+    "message": "タブの一覧表示・検索・整理を行います。"
+  },
+  "popupBlockFullTextDesc": {
+    "message": "アクセス可能なタブの本文を横断検索します。"
+  },
+  "popupBlockCommandCenterDesc": {
+    "message": "コマンドやツールを検索して実行します。"
+  },
+  "popupBlockPageTablesDesc": {
+    "message": "現在のページから表を抽出します。"
+  },
+  "popupBlockPageImagesDesc": {
+    "message": "現在のページから画像を抽出します。"
+  },
+  "popupBlockPageHighlightDesc": {
+    "message": "現在のページでキーワードを強調表示します。"
+  },
+  "popupBlockModules": {
+    "message": "モジュール一時切替"
+  },
+  "popupBlockModulesDesc": {
+    "message": "このセッションのみ4つの入力モジュールを切り替えます。"
+  },
+  "popupBlockLinkCopy": {
+    "message": "リンクコピーとプレビュー"
+  },
+  "popupBlockLinkCopyDesc": {
+    "message": "現在のページリンクを指定形式でコピーします。"
+  },
+  "popupModulesTitle": {
+    "message": "一時調整"
+  },
+  "popupModuleKeyboard": {
+    "message": "キーボード"
+  },
+  "popupLinkResetShort": {
+    "message": "リセット"
+  },
+  "popupLinkCopyShort": {
+    "message": "コピー"
+  },
+  "popupSiteShortLabel": {
+    "message": "サイト"
+  },
+  "popupSiteEnableAria": {
+    "message": "このサイトで有効"
+  },
+  "popupSiteToggleHint": {
+    "message": "保存後も維持され、個別ルールが優先されます。"
+  },
+  "popupManageRules": {
+    "message": "ルール管理"
+  },
+  "popupManageSiteRules": {
+    "message": "サイトルール管理"
+  },
+  "popupCustomizeLayout": {
+    "message": "レイアウト調整"
+  },
+  "popupRestrictedHostLabel": {
+    "message": "ブラウザ内部ページ"
+  },
+  "popupPageRestricted": {
+    "message": "このページにはアクセスできません"
+  },
+  "popupAllSitesPaused": {
+    "message": "全サイトを一時停止中"
+  },
+  "popupGlobalDisabledBanner": {
+    "message": "全体が無効です。設定で有効にしてください。"
+  },
+  "popupConfirmRestoreRequired": {
+    "message": "サイトルールで復元を確認してください"
+  },
+  "popupSeparateRulesExist": {
+    "message": "個別ルールがあります"
+  },
+  "popupViewDetails": {
+    "message": "詳細"
+  },
+  "popupRulesMatchedCurrent": {
+    "message": "このページに一致："
+  },
+  "popupRulesOtherSameOrigin": {
+    "message": "同一オリジンの他ルール："
+  },
+  "popupSiteDisabledBanner": {
+    "message": "このサイトは無効です"
+  },
+  "popupPartialSessionBanner": {
+    "message": "一部モジュールを一時変更中"
+  },
+  "popupViewAdjustments": {
+    "message": "確認"
+  },
+  "popupRestoreSessionHint": {
+    "message": "復元すると今回の一時変更がすべて解除されます"
+  },
+  "popupMoreCount": {
+    "message": "さらに表示 ({count})"
+  },
+  "popupAddCommonActions": {
+    "message": "よく使う操作を追加"
+  },
+  "popupSettingsShort": {
+    "message": "設定"
+  },
+  "popupToolsDisabledReason": {
+    "message": "ツールは無効です"
+  },
+  "popupSyncQuotaFailed": {
+    "message": "同期容量不足のため保存できませんでした"
+  },
+  "popupSiteConflictReload": {
+    "message": "ルールが他で変更されました。再試行してください"
+  },
+  "popupSiteSaveFailed": {
+    "message": "保存に失敗しました。以前の状態を維持します"
+  },
+  "popupLivePreview": {
+    "message": "リアルタイムプレビュー"
+  },
+  "popupSubtabLayout": {
+    "message": "ポップアップ配置"
+  },
+  "popupSubtabTools": {
+    "message": "ツールと右クリック"
+  },
+  "popupSubtabTemplates": {
+    "message": "Markdown テンプレート"
+  },
+  "popupEditorViewMode": {
+    "message": "編集表示モード"
+  },
+  "popupModeSimple": {
+    "message": "簡易リスト"
+  },
+  "popupModeTable": {
+    "message": "詳細テーブル"
+  },
+  "popupToolSwitchesTitle": {
+    "message": "ツール切替"
+  },
+  "popupSelectedCount": {
+    "message": "{count} 件選択"
+  },
+  "popupSizeS": {
+    "message": "小"
+  },
+  "popupSizeM": {
+    "message": "中"
+  },
+  "popupSizeL": {
+    "message": "大"
+  },
+  "popupAlignLeft": {
+    "message": "左揃え"
+  },
+  "popupAlignCenter": {
+    "message": "中央揃え"
+  },
+  "popupAlignRight": {
+    "message": "右揃え"
+  },
+  "popupUndo": {
+    "message": "元に戻す"
+  },
+  "popupUndoDone": {
+    "message": "直前の配置変更を取り消しました"
+  },
+  "popupRestoreSaved": {
+    "message": "保存済みに戻す"
+  },
+  "popupRestoredSaved": {
+    "message": "保存済みの配置に戻しました"
+  },
+  "popupRestoreDefault": {
+    "message": "初期配置"
+  },
+  "popupRestoredDefault": {
+    "message": "初期配置の草稿に戻しました（取消可）"
+  },
+  "popupZoneMain": {
+    "message": "メイン"
+  },
+  "popupZoneDrawer": {
+    "message": "ドロワー"
+  },
+  "popupZoneLabel": {
+    "message": "配置先"
+  },
+  "popupRowCount": {
+    "message": "{count} 行"
+  },
+  "popupUnifyAlign": {
+    "message": "一括揃え"
+  },
+  "popupDisplayNameLabel": {
+    "message": "表示名"
+  },
+  "popupUseOriginalName": {
+    "message": "元の名前"
+  },
+  "popupPreferredSize": {
+    "message": "希望幅"
+  },
+  "popupActualColsPreferred": {
+    "message": "実際 {actual}/6 列（希望幅どおり）"
+  },
+  "popupActualColsExpanded": {
+    "message": "実際 {actual}/6 列（行末を自動補完）"
+  },
+  "popupTextAlign": {
+    "message": "文字揃え"
+  },
+  "popupCompositeFixedHint": {
+    "message": "複合ブロックは全幅固定です。配置先と順序のみ変更できます。"
+  },
+  "popupFixedStyle": {
+    "message": "固定スタイル"
+  },
+  "popupFullRowFixed": {
+    "message": "大・全幅"
+  },
+  "popupFixed": {
+    "message": "固定"
+  },
+  "popupColName": {
+    "message": "名称"
+  },
+  "popupColAlign": {
+    "message": "揃え"
+  },
+  "popupColSortRemove": {
+    "message": "並べ替え・削除"
+  },
+  "popupRemoveBlock": {
+    "message": "削除"
+  },
+  "popupLibraryTitle": {
+    "message": "未配置"
+  },
+  "popupLibraryAddHint": {
+    "message": "＋でメインへ、メニューでドロワーへ追加"
+  },
+  "popupLibraryEmpty": {
+    "message": "すべてのブロックが配置済みです"
+  },
+  "popupLibraryTools": {
+    "message": "ツール"
+  },
+  "popupLibraryOthers": {
+    "message": "操作・複合ブロック"
+  },
+  "popupAddToMain": {
+    "message": "メインに追加"
+  },
+  "popupAddToDrawer": {
+    "message": "ドロワーに追加"
+  },
+  "popupMainEmptyHint": {
+    "message": "メインが空です。下の未配置から追加してください。"
+  },
+  "popupDrawerEmpty": {
+    "message": "ドロワー項目なし"
+  },
+  "popupExpandEdit": {
+    "message": "編集を開く"
+  },
+  "popupCollapseDrawer": {
+    "message": "ドロワーを閉じる"
+  },
+  "popupExpandDrawer": {
+    "message": "ドロワーを開く"
+  },
+  "popupBuilderFootnote": {
+    "message": "希望幅に沿って配置され、行末は6列まで自動補完されます。"
+  },
+  "popupPreviewCollapsed": {
+    "message": "折りたたみ中"
+  },
+  "popupPreviewClickHint": {
+    "message": "クリックで左側へ移動（実行されません）"
+  },
+  "popupPreviewLocated": {
+    "message": "{zone}の {index} 番目に移動しました"
+  },
+  "popupCustomBadge": {
+    "message": "カスタム"
+  },
+  "popupCustomLayoutLabel": {
+    "message": "カスタム配置"
+  },
+  "popupChoosePreset": {
+    "message": "プリセット"
+  },
+  "popupBasedOnModified": {
+    "message": "{preset}ベース、{count} 箇所変更"
+  },
+  "popupSaveToTakeEffect": {
+    "message": "保存後、次回のポップアップ表示から反映されます"
+  },
+  "popupPendingSaveTitle": {
+    "message": "保存予定"
+  },
+  "popupOnlyLayoutChanged": {
+    "message": "ポップアップ配置のみ変更"
+  },
+  "popupSyncUsageLabel": {
+    "message": "同期使用量"
+  },
+  "popupSyncQuotaRemaining": {
+    "message": "同期容量の残り {remaining} バイト"
+  },
+  "popupSyncQuotaOver": {
+    "message": "同期容量を {over} バイト超過しています"
+  },
+  "popupSyncQuotaHint": {
+    "message": "保存は可能ですが、長い名前や追加ルールで上限を超える恐れがあります。"
+  },
+  "popupSyncQuotaExceededTitle": {
+    "message": "同期容量不足"
+  },
+  "popupCheckDisplayNames": {
+    "message": "表示名を確認"
+  },
+  "popupOpenSyncSettings": {
+    "message": "同期設定"
+  },
+  "popupLabelControlCharsError": {
+    "message": "表示名に制御文字は使用できません"
+  },
+  "popupLabelComposingError": {
+    "message": "表示名の入力を確定してから保存してください。"
+  },
+  "popupLabelTooLongError": {
+    "message": "表示名は最大 {max} 文字までです"
+  },
+  "popupMismatchTitle": {
+    "message": "配置と以前の固定ツールが一致しません"
+  },
+  "popupMismatchDesc": {
+    "message": "元の値を保持しています。採用する配置を選択してください。"
+  },
+  "popupAdoptCurrentLayout": {
+    "message": "現在の配置を採用"
+  },
+  "popupRebuildFromPinned": {
+    "message": "固定ツールから再構築"
+  },
+  "popupCorruptTitle": {
+    "message": "この配置を認識できません"
+  },
+  "popupCorruptDesc": {
+    "message": "編集を一時停止しています。元の設定は保持されています。"
+  },
+  "popupViewErrorFields": {
+    "message": "エラー項目を表示"
+  },
+  "popupOpenRecovery": {
+    "message": "設定の復元"
+  },
+  "popupConflictTitle": {
+    "message": "設定が他で変更されました"
+  },
+  "popupConflictDesc": {
+    "message": "保存されませんでした。再読込前に変更を確認できます。"
+  },
+  "popupViewChanges": {
+    "message": "変更を確認"
+  },
+  "popupReloadSettings": {
+    "message": "再読込"
+  },
+  "popupReviewMatchedSourceHint": {
+    "message": "元タブのURLをメモリ上で照合しました（読取専用）。"
+  },
+  "popupReviewOriginOnlyHint": {
+    "message": "元のページを確認できないため、サイト全体に適用されるルールのみ表示しています。"
+  },
+  "popupReviewMatchedBadge": {
+    "message": "一致"
+  },
+  "popupReviewSameOriginBadge": {
+    "message": "同一オリジン"
+  },
+  "popupDrawerCollapseShort": {
+    "message": "閉じる"
+  },
+  "toolMarkdownEdit": {
+    "message": "Markdown エディター"
+  },
+  "toolMarkdownEditDescription": {
+    "message": "新規文書を作成し、プレビューして .md で保存"
+  },
+  "toolMarkdownEditKeywords": {
+    "message": "Markdown MD 執筆 ノート 編集 プレビュー 文書 リスト"
+  },
+  "toolCodeFormat": {
+    "message": "コード整形"
+  },
+  "toolCodeFormatDescription": {
+    "message": "JavaScript、CSS、Java、XML、SQL を整形"
+  },
+  "toolCodeFormatKeywords": {
+    "message": "フォーマット コード 整形 インデント JavaScript JS CSS Java XML MySQL SQL"
+  },
+  "studio01Untitled": {
+    "message": "無題.md"
+  },
+  "studio01Name": {
+    "message": "文書名"
+  },
+  "studio01Dirty": {
+    "message": "未保存"
+  },
+  "studio01Source": {
+    "message": "ソースのみ"
+  },
+  "studio01Preview": {
+    "message": "プレビューのみ"
+  },
+  "studio01Split": {
+    "message": "分割"
+  },
+  "studio01Mode": {
+    "message": "表示モード"
+  },
+  "studio01Sync": {
+    "message": "同期スクロール"
+  },
+  "studio01Hint": {
+    "message": "Markdown を入力、貼り付け、または .md ファイルをドロップ…"
+  },
+  "studio01Live": {
+    "message": "ライブプレビュー"
+  },
+  "studio01Import": {
+    "message": ".md を開く"
+  },
+  "studio01ImportLocal": {
+    "message": "ローカル .md を開く"
+  },
+  "studio01Paste": {
+    "message": "貼り付け"
+  },
+  "studio01PasteHint": {
+    "message": "エディターで Ctrl+V または ⌘V を押してください"
+  },
+  "studio01CopySource": {
+    "message": "ソースをコピー"
+  },
+  "studio01Copy": {
+    "message": "コピー"
+  },
+  "studio01Copied": {
+    "message": "✓ コピー済み"
+  },
+  "studio01Download": {
+    "message": ".md をダウンロード"
+  },
+  "studio01Undo": {
+    "message": "元に戻す"
+  },
+  "studio01Redo": {
+    "message": "やり直す"
+  },
+  "studio01Heading": {
+    "message": "見出し"
+  },
+  "studio01Bold": {
+    "message": "太字"
+  },
+  "studio01Italic": {
+    "message": "斜体"
+  },
+  "studio01Quote": {
+    "message": "引用"
+  },
+  "studio01List": {
+    "message": "箇条書き"
+  },
+  "studio01Number": {
+    "message": "番号付きリスト"
+  },
+  "studio01Task": {
+    "message": "タスクリスト"
+  },
+  "studio01Link": {
+    "message": "リンク"
+  },
+  "studio01Image": {
+    "message": "画像"
+  },
+  "studio01Table": {
+    "message": "表"
+  },
+  "studio01Rule": {
+    "message": "水平線"
+  },
+  "studio01Code": {
+    "message": "コードブロック"
+  },
+  "studio01Clear": {
+    "message": "クリア"
+  },
+  "studio01Position": {
+    "message": "{line} 行、{column} 列"
+  },
+  "studio01Totals": {
+    "message": "{lines} 行 · {chars} 文字（空白・改行含む）"
+  },
+  "studio01Pending": {
+    "message": "プレビュー更新待ち"
+  },
+  "studio01Updated": {
+    "message": "プレビュー更新済み"
+  },
+  "studio01Plain": {
+    "message": "長いコードをプレーンテキストで表示"
+  },
+  "studio01PreviewLimit": {
+    "message": "プレビュー上限を超えました。ソースの編集と保存は可能です"
+  },
+  "studio01Inserted": {
+    "message": "{first}–{last} 行に挿入（{origin} · {count} 文字）"
+  },
+  "studio01Moved": {
+    "message": "元の {old} 行目は {next} 行目に移動しました。"
+  },
+  "studio01UndoInsert": {
+    "message": "挿入を取り消す"
+  },
+  "studio01Limit": {
+    "message": "上限を超えました。分割してください。原稿は保持されます"
+  },
+  "studio01Started": {
+    "message": "ダウンロード開始。ファイルを確認してください"
+  },
+  "studio01Failed": {
+    "message": "ダウンロード失敗。再試行するかソースをコピーしてください"
+  },
+  "studio01Invalid": {
+    "message": "有効な UTF-8 の .md ファイルを 1 つ選択してください"
+  },
+  "studio01ReplaceTitle": {
+    "message": "「{incoming}」で現在の文書を置き換えますか？"
+  },
+  "studio01ReplaceConfirm": {
+    "message": "置き換える"
+  },
+  "studio01ClearTitle": {
+    "message": "{lines} 行を消去しますか？"
+  },
+  "studio01ClearConfirm": {
+    "message": "消去する"
+  },
+  "studio01LeaveTitle": {
+    "message": "ツール一覧に戻りますか？"
+  },
+  "studio01LeaveConfirm": {
+    "message": "移動する"
+  },
+  "studio01Guard": {
+    "message": "「{title}」は {lines} 行、{chars} 文字です。原稿をダウンロードして確認できます。タブを閉じる際の警告はブラウザーが制御します。"
+  },
+  "studio01Incoming": {
+    "message": "新規原稿（{lines} 行 · {chars} 文字）{sample}"
+  },
+  "studio01Send": {
+    "message": "Markdown エディターで開く"
+  },
+  "studio01Reading": {
+    "message": "ページを Markdown に変換 · 読む範囲"
+  },
+  "studio02Source": {
+    "message": "元のコード"
+  },
+  "studio02Compare": {
+    "message": "原文を保持"
+  },
+  "studio02Result": {
+    "message": "整形結果"
+  },
+  "studio02Placeholder": {
+    "message": "コードを入力または貼り付け"
+  },
+  "studio02Local": {
+    "message": "ローカル処理のみ · 実行しません"
+  },
+  "studio02Language": {
+    "message": "言語"
+  },
+  "studio02Auto": {
+    "message": "自動"
+  },
+  "studio02Indent": {
+    "message": "インデント"
+  },
+  "studio02Spaces": {
+    "message": "空白 {n} 個"
+  },
+  "studio02Case": {
+    "message": "キーワードの表記"
+  },
+  "studio02Upper": {
+    "message": "大文字"
+  },
+  "studio02Lower": {
+    "message": "小文字"
+  },
+  "studio02Keep": {
+    "message": "そのまま"
+  },
+  "studio02Terminate": {
+    "message": "セミコロンを追加"
+  },
+  "studio02Automatic": {
+    "message": "自動整形"
+  },
+  "studio02Format": {
+    "message": "整形"
+  },
+  "studio02Stop": {
+    "message": "停止"
+  },
+  "studio02Wrap": {
+    "message": "折り返し"
+  },
+  "studio02Copy": {
+    "message": "結果をコピー"
+  },
+  "studio02CopyCount": {
+    "message": "結果をコピー（{n} 文字）"
+  },
+  "studio02CopyFailed": {
+    "message": "コピーできません。選択した結果を手動でコピーするかダウンロードしてください。"
+  },
+  "studio02Download": {
+    "message": "ダウンロード"
+  },
+  "studio02DownloadFailed": {
+    "message": "ダウンロードできません。再試行するか手動でコピーしてください。"
+  },
+  "studio02Replace": {
+    "message": "{name} 左の原文が変更されます。先にコピーを保存できます。"
+  },
+  "studio02Import": {
+    "message": "読み込む"
+  },
+  "studio02ReadFailed": {
+    "message": "サイズと UTF-8 エンコードを確認してください。"
+  },
+  "studio02Paste": {
+    "message": "貼り付け"
+  },
+  "studio02ManualPaste": {
+    "message": "原文に手動で貼り付けてください。"
+  },
+  "studio02Undo": {
+    "message": "元に戻す"
+  },
+  "studio02Redo": {
+    "message": "やり直す"
+  },
+  "studio02Clear": {
+    "message": "消去"
+  },
+  "studio02More": {
+    "message": "その他"
+  },
+  "studio02Draft": {
+    "message": "原文を保存"
+  },
+  "studio02Counts": {
+    "message": "{lines} 行 / {n} 文字"
+  },
+  "studio02Stale": {
+    "message": "前の結果は無効です"
+  },
+  "studio02Again": {
+    "message": "再整形"
+  },
+  "studio02Hint": {
+    "message": "Java メソッドを直接貼り付けられます。コメントは保持されます。"
+  },
+  "studio02OnlyCode": {
+    "message": "コードとコメントのみコピー"
+  },
+  "studio02Large": {
+    "message": "大きな入力のため手動整形に変更"
+  },
+  "studio02Pending": {
+    "message": "再整形待ち"
+  },
+  "studio02Locate": {
+    "message": "エラーに移動"
+  },
+  "studio02Python": {
+    "message": "Python リクエスト例"
+  },
+  "studio02PythonOnly": {
+    "message": "プレースホルダー付きの未編集の Python 例のみ対応します。元のツールで再生成してください。"
+  },
+  "studio02Method": {
+    "message": "メソッド断片"
+  },
+  "studio02Detected": {
+    "message": "{lang} と判定"
+  },
+  "studio02Comments": {
+    "message": "コメントを保持"
+  },
+  "studio02Unsure": {
+    "message": "言語が不明なため {lang} を使用中です。言語を選択できます。"
+  },
+  "studio02Choose": {
+    "message": "{lang} を使用"
+  },
+  "studio02Done": {
+    "message": "✓ 整形済み（{lang}）"
+  },
+  "studio02Confirm": {
+    "message": "5 MiB を超えています。処理に時間がかかる場合があります。"
+  },
+  "studio02Busy": {
+    "message": "確認して整形中…"
+  },
+  "studio02Timeout": {
+    "message": "時間切れです。入力を短くしてください。"
+  },
+  "studio02Failed": {
+    "message": "整形できません。再試行してください。"
+  },
+  "studio02Stopped": {
+    "message": "停止しました。原文は保持されています。"
+  },
+  "studio02Missing": {
+    "message": "{line} 行 {column} 列。 </{actual}> の前に </{expected}> が必要です。"
+  },
+  "studio02Unclosed": {
+    "message": "{line} 行 {column} 列。 </{expected}> が必要です。"
+  },
+  "studio02Limit": {
+    "message": "サイズ、深さまたは処理上限を超えました。入力を短くしてください。"
+  },
+  "studio02Invalid": {
+    "message": "安全に整形できません。言語、引用符、括弧を確認してください。原文は保持されています。"
+  },
+  "studio02Selection": {
+    "message": "ページの選択範囲から"
+  },
+  "studio02Batch": {
+    "message": "テキスト一括処理から · SQL"
+  },
+  "studio02Restore": {
+    "message": "SQL ログ復元から"
+  },
+  "studio02Curl": {
+    "message": "cURL から · プレースホルダー例"
+  },
+  "studio02Split": {
+    "message": "原文と結果の幅を調整"
+  },
+  "studio02Horizontal": {
+    "message": "長文は横スクロールのみ"
+  },
+  "studio04pattern": {
+    "message": "正規表現"
+  },
+  "studio04sample": {
+    "message": "テスト文字列（貼り付け可）"
+  },
+  "studio04replacement": {
+    "message": "置換後"
+  },
+  "studio04Run": {
+    "message": "再実行"
+  },
+  "studio04Stop": {
+    "message": "停止"
+  },
+  "studio04Undo": {
+    "message": "元に戻す"
+  },
+  "studio04Redo": {
+    "message": "やり直す"
+  },
+  "studio04Clear": {
+    "message": "クリア"
+  },
+  "studio04ClearMessage": {
+    "message": "正規表現、テスト文字列、置換内容を消去しますか？"
+  },
+  "studio04Import": {
+    "message": "テキストを読み込む"
+  },
+  "studio04ImportMessage": {
+    "message": "テスト文字列を {name} に置き換えますか？"
+  },
+  "studio04Download": {
+    "message": "原稿を保存"
+  },
+  "studio04Limit": {
+    "message": "入力は 2 MiB、正規表現は UTF-16 で 2048 単位以内にしてください"
+  },
+  "studio04ReadError": {
+    "message": "UTF-8 のテキストを選んでください"
+  },
+  "studio04Edit": {
+    "message": "編集"
+  },
+  "studio04Local": {
+    "message": "ローカル処理のみ · 停止可能"
+  },
+  "studio04Fix": {
+    "message": ") を補う"
+  },
+  "studio04Flagg": {
+    "message": "すべて検索"
+  },
+  "studio04Flagi": {
+    "message": "大文字小文字を区別しない"
+  },
+  "studio04Flagm": {
+    "message": "複数行"
+  },
+  "studio04Flags": {
+    "message": "改行にも一致"
+  },
+  "studio04CopyFull": {
+    "message": "一致をコピー"
+  },
+  "studio04Select": {
+    "message": "抽出グループ"
+  },
+  "studio04CopyGroup": {
+    "message": "{n} 件コピー"
+  },
+  "studio04CopyResult": {
+    "message": "置換結果をコピー"
+  },
+  "studio04Send": {
+    "message": "一括処理へ →"
+  },
+  "studio04Intervals": {
+    "message": "UTF-16 [開始, 終了) は 0 起点、終端を除く"
+  },
+  "studio04Extract": {
+    "message": "一括抽出"
+  },
+  "studio04Preview": {
+    "message": "置換プレビュー"
+  },
+  "studio04Line": {
+    "message": "改行はエスケープしてください"
+  },
+  "studio04Literal": {
+    "message": "区切りとフラグを確認してください。原文を保持しました"
+  },
+  "studio04Details": {
+    "message": "一致の詳細（{n}）"
+  },
+  "studio04Full": {
+    "message": "一致全体"
+  },
+  "studio04Group": {
+    "message": "グループ ${n}"
+  },
+  "studio04Range": {
+    "message": "範囲"
+  },
+  "studio04More": {
+    "message": "次へ"
+  },
+  "studio04Empty": {
+    "message": "空文字列"
+  },
+  "studio04Missing": {
+    "message": "不一致"
+  },
+  "studio04Locate": {
+    "message": "原文に移動"
+  },
+  "studio04Pending": {
+    "message": "待機中"
+  },
+  "studio04Idle": {
+    "message": "正規表現を入力"
+  },
+  "studio04Manual": {
+    "message": "長文は手動で実行してください"
+  },
+  "studio04Stopped": {
+    "message": "手動停止。入力は保持されます"
+  },
+  "studio04Legend": {
+    "message": "紫はグループ ${n}"
+  },
+  "studio04Heavy": {
+    "message": "大量のため強調表示を省略。詳細から移動できます"
+  },
+  "studio04Excerpt": {
+    "message": "冒頭のみ表示。コピーで全文取得"
+  },
+  "studio04Stats": {
+    "message": "一致 {n} 件 · グループ {groups} 個"
+  },
+  "studio04Partial": {
+    "message": "上限に達しました。範囲を狭めてください"
+  },
+  "studio04Zero": {
+    "message": "有効 · 一致なし"
+  },
+  "studio04Hits": {
+    "message": "{n} 件 · {ms} ms"
+  },
+  "studio04Done": {
+    "message": "✓ 完了（{n} 件）"
+  },
+  "studio04Running": {
+    "message": "検索中 · {ms} ms"
+  },
+  "studio04Risk": {
+    "message": "過度なバックトラックの可能性。停止できます"
+  },
+  "studio04Syntax": {
+    "message": "構文エラー。グループ、文字クラス、量指定子を確認してください"
+  },
+  "studio04Parenthesis": {
+    "message": "末尾に閉じ括弧 ) が必要です"
+  },
+  "studio04Timeout": {
+    "message": "2,000 ms で停止。入力は保持されます"
+  },
+  "studio04Failure": {
+    "message": "処理できません。再試行してください"
+  },
+  "studio04Previous": {
+    "message": "前へ"
+  },
+  "studio04ManualCopy": {
+    "message": "コピーできません。選択部分を手動でコピーしてください"
+  },
+  "studio04SingleLine": {
+    "message": "置換内容は 1 行で入力してください"
+  },
+  "studioHandoffSourceChanged": {
+    "message": "送信元が変更されました。もう一度選択してください。"
+  },
+  "studioHandoffSelectionLost": {
+    "message": "選択範囲が変わりました。もう一度選択してください。"
+  },
+  "studioHandoffStaleResult": {
+    "message": "結果が古くなりました。再実行してください。"
+  },
+  "studioHandoffTargetDirty": {
+    "message": "挿入先に内容があります。挿入方法を選んでください。"
+  },
+  "studioHandoffTargetChanged": {
+    "message": "内容または挿入位置が変わりました。再確認してください。"
+  },
+  "studioHandoffExpired": {
+    "message": "転送の期限が切れました。再選択してください。"
+  },
+  "studioHandoffLimit": {
+    "message": "サイズ上限を超えました。範囲を狭めるか分割して取り込んでください。"
+  },
+  "studioHandoffUnsupported": {
+    "message": "入力形式と転送先を確認してください。"
+  },
+  "studioHandoffReview": {
+    "message": "機密情報を確認し、プレースホルダーに置換してください。"
+  },
+  "studioHandoffCancelled": {
+    "message": "転送をキャンセルしました。"
+  },
+  "studioHandoffTimeout": {
+    "message": "時間切れです。再選択してください。"
+  },
+  "studioHandoffDenied": {
+    "message": "権限を確認できません。送信元と設定を確認してください。"
+  },
+  "studioHandoffDisconnected": {
+    "message": "接続が切れました。転送先を再選択してください。"
+  },
+  "studioHandoffUnknown": {
+    "message": "書き込みを確認できません。重複を避けるため転送先を確認してください。"
+  },
+  "studioHandoffDisabled": {
+    "message": "ツールまたはメニューが無効です。ツール、サイト、セッションの設定を確認してください。"
+  },
+  "studioHandoffNewInstance": {
+    "message": "新規文書を選択しました。"
+  },
+  "studioHandoffBlank": {
+    "message": "空白で開く"
+  },
+  "studioHandoffManual": {
+    "message": "選択範囲の転送が無効です。手動で貼り付けるか取り込んでください。"
+  },
+  "studioHandoffStorage": {
+    "message": "選択範囲を一時保存できません。手動で貼り付けるか取り込んでください。"
+  },
+  "studioDTarget": {
+    "message": "送信先"
+  },
+  "studioDDiffA": {
+    "message": "JSON 比較 A"
+  },
+  "studioDDiffB": {
+    "message": "JSON 比較 B"
+  },
+  "studioDExtract": {
+    "message": "JSON 項目の抽出"
+  },
+  "studioDEntity": {
+    "message": "エンティティの例に追加"
+  },
+  "studioDSend": {
+    "message": "選択範囲または全文を送信"
+  },
+  "studioDDuplicate": {
+    "message": "重複キーを修正してから送信してください。"
+  },
+  "studioDPreview": {
+    "message": "次の厳密な JSON に変換して送信しますか？"
+  },
+  "studioDInvalid": {
+    "message": "完全な JSON 値を選択するか、選択を解除して全文を修正してください。"
+  },
+  "studioDRootInvalid": {
+    "message": "先に JSON 文書全体のエラーを修正してください。"
+  },
+  "studioDConversion": {
+    "message": "データを保持したまま厳密な JSON に変換できません。"
+  },
+  "studioDConfirm": {
+    "message": "確認して送信"
+  },
+  "studioDChanged": {
+    "message": "原稿または選択範囲が変わりました。再度送信してください。"
+  },
+  "studioDSendFailed": {
+    "message": "送信できませんでした。再試行してください。"
+  },
+  "studioPageSourcePick": {
+    "message": "対象ページを選択"
+  },
+  "studioPageSourceCancel": {
+    "message": "キャンセル"
+  },
+  "studioPageSourceConfirm": {
+    "message": "今回のみ許可"
+  },
+  "studioPageSourceStop": {
+    "message": "撮影を停止"
+  },
+  "studioPageSourceChanged": {
+    "message": "対象が変わりました。ページを選び直してください。"
+  },
+  "studioPageSourceLost": {
+    "message": "選択が解除されました。元のページで選び直してください。"
+  },
+  "studioPageSourceDenied": {
+    "message": "アクセス可能な通常のページを選択してください。"
+  },
+  "studioPageSourceDisabled": {
+    "message": "このサイトまたはセッションでツールが無効です。"
+  },
+  "studioPageSourceLimit": {
+    "message": "上限に達しました。範囲を狭めてください。"
+  },
+  "studioPageSourceExpired": {
+    "message": "許可が切れました。対象を選び直してください。"
+  },
+  "studioPageSourceEmpty": {
+    "message": "先に同じウィンドウで抽出パネルを開いてください。"
+  },
+  "studioPageSourceImage": {
+    "message": "読み込み済み画像を取得できません。"
+  },
+  "studioPageSourceInvalid": {
+    "message": "無効な範囲です。"
+  },
+  "studioPageSourceOpen": {
+    "message": "ページツールを開く"
+  },
+  "studioPageSourceTables": {
+    "message": "表を抽出"
+  },
+  "studioPageSourceImages": {
+    "message": "画像を抽出"
+  },
+  "studioPageSourceHighlight": {
+    "message": "強調表示"
+  },
+  "studioPageSourceLinks": {
+    "message": "リンクを抽出"
+  },
+  "studioPageSourceUrl": {
+    "message": "ページの URL"
+  },
+  "studioPageSourceReader": {
+    "message": "文章と読み込み済み画像を表示"
+  },
+  "studioPageSourceOutline": {
+    "message": "目次を開き選択した節を読む"
+  },
+  "studioPageSourceCapture": {
+    "message": "ページを撮影"
+  },
+  "studioPageSourceColor": {
+    "message": "撮影して色を取得"
+  },
+  "studioPageSourcePullTable": {
+    "message": "選択した表を直前の比較タブに送る"
+  },
+  "studioPageSourcePullImage": {
+    "message": "選択した画像を直前の圧縮タブに送る"
+  },
+  "studioPageSourcePage": {
+    "message": "ページ全体"
+  },
+  "studioPageSourceSelection": {
+    "message": "選択範囲のみ"
+  },
+  "studioPageSourceFull": {
+    "message": "スクロールして全体を撮影"
+  },
+  "studioPageSourceVisible": {
+    "message": "表示範囲のみ"
+  },
+  "studioPageSourceRegion": {
+    "message": "指定範囲"
+  },
+  "studioPageSourceDrag": {
+    "message": "ドラッグで選択、矢印で移動、Shift と矢印でサイズ変更"
+  },
+  "studioPageSourceAddress": {
+    "message": "アドレスのみ取得"
+  },
+  "studioPageSourceSection": {
+    "message": "選択した節のみ"
+  },
+  "catalogWriting": {
+    "message": "執筆と開発"
+  },
+  "catalogReading": {
+    "message": "ウェブと閲覧"
+  },
+  "catalogData": {
+    "message": "JSON と表データ"
+  },
+  "catalogImage": {
+    "message": "画面、色と画像"
+  },
+  "catalogLogs": {
+    "message": "API とログの調査"
+  },
+  "catalogCodec": {
+    "message": "変換・設定・生成"
+  },
+  "catalogHint": {
+    "message": "名前、別名、用途で検索（SQL、OCR、重複削除）"
+  },
+  "catalogAll": {
+    "message": "すべて"
+  },
+  "catalogNew": {
+    "message": "新しいツール"
+  },
+  "catalogActions": {
+    "message": "ページ操作"
+  },
+  "catalogPage": {
+    "message": "ページ操作"
+  },
+  "catalogBadge": {
+    "message": "新規"
+  },
+  "catalogInMain": {
+    "message": "メインに配置済み"
+  },
+  "catalogInDrawer": {
+    "message": "ドロワーに配置済み"
+  },
+  "catalogAdd": {
+    "message": "ポップアップに追加"
+  },
+  "catalogConfigure": {
+    "message": "ポップアップを編集"
+  },
+  "catalogPending": {
+    "message": "未保存"
+  },
+  "catalogPageHint": {
+    "message": "表や画像の抽出、キーワード強調にはアクセス可能なページを選んでください。"
+  },
+  "catalogRelated": {
+    "message": "関連ツール"
+  },
+  "catalogManual": {
+    "message": "空のツールを開いて手動で貼り付け"
+  },
+  "catalogSelectionWarning": {
+    "message": "選択した文字列はこのセッションに一時保存され、認証情報や個人情報を含む場合があります。有効にしますか？キャンセル後は手動で貼り付けられます。"
+  },
+  "catalogRows": {
+    "message": "現在は {rows} 行です。追加先は {next} 行目です。"
+  },
+  "catalogLocate": {
+    "message": "現在の項目に移動"
+  },
+  "catalogAfterPassword": {
+    "message": "ドロワーでパスワード生成の隣に配置"
+  },
+  "catalogAfter": {
+    "message": "既存の {count} 項目の末尾"
+  },
+  "catalogAdjust": {
+    "message": "配置を調整"
+  },
+  "catalogDraft": {
+    "message": "下書きに適用"
+  },
+  "catalogSave": {
+    "message": "配置を保存"
+  },
+  "catalogSyncWarning": {
+    "message": "旧版では新しい設定が失われる場合があります。同期端末を更新するか、キャンセルして同期をオフにしローカル保存してください。同期しますか？"
+  },
+  "catalogDraftLabel": {
+    "message": "現在の下書き"
+  },
+  "catalogStoredLabel": {
+    "message": "保存済みの配置"
+  },
+  "catalogToolCount": {
+    "message": "一致するツール {count} 件"
+  },
+  "toolTextBatch": {
+    "message": "テキスト一括処理と集合演算"
+  },
+  "toolTextBatchKeywords": {
+    "message": "文本批量与集合运算 文字批次與集合運算 Batch text and sets テキスト一括処理と集合演算 Texto por lotes y conjuntos"
+  },
+  "toolTextBatchDescription": {
+    "message": "重複削除、集合演算、SQL IN 条件の生成"
+  },
+  "toolRegexTest": {
+    "message": "正規表現テスト"
+  },
+  "toolRegexTestKeywords": {
+    "message": "正则表达式测试 正規表示式測試 Regex tester 正規表現テスト Prueba de expresiones regulares"
+  },
+  "toolRegexTestDescription": {
+    "message": "サンプルを照合してグループを抽出"
+  },
+  "toolCronExpression": {
+    "message": "Cron 式"
+  },
+  "toolCronExpressionKeywords": {
+    "message": "Cron 表达式 Cron 表達式 Cron expressions Cron 式 Expresiones Cron"
+  },
+  "toolCronExpressionDescription": {
+    "message": "式を生成して実行時刻を確認"
+  },
+  "toolJsonDiff": {
+    "message": "JSON 構造比較"
+  },
+  "toolJsonDiffKeywords": {
+    "message": "JSON 结构对比 JSON 結構比較 JSON comparison JSON 構造比較 Comparación de JSON"
+  },
+  "toolJsonDiffDescription": {
+    "message": "パスごとに新旧の値を比較"
+  },
+  "toolJsonExtract": {
+    "message": "JSON フィールド抽出"
+  },
+  "toolJsonExtractKeywords": {
+    "message": "JSON 字段提取 JSON 欄位擷取 JSON field extraction JSON フィールド抽出 Extracción de campos JSON"
+  },
+  "toolJsonExtractDescription": {
+    "message": "選択したフィールドを表の列に抽出"
+  },
+  "toolJsonEntity": {
+    "message": "JSON からクラスへ"
+  },
+  "toolJsonEntityKeywords": {
+    "message": "JSON 转实体类 JSON 轉實體類別 JSON to classes JSON からクラスへ JSON a clases"
+  },
+  "toolJsonEntityDescription": {
+    "message": "サンプルから型を推定しコード生成"
+  },
+  "toolTableCompare": {
+    "message": "表データの照合"
+  },
+  "toolTableCompareKeywords": {
+    "message": "数据表格核对 資料表格核對 Table comparison 表データの照合 Comparación de tablas"
+  },
+  "toolTableCompareDescription": {
+    "message": "キーで表の差分を確認"
+  },
+  "toolUrlParse": {
+    "message": "URL 解析"
+  },
+  "toolUrlParseKeywords": {
+    "message": "URL 解析 URL 解析 URL parser URL 解析 Análisis de URL"
+  },
+  "toolUrlParseDescription": {
+    "message": "URL の構成、クエリ、フラグメントを確認"
+  },
+  "toolCurlConvert": {
+    "message": "cURL をコードに変換"
+  },
+  "toolCurlConvertKeywords": {
+    "message": "cURL 转代码 cURL 轉程式碼 cURL to code cURL をコードに変換 cURL a código"
+  },
+  "toolCurlConvertDescription": {
+    "message": "送信せずにリクエストコードを生成"
+  },
+  "toolLogView": {
+    "message": "ログビューア"
+  },
+  "toolLogViewKeywords": {
+    "message": "日志查看器 記錄檔檢視器 Log viewer ログビューア Visor de registros"
+  },
+  "toolLogViewDescription": {
+    "message": "ログを絞り込み前後の行を確認"
+  },
+  "toolSqlRestore": {
+    "message": "SQL ログ復元"
+  },
+  "toolSqlRestoreKeywords": {
+    "message": "SQL 日志还原 SQL 記錄檔還原 SQL log reconstruction SQL ログ復元 Restauración de SQL"
+  },
+  "toolSqlRestoreDescription": {
+    "message": "MyBatis Preparing / Parameters のひな型と値を解析"
+  },
+  "toolDataMask": {
+    "message": "データのマスキング"
+  },
+  "toolDataMaskKeywords": {
+    "message": "数据脱敏 資料遮罩 Data masking データのマスキング Enmascarado de datos"
+  },
+  "toolDataMaskDescription": {
+    "message": "機密フィールドを確認しマスク"
+  },
+  "toolLinkExtract": {
+    "message": "ページリンク抽出"
+  },
+  "toolLinkExtractKeywords": {
+    "message": "网页链接提取 網頁連結擷取 Page link extraction ページリンク抽出 Extracción de enlaces"
+  },
+  "toolLinkExtractDescription": {
+    "message": "ページのリンクを絞り込み出力"
+  },
+  "toolPageRead": {
+    "message": "リーダーモード"
+  },
+  "toolPageReadKeywords": {
+    "message": "阅读模式 閱讀模式 Reader mode リーダーモード Modo lectura"
+  },
+  "toolPageReadDescription": {
+    "message": "本文または選択した章を読む"
+  },
+  "toolPageOutline": {
+    "message": "ページ目次"
+  },
+  "toolPageOutlineKeywords": {
+    "message": "网页目录 網頁目錄 Page outline ページ目次 Índice de página"
+  },
+  "toolPageOutlineDescription": {
+    "message": "見出しから章に移動"
+  },
+  "toolPageCapture": {
+    "message": "ページ撮影"
+  },
+  "toolPageCaptureKeywords": {
+    "message": "网页截图 網頁截圖 Page screenshot ページ撮影 Captura de página"
+  },
+  "toolPageCaptureDescription": {
+    "message": "ページの範囲を撮影し個人情報を隠す"
+  },
+  "toolColorPick": {
+    "message": "スポイト"
+  },
+  "toolColorPickKeywords": {
+    "message": "取色器 取色器 Color picker スポイト Selector de color"
+  },
+  "toolColorPickDescription": {
+    "message": "ページや画像から色を取得"
+  },
+  "toolImageCompress": {
+    "message": "画像圧縮と変換"
+  },
+  "toolImageCompressKeywords": {
+    "message": "图片压缩与转换 圖片壓縮與轉換 Image compression and conversion 画像圧縮と変換 Compresión y conversión de imágenes"
+  },
+  "toolImageCompressDescription": {
+    "message": "画像の寸法、画質、形式を変更"
+  },
+  "toolImageOcr": {
+    "message": "画像文字認識 OCR"
+  },
+  "toolImageOcrKeywords": {
+    "message": "图片文字识别 OCR 圖片文字辨識 OCR Image OCR 画像文字認識 OCR OCR de imágenes"
+  },
+  "toolImageOcrDescription": {
+    "message": "画像の文字を端末内で認識し修正"
+  },
+  "catalogPosition": {
+    "message": "{zone}の {index} 番目"
+  },
+  "catalogRemoveDrawer": {
+    "message": "ドロワーから削除"
+  },
+  "catalogRemoveMain": {
+    "message": "メインから削除"
+  },
+  "catalogRemoveHint": {
+    "message": "この項目だけを削除し、他の順序は保ちます。保存後も一覧から開いたり追加したりできます。"
+  },
+  "catalogResize": {
+    "message": "パスワード生成を L から M に変更します。取り消せます。"
+  },
+  "catalogInsert": {
+    "message": "パスワード生成の後に元のサイズのまま配置"
+  },
+  "catalogOtherDraft": {
+    "message": "未保存の変更があります。配置の下書きだけを更新します。すべての変更を確認してから設定を保存してください。"
+  },
+  "catalogDiscard": {
+    "message": "今回の変更を破棄"
+  },
+  "catalogQuota": {
+    "message": "名前を短くするか、使わない項目を削除するか、同期をオフにして端末に保存してください。下書きは保持されます。"
+  },
+  "catalogDraftPending": {
+    "message": "保存待ち"
+  },
+  "studioSharedCompress": {
+    "message": "画像圧縮"
+  },
+  "studioSharedDownloadFirst": {
+    "message": "先に原稿をダウンロード"
+  },
+  "studioSharedDownloadFailed": {
+    "message": "ダウンロードできません。原稿はそのままです"
+  },
+  "studioSharedDownloadStarted": {
+    "message": "ダウンロードを開始しました。続ける前にファイルをご確認ください"
+  },
+  "studioSharedSample": {
+    "message": "テストテキストまたはサンプル"
+  },
+  "studioSharedRange": {
+    "message": "元の行 {range}"
+  },
+  "studioSharedOffsets": {
+    "message": "範囲 {range}"
+  },
+  "studioSharedItems": {
+    "message": "{count} 件"
+  },
+  "studioSharedLines": {
+    "message": "{count} 行"
+  },
+  "studioSharedBlocks": {
+    "message": "{count} ブロック"
+  },
+  "studioSharedImages": {
+    "message": "画像 {count} 枚"
+  },
+  "studioSharedChars": {
+    "message": "{count} 文字"
+  },
+  "studioSharedBelow": {
+    "message": "現在行の下に挿入"
+  },
+  "studioSharedBelowRange": {
+    "message": "{line} 行目の下（{first}～{last} 行目）"
+  },
+  "studioSharedAfterLine": {
+    "message": "{line} 行目の下"
+  },
+  "studioSharedCursor": {
+    "message": "カーソル位置に挿入"
+  },
+  "studioSharedAtColumn": {
+    "message": "{line} 行 {column} 列"
+  },
+  "studioSharedAtCursor": {
+    "message": "{line} 行目のカーソル位置"
+  },
+  "studioSharedAppend": {
+    "message": "末尾に追加"
+  },
+  "studioSharedAfterLast": {
+    "message": "最終行（{lines} 行）の後"
+  },
+  "studioSharedAtEnd": {
+    "message": "内容を残して末尾に追加"
+  },
+  "studioSharedNew": {
+    "message": "新規文書で開く"
+  },
+  "studioSharedKeepOriginal": {
+    "message": "現在の文書と未保存の変更を保持"
+  },
+  "studioSharedReplace": {
+    "message": "現在の内容を置換"
+  },
+  "studioSharedReplaceHint": {
+    "message": "「{title}」の未出力の変更が失われる可能性があります"
+  },
+  "studioSharedUnsaved": {
+    "message": "「{title}」に未保存の変更があります"
+  },
+  "studioSharedOccupied": {
+    "message": "「{title}」には既に内容があります"
+  },
+  "studioSharedReturn": {
+    "message": "{name}に戻る"
+  },
+  "studioSharedCancelReturn": {
+    "message": "キャンセルして{name}に戻る"
+  },
+  "studioSharedLine": {
+    "message": "現在の {line} 行目は「{preview}」です。原稿は保持されます"
+  },
+  "studioSharedCreate": {
+    "message": "新規作成を確定"
+  },
+  "studioSharedConfirmReplace": {
+    "message": "置換を確定"
+  },
+  "studioSharedInsert": {
+    "message": "挿入を確定"
+  },
+  "studioSharedDraft": {
+    "message": "原稿 · {lines} 行 · {chars} 文字"
+  },
+  "studioSharedSessions": {
+    "message": "開いているツール"
+  },
+  "studioSharedDirty": {
+    "message": "未保存"
+  },
+  "studioSharedClose": {
+    "message": "このツールを閉じる"
+  },
+  "studioSharedKeep": {
+    "message": "保持して戻る"
+  },
+  "studioSharedCapacity": {
+    "message": "四つの元ツールを保持しています。一つ閉じるか、キャンセルして別のタブを開いてください。"
+  },
+  "studioSharedSent": {
+    "message": "{name}に送りました"
+  },
+  "studioSharedDestination": {
+    "message": "送り先を選択"
+  },
+  "studioSharedThisTab": {
+    "message": "このタブ"
+  },
+  "studioSharedOtherTab": {
+    "message": "別のタブ"
+  },
+  "studioSharedChangeSide": {
+    "message": "{side} 側に変更"
+  },
+  "studioSharedUnavailable": {
+    "message": "ツールを開けません。設定を確認して再試行してください。"
+  },
+  "studioSharedAppendPosition": {
+    "message": "{line} 行目から追記・補う改行は {count} 個"
+  },
+  "studio18Scope": {
+    "message": "範囲"
+  },
+  "studio18Region": {
+    "message": "領域"
+  },
+  "studio18Visible": {
+    "message": "表示部分"
+  },
+  "studio18Full": {
+    "message": "ページ全体"
+  },
+  "studio18Mark": {
+    "message": "注釈"
+  },
+  "studio18Crop": {
+    "message": "切り抜き"
+  },
+  "studio18Arrow": {
+    "message": "矢印"
+  },
+  "studio18Box": {
+    "message": "長方形"
+  },
+  "studio18Text": {
+    "message": "文字"
+  },
+  "studio18TextHint": {
+    "message": "入力後に位置を囲む"
+  },
+  "studio18Mask": {
+    "message": "■ 塗りつぶし"
+  },
+  "studio18Blur": {
+    "message": "ぼかし"
+  },
+  "studio18BlurHint": {
+    "message": "ぼかしでは隠せません。個人情報は塗りつぶしてください"
+  },
+  "studio18Undo": {
+    "message": "元に戻す"
+  },
+  "studio18Redo": {
+    "message": "やり直す"
+  },
+  "studio18Copy": {
+    "message": "画像をコピー"
+  },
+  "studio18Save": {
+    "message": "PNG を保存"
+  },
+  "studio18More": {
+    "message": "送信先 ▾"
+  },
+  "studio18Capture": {
+    "message": "撮影"
+  },
+  "studio18Retake": {
+    "message": "撮り直す"
+  },
+  "studio18Start": {
+    "message": "ページを選択"
+  },
+  "studio18Instructions": {
+    "message": "範囲を選び元のページで確認するか、端末の画像を読み込みます。"
+  },
+  "studio18Import": {
+    "message": "画像を読み込む"
+  },
+  "studio18Select": {
+    "message": "範囲を入力"
+  },
+  "studio18Keyboard": {
+    "message": "ドラッグで注釈。Enter で選択・適用、矢印で移動、Shift で右下、Alt で左上を調整、Esc で取消。"
+  },
+  "studio18X": {
+    "message": "左"
+  },
+  "studio18Y": {
+    "message": "上"
+  },
+  "studio18Width": {
+    "message": "幅"
+  },
+  "studio18Height": {
+    "message": "高さ"
+  },
+  "studio18Apply": {
+    "message": "適用"
+  },
+  "studio18Cancel": {
+    "message": "キャンセル"
+  },
+  "studio18Stop": {
+    "message": "停止"
+  },
+  "studio18Zoom": {
+    "message": "実寸 / 自動"
+  },
+  "studio18Review": {
+    "message": "結合画像を確認"
+  },
+  "studio18Back": {
+    "message": "編集に戻る"
+  },
+  "studio18Preview": {
+    "message": "プレビューは縮尺表示 · 出力 {size} · この画面で塗りつぶしを元に戻せます"
+  },
+  "studio18Result": {
+    "message": "✓ 出力 {size} · 塗りつぶし {count} 件 · コピー・保存・転送は結合済み画像を使用"
+  },
+  "studio18Reminder": {
+    "message": "共有前に範囲を確認"
+  },
+  "studio18Merged": {
+    "message": "結合済みコピー（{size}）"
+  },
+  "studio18Ocr": {
+    "message": "文字認識（OCR）"
+  },
+  "studio18OcrHint": {
+    "message": "元画像や取り外せるレイヤーなし"
+  },
+  "studio18Compress": {
+    "message": "圧縮・形式変換"
+  },
+  "studio18CompressHint": {
+    "message": "WebP / JPEG · 塗りつぶし {count} 件を保持"
+  },
+  "studio18Color": {
+    "message": "色を取得"
+  },
+  "studio18ColorHint": {
+    "message": "結合画像の色のみ取得"
+  },
+  "studio18Count": {
+    "message": "塗りつぶし {count} 件を結合"
+  },
+  "studio18Safety": {
+    "message": "転送するのは結合画像のみです。個人情報が隠れているか確認してください。"
+  },
+  "studio18History": {
+    "message": "編集履歴はこのページだけに残り、ここで元に戻せます。"
+  },
+  "studio18Replace": {
+    "message": "画像を置き換えますか？"
+  },
+  "studio18Protect": {
+    "message": "新しい画像の読み込み後に現在の画像と履歴を消去します。残す場合は先に保存してください。"
+  },
+  "studio18ReplaceConfirm": {
+    "message": "成功時に置き換える"
+  },
+  "studio18Progress": {
+    "message": "全 {total} px のうち {end} 行まで取得（約 {percent}%）"
+  },
+  "studio18Range": {
+    "message": "今回 {start}–{end} 行、残り {next}–{total}（{remaining} 行）。"
+  },
+  "studio18Last": {
+    "message": "今回 {start}–{end} 行、残り {remaining} 行。"
+  },
+  "studio18SavePart": {
+    "message": "この部分を保存"
+  },
+  "studio18Resume": {
+    "message": "次の範囲を撮影"
+  },
+  "studio18Switch": {
+    "message": "領域撮影に変更"
+  },
+  "studio18PartLimit": {
+    "message": "上限に達しました。続ける前にこの部分を保存してください。"
+  },
+  "studio18Restricted": {
+    "message": "このページでは撮影できません。通常のページを選ぶか画像を読み込んでください。"
+  },
+  "studio18Access": {
+    "message": "表示部分と全体は必要条件が異なります。追加権限は要求しません。"
+  },
+  "studio18Working": {
+    "message": "処理中…"
+  },
+  "studio18Copied": {
+    "message": "結合画像をコピーしました"
+  },
+  "studio18Cancelled": {
+    "message": "キャンセルしました"
+  },
+  "studio18Invalid": {
+    "message": "画像または範囲が無効です"
+  },
+  "studio18Unsupported": {
+    "message": "静止画の PNG、JPEG、WebP を選択してください"
+  },
+  "studio18Animated": {
+    "message": "静止画を読み込んでください"
+  },
+  "studio18Lock": {
+    "message": "画像処理を開始できません。後で再試行してください"
+  },
+  "studio18Image": {
+    "message": "この画像操作は使用できません"
+  },
+  "studio18Alpha": {
+    "message": "透明部分があります"
+  },
+  "studio18Stale": {
+    "message": "画像が変わりました。再確認してください"
+  },
+  "studio18Limit": {
+    "message": "画像・メモリの上限です。範囲を狭めるか他の画像を閉じてください"
+  },
+  "studio18CopyError": {
+    "message": "コピーできません。PNG を保存してください"
+  },
+  "studio18SaveError": {
+    "message": "保存を開始できません。再試行してください"
+  },
+  "studio18Failed": {
+    "message": "失敗しました。再試行してください"
+  },
+  "studio01Local": {
+    "message": "ローカル編集中"
+  },
+  "studio01Counts": {
+    "message": "{lines} 行 · {chars} 文字"
+  },
+  "studio01ReplaceWarning": {
+    "message": "未保存の変更は読み込んだ内容で置き換えられます。先に現在の原稿をダウンロードできます。"
+  },
+  "studio01ClearWarning": {
+    "message": "未保存の変更を含む全文が消去されます。ダウンロード済みのファイルには影響しません。"
+  },
+  "studio01ClearSaved": {
+    "message": "エディターの全文を消去します。ローカルファイルは変更されません。"
+  },
+  "studio01LeaveWarning": {
+    "message": "未保存の変更があります。残すには移動前に原稿をダウンロードしてください。"
+  },
+  "studio01BrowserNote": {
+    "message": "タブを閉じるときや再読み込み時の確認はブラウザーが制御します。"
+  },
+  "studio01DownloadDraft": {
+    "message": "先に原稿をダウンロード (.md)"
+  },
+  "studio01ContinueReplace": {
+    "message": "読み込みを続ける"
+  },
+  "studio01ContinueClear": {
+    "message": "消去を続ける"
+  },
+  "studio02Alternatives": {
+    "message": "言語を特定できません。{snippet} は {first} または {second} の可能性があります。現在は {first} として解析しています。"
+  },
+  "studio02SwitchTo": {
+    "message": "{lang} に変更"
+  },
+  "studio02KeepLanguage": {
+    "message": "{lang} を維持"
+  },
+  "studio02OtherLanguage": {
+    "message": "別の言語を選択"
+  },
+  "studio02ManualChoice": {
+    "message": "手動で選んだ言語は入力を続けても変わりません。"
+  },
+  "studio02Edited": {
+    "message": "原文を変更済み"
+  },
+  "studio02AddedParameter": {
+    "message": "引数 {name} を追加"
+  },
+  "studio02Updated": {
+    "message": "更新済み"
+  },
+  "studio02LargeDetail": {
+    "message": "{lines} 行 · {indent} インデント"
+  },
+  "studio02Scroll": {
+    "message": "横スクロール"
+  },
+  "studio02CopyAll": {
+    "message": "コード全体をコピー"
+  },
+  "studio02Cleared": {
+    "message": "前の結果を消去しました"
+  },
+  "studio03ListA": {
+    "message": "リスト A"
+  },
+  "studio03ListB": {
+    "message": "リスト B"
+  },
+  "studio03Both": {
+    "message": "両方のリスト"
+  },
+  "studio03Scope": {
+    "message": "対象"
+  },
+  "studio03Result": {
+    "message": "現在の結果"
+  },
+  "studio03Intersection": {
+    "message": "積集合"
+  },
+  "studio03Union": {
+    "message": "和集合"
+  },
+  "studio03OnlyA": {
+    "message": "A のみ"
+  },
+  "studio03OnlyB": {
+    "message": "B のみ"
+  },
+  "studio03Difference": {
+    "message": "対称差"
+  },
+  "studio03Split": {
+    "message": "分割"
+  },
+  "studio03Mixed": {
+    "message": "カンマ / 改行"
+  },
+  "studio03Comma": {
+    "message": "カンマ"
+  },
+  "studio03CommaSpace": {
+    "message": "カンマ＋空白"
+  },
+  "studio03Tab": {
+    "message": "タブ"
+  },
+  "studio03Lines": {
+    "message": "改行"
+  },
+  "studio03Custom": {
+    "message": "カスタム"
+  },
+  "studio03DelimiterLabel": {
+    "message": "区切り文字"
+  },
+  "studio03Delimiter": {
+    "message": "区切り文字を入力してください"
+  },
+  "studio03Trim": {
+    "message": "前後の空白を削除"
+  },
+  "studio03Drop": {
+    "message": "空欄を除く"
+  },
+  "studio03Unique": {
+    "message": "重複を除く"
+  },
+  "studio03Ignore": {
+    "message": "比較時に大小文字を区別しない"
+  },
+  "studio03More": {
+    "message": "置換 / 接辞 / 引用符"
+  },
+  "studio03Find": {
+    "message": "検索文字列"
+  },
+  "studio03Replace": {
+    "message": "置換後"
+  },
+  "studio03Prefix": {
+    "message": "接頭辞"
+  },
+  "studio03Suffix": {
+    "message": "接尾辞"
+  },
+  "studio03Quote": {
+    "message": "引用符"
+  },
+  "studio03None": {
+    "message": "なし"
+  },
+  "studio03Single": {
+    "message": "一重"
+  },
+  "studio03Double": {
+    "message": "二重"
+  },
+  "studio03Decorate": {
+    "message": "接辞と引用符"
+  },
+  "studio03Case": {
+    "message": "大文字・小文字"
+  },
+  "studio03Keep": {
+    "message": "大小文字を保持"
+  },
+  "studio03Upper": {
+    "message": "大文字"
+  },
+  "studio03Lower": {
+    "message": "小文字"
+  },
+  "studio03Sort": {
+    "message": "並べ替え"
+  },
+  "studio03Original": {
+    "message": "出現順"
+  },
+  "studio03Asc": {
+    "message": "昇順"
+  },
+  "studio03Desc": {
+    "message": "降順"
+  },
+  "studio03Join": {
+    "message": "出力区切り"
+  },
+  "studio03Filter": {
+    "message": "絞り込み"
+  },
+  "studio03Preview": {
+    "message": "絞り込みプレビュー"
+  },
+  "studio03Unapplied": {
+    "message": "未適用"
+  },
+  "studio03Contains": {
+    "message": "含む"
+  },
+  "studio03Apply": {
+    "message": "適用"
+  },
+  "studio03Cancel": {
+    "message": "キャンセル"
+  },
+  "studio03PreviewHint": {
+    "message": "適用するとリストと SQL が更新され、原文は保持されます。"
+  },
+  "studio03Steps": {
+    "message": "処理手順"
+  },
+  "studio03Current": {
+    "message": "現在の出力"
+  },
+  "studio03CopyList": {
+    "message": "リストをコピー"
+  },
+  "studio03CopyJoined": {
+    "message": "連結テキストをコピー"
+  },
+  "studio03Export": {
+    "message": "現在の集合を出力"
+  },
+  "studio03SQL": {
+    "message": "SQL IN 断片"
+  },
+  "studio03Number": {
+    "message": "数値"
+  },
+  "studio03String": {
+    "message": "文字列"
+  },
+  "studio03Escape": {
+    "message": "MySQL エスケープ"
+  },
+  "studio03Ask": {
+    "message": "方式を選択"
+  },
+  "studio03Literal": {
+    "message": "変換なし（NO_BACKSLASH_ESCAPES）"
+  },
+  "studio03MySQL": {
+    "message": "MySQL バックスラッシュ変換"
+  },
+  "studio03CopySQL": {
+    "message": "SQL 断片をコピー"
+  },
+  "studio03Full": {
+    "message": "クエリを手入力"
+  },
+  "studio03Fragment": {
+    "message": "断片のみ"
+  },
+  "studio03Manual": {
+    "message": "クエリを手入力してください。リストの変更は反映されません。"
+  },
+  "studio03Send": {
+    "message": "SQL 断片を整形 →"
+  },
+  "studio03SendFull": {
+    "message": "クエリ全体を整形 →"
+  },
+  "studio03Empty": {
+    "message": "項目なし"
+  },
+  "studio03InvalidNumber": {
+    "message": "十進数以外は文字列にしてください。位置"
+  },
+  "studio03NonValue": {
+    "message": "欠損値と null を除いてください"
+  },
+  "studio03Control": {
+    "message": "未対応の制御文字があります"
+  },
+  "studio03Ambiguous": {
+    "message": "バックスラッシュまたは制御文字があります。MySQL の設定を確認してください"
+  },
+  "studio03Leading": {
+    "message": "先頭のゼロを保持するには文字列を選択"
+  },
+  "studio03Preserved": {
+    "message": "先頭のゼロを保持"
+  },
+  "studio03Escaped": {
+    "message": "一重引用符を二重化"
+  },
+  "studio03Undo": {
+    "message": "元に戻す"
+  },
+  "studio03Redo": {
+    "message": "やり直す"
+  },
+  "studio03Run": {
+    "message": "実行"
+  },
+  "studio03Stop": {
+    "message": "停止"
+  },
+  "studio03Clear": {
+    "message": "クリア"
+  },
+  "studio03Import": {
+    "message": "読み込む"
+  },
+  "studio03Save": {
+    "message": "原文を保存"
+  },
+  "studio03Flatten": {
+    "message": "編集用テキストに変換"
+  },
+  "studio03Protect": {
+    "message": "リスト {slot} を置き換え、列の型と行番号を破棄します。{name}"
+  },
+  "studio03Hint": {
+    "message": "リストを貼り付けるかファイルを読み込みます"
+  },
+  "studio03Fallback": {
+    "message": "手動でコピー"
+  },
+  "studio03Records": {
+    "message": "{n} セルを保持。先頭 100 件の行・列・型・値"
+  },
+  "studio03Removed": {
+    "message": "重複 {n} 件を削除"
+  },
+  "studio03Count": {
+    "message": "{n} 件"
+  },
+  "studio03Special": {
+    "message": "欠損 {m} · null {n} · 空文字 {e}"
+  },
+  "studio03Pending": {
+    "message": "処理待ち"
+  },
+  "studio03Stopped": {
+    "message": "停止しました。再実行できます"
+  },
+  "studio03Failed": {
+    "message": "処理に失敗しました。原稿を保持しています。再試行してください"
+  },
+  "studio03Timeout": {
+    "message": "時間切れです。分割してください"
+  },
+  "studio03Limit": {
+    "message": "10 MiB または 10 万件を超えています。分割してください"
+  },
+  "studio16Body": {
+    "message": "リーダーモード"
+  },
+  "studio16Page": {
+    "message": "本文を読む"
+  },
+  "studio16Selection": {
+    "message": "選択範囲のみ読む"
+  },
+  "studio16Stop": {
+    "message": "停止"
+  },
+  "studio16Undo": {
+    "message": "置換を元に戻す"
+  },
+  "studio16Redo": {
+    "message": "置換をやり直す"
+  },
+  "studio16Restore": {
+    "message": "元の位置に戻る"
+  },
+  "studio16Locate": {
+    "message": "元のページの読書位置に戻る"
+  },
+  "studio16Headings": {
+    "message": "節へ移動"
+  },
+  "studio16Settings": {
+    "message": "節、行間、元のページ"
+  },
+  "studio16Choose": {
+    "message": "元のページを選び、そこで読み取り範囲を確認してください"
+  },
+  "studio16Smaller": {
+    "message": "文字を小さく"
+  },
+  "studio16Larger": {
+    "message": "文字を大きく"
+  },
+  "studio16Theme": {
+    "message": "読書テーマ"
+  },
+  "studio16Light": {
+    "message": "ライト"
+  },
+  "studio16Paper": {
+    "message": "紙色"
+  },
+  "studio16Dark": {
+    "message": "ダーク"
+  },
+  "studio16Narrow": {
+    "message": "狭い幅"
+  },
+  "studio16Medium": {
+    "message": "標準幅"
+  },
+  "studio16Wide": {
+    "message": "広い幅"
+  },
+  "studio16Spacing": {
+    "message": "行間 {n}"
+  },
+  "studio16Find": {
+    "message": "本文内検索"
+  },
+  "studio16Prev": {
+    "message": "前へ"
+  },
+  "studio16Next": {
+    "message": "次へ"
+  },
+  "studio16Close": {
+    "message": "閉じる"
+  },
+  "studio16NoMatch": {
+    "message": "一致なし"
+  },
+  "studio16Copy": {
+    "message": "選択範囲をコピー · {n} 文字"
+  },
+  "studio16Send": {
+    "message": "ウェブを Markdown に変換へ送る"
+  },
+  "studio16Chapter": {
+    "message": "「{title}」のみ"
+  },
+  "studio16Keep": {
+    "message": "表、コード、元のリンクを保持"
+  },
+  "studio16NoChapter": {
+    "message": "利用可能な節なし"
+  },
+  "studio16Full": {
+    "message": "全文（すべての節）"
+  },
+  "studio16Include": {
+    "message": "著者、日付、本文画像を含む"
+  },
+  "studio16Authorize": {
+    "message": "全文の読み取りを別途許可してください"
+  },
+  "studio16Selected": {
+    "message": "選択したテキスト"
+  },
+  "studio16Chars": {
+    "message": "{n} 文字（先にコピー可能）"
+  },
+  "studio16Progress": {
+    "message": "読書の進捗 {n}%"
+  },
+  "studio16Source": {
+    "message": "出典："
+  },
+  "studio16Section": {
+    "message": "選択した節のみ"
+  },
+  "studio16Failed": {
+    "message": "操作が完了しませんでした。原文は保持されています"
+  },
+  "studio16Incomplete": {
+    "message": "本文が不完全な可能性があります。元のページに戻るか、選択範囲を読むか、選び直してください。"
+  },
+  "studio16Loading": {
+    "message": "確認待ちまたは読み取り中…"
+  },
+  "studio16Filtered": {
+    "message": "ナビとおすすめを除外 · 画像、引用、表、コード、元のリンクを保持"
+  },
+  "studio16Fallback": {
+    "message": "段落が見つからないため元の位置に戻りました"
+  },
+  "studio16NoImage": {
+    "message": "読み取れる画像なし"
+  },
+  "studio16Figure": {
+    "message": "図 {n}"
+  },
+  "studio21Original": {
+    "message": "原画像（読み取り専用）"
+  },
+  "studio21Result": {
+    "message": "認識結果（編集可）"
+  },
+  "studio21Manual": {
+    "message": "手入力"
+  },
+  "studio21Drop": {
+    "message": "画像をドロップ、貼り付け、または選択"
+  },
+  "studio21Formats": {
+    "message": "静止画 PNG、JPEG、WebP・端末内で処理"
+  },
+  "studio21Import": {
+    "message": "画像を読み込む"
+  },
+  "studio21Paste": {
+    "message": "画像を貼り付け"
+  },
+  "studio21Scope": {
+    "message": "認識範囲"
+  },
+  "studio21Full": {
+    "message": "画像全体"
+  },
+  "studio21Region": {
+    "message": "範囲選択"
+  },
+  "studio21ClearBox": {
+    "message": "範囲を解除"
+  },
+  "studio21Clear": {
+    "message": "文字選択を解除"
+  },
+  "studio21Language": {
+    "message": "認識言語"
+  },
+  "studio21mixed": {
+    "message": "中国語・英語・数字"
+  },
+  "studio21zh": {
+    "message": "中国語"
+  },
+  "studio21en": {
+    "message": "英語"
+  },
+  "studio21digits": {
+    "message": "数字"
+  },
+  "studio21Layout": {
+    "message": "出力改行"
+  },
+  "studio21Lines": {
+    "message": "改行を保持"
+  },
+  "studio21Merge": {
+    "message": "段落内を結合"
+  },
+  "studio21Run": {
+    "message": "認識開始"
+  },
+  "studio21Again": {
+    "message": "再認識"
+  },
+  "studio21Stop": {
+    "message": "停止"
+  },
+  "studio21UndoReplace": {
+    "message": "前の原稿に切替"
+  },
+  "studio21Saved": {
+    "message": "保持した原稿に切替"
+  },
+  "studio21Change": {
+    "message": "画像を変更"
+  },
+  "studio21Reselect": {
+    "message": "再選択"
+  },
+  "studio21Resize": {
+    "message": "列幅を調整"
+  },
+  "studio21Undo": {
+    "message": "修正を取り消す"
+  },
+  "studio21Redo": {
+    "message": "やり直す"
+  },
+  "studio21Preview": {
+    "message": "結合した全文のプレビュー"
+  },
+  "studio21Continue": {
+    "message": "編集を続ける"
+  },
+  "studio21Save": {
+    "message": ".txt を出力"
+  },
+  "studio21Copy": {
+    "message": "全文コピー（{n} 文字）"
+  },
+  "studio21CopySelection": {
+    "message": "選択した {n} 文字をコピー"
+  },
+  "studio21All": {
+    "message": "全文コピー"
+  },
+  "studio21Markdown": {
+    "message": "Markdown に挿入"
+  },
+  "studio21Batch": {
+    "message": "テキスト一括処理へ"
+  },
+  "studio21Local": {
+    "message": "端末内で認識・送信なし"
+  },
+  "studio21Merged": {
+    "message": "結合済みのスクリーンショット"
+  },
+  "studio21Imported": {
+    "message": "端末の画像"
+  },
+  "studio21Count": {
+    "message": "{lines} 行・{n} 文字"
+  },
+  "studio21Corrected": {
+    "message": "手動修正済み"
+  },
+  "studio21Selected": {
+    "message": "選択中の {n} 文字のみ出力・送信"
+  },
+  "studio21Raw": {
+    "message": "元の認識結果・類似度 {n}%"
+  },
+  "studio21Review": {
+    "message": "不確かな文字を要確認"
+  },
+  "studio21Previous": {
+    "message": "前の原稿です。現在の範囲・言語で再認識してください"
+  },
+  "studio21Tip": {
+    "message": "原稿の改行は {n} 個。既存ノートに挿入する位置を確認できます。"
+  },
+  "studio21Ready": {
+    "message": "範囲または画像全体を認識"
+  },
+  "studio21GuardImage": {
+    "message": "画像変更前に修正を保護"
+  },
+  "studio21GuardRun": {
+    "message": "再認識前に修正を保護"
+  },
+  "studio21Protect": {
+    "message": "結果は現在の原稿を置き換えます。コピー、保存、または原稿を保持して別稿を開けます。"
+  },
+  "studio21Keep": {
+    "message": "原稿を保持して続行"
+  },
+  "studio21Replace": {
+    "message": "置き換える"
+  },
+  "studio21Limit": {
+    "message": "上限超過。画像を縮小、400 万画素以内を選択、または文字を減らしてください。"
+  },
+  "studio21Timeout": {
+    "message": "時間切れです。範囲を縮小してください"
+  },
+  "studio21Stopped": {
+    "message": "停止しました。画像・選択範囲・修正を保持しました"
+  },
+  "studio21Unavailable": {
+    "message": "モデルを利用できません。手入力してください"
+  },
+  "studio21Failed": {
+    "message": "失敗しました。原稿は保持されています。再試行してください"
+  },
+  "studio21Lock": {
+    "message": "画像処理ロックを取得できません。再試行してください"
+  },
+  "studio21Invalid": {
+    "message": "画像を読み込めません。別の画像を選択してください"
+  },
+  "studio21Animated": {
+    "message": "アニメーションではなく静止画を選択してください"
+  },
+  "studio21Empty": {
+    "message": "文字が見つかりません。範囲変更、画像変更または手入力してください。前稿は保持されています。"
+  },
+  "studio21PasteHelp": {
+    "message": "貼り付けキーまたは画像の読み込みを使用"
+  },
+  "studio21One": {
+    "message": "画像は一度に 1 枚ずつ"
+  },
+  "studio21loading": {
+    "message": "モデルを読み込み中"
+  },
+  "studio21preparing": {
+    "message": "画像を準備中"
+  },
+  "studio21recognizing": {
+    "message": "認識中"
+  },
+  "studio21Width": {
+    "message": "幅"
+  },
+  "studio21Height": {
+    "message": "高さ"
+  },
+  "studio21Keys": {
+    "message": "矢印で移動、Shift で終点、Alt で始点、Esc で解除、Shift ドラッグで再選択"
+  },
+  "studio21Apply": {
+    "message": "範囲を適用"
+  },
+  "studio21Adjust": {
+    "message": "ドラッグまたは画素範囲を入力"
+  },
+  "studio21Bounds": {
+    "message": "画像内の整数座標と正の幅・高さを入力してください"
+  },
+  "studio21UseDraft": {
+    "message": "前の原稿を使用"
+  },
+  "studio21Using": {
+    "message": "再認識せず前の原稿を使用中"
+  },
+  "studio21Close": {
+    "message": "現在の原稿を閉じる"
+  },
+  "studio21CloseHint": {
+    "message": "閉じた原稿は復元できません。他の原稿は保持されます。"
+  },
+  "studio21Backup": {
+    "message": "元の原稿を保存"
+  },
+  "studioSharedKeepDraft": {
+    "message": "現在の原稿を保持しています"
+  },
+  "studioSharedNoAutoDiscard": {
+    "message": "ダウンロードを開始しても、原稿の置換、消去、画面の移動は自動では行われません。"
+  },
+  "studioSharedContinueEditing": {
+    "message": "編集を続ける"
+  },
+  "studioSharedStartingDownload": {
+    "message": "原稿のダウンロードを準備しています…"
+  },
+  "pageTablesSendCompare": {
+    "message": "照合に送る"
+  },
+  "pageImagesSendCompress": {
+    "message": "圧縮に送る"
+  },
+  "pageActionSending": {
+    "message": "送信中です。パネルを閉じると停止します。"
+  },
+  "pageActionStarted": {
+    "message": "送信を開始しました。このパネルを開いたまま送信先で確認してください。"
+  },
+  "pageActionSendFailed": {
+    "message": "送信できません。抽出パネルを開き直して送信元を確認してください。"
+  },
+  "studio07Source": {
+    "message": "JSON サンプル"
+  },
+  "studio07Paste": {
+    "message": "厳密な JSON を貼り付け、項目を選択するかパスを入力"
+  },
+  "studio07Resize": {
+    "message": "ペイン幅を調整"
+  },
+  "studio07Root": {
+    "message": "レコードのパス（自動）"
+  },
+  "studio07Placeholder": {
+    "message": "欠落値の代替文字"
+  },
+  "studio07Separator": {
+    "message": "区切り文字"
+  },
+  "studio07Run": {
+    "message": "抽出"
+  },
+  "studio07Stop": {
+    "message": "停止"
+  },
+  "studio07Copy": {
+    "message": "コピー"
+  },
+  "studio07Csv": {
+    "message": "CSV 出力"
+  },
+  "studio07Missing": {
+    "message": "欠落値"
+  },
+  "studio07Blank": {
+    "message": "欠落は空欄"
+  },
+  "studio07Custom": {
+    "message": "代替文字を使う"
+  },
+  "studio07Skip": {
+    "message": "欠落行を除外"
+  },
+  "studio07Dedup": {
+    "message": "重複削除の基準"
+  },
+  "studio07Keep": {
+    "message": "✓ 重複を保持"
+  },
+  "studio07Row": {
+    "message": "行全体が同一"
+  },
+  "studio07Key": {
+    "message": "現在の列のみ"
+  },
+  "studio07By": {
+    "message": "{key} のみ"
+  },
+  "studio07All": {
+    "message": "全 {n} 行を保持"
+  },
+  "studio07Format": {
+    "message": "コピー形式"
+  },
+  "studio07Lines": {
+    "message": "単一列改行"
+  },
+  "studio07Join": {
+    "message": "区切り"
+  },
+  "studio07Table": {
+    "message": "整列表"
+  },
+  "studio07Selected": {
+    "message": "コピー・重複削除・送信する列"
+  },
+  "studio07Target": {
+    "message": "送信先リスト"
+  },
+  "studio07Settings": {
+    "message": "設定"
+  },
+  "studio07Undo": {
+    "message": "元に戻す"
+  },
+  "studio07Redo": {
+    "message": "やり直す"
+  },
+  "studio07Edit": {
+    "message": "編集"
+  },
+  "studio07Preview": {
+    "message": "項目選択"
+  },
+  "studio07Add": {
+    "message": "列を追加"
+  },
+  "studio07Remove": {
+    "message": "列を削除"
+  },
+  "studio07Null": {
+    "message": "テキストと表の null を空欄にする"
+  },
+  "studio07Raw": {
+    "message": "保護なしで出力"
+  },
+  "studio07Risk": {
+    "message": "表計算ソフトが数式を実行する可能性があります。保護を解除しますか？"
+  },
+  "studio07Import": {
+    "message": "読み込み"
+  },
+  "studio07Clear": {
+    "message": "クリア"
+  },
+  "studio07Download": {
+    "message": "原文を保存"
+  },
+  "studio07Send": {
+    "message": "一括処理へ"
+  },
+  "studio07Pending": {
+    "message": "抽出待ち、停止できます"
+  },
+  "studio07Stopped": {
+    "message": "停止しました。原文は保持されます"
+  },
+  "studio07Manual": {
+    "message": "大きな入力です。手動で実行してください"
+  },
+  "studio07Large": {
+    "message": "5 MiB 超です。抽出しますか？"
+  },
+  "studio07Invalid": {
+    "message": "JSON 形式エラー"
+  },
+  "studio07DuplicateKey": {
+    "message": "オブジェクト内の重複キーを修正してください"
+  },
+  "studio07InvalidPath": {
+    "message": "パスの構文エラー"
+  },
+  "studio07Unsupported": {
+    "message": "未対応のパス式"
+  },
+  "studio07Expand": {
+    "message": "設定で多重配列のレコードパスを指定してください"
+  },
+  "studio07Unaligned": {
+    "message": "同じレコード配下の異なるパスを選択してください"
+  },
+  "studio07Limit": {
+    "message": "上限超過。範囲を縮小してください"
+  },
+  "studio07Timeout": {
+    "message": "時間切れ。入力を減らしてください"
+  },
+  "studio07Failed": {
+    "message": "操作に失敗しました。原文は保持されます"
+  },
+  "studio07Position": {
+    "message": "{line} 行 {column} 列"
+  },
+  "studio07Column": {
+    "message": "{n} 列目"
+  },
+  "studio07Choose": {
+    "message": "保持する行"
+  },
+  "studio07Apply": {
+    "message": "適用"
+  },
+  "studio07Cancel": {
+    "message": "キャンセル"
+  },
+  "studio07Prev": {
+    "message": "前へ"
+  },
+  "studio07Next": {
+    "message": "{key} 列の {n} 件を次の処理へ"
+  },
+  "studio07Forward": {
+    "message": "次へ"
+  },
+  "studio07After": {
+    "message": "適用後は {n} 行"
+  },
+  "studio07Conflict": {
+    "message": "{key} で重複削除 · 競合プレビュー · 未適用"
+  },
+  "studio07Warning": {
+    "message": "{key} = {value} の行は異なります。全 {n} 行を保持中。"
+  },
+  "studio07Hits": {
+    "message": "{n} 件一致"
+  },
+  "studio07Count": {
+    "message": "{n} 件"
+  },
+  "studio07Duplicates": {
+    "message": "重複 {n} 件（{value}）"
+  },
+  "studio07Stats": {
+    "message": "一致 {n} · 整列 {rows} 行 · 欠落 {missing} · 出力 {out} 行"
+  },
+  "studio07Zero": {
+    "message": "有効なパス。{n} 件中一致なし"
+  },
+  "studio07Valid": {
+    "message": "有効なパス · {n} 件一致"
+  },
+  "studio07Aligned": {
+    "message": "整列プレビュー（{n} 行）"
+  },
+  "studio07Result": {
+    "message": "元の順序で抽出"
+  },
+  "studio07Distinct": {
+    "message": "欠落・null・0 を区別"
+  },
+  "studio07CsvPreview": {
+    "message": "CSV 出力プレビュー"
+  },
+  "studio07Protected": {
+    "message": "数式保護 {n} 件"
+  },
+  "studio07Unprotected": {
+    "message": "未保護 {n} 件"
+  },
+  "studio07Advice": {
+    "message": "テキスト一括処理で A の順序を保った重複削除から SQL IN を作成できます。"
+  },
+  "studio07ToBatch": {
+    "message": "一括処理へ {n} 件 →"
+  },
+  "studio07Example": {
+    "message": "カンマ区切りプレビュー"
+  },
+  "studio07Export": {
+    "message": "CSV 出力（{n} 行）"
+  },
+  "studio07CopyTable": {
+    "message": "表をコピー"
+  },
+  "studio07CopyColumn": {
+    "message": "列をコピー（{n} 件）"
+  },
+  "studio07Replace": {
+    "message": "JSON 入力全体を置き換えますか？"
+  },
+  "studio07Continue": {
+    "message": "続行"
+  },
+  "studio07Order": {
+    "message": "元の行"
+  },
+  "studio07Absent": {
+    "message": "項目なし"
+  },
+  "studio11Local": {
+    "message": "例のみ生成 · 実行・送信しません"
+  },
+  "studio11Reveal": {
+    "message": "原文を10秒表示"
+  },
+  "studio11Hide": {
+    "message": "原文を隠す"
+  },
+  "studio11Undo": {
+    "message": "元に戻す"
+  },
+  "studio11Redo": {
+    "message": "やり直す"
+  },
+  "studio11Language": {
+    "message": "出力言語"
+  },
+  "studio11Safe": {
+    "message": "認証情報をマスク"
+  },
+  "studio11Wrap": {
+    "message": "結果を折り返す"
+  },
+  "studio11Source": {
+    "message": "cURL コマンド（既定でマスク）"
+  },
+  "studio11Clear": {
+    "message": "クリア"
+  },
+  "studio11Paste": {
+    "message": "cURL コマンドを1件貼り付けてください。解析前は非表示です"
+  },
+  "studio11Parsed": {
+    "message": "解析結果（編集可）"
+  },
+  "studio11Restore": {
+    "message": "解析値に戻す"
+  },
+  "studio11Generate": {
+    "message": "再生成"
+  },
+  "studio11Copy": {
+    "message": "例をコピー"
+  },
+  "studio11Send": {
+    "message": "マスク済みコードを整形"
+  },
+  "studio11Example": {
+    "message": "マスク済みの例"
+  },
+  "studio11Title": {
+    "message": "{name} の例（マスク済み）"
+  },
+  "studio11CopyName": {
+    "message": "{name} をコピー"
+  },
+  "studio11Detected": {
+    "message": "{method} を検出"
+  },
+  "studio11Pending": {
+    "message": "変更 {count} 件 · 要再生成"
+  },
+  "studio11Applied": {
+    "message": "変更 {count} 件を保持"
+  },
+  "studio11Hint": {
+    "message": "編集後に再生成してください。"
+  },
+  "studio11Queries": {
+    "message": "クエリ {count} 件"
+  },
+  "studio11Headers": {
+    "message": "ヘッダー"
+  },
+  "studio11HeaderCount": {
+    "message": "ヘッダー {count} 件"
+  },
+  "studio11Conflict": {
+    "message": "競合ごとに選択してください"
+  },
+  "studio11Stale": {
+    "message": "再生成してください"
+  },
+  "studio11Shared": {
+    "message": "✓ コピーと整形は同じマスク済みコードを使用"
+  },
+  "studio11Proceed": {
+    "message": "差異を確認して生成"
+  },
+  "studio11Copied": {
+    "message": "マスク済みの例をコピーしました"
+  },
+  "studio11Failed": {
+    "message": "失敗しました。再試行してください"
+  },
+  "studio11Original": {
+    "message": "元の値 {value}"
+  },
+  "studio11Part": {
+    "message": "区分"
+  },
+  "studio11Field": {
+    "message": "項目"
+  },
+  "studio11Value": {
+    "message": "値"
+  },
+  "studio11Load": {
+    "message": "さらに表示"
+  },
+  "studio11Method": {
+    "message": "メソッド（非対応の場合あり）"
+  },
+  "studio11Url": {
+    "message": "アドレス"
+  },
+  "studio11Params": {
+    "message": "クエリ"
+  },
+  "studio11Cookies": {
+    "message": "Cookie"
+  },
+  "studio11Json": {
+    "message": "JSON 本文"
+  },
+  "studio11Body": {
+    "message": "本文"
+  },
+  "studio11Data": {
+    "message": "フォーム"
+  },
+  "studio11Edit": {
+    "message": "編集"
+  },
+  "studio11Discard": {
+    "message": "コマンドと編集を消去しますか？"
+  },
+  "studio11Cancel": {
+    "message": "キャンセル"
+  },
+  "studio11Use": {
+    "message": "新しい値 {value} を使用"
+  },
+  "studio11Deleted": {
+    "message": "削除済み"
+  },
+  "studio11Keep": {
+    "message": "編集値 {value} を保持"
+  },
+  "studio11Compare": {
+    "message": "{index} 件目 {key} · 元 {old}、新 {fresh}、編集 {value}"
+  },
+  "studio11Shell": {
+    "message": "引用符、変数、ファイル、リダイレクトを確認してください。"
+  },
+  "studio11Invalid": {
+    "message": "コマンドと項目を確認してください。"
+  },
+  "studio11Loss": {
+    "message": "JSON の重複キー、精度損失、ルート null のため停止しました。"
+  },
+  "studio11JsonError": {
+    "message": "JSON が無効か上限超過です。"
+  },
+  "studio11Ambiguous": {
+    "message": "本文の形式が混在または不明です。"
+  },
+  "studio11Encoding": {
+    "message": "項目名、等号、パーセント符号化を確認してください。"
+  },
+  "studio11Confirm": {
+    "message": "未変換のオプションと本文の差異を確認してください。"
+  },
+  "studio11Address": {
+    "message": "ベース URL のみ入力し、クエリは別に編集してください。"
+  },
+  "studio11Limit": {
+    "message": "サイズまたは項目数が上限を超えました。"
+  },
+  "studio11Blocked": {
+    "message": "安全性を確認できないかツールが利用できないため出力を停止しました。"
+  },
+  "studio11CompressedFetch": {
+    "message": "--compressed はブラウザーが自動展開します。"
+  },
+  "studio11CompressedPython": {
+    "message": "--compressed は requests が対応形式を展開します。"
+  },
+  "studio11CompressedJava": {
+    "message": "--compressed は省略。Java で展開が必要です。"
+  },
+  "studio11Ignored": {
+    "message": "{arg} は省略。実行環境の既定値を確認してください。"
+  },
+  "studio11Unknown": {
+    "message": "位置 {arg} の不明なオプションと値を省略。メソッドや本文が変わる可能性があります。"
+  },
+  "studio11Removed": {
+    "message": "URL の認証情報、断片または機密パスを除去しました。"
+  },
+  "studio11JsonType": {
+    "message": "既定のフォーム形式を JSON に変更しました。"
+  },
+  "studio11Opaque": {
+    "message": "判別できない本文をすべてマスクしました。"
+  },
+  "studio11Multipart": {
+    "message": "テキストのみ。multipart の代わりに URL エンコード形式を使用します。"
+  },
+  "studio11Dict": {
+    "message": "{arg} は重複。全ペアを順に表示しますが Python dict は最後の値だけ保持します。"
+  },
+  "studio11Restricted": {
+    "message": "{arg} は実行環境が制御するため省略しました。"
+  },
+  "studio11NoBody": {
+    "message": "Fetch の GET・HEAD は本文を省略します。"
+  },
+  "studio11More": {
+    "message": "ほか {count} 件。オプションを減らしてください。"
+  },
+  "studio12Local": {
+    "message": "ローカル解析のみ・送信なし"
+  },
+  "studio12Empty": {
+    "message": "ログを貼り付けるか UTF-8 ファイルを読み込む（最大 100 MiB）"
+  },
+  "studio12Content": {
+    "message": "ログ内容"
+  },
+  "studio12Line": {
+    "message": "元の行"
+  },
+  "studio12Entry": {
+    "message": "項目"
+  },
+  "studio12Time": {
+    "message": "時刻"
+  },
+  "studio12Level": {
+    "message": "レベル"
+  },
+  "studio12Thread": {
+    "message": "スレッド"
+  },
+  "studio12Request": {
+    "message": "リクエスト ID"
+  },
+  "studio12Pick": {
+    "message": "元の行 {n} の選択を切り替え"
+  },
+  "studio12Around": {
+    "message": "[前後]"
+  },
+  "studio12Picked": {
+    "message": "[選択済み]"
+  },
+  "studio12Stack": {
+    "message": "スタック {n} 行（{range}）"
+  },
+  "studio12Include": {
+    "message": "スタックを含める"
+  },
+  "studio12Undo": {
+    "message": "元に戻す"
+  },
+  "studio12Redo": {
+    "message": "やり直す"
+  },
+  "studio12Clear": {
+    "message": "消去"
+  },
+  "studio12Stop": {
+    "message": "停止"
+  },
+  "studio12Retry": {
+    "message": "再検索"
+  },
+  "studio12Paste": {
+    "message": "ログを貼り付け"
+  },
+  "studio12Import": {
+    "message": "ファイルを読み込む"
+  },
+  "studio12All": {
+    "message": "すべて"
+  },
+  "studio12From": {
+    "message": "開始"
+  },
+  "studio12To": {
+    "message": "終了"
+  },
+  "studio12Prev": {
+    "message": "前の一致"
+  },
+  "studio12Next": {
+    "message": "次の一致"
+  },
+  "studio12ContextSize": {
+    "message": "前後の行数"
+  },
+  "studio12Search": {
+    "message": "キーワード / 正規表現"
+  },
+  "studio12Regex": {
+    "message": "正規表現"
+  },
+  "studio12Only": {
+    "message": "一致のみ"
+  },
+  "studio12Plain": {
+    "message": "テキスト"
+  },
+  "studio12Wrap": {
+    "message": "折り返す"
+  },
+  "studio12Context": {
+    "message": "前後を表示"
+  },
+  "studio12Collapse": {
+    "message": "前後を隠す"
+  },
+  "studio12Reset": {
+    "message": "選択解除"
+  },
+  "studio12Export": {
+    "message": "選択範囲を保存"
+  },
+  "studio12None": {
+    "message": "該当なし。条件を変更してください"
+  },
+  "studio12Waiting": {
+    "message": "入力待ち"
+  },
+  "studio12Syntax": {
+    "message": "正規表現を修正してください"
+  },
+  "studio12Timeout": {
+    "message": "時間切れです。範囲を絞ってください"
+  },
+  "studio12Stopped": {
+    "message": "停止しました。再検索してください"
+  },
+  "studio12Limit": {
+    "message": "上限を超えました。範囲を絞るかファイルを分けてください"
+  },
+  "studio12BadTime": {
+    "message": "HH:mm:ss で正しい範囲を入力してください"
+  },
+  "studio12Blank": {
+    "message": "本文のある行を選択してください"
+  },
+  "studio12Multiline": {
+    "message": "行内で一致する式を指定してください"
+  },
+  "studio12ReadError": {
+    "message": "ファイルと UTF-8 エンコードを確認してください"
+  },
+  "studio12Failed": {
+    "message": "失敗しました。原文は保持されています"
+  },
+  "studio12Working": {
+    "message": "索引作成・検索中…"
+  },
+  "studio12Window": {
+    "message": "候補行 {a}–{b} を検索中"
+  },
+  "studio12Range": {
+    "message": "元の行 {range} を選択中（{n} 行）"
+  },
+  "studio12Hint": {
+    "message": "行番号で選択。検索や展開で選択は変わりません"
+  },
+  "studio12Hidden": {
+    "message": "選択した {n} 行が非表示"
+  },
+  "studio12Copy": {
+    "message": "{n} 行をコピー"
+  },
+  "studio12Sql": {
+    "message": "SQL 復元へ（{n} 行） →"
+  },
+  "studio12Mask": {
+    "message": "マスキングへ（{n} 行） →"
+  },
+  "studio12Omitted": {
+    "message": "除外された行 {lines}"
+  },
+  "studio12Stats": {
+    "message": "{entries} 件・元の {lines} 行（スタック {stack} 行）"
+  },
+  "studio12Unknown": {
+    "message": "形式不明。原文を表示"
+  },
+  "studio12Hits": {
+    "message": "一致 {n} 件・元の行 {line}"
+  },
+  "studio12Return": {
+    "message": "戻ると条件と選択を復元"
+  },
+  "studio12Progress": {
+    "message": "索引作成中 {n}%"
+  },
+  "studio12Replace": {
+    "message": "ログを置換"
+  },
+  "studio12Guard": {
+    "message": "{name} の全 {n} 行と選択が削除されます。"
+  },
+  "studio12Load": {
+    "message": "ログを表示"
+  },
+  "studio12Continue": {
+    "message": "非表示行を含める"
+  },
+  "studio12CopyError": {
+    "message": "コピー失敗。選択範囲を保存してください"
+  },
+  "studio12Part": {
+    "message": "長い行 {a}–{b} / {n}"
+  },
+  "studio21Preserved": {
+    "message": "編集内容を保持しました"
+  },
+  "studio21Finished": {
+    "message": "認識と修正が完了しました"
+  },
+  "studio21Recognized": {
+    "message": "認識完了。内容を確認してください"
+  },
+  "studio21RegionLines": {
+    "message": "選択範囲 · {n} 行"
+  },
+  "studio21Editable": {
+    "message": "編集可能な認識結果"
+  },
+  "studio21LayoutTitle": {
+    "message": "認識結果（{layout} · 編集可能）"
+  },
+  "studio21SelectionCount": {
+    "message": "{n} 文字を選択中"
+  },
+  "studio21SelectionScope": {
+    "message": "書き出しと送信は選択部分のみです"
+  },
+  "studio21Sync": {
+    "message": "コピーと挿入プレビューに編集が反映されます"
+  },
+  "studio21LimitedDiff": {
+    "message": "変更が多いか文書が長いため、一部の差分は非表示です。元の認識結果と比較してください。"
+  },
+  "studio21Letter": {
+    "message": "英字 {c}"
+  },
+  "studio21Digit": {
+    "message": "数字 {c}"
+  },
+  "studio21StoppedImage": {
+    "message": "画像と選択範囲を保持しました"
+  },
+  "studio21SourceTitle": {
+    "message": "画像の文字認識（OCR）"
+  },
+  "studio21CompactTitle": {
+    "message": "画像の文字認識"
+  },
+  "studio13Source": {
+    "message": "ログの抜粋"
+  },
+  "studio13Hint": {
+    "message": "MyBatis の Preparing と Parameters を貼り付けます。対応が不明な行は個別に表示します。"
+  },
+  "studio13Undo": {
+    "message": "元に戻す"
+  },
+  "studio13Redo": {
+    "message": "やり直す"
+  },
+  "studio13Clear": {
+    "message": "クリア"
+  },
+  "studio13Download": {
+    "message": "原文を保存"
+  },
+  "studio13Paste": {
+    "message": "混在ログを貼り付け"
+  },
+  "studio13PasteHint": {
+    "message": "ログ欄に Ctrl+V または ⌘V で貼り付けてください"
+  },
+  "studio13Import": {
+    "message": ".log を読み込む"
+  },
+  "studio13Stop": {
+    "message": "停止"
+  },
+  "studio13Retry": {
+    "message": "再試行"
+  },
+  "studio13Other": {
+    "message": "別のログから開始"
+  },
+  "studio13CopyAll": {
+    "message": "復元済み {n} 件をコピー"
+  },
+  "studio13Export": {
+    "message": "復元済み {n} 件を保存"
+  },
+  "studio13ExportBoth": {
+    "message": "要確認を含めて {n} 件保存"
+  },
+  "studio13Local": {
+    "message": "確認専用 · DB 接続なし"
+  },
+  "studio13Scope": {
+    "message": "要確認 {pending} 件をコメントで含める。復元済み {n} 件は常に含みます"
+  },
+  "studio13Review": {
+    "message": "要確認"
+  },
+  "studio13Copied": {
+    "message": "コピーしました"
+  },
+  "studio13CopyError": {
+    "message": "選択中のテキストを手動でコピーしてください"
+  },
+  "studio13Working": {
+    "message": "解析中…"
+  },
+  "studio13Empty": {
+    "message": "ログを貼り付けるか読み込んでください"
+  },
+  "studio13Stopped": {
+    "message": "停止しました。原文を保持しています"
+  },
+  "studio13Timeout": {
+    "message": "時間切れです。分割してください"
+  },
+  "studio13Limit": {
+    "message": "上限を超えました。分割してください"
+  },
+  "studio13Status": {
+    "message": "復元済み {n} 件 · 要確認 {pending} 件"
+  },
+  "studio13Origin": {
+    "message": "ログビューアー · 元の行 {range}（計 {n} 行）"
+  },
+  "studio13Replace": {
+    "message": "「{name}」でログ全 {n} 行を置き換えます。先に原文を保存できます。"
+  },
+  "studio13Read": {
+    "message": "空でない UTF-8 の .log ファイルを選択してください"
+  },
+  "studio13Failed": {
+    "message": "操作に失敗しました。再試行してください"
+  },
+  "studio13Line": {
+    "message": "元の行 {n}"
+  },
+  "studio13Filter": {
+    "message": "同じスレッドのみ"
+  },
+  "studio13Need": {
+    "message": "必要な引数 {n} 件"
+  },
+  "studio13Confirm": {
+    "message": "対応を確定"
+  },
+  "studio13Cancel": {
+    "message": "未確定のままキャンセル"
+  },
+  "studio13None": {
+    "message": "該当する記録なし"
+  },
+  "studio13More": {
+    "message": "さらに表示"
+  },
+  "studio13Conflict": {
+    "message": "リクエスト、スレッドまたは文が不一致"
+  },
+  "studio13Recommended": {
+    "message": "同一スレッドの候補"
+  },
+  "studio13Candidate": {
+    "message": "候補"
+  },
+  "studio13Count": {
+    "message": "引数 {n} 件"
+  },
+  "studio13Caution": {
+    "message": "元の行、リクエスト、スレッドを確認し、不明な場合はキャンセルしてください。"
+  },
+  "studio13Manual": {
+    "message": "手動で対応済み"
+  },
+  "studio13Success": {
+    "message": "対応済み"
+  },
+  "studio13Ratio": {
+    "message": "{n} / {total} 置換済み"
+  },
+  "studio13CopyReview": {
+    "message": "要確認のみコピー"
+  },
+  "studio13CopyOne": {
+    "message": "SQL をコピー"
+  },
+  "studio13Send": {
+    "message": "コード整形へ →"
+  },
+  "studio13Locate": {
+    "message": "元の行へ"
+  },
+  "studio13Unlink": {
+    "message": "対応を解除"
+  },
+  "studio13Unused": {
+    "message": "未使用の引数"
+  },
+  "studio13Position": {
+    "message": "{n} 番目の ? → "
+  },
+  "studio13Offset": {
+    "message": "テンプレートの列 {n}（UTF-16）"
+  },
+  "studio13Syntax": {
+    "message": "空の SQL または引用符やコメントが未完了"
+  },
+  "studio13Unpaired": {
+    "message": "未対応のテンプレート"
+  },
+  "studio13Unsafe": {
+    "message": "型、エスケープ、区切りを確認"
+  },
+  "studio13Ambiguous": {
+    "message": "引数の区切りを確認"
+  },
+  "studio13Missing": {
+    "message": "引数が {n} 件不足"
+  },
+  "studio13Extra": {
+    "message": "引数が {n} 件超過。区切りを確認"
+  },
+  "studio13Orphan": {
+    "message": "未対応の引数"
+  },
+  "studio13Corrected": {
+    "message": "修正済み引数を表示"
+  },
+  "studio13Correct": {
+    "message": "引数を修正"
+  },
+  "studio13Explain": {
+    "message": "型付きの値または null を 1 行に 1 件入力。行内のカンマは値の一部です。原文は変更しません。"
+  },
+  "studio13Apply": {
+    "message": "修正を確定"
+  },
+  "studio13Discard": {
+    "message": "修正を取消"
+  },
+  "studio13Revert": {
+    "message": "元の引数に戻す"
+  },
+  "studio14Show": {
+    "message": "原文を30秒表示"
+  },
+  "studio14Hide": {
+    "message": "原文を隠す"
+  },
+  "studio14Local": {
+    "message": "端末内のみ · コピーと保存の確認は共通"
+  },
+  "studio14Source": {
+    "message": "原文"
+  },
+  "studio14Result": {
+    "message": "処理結果"
+  },
+  "studio14Hits": {
+    "message": "検出箇所"
+  },
+  "studio14Panels": {
+    "message": "表示欄"
+  },
+  "studio14Rules": {
+    "message": "ルール"
+  },
+  "studio14Format": {
+    "message": "入力形式"
+  },
+  "studio14Text": {
+    "message": "テキスト"
+  },
+  "studio14Log": {
+    "message": "ログ"
+  },
+  "studio14Json": {
+    "message": "JSON"
+  },
+  "studio14Csv": {
+    "message": "CSV"
+  },
+  "studio14Tsv": {
+    "message": "TSV"
+  },
+  "studio14Request": {
+    "message": "HTTP リクエスト"
+  },
+  "studio14Email": {
+    "message": "メール"
+  },
+  "studio14Phone": {
+    "message": "電話番号"
+  },
+  "studio14Cookie": {
+    "message": "Cookie"
+  },
+  "studio14Token": {
+    "message": "トークン"
+  },
+  "studio14Card": {
+    "message": "身分証・カード"
+  },
+  "studio14Custom": {
+    "message": "フィールド・カスタム"
+  },
+  "studio14Field": {
+    "message": "フィールド"
+  },
+  "studio14Fields": {
+    "message": "項目名・JSON パス（カンマ区切り）"
+  },
+  "studio14Pattern": {
+    "message": "正規表現"
+  },
+  "studio14Substitute": {
+    "message": "項目と正規表現の置換値"
+  },
+  "studio14Strategy": {
+    "message": "方式"
+  },
+  "studio14Partial": {
+    "message": "一部を隠す"
+  },
+  "studio14Alias": {
+    "message": "同値に同じ別名"
+  },
+  "studio14Whole": {
+    "message": "値全体"
+  },
+  "studio14AliasHint": {
+    "message": "メールと身分証は別名、電話は一部、認証情報は全体を置換します。"
+  },
+  "studio14Protect": {
+    "message": "数式を防止"
+  },
+  "studio14Protected": {
+    "message": "数式リスク {n} 件を保護"
+  },
+  "studio14Unsafe": {
+    "message": "未保護の {n} セルで数式実行の危険"
+  },
+  "studio14Edit": {
+    "message": "原文を編集"
+  },
+  "studio14Undo": {
+    "message": "元に戻す"
+  },
+  "studio14Redo": {
+    "message": "やり直す"
+  },
+  "studio14Clear": {
+    "message": "消去"
+  },
+  "studio14ClearHint": {
+    "message": "原文と例外を消去します。確認済みの結果のみ保存できます。"
+  },
+  "studio14Paste": {
+    "message": "貼り付けるか原文の編集を選択"
+  },
+  "studio14Run": {
+    "message": "再実行"
+  },
+  "studio14Stop": {
+    "message": "停止"
+  },
+  "studio14View": {
+    "message": "結果を表示"
+  },
+  "studio14Review": {
+    "message": "{lines} 行・検出 {hits} 件・例外 {count} 件を確認済み"
+  },
+  "studio14Download": {
+    "message": "保存 (.{ext})"
+  },
+  "studio14Copy": {
+    "message": "処理済み {lines} 行をコピー"
+  },
+  "studio14Risk": {
+    "message": "{rows} 行の {count} 件は原文のまま出力。再確認してください。"
+  },
+  "studio14Warning": {
+    "message": "見落としを確認し、変更後は再確認してください。"
+  },
+  "studio14None": {
+    "message": "検出なし。見落としを確認してください。"
+  },
+  "studio14Conflict": {
+    "message": "重複範囲を統合しました。要確認"
+  },
+  "studio14Type": {
+    "message": "一部の値は文字列に変わります"
+  },
+  "studio14Locked": {
+    "message": "コピー・保存前に確認してください。"
+  },
+  "studio14Saved": {
+    "message": "{lines} 行を保存中、原文 {count} 件。"
+  },
+  "studio14Copied": {
+    "message": "{lines} 行をコピー、原文 {count} 件。"
+  },
+  "studio14Failed": {
+    "message": "操作失敗。再試行してください。"
+  },
+  "studio14Visible": {
+    "message": "一時表示"
+  },
+  "studio14Hidden": {
+    "message": "原文は非表示"
+  },
+  "studio14Kept": {
+    "message": "原文を保持"
+  },
+  "studio14Counts": {
+    "message": "検出 {hits} 件・例外 {count} 件"
+  },
+  "studio14Line": {
+    "message": "元の行 {n}"
+  },
+  "studio14Cancel": {
+    "message": "例外を解除"
+  },
+  "studio14Keep": {
+    "message": "{n} 行のこの箇所のみ保持"
+  },
+  "studio14All": {
+    "message": "全 {n} 件を保持"
+  },
+  "studio14Reset": {
+    "message": "例外をクリア"
+  },
+  "studio14Trace": {
+    "message": "追跡 ID を保持 {id}"
+  },
+  "studio14More": {
+    "message": "続きを表示"
+  },
+  "studio14Limit": {
+    "message": "上限超過。範囲を縮小してください。"
+  },
+  "studio14RegexError": {
+    "message": "パターン、空一致、置換値を確認"
+  },
+  "studio14Timeout": {
+    "message": "時間切れ。範囲を縮小してください。"
+  },
+  "studio14Stopped": {
+    "message": "停止しました。再実行できます。"
+  },
+  "studio14Invalid": {
+    "message": "原文と形式を確認してください。"
+  },
+  "studio14Summary": {
+    "message": "{lines} 行・例外 {count} 件"
+  },
+  "studio14Origin": {
+    "message": "ログから {range} 行（計 {lines} 行）"
+  },
+  "studio14Working": {
+    "message": "端末内で処理中…"
+  },
+  "studio14Position": {
+    "message": "元の行"
+  },
+  "studio14Original": {
+    "message": "元の値"
+  },
+  "studio14Expected": {
+    "message": "出力"
+  },
+  "studio14Action": {
+    "message": "操作"
+  },
+  "studio14ValidJson": {
+    "message": "JSON 検証済み"
+  },
+  "studio17Title": {
+    "message": "ページの目次"
+  },
+  "studio17Open": {
+    "message": "元のページを選択"
+  },
+  "studio17Intro": {
+    "message": "元のページで確認すると目次が開きます。検索や移動ではページを変更せず、読む操作で該当の節だけを抽出します。"
+  },
+  "studio17Waiting": {
+    "message": "元のページで操作してください"
+  },
+  "studio17Unavailable": {
+    "message": "リーダーモードは利用できません"
+  },
+  "studio17Cancel": {
+    "message": "キャンセル"
+  },
+  "studio17Refresh": {
+    "message": "再検出"
+  },
+  "studio17Back": {
+    "message": "前の位置へ"
+  },
+  "studio17Close": {
+    "message": "閉じる"
+  },
+  "studio17Hide": {
+    "message": "目次を閉じる"
+  },
+  "studio17Search": {
+    "message": "節を検索"
+  },
+  "studio17Clear": {
+    "message": "検索をクリア"
+  },
+  "studio17Hint": {
+    "message": "閉じると元のページ幅と閲覧位置に戻ります"
+  },
+  "studio17Matches": {
+    "message": "件一致"
+  },
+  "studio17Hit": {
+    "message": "一致"
+  },
+  "studio17Current": {
+    "message": "閲覧中"
+  },
+  "studio17Selected": {
+    "message": "選択中"
+  },
+  "studio17CopyLink": {
+    "message": "リンクをコピー"
+  },
+  "studio17NoAnchor": {
+    "message": "アンカーなし"
+  },
+  "studio17Local": {
+    "message": "「{name}」にはページ内で移動できますが、共有できるリンクがありません。"
+  },
+  "studio17Read": {
+    "message": "選択した節「{name}」を読む"
+  },
+  "studio17Continue": {
+    "message": "現在の位置から読む"
+  },
+  "studio17Copy": {
+    "message": "目次をコピー"
+  },
+  "studio17Copied": {
+    "message": "コピーしました"
+  },
+  "studio17Failed": {
+    "message": "コピーできません。クリップボードの権限を確認してください"
+  },
+  "studio17Empty": {
+    "message": "見出しが見つかりません"
+  },
+  "studio17Changed": {
+    "message": "ページが更新されました。再検出してください"
+  },
+  "studio17Limit": {
+    "message": "上限に達したため先頭の見出し {name} 件を表示しています"
+  },
+  "studio17Fallback": {
+    "message": "元の位置が変わったため、近い位置への復帰を試みました"
+  },
+  "studio17Toggle": {
+    "message": "「{name}」の展開と折りたたみ"
+  },
+  "studio20Import": {
+    "message": "画像を追加・貼り付け"
+  },
+  "studio20Privacy": {
+    "message": "端末内で処理・送信なし"
+  },
+  "studio20Drop": {
+    "message": "PNG・JPEG・WebP をドロップまたは貼り付け"
+  },
+  "studio20Queue": {
+    "message": "処理待ち一覧"
+  },
+  "studio20Original": {
+    "message": "元画像"
+  },
+  "studio20Preview": {
+    "message": "プレビュー"
+  },
+  "studio20Compare": {
+    "message": "ドラッグで比較・Shift + 矢印で移動"
+  },
+  "studio20Reset": {
+    "message": "リセット"
+  },
+  "studio20Page": {
+    "message": "ページの画像"
+  },
+  "studio20Capture": {
+    "message": "ページのスクリーンショット"
+  },
+  "studio20Local": {
+    "message": "ローカル画像"
+  },
+  "studio20Undo": {
+    "message": "元に戻す"
+  },
+  "studio20Redo": {
+    "message": "やり直す"
+  },
+  "studio20Include": {
+    "message": "一括保存に含める"
+  },
+  "studio20Clear": {
+    "message": "すべて消去"
+  },
+  "studio20Remove": {
+    "message": "削除"
+  },
+  "studio20Discard": {
+    "message": "すべての画像と結果を消去しますか？"
+  },
+  "studio20Params": {
+    "message": "画像 {n} の設定"
+  },
+  "studio20Only": {
+    "message": "この画像のみ"
+  },
+  "studio20Batch": {
+    "message": "一括適用"
+  },
+  "studio20Format": {
+    "message": "出力形式"
+  },
+  "studio20Quality": {
+    "message": "圧縮品質"
+  },
+  "studio20Locked": {
+    "message": "比率固定"
+  },
+  "studio20Unlocked": {
+    "message": "比率自由"
+  },
+  "studio20width": {
+    "message": "幅"
+  },
+  "studio20height": {
+    "message": "高さ"
+  },
+  "studio20Size": {
+    "message": "サイズ変更"
+  },
+  "studio20Expand": {
+    "message": "設定を表示"
+  },
+  "studio20Collapse": {
+    "message": "設定を隠す"
+  },
+  "studio20Fill": {
+    "message": "透明部分の塗りつぶし"
+  },
+  "studio20white": {
+    "message": "白背景"
+  },
+  "studio20black": {
+    "message": "黒背景"
+  },
+  "studio20Custom": {
+    "message": "色を指定"
+  },
+  "studio20AlphaNote": {
+    "message": "JPEG は透明に非対応です。この画像のみ {color} で塗りつぶします。"
+  },
+  "studio20Transparent": {
+    "message": "WebP で透明を維持"
+  },
+  "studio20Cancel": {
+    "message": "キャンセル"
+  },
+  "studio20Confirm": {
+    "message": "{color} で確定"
+  },
+  "studio20Increase": {
+    "message": "増加量"
+  },
+  "studio20Keep": {
+    "message": "元画像を保持"
+  },
+  "studio20Stop": {
+    "message": "停止"
+  },
+  "studio20Retry": {
+    "message": "再試行"
+  },
+  "studio20Pending": {
+    "message": "画像 {n} を確認"
+  },
+  "studio20Download": {
+    "message": "この画像を保存"
+  },
+  "studio20All": {
+    "message": "全 {n} 枚を保存"
+  },
+  "studio20ReadyCount": {
+    "message": "準備済み {n} 枚を保存"
+  },
+  "studio20Receiving": {
+    "message": "ページの許可待ち"
+  },
+  "studio20Append": {
+    "message": "この一覧に追加"
+  },
+  "studio20Saved": {
+    "message": "削減量"
+  },
+  "studio20Check": {
+    "message": "共有前にマスクを確認"
+  },
+  "studio20Limit": {
+    "message": "上限を超えました。縮小または分割してください。"
+  },
+  "studio20Invalid": {
+    "message": "画像を処理できません。再試行または削除してください。"
+  },
+  "studio20Waiting": {
+    "message": "待機中"
+  },
+  "studio20Decoding": {
+    "message": "読み込み中"
+  },
+  "studio20Encoding": {
+    "message": "変換中"
+  },
+  "studio20Alpha": {
+    "message": "背景色を確認"
+  },
+  "studio20Failed": {
+    "message": "処理失敗"
+  },
+  "studio20Stopped": {
+    "message": "停止済み"
+  },
+  "studio20Unsupported": {
+    "message": "静止 PNG・JPEG・WebP を使用してください。"
+  },
+  "studio20Animated": {
+    "message": "アニメーションは非対応です"
+  },
+  "studio20Unavailable": {
+    "message": "処理できません。再試行してください。"
+  },
+  "studio20larger": {
+    "message": "サイズ増加"
+  },
+  "studio20ready": {
+    "message": "準備完了"
+  },
+  "studio20List": {
+    "message": "ZIP の内容を確認"
+  },
+  "studio20Zip": {
+    "message": "ZIP を保存"
+  },
+  "studio20Expired": {
+    "message": "画像が届いていないか無効です。再送または手動で追加してください。"
+  },
+  "studio03Clean": {
+    "message": "空白・空項目を削除"
+  },
+  "studio03Affix": {
+    "message": "接頭辞・接尾辞 / 引用符"
+  },
+  "studio03Substitute": {
+    "message": "置換"
+  },
+  "studio03Options": {
+    "message": "その他の設定"
+  },
+  "studio03AfterUnique": {
+    "message": "重複削除後 {n} 件"
+  },
+  "studio03UniqueA": {
+    "message": "A 重複削除"
+  },
+  "studio03CopyCount": {
+    "message": "番号リストをコピー（{n} 件）"
+  },
+  "studio03CopyItems": {
+    "message": "番号リストをコピー（{n} 件）"
+  },
+  "studio03CopyIN": {
+    "message": "SQL IN 句をコピー"
+  },
+  "studio03Based": {
+    "message": "SQL IN 句（{op}・{n} 件）"
+  },
+  "studio03Output": {
+    "message": "現在の出力：{op}（{n} 件）"
+  },
+  "studio03CurrentResult": {
+    "message": "現在の結果：{op}（{n} 件）"
+  },
+  "studio03CustomTitle": {
+    "message": "テキスト一括処理 · 区切り、絞り込み、SQL エスケープ"
+  },
+  "studio03OriginalA": {
+    "message": "元の入力（リスト A）"
+  },
+  "studio03SplitBy": {
+    "message": "{sep} で分割"
+  },
+  "studio03EmptyCount": {
+    "message": "空項目 {n} 件"
+  },
+  "studio03DropCount": {
+    "message": "空項目を {n} 件削除"
+  },
+  "studio03RepeatExample": {
+    "message": "{value} の重複を削除（{i} 番目を保持）"
+  },
+  "studio03Step": {
+    "message": "手順"
+  },
+  "studio03Total": {
+    "message": "結果件数"
+  },
+  "studio03Change": {
+    "message": "変更内容"
+  },
+  "studio03Remaining": {
+    "message": "残り {n} 件"
+  },
+  "studio03PreviewSQL": {
+    "message": "SQL IN 条件のプレビュー"
+  },
+  "studio03Numeric": {
+    "message": "数値（先頭のゼロを削除）"
+  },
+  "studio03Strings": {
+    "message": "文字列（先頭のゼロを保持・引用符をエスケープ）"
+  },
+  "studio03ZeroExample": {
+    "message": "{value} の先頭の {zeros} を保持します。"
+  },
+  "studio03QuoteExample": {
+    "message": "{value} の単一引用符を二重にします（{escaped}）。"
+  },
+  "studio03Identifiers": {
+    "message": "現在の番号リスト"
+  },
+  "studio03CopyHint": {
+    "message": "番号リストと SQL IN 句は個別にコピー"
+  },
+  "studio03Blank": {
+    "message": "空欄で全件"
+  },
+  "studio03Wrap": {
+    "message": "折り返す"
+  },
+  "studio11NoteSummary": {
+    "message": "{name} のパラメーターに関する注意（{count} 件）："
+  },
+  "studio11EditMethod": {
+    "message": "リクエストメソッドを編集"
+  },
+  "studio18Recapture": {
+    "message": "再撮影"
+  },
+  "studio18Return": {
+    "message": "前の画面に戻る"
+  },
+  "studio18ReviewCopy": {
+    "message": "画像のコピーを1枚渡します"
+  },
+  "studio18SaveRows": {
+    "message": "{start}～{end} 行を保存"
+  },
+  "studio18SavedRows": {
+    "message": "{start}～{end} 行のダウンロードを開始しました"
+  },
+  "studio18Finished": {
+    "message": "全 {total} ピクセル行の末尾に到達しました。現在の画像は最後の区間のみです。"
+  },
+  "studio18Limited": {
+    "message": "ページの制限により連続撮影を停止しました。"
+  },
+  "studio18Changed": {
+    "message": "取得元または画像の連続性を確認できないため、結合を停止しました。"
+  },
+  "studio18Interrupted": {
+    "message": "ページ全体の撮影が中断されました。"
+  },
+  "studio18SegmentLimit": {
+    "message": "1回の撮影上限に達しました。"
+  },
+  "studio18Local": {
+    "message": "ローカル画像"
+  },
+  "studio18SendOcr": {
+    "message": "文字認識に渡す"
+  },
+  "studio18SendCompress": {
+    "message": "画像圧縮に渡す"
+  },
+  "studio18Segment": {
+    "message": "ページの {start}～{end} 行"
+  },
+  "studio12ClearField": {
+    "message": "{field}の絞り込みを解除"
+  },
+  "studio12Excluded": {
+    "message": "{filters}の不一致で {id} の {n} 行を除外"
+  },
+  "studio12FixedRange": {
+    "message": "前後の表示で選択範囲は変わりません"
+  },
+  "studio12PairOnly": {
+    "message": "SQL テンプレートと引数のみ。メールアドレスとスタックを含みません"
+  },
+  "studio12SqlPreview": {
+    "message": "SQL ログ復元に送信"
+  },
+  "studio12MaskPreview": {
+    "message": "データマスキングに元の行を送信"
+  },
+  "studio12Emails": {
+    "message": "メールアドレス候補 {n} 件"
+  },
+  "studio12PairTarget": {
+    "message": "この SQL テンプレートと引数だけを送信します"
+  },
+  "studio12RawTarget": {
+    "message": "元の時刻、レベル、スレッド、リクエスト ID、クラス名を保持"
+  },
+  "studio12LineCount": {
+    "message": "全 {n} 行"
+  },
+  "studio06Import": {
+    "message": "{s} に読み込む"
+  },
+  "studio06Copy": {
+    "message": "差分をコピー（{n} 件）"
+  },
+  "studio06Export": {
+    "message": "レポートを書き出す"
+  },
+  "studio06Match": {
+    "message": "配列の照合"
+  },
+  "studio06Position": {
+    "message": "位置順"
+  },
+  "studio06Field": {
+    "message": "フィールド別"
+  },
+  "studio06Key": {
+    "message": "照合キー"
+  },
+  "studio06Order": {
+    "message": "キー順と書式を無視"
+  },
+  "studio06Only": {
+    "message": "差分のみ"
+  },
+  "studio06Ignore": {
+    "message": "除外パス"
+  },
+  "studio06Paths": {
+    "message": "各行に JSONPath を指定"
+  },
+  "studio06Run": {
+    "message": "比較"
+  },
+  "studio06Stop": {
+    "message": "停止"
+  },
+  "studio06A": {
+    "message": "旧応答（A）"
+  },
+  "studio06B": {
+    "message": "新応答（B）"
+  },
+  "studio06Clear": {
+    "message": "消去"
+  },
+  "studio06Save": {
+    "message": "原文を保存"
+  },
+  "studio06Undo": {
+    "message": "元に戻す"
+  },
+  "studio06Redo": {
+    "message": "やり直す"
+  },
+  "studio06Title": {
+    "message": "構造の差分"
+  },
+  "studio06Distinguish": {
+    "message": "欠落 ≠ null ≠ \"\"（型と値は別集計）"
+  },
+  "studio06Kind": {
+    "message": "変更種別"
+  },
+  "studio06Path": {
+    "message": "論理パス"
+  },
+  "studio06Old": {
+    "message": "旧値 A"
+  },
+  "studio06New": {
+    "message": "新値 B"
+  },
+  "studio06Value": {
+    "message": "値変更"
+  },
+  "studio06Type": {
+    "message": "型変更"
+  },
+  "studio06Added": {
+    "message": "追加"
+  },
+  "studio06Removed": {
+    "message": "削除"
+  },
+  "studio06Same": {
+    "message": "一致"
+  },
+  "studio06Empty": {
+    "message": "文字列（空）"
+  },
+  "studio06Absent": {
+    "message": "フィールドなし"
+  },
+  "studio06Fold": {
+    "message": "変更なし {n} 件を折り畳み"
+  },
+  "studio06Expand": {
+    "message": "全フィールドを表示"
+  },
+  "studio06Moved": {
+    "message": "順序変更"
+  },
+  "studio06Review": {
+    "message": "要確認 · {g} 組、{n} 件"
+  },
+  "studio06Duplicate": {
+    "message": "照合キー重複"
+  },
+  "studio06Missing": {
+    "message": "照合キーなし"
+  },
+  "studio06Invalid": {
+    "message": "照合キーが非スカラー"
+  },
+  "studio06Reference": {
+    "message": "参照のみ"
+  },
+  "studio06Ready": {
+    "message": "比較完了"
+  },
+  "studio06Waiting": {
+    "message": "両側に JSON を入力"
+  },
+  "studio06Running": {
+    "message": "比較中…"
+  },
+  "studio06Manual": {
+    "message": "比較を開始してください"
+  },
+  "studio06Large": {
+    "message": "合計が 5 MiB を超えます。続行しますか？"
+  },
+  "studio06Stopped": {
+    "message": "停止しました。再比較できます"
+  },
+  "studio06Timeout": {
+    "message": "時間切れ。入力を減らしてください"
+  },
+  "studio06Limit": {
+    "message": "上限超過。入力を分割してください"
+  },
+  "studio06BadPath": {
+    "message": "除外パスを確認してください"
+  },
+  "studio06BadKey": {
+    "message": "照合キーを入力し、除外しないでください"
+  },
+  "studio06Stale": {
+    "message": "以前の結果は無効です"
+  },
+  "studio06Error": {
+    "message": "{line} 行 {column} 列の JSON が不正です"
+  },
+  "studio06Comma": {
+    "message": "次のオブジェクトの前、{n} 行目の } の後にカンマが必要です"
+  },
+  "studio06Locate": {
+    "message": "{n} 行目へ"
+  },
+  "studio06Repeated": {
+    "message": "オブジェクトキー重複"
+  },
+  "studio06Replace": {
+    "message": "{s} の内容をすべて置き換えますか？{file}"
+  },
+  "studio06Failed": {
+    "message": "操作失敗。原文は保持されました"
+  },
+  "studio06Changed": {
+    "message": "入力が変わりました。再試行してください"
+  },
+  "studio06Copied": {
+    "message": "コピーしました"
+  },
+  "studio06CopyFailed": {
+    "message": "コピー失敗。書き出してください"
+  },
+  "studio06More": {
+    "message": "さらに表示"
+  },
+  "studio06Csv": {
+    "message": "確定差分 CSV"
+  },
+  "studio06Protected": {
+    "message": "CSV の保護済みセル {n} 件"
+  },
+  "studio06String": {
+    "message": "文字列"
+  },
+  "studio06Number": {
+    "message": "数値"
+  },
+  "studio06Boolean": {
+    "message": "真偽値"
+  },
+  "studio06Object": {
+    "message": "オブジェクト"
+  },
+  "studio06Array": {
+    "message": "配列"
+  },
+  "studio05Linux": {
+    "message": "Linux 5 項目"
+  },
+  "studio05Quartz": {
+    "message": "Quartz 6/7 項目"
+  },
+  "studio05Dialect": {
+    "message": "Cron 方言"
+  },
+  "studio05Note": {
+    "message": "実行時刻の予測のみ。タスクは作成しません。"
+  },
+  "studio05Expression": {
+    "message": "Cron 式"
+  },
+  "studio05Copy": {
+    "message": "式をコピー"
+  },
+  "studio05Clear": {
+    "message": "クリア"
+  },
+  "studio05Confirm": {
+    "message": "シミュレーション設定を残して式を消去しますか？"
+  },
+  "studio05Undo": {
+    "message": "元に戻す"
+  },
+  "studio05Redo": {
+    "message": "やり直す"
+  },
+  "studio05Second": {
+    "message": "秒"
+  },
+  "studio05Minute": {
+    "message": "分"
+  },
+  "studio05Hour": {
+    "message": "時"
+  },
+  "studio05Day": {
+    "message": "日"
+  },
+  "studio05Month": {
+    "message": "月"
+  },
+  "studio05Week": {
+    "message": "曜日"
+  },
+  "studio05Year": {
+    "message": "年"
+  },
+  "studio05Every": {
+    "message": "毎{field}"
+  },
+  "studio05Daily": {
+    "message": "毎日"
+  },
+  "studio05Monthly": {
+    "message": "毎月"
+  },
+  "studio05Ignore": {
+    "message": "指定なし"
+  },
+  "studio05Workdays": {
+    "message": "月曜から金曜"
+  },
+  "studio05Run": {
+    "message": "{days} {time} に実行（{zone}）"
+  },
+  "studio05Value": {
+    "message": "{field}は {value}"
+  },
+  "studio05Or": {
+    "message": "または"
+  },
+  "studio05AtMinute": {
+    "message": "{value} 分"
+  },
+  "studio05AtHour": {
+    "message": "{value} 時"
+  },
+  "studio05Last": {
+    "message": "月末の {n} 日前"
+  },
+  "studio05End": {
+    "message": "月末"
+  },
+  "studio05LastWork": {
+    "message": "月末の {n} 日前に最も近い平日"
+  },
+  "studio05Near": {
+    "message": "{n} 日に最も近い平日"
+  },
+  "studio05Final": {
+    "message": "毎月最後の{day}"
+  },
+  "studio05Nth": {
+    "message": "毎月第 {n} {day}"
+  },
+  "studio05Settings": {
+    "message": "条件とシミュレーション"
+  },
+  "studio05Days": {
+    "message": "実行曜日"
+  },
+  "studio05Time": {
+    "message": "実行時刻"
+  },
+  "studio05Zone": {
+    "message": "タイムゾーン"
+  },
+  "studio05Start": {
+    "message": "起算日時"
+  },
+  "studio05Offset": {
+    "message": "開始時のオフセットを選択"
+  },
+  "studio05Count": {
+    "message": "予測回数"
+  },
+  "studio05Next": {
+    "message": "次の {count} 回の実行時刻"
+  },
+  "studio05After": {
+    "message": "約 {n} 日後"
+  },
+  "studio05First": {
+    "message": "次回"
+  },
+  "studio05Past": {
+    "message": "{day} {time} を過ぎたため、次は{next}（{date}）です。"
+  },
+  "studio05Policy": {
+    "message": "起点より後のみ。欠落時刻は飛ばし、重複は別々に表示します。実際の動作はスケジューラによります。"
+  },
+  "studio05Valid": {
+    "message": "✓ 有効な式（{dialect}）"
+  },
+  "studio05Empty": {
+    "message": "式を入力するか条件を設定してください"
+  },
+  "studio05Invalid": {
+    "message": "{field}が無効です。構文と範囲 {range} を確認してください。"
+  },
+  "studio05NeedLinux": {
+    "message": "{count} 項目です。Linux は 5 項目、Quartz は先頭が秒で第 7 項目が年です。"
+  },
+  "studio05NeedQuartz": {
+    "message": "{count} 項目です。Quartz は先頭が秒、年は任意の 6〜7 項目です。"
+  },
+  "studio05Question": {
+    "message": "日と曜日の片方だけに ? を指定してください。"
+  },
+  "studio05Loss": {
+    "message": "秒、年、特殊条件、日と曜日の論理和は変換できません。原文を保持しました。"
+  },
+  "studio05Keep": {
+    "message": "元の式を編集"
+  },
+  "studio05Switch": {
+    "message": "{dialect} に切り替え"
+  },
+  "studio05Special": {
+    "message": "複雑な条件を保持しました。上の項目で編集してください。"
+  },
+  "studio05Gap": {
+    "message": "存在しない現地時刻です。別の開始日時を選んでください。"
+  },
+  "studio05Fold": {
+    "message": "開始日時が重複しています。オフセットを選んでください。"
+  },
+  "studio05Impossible": {
+    "message": "一致する日付がありません。月と日を確認してください。"
+  },
+  "studio05February": {
+    "message": "2 月に {day} 日はありません。"
+  },
+  "studio05Expired": {
+    "message": "指定年の実行時刻は過ぎました。"
+  },
+  "studio05Exhausted": {
+    "message": "指定年の結果は以上です。"
+  },
+  "studio05Budget": {
+    "message": "検索範囲または上限に達しました。これ以上の結果はありません。"
+  },
+  "studio05CountError": {
+    "message": "1〜100 の整数を入力してください。"
+  },
+  "studio05StartError": {
+    "message": "有効な起点を入力してください。例 YYYY-MM-DD HH:mm（秒は任意）"
+  },
+  "studio05ZoneError": {
+    "message": "有効なタイムゾーンを選択してください。"
+  },
+  "studio05Limit": {
+    "message": "式は 4 KiB までです。短くしてください。元の式を保持しました。"
+  },
+  "studio05Stop": {
+    "message": "停止"
+  },
+  "studio05Stopped": {
+    "message": "停止しました。元の式は保持されています。"
+  },
+  "studio05Waiting": {
+    "message": "計算中…"
+  },
+  "studio05Missing": {
+    "message": "指定年の残りの予定時刻はすべて現地で存在しないため除外しました。"
+  },
+  "studio05Example": {
+    "message": "平日の例を読み込む"
+  },
+  "studio05Converted": {
+    "message": "秒、日、曜日を変換しました。年は追加していません。"
+  },
+  "studio08Paste": {
+    "message": "JSON の例を改行で区切って貼り付け"
+  },
+  "studio08Samples": {
+    "message": "JSON サンプル"
+  },
+  "studio08Preview": {
+    "message": "プレビュー"
+  },
+  "studio08Run": {
+    "message": "再生成"
+  },
+  "studio08Stop": {
+    "message": "停止"
+  },
+  "studio08Stopped": {
+    "message": "停止しました。入力は保持されています"
+  },
+  "studio08Undo": {
+    "message": "元に戻す"
+  },
+  "studio08Redo": {
+    "message": "やり直す"
+  },
+  "studio08Clear": {
+    "message": "クリア"
+  },
+  "studio08Replace": {
+    "message": "入力を消去しますか？先に保存できます。"
+  },
+  "studio08Source": {
+    "message": "入力を保存"
+  },
+  "studio08Review": {
+    "message": "型を調整"
+  },
+  "studio08Back": {
+    "message": "入力に戻る"
+  },
+  "studio08Download": {
+    "message": "{file} を保存"
+  },
+  "studio08Zip": {
+    "message": "ZIP を保存（.{ext} {n} 件）"
+  },
+  "studio08Copy": {
+    "message": "{file} をコピー"
+  },
+  "studio08All": {
+    "message": "全 {n} 件をコピー"
+  },
+  "studio08Language": {
+    "message": "生成言語"
+  },
+  "studio08Java": {
+    "message": "Java クラス"
+  },
+  "studio08Ts": {
+    "message": "TypeScript インターフェイス"
+  },
+  "studio08Kt": {
+    "message": "Kotlin データクラス"
+  },
+  "studio08Root": {
+    "message": "ルート名"
+  },
+  "studio08Path": {
+    "message": "サンプルパス"
+  },
+  "studio08Layout": {
+    "message": "ファイル構成"
+  },
+  "studio08Multi": {
+    "message": "個別ファイル"
+  },
+  "studio08Single": {
+    "message": "単一ファイル"
+  },
+  "studio08Naming": {
+    "message": "プロパティ名"
+  },
+  "studio08Camel": {
+    "message": "キャメルケース"
+  },
+  "studio08Raw": {
+    "message": "元の名前"
+  },
+  "studio08Annotation": {
+    "message": "注釈"
+  },
+  "studio08NoAnnotation": {
+    "message": "注釈なし"
+  },
+  "studio08Methods": {
+    "message": "アクセサーを生成"
+  },
+  "studio08Fields": {
+    "message": "フィールドのみ"
+  },
+  "studio08Duplicate": {
+    "message": "重複キーを修正してください"
+  },
+  "studio08BadPath": {
+    "message": "パスを確認（例 $.orders）"
+  },
+  "studio08Object": {
+    "message": "オブジェクトか空でないオブジェクト配列を指定してください"
+  },
+  "studio08Limit": {
+    "message": "上限超過。入力を分割してください"
+  },
+  "studio08Decimal": {
+    "message": "桁数または指数が大きすぎます"
+  },
+  "studio08Name": {
+    "message": "重複、予約語、無効な識別子を修正してください"
+  },
+  "studio08Timeout": {
+    "message": "時間切れ。入力を減らしてください"
+  },
+  "studio08Worker": {
+    "message": "推論失敗。再生成してください"
+  },
+  "studio08Invalid": {
+    "message": "JSON を修正して再生成してください"
+  },
+  "studio08Position": {
+    "message": "{line} 行 {col} 列"
+  },
+  "studio08Locate": {
+    "message": "移動"
+  },
+  "studio08Manual": {
+    "message": "大きな入力です。手動で生成してください"
+  },
+  "studio08Stale": {
+    "message": "入力変更。更新待ち"
+  },
+  "studio08Large": {
+    "message": "5 MiB を超えます。続行しますか？"
+  },
+  "studio08Busy": {
+    "message": "型を推論中…"
+  },
+  "studio08Pending": {
+    "message": "仮の型、要確認"
+  },
+  "studio08Files": {
+    "message": "ソースファイル"
+  },
+  "studio08Manifest": {
+    "message": "プレビューと ZIP の内容（{n}）"
+  },
+  "studio08One": {
+    "message": "個別に保存"
+  },
+  "studio08Count": {
+    "message": "要確認 {n} 件"
+  },
+  "studio08Unsafe": {
+    "message": "number は精度を失う場合があります。解析前に原文を保持してください"
+  },
+  "studio08Mapping": {
+    "message": "名前の変更では実行時のデータは変換されません"
+  },
+  "studio08ReviewTitle": {
+    "message": "型と null 許容（{n} 件）"
+  },
+  "studio08Original": {
+    "message": "要確認 {n} → {left}"
+  },
+  "studio08Issues": {
+    "message": "確認項目"
+  },
+  "studio08Every": {
+    "message": "全フィールド"
+  },
+  "studio08References": {
+    "message": "Java の null 注釈なし。null 許容項目"
+  },
+  "studio08Structure": {
+    "message": "対応と型宣言"
+  },
+  "studio08Ready": {
+    "message": "確認と再生成が完了しました"
+  },
+  "studio08Viewing": {
+    "message": "表示中 {file} · 全 {n} 件"
+  },
+  "studio08Jackson": {
+    "message": "マッピングには jackson-annotations が必要です"
+  },
+  "studio08Shared": {
+    "message": "言語切替時も調整を保持"
+  },
+  "studio08Hint": {
+    "message": "Java の単一ファイルは静的入れ子クラスを使用"
+  },
+  "studio08Temporary": {
+    "message": "仮の型を含むため、印を付けてコピーまたは保存します。"
+  },
+  "studio08Proceed": {
+    "message": "仮の結果を出力"
+  },
+  "studio08Failed": {
+    "message": "操作失敗。再試行してください"
+  },
+  "studio08Field": {
+    "message": "フィールド"
+  },
+  "studio08Observed": {
+    "message": "観測結果"
+  },
+  "studio08Type": {
+    "message": "調整後の型"
+  },
+  "studio08Nullability": {
+    "message": "null 許容"
+  },
+  "studio08More": {
+    "message": "さらに表示"
+  },
+  "studio08Missing": {
+    "message": "欠落"
+  },
+  "studio08Null": {
+    "message": "null のみ"
+  },
+  "studio08Empty": {
+    "message": "空配列"
+  },
+  "studio08Conflict": {
+    "message": "型の競合"
+  },
+  "studio08Rename": {
+    "message": "名前の競合。変更を確認してください"
+  },
+  "studio08Counts": {
+    "message": "出現 {n}/{total} · 欠落 {missing} · null {nulls}"
+  },
+  "studio08Precision": {
+    "message": "精度 {p} · 小数桁 {s}"
+  },
+  "studio08Required": {
+    "message": "非 null"
+  },
+  "studio08Nullable": {
+    "message": "null 許容"
+  },
+  "studio08Element": {
+    "message": "配列要素"
+  },
+  "studio08Property": {
+    "message": "プロパティ名"
+  },
+  "studio08Class": {
+    "message": "クラス名"
+  },
+  "studio08ConfirmName": {
+    "message": "名前を確定"
+  },
+  "studio20QueueActions": {
+    "message": "キュー操作"
+  },
+  "studio20ChooseFill": {
+    "message": "塗りつぶし方法"
+  },
+  "studio20AlphaSource": {
+    "message": "元画像 · 透明 {format}"
+  },
+  "studio20AlphaPreview": {
+    "message": "プレビュー · {color} JPEG"
+  },
+  "studio20Unchanged": {
+    "message": "ほかの画像（{n} 枚）の設定は変わりません。"
+  },
+  "studio20OriginalSize": {
+    "message": "元のサイズを維持"
+  },
+  "studio20AlphaHint": {
+    "message": "{n} 枚目「{name}」に透明部分があります。画像を選択して背景色を指定してください。"
+  },
+  "studio20PendingTotal": {
+    "message": "確認待ち {n} 枚（選択した {count} 枚のみ一括保存）"
+  },
+  "studio20FillAction": {
+    "message": "背景色を確認"
+  },
+  "studio20PendingPage": {
+    "message": "ウェブページの画像をキューに追加しますか？"
+  },
+  "studio20LargerSkip": {
+    "message": "大きくなった画像は初期選択から外しています。"
+  },
+  "studio20StillReady": {
+    "message": "ほかの選択済み画像（{n} 枚）は保存できます。"
+  },
+  "studio09Table": {
+    "message": "表 {s}"
+  },
+  "studio09Pull": {
+    "message": "抽出した表を取り込む"
+  },
+  "studio09Export": {
+    "message": "確定した差分を出力 {format}（{n} 行）"
+  },
+  "studio09ExportReview": {
+    "message": "要確認のみ出力 {format}（{n} 行）"
+  },
+  "studio09Run": {
+    "message": "照合"
+  },
+  "studio09Stop": {
+    "message": "停止"
+  },
+  "studio09Cancelled": {
+    "message": "キャンセルしました"
+  },
+  "studio09Undo": {
+    "message": "元に戻す"
+  },
+  "studio09Redo": {
+    "message": "やり直す"
+  },
+  "studio09Map": {
+    "message": "列の対応付け"
+  },
+  "studio09Trim": {
+    "message": "前後の空白を無視"
+  },
+  "studio09Fold": {
+    "message": "大文字と小文字を区別しない"
+  },
+  "studio09Limit": {
+    "message": "行数、セル数または容量の上限を超えました。範囲を縮小してください"
+  },
+  "studio09BadTolerance": {
+    "message": "許容差は 0 以上の十進数で入力してください"
+  },
+  "studio09BadMap": {
+    "message": "キーと列の重複や欠落を確認してください"
+  },
+  "studio09BadCsv": {
+    "message": "表 {s} が空か引用符が不正です"
+  },
+  "studio09Width": {
+    "message": "表 {s} の {n} 行目は {a} 列です。必要な列数は {b} です"
+  },
+  "studio09BadFile": {
+    "message": "UTF-8 ファイルを選んでください"
+  },
+  "studio09Expired": {
+    "message": "表の受け取り期限が切れました。再抽出してください"
+  },
+  "studio09Failure": {
+    "message": "入力を確認して再試行してください"
+  },
+  "studio09Cancel": {
+    "message": "キャンセル"
+  },
+  "studio09Web": {
+    "message": "ウェブ表の抽出"
+  },
+  "studio09Pending": {
+    "message": "入力または条件が変更されました。再照合してください"
+  },
+  "studio09Working": {
+    "message": "処理中…"
+  },
+  "studio09Replace": {
+    "message": "置き換える"
+  },
+  "studio09Clear": {
+    "message": "消去"
+  },
+  "studio09Guard": {
+    "message": "表 {s}（{name}）のみ変更します。{file}"
+  },
+  "studio09Edit": {
+    "message": "変更 / 貼り付け"
+  },
+  "studio09Import": {
+    "message": "ファイルを開く"
+  },
+  "studio09Delimiter": {
+    "message": "区切り文字"
+  },
+  "studio09Header": {
+    "message": "見出し行あり"
+  },
+  "studio09Save": {
+    "message": "原稿を保存"
+  },
+  "studio09Paste": {
+    "message": "表を貼り付け、CSV / TSV または抽出済みの表を取り込む"
+  },
+  "studio09Key": {
+    "message": "照合キー"
+  },
+  "studio09Fields": {
+    "message": "比較する列"
+  },
+  "studio09Tolerance": {
+    "message": "許容差"
+  },
+  "studio09Money": {
+    "message": "金額"
+  },
+  "studio09Text": {
+    "message": "文字列"
+  },
+  "studio09Remove": {
+    "message": "対応を削除"
+  },
+  "studio09Add": {
+    "message": "対応を追加"
+  },
+  "studio09Both": {
+    "message": "両方の表を入力してください"
+  },
+  "studio09Rows": {
+    "message": "{n} 行"
+  },
+  "studio09Dimensions": {
+    "message": "{r} 行 · {c} 列"
+  },
+  "studio09Target": {
+    "message": "取り込み先"
+  },
+  "studio09Continue": {
+    "message": "続行"
+  },
+  "studio09Unsaved": {
+    "message": "表 {s} に未保存の内容があります"
+  },
+  "studio09Only": {
+    "message": "表 {s}（{name}）のみ置き換え、表 {other} は保持します。"
+  },
+  "studio09Before": {
+    "message": "元の表を先に保存"
+  },
+  "studio09Applied": {
+    "message": "表 {s} に取り込みました。元に戻せます"
+  },
+  "studio09State": {
+    "message": "照合結果"
+  },
+  "studio09Same": {
+    "message": "一致"
+  },
+  "studio09Changed": {
+    "message": "値が異なる"
+  },
+  "studio09OnlyA": {
+    "message": "A のみ"
+  },
+  "studio09OnlyB": {
+    "message": "B のみ"
+  },
+  "studio09Review": {
+    "message": "要確認"
+  },
+  "studio09All": {
+    "message": "すべて"
+  },
+  "studio09Diff": {
+    "message": "確定差分"
+  },
+  "studio09SameNote": {
+    "message": "現在の条件で一致"
+  },
+  "studio09ChangedNote": {
+    "message": "値が異なります。どちらも優先しません"
+  },
+  "studio09OnlyANote": {
+    "message": "表 B に対応する行なし"
+  },
+  "studio09OnlyBNote": {
+    "message": "表 A に対応する行なし"
+  },
+  "studio09Duplicate": {
+    "message": "キー重複（{i}/{n}）"
+  },
+  "studio09Candidate": {
+    "message": "相手側でキー重複、候補を保持"
+  },
+  "studio09Missing": {
+    "message": "キーなし"
+  },
+  "studio09Invalid": {
+    "message": "金額が無効です"
+  },
+  "studio09Reason": {
+    "message": "理由"
+  },
+  "studio09Line": {
+    "message": "表 {s} 元の行"
+  },
+  "studio09Absent": {
+    "message": "表 {s} 欠落列番号"
+  },
+  "studio09Delta": {
+    "message": "差額（B − A）"
+  },
+  "studio09Format": {
+    "message": "出力形式"
+  },
+  "studio09Safe": {
+    "message": "保護付き CSV"
+  },
+  "studio09Raw": {
+    "message": "未加工 CSV"
+  },
+  "studio09Wrap": {
+    "message": "折り返し"
+  },
+  "studio09AbsentValue": {
+    "message": "（欠落）"
+  },
+  "studio09SourceLine": {
+    "message": "表 {s} の {n} 行目"
+  },
+  "studio09Detail": {
+    "message": "元の値と差額"
+  },
+  "studio09Copy": {
+    "message": "差分をコピー（{n} 行）"
+  },
+  "studio09CopyReview": {
+    "message": "要確認をコピー（{n} 行）"
+  },
+  "studio09Selected": {
+    "message": "選択行をコピー"
+  },
+  "studio09Protected": {
+    "message": "保護したセル · {n}"
+  },
+  "studio09RiskCount": {
+    "message": "危険なセル · {n}"
+  },
+  "studio09Risk": {
+    "message": "危険なセルは {n} 個です。数式が実行されるおそれがあります。信頼できる環境のみで開いてください。"
+  },
+  "studio09Source": {
+    "message": "元の表と行番号"
+  },
+  "studio09Note": {
+    "message": "説明"
+  },
+  "studio09Unique": {
+    "message": "確定差分 · 一意の照合"
+  },
+  "studio09Scope": {
+    "message": "差分には片方の表だけにある行も含みます"
+  },
+  "studio09Done": {
+    "message": "照合が完了しました"
+  },
+  "studio10Local": {
+    "message": "ローカル解析のみ · サイトにアクセスしません"
+  },
+  "studio10Paste": {
+    "message": "完全な URL を貼り付けるか、元のページを選択"
+  },
+  "studio10EditUrl": {
+    "message": "再構築した URL を編集"
+  },
+  "studio10Undo": {
+    "message": "↶ 元に戻す"
+  },
+  "studio10Redo": {
+    "message": "↷ やり直す"
+  },
+  "studio10Take": {
+    "message": "ページの URL を取得"
+  },
+  "studio10Clear": {
+    "message": "クリア"
+  },
+  "studio10Show": {
+    "message": "URL の詳細を表示"
+  },
+  "studio10CopyUrl": {
+    "message": "再構築した URL をコピー"
+  },
+  "studio10Draft": {
+    "message": "下書き"
+  },
+  "studio10Manual": {
+    "message": "コピーできません。手動でコピーしてください"
+  },
+  "studio10Limit": {
+    "message": "URL が 256 KiB を超えるか編集が大きすぎます。分割してください。元の内容は保持されます。"
+  },
+  "studio10Protect": {
+    "message": "現在の URL とパラメーターが変わります。先にダウンロードできます。"
+  },
+  "studio10New": {
+    "message": "新しい下書きで開く"
+  },
+  "studio10Replace": {
+    "message": "置き換える"
+  },
+  "studio10Stop": {
+    "message": "取得を停止"
+  },
+  "studio10Invalid": {
+    "message": "完全な URL または空でないパラメーターを入力し、スキーム、ポート、改行を確認してください。"
+  },
+  "studio10Edit": {
+    "message": "編集"
+  },
+  "studio10Add": {
+    "message": "＋ パラメーターを追加"
+  },
+  "studio10Signed": {
+    "message": "⚠ URL の変更で署名が無効になる可能性があります。"
+  },
+  "studio10Form": {
+    "message": "フォーム · + は空白、%2B は +"
+  },
+  "studio10Literal": {
+    "message": "URL · + も %2B も +"
+  },
+  "studio10Name": {
+    "message": "パラメーター名"
+  },
+  "studio10Value": {
+    "message": "デコード値"
+  },
+  "studio10Equals": {
+    "message": "等号 = を含める"
+  },
+  "studio10Save": {
+    "message": "適用"
+  },
+  "studio10NeedEquals": {
+    "message": "値には等号が必要です"
+  },
+  "studio10Clean": {
+    "message": "追跡パラメーターを削除 ▾"
+  },
+  "studio10Check": {
+    "message": "以下の {count} 件のみ削除し、他の順序を保持します。"
+  },
+  "studio10Remove": {
+    "message": "削除を確認"
+  },
+  "studio10Empty": {
+    "message": "（空の値）"
+  },
+  "studio10Bare": {
+    "message": "キーのみ"
+  },
+  "studio10Keep": {
+    "message": "（= を保持）"
+  },
+  "studio10Segment": {
+    "message": "空の区間"
+  },
+  "studio10BadName": {
+    "message": "名前のエンコードエラー"
+  },
+  "studio10BadValue": {
+    "message": "値のエンコードエラー"
+  },
+  "studio10Duplicate": {
+    "message": "同名 #{n}"
+  },
+  "studio10Removed": {
+    "message": "除外済み"
+  },
+  "studio10Deleted": {
+    "message": "削除済み"
+  },
+  "studio10UndoClean": {
+    "message": "除外を取り消す"
+  },
+  "studio10Undelete": {
+    "message": "削除を取り消す"
+  },
+  "studio10Added": {
+    "message": "追加済み"
+  },
+  "studio10Renamed": {
+    "message": "改名済み（元 {old}）"
+  },
+  "studio10Changed": {
+    "message": "変更済み（元 {old}）"
+  },
+  "studio10Kept": {
+    "message": "空の値を保持"
+  },
+  "studio10Decoded": {
+    "message": "デコード済み"
+  },
+  "studio10Same": {
+    "message": "変更なし"
+  },
+  "studio10Reset": {
+    "message": "この項目を戻す"
+  },
+  "studio10CopyRaw": {
+    "message": "元の値をコピー"
+  },
+  "studio10CopyValue": {
+    "message": "デコード値をコピー"
+  },
+  "studio10Delete": {
+    "message": "削除"
+  },
+  "studio10Count": {
+    "message": "クエリ（元 {total} 件、保持 {kept} 件）"
+  },
+  "studio10Number": {
+    "message": "#"
+  },
+  "studio10Raw": {
+    "message": "エンコード値"
+  },
+  "studio10State": {
+    "message": "状態"
+  },
+  "studio10Actions": {
+    "message": "行の操作"
+  },
+  "studio10Prev": {
+    "message": "前へ"
+  },
+  "studio10Next": {
+    "message": "次へ"
+  },
+  "studio10Pending": {
+    "message": "解析待ち…"
+  },
+  "studio10Cleaned": {
+    "message": "✓ 追跡パラメーターを {n} 件削除"
+  },
+  "studio10Malformed": {
+    "message": "⚠ 不正なパーセント符号化です。該当欄には元の文字列を保持します。"
+  },
+  "studio10Scheme": {
+    "message": "スキーム"
+  },
+  "studio10Host": {
+    "message": "ホスト名"
+  },
+  "studio10Port": {
+    "message": "ポート"
+  },
+  "studio10Path": {
+    "message": "パス"
+  },
+  "studio10Hash": {
+    "message": "フラグメント"
+  },
+  "studio10Live": {
+    "message": "編集後の URL"
+  },
+  "studio10Built": {
+    "message": "再構築した完全な URL"
+  },
+  "studio10Download": {
+    "message": "URL を保存"
+  },
+  "studio10CopyJson": {
+    "message": "順序付きペアを JSON でコピー"
+  },
+  "studio10Ordered": {
+    "message": "順序付き JSON ペア"
+  },
+  "studio10Summary": {
+    "message": "✓ 変更 {changed} 件、削除 {deleted} 件 · 個別に復元可能"
+  },
+  "studio10Order": {
+    "message": "同名キーと順序を保持"
+  },
+  "studio07Fields": {
+    "message": "選択した項目"
+  },
+  "studio07Retain": {
+    "message": "重複を保持"
+  },
+  "studio07Review": {
+    "message": "{key} で重複を除去 · 競合の確認"
+  },
+  "studio07NotApplied": {
+    "message": "未適用"
+  },
+  "studio07Original": {
+    "message": "元の {n} 行目"
+  },
+  "studio07Variants": {
+    "message": "{key} での競合は {groups} 組です。{value} には異なるレコードが {variants} 件あります。現在 {n} 行を保持しています。"
+  },
+  "studio07WholeHint": {
+    "message": "行全体の重複除去では、完全に一致する行のみをまとめ、異なるレコードはすべて残します。"
+  },
+  "studio07NullLiteral": {
+    "message": "null は文字列 null で出力"
+  },
+  "studio07NullEmpty": {
+    "message": "null は空欄"
+  },
+  "studio07RowsMissing": {
+    "message": "欠落 {n} 件 · {out} 行を出力"
+  },
+  "studio07BatchCount": {
+    "message": "テキスト一括処理で元の順序のまま重複を除くと {n} 件になります。"
+  },
+  "studio07SqlHint": {
+    "message": "SQL IN 条件を生成できます。"
+  },
+  "studio15Local": {
+    "message": "ページの DOM のみ解析・リンク先に自動接続しません"
+  },
+  "studio15Choose": {
+    "message": "元のページを選択"
+  },
+  "studio15Again": {
+    "message": "再抽出"
+  },
+  "studio15Stop": {
+    "message": "停止"
+  },
+  "studio15Stopped": {
+    "message": "停止しました。前の結果は保持されています"
+  },
+  "studio15Working": {
+    "message": "元のページでの確認待ち…"
+  },
+  "studio15Undo": {
+    "message": "再抽出を取り消す"
+  },
+  "studio15Redo": {
+    "message": "再抽出をやり直す"
+  },
+  "studio15From": {
+    "message": "取得元："
+  },
+  "studio15Scope": {
+    "message": "抽出範囲"
+  },
+  "studio15Page": {
+    "message": "ページ全体"
+  },
+  "studio15PageCount": {
+    "message": "全体（{count} 件 → 重複除外 {unique} 件）"
+  },
+  "studio15Selection": {
+    "message": "選択範囲のみ"
+  },
+  "studio15SelectFirst": {
+    "message": "範囲を指定する場合は、元のページで選択してから、ここに戻って取得元を選び、確認してください。"
+  },
+  "studio15Boundary": {
+    "message": "ホスト名の完全一致のみを内部とし、サブドメインは別扱いです"
+  },
+  "studio15All": {
+    "message": "すべて"
+  },
+  "studio15Internal": {
+    "message": "内部"
+  },
+  "studio15External": {
+    "message": "外部"
+  },
+  "studio15Dedupe": {
+    "message": "完全一致の URL をまとめる"
+  },
+  "studio15Anchors": {
+    "message": "ページ内リンクを除外"
+  },
+  "studio15Domains": {
+    "message": "全ホスト"
+  },
+  "studio15Types": {
+    "message": "全ファイル形式"
+  },
+  "studio15Search": {
+    "message": "タイトル・URL で絞り込み…"
+  },
+  "studio15Include": {
+    "message": "非表示の選択項目も含める"
+  },
+  "studio15AllVisible": {
+    "message": "全ページの絞り込み結果を選択"
+  },
+  "studio15Prev": {
+    "message": "前へ"
+  },
+  "studio15Next": {
+    "message": "次へ"
+  },
+  "studio15Title": {
+    "message": "リンクの文字列"
+  },
+  "studio15Href": {
+    "message": "元の DOM href"
+  },
+  "studio15Resolved": {
+    "message": "解決後の URL"
+  },
+  "studio15Class": {
+    "message": "分類"
+  },
+  "studio15Url": {
+    "message": "リンク先 URL"
+  },
+  "studio15Domain": {
+    "message": "ホスト名"
+  },
+  "studio15Times": {
+    "message": "出現回数"
+  },
+  "studio15Count": {
+    "message": "{count} 回"
+  },
+  "studio15Location": {
+    "message": "出現位置 {position}"
+  },
+  "studio15Empty": {
+    "message": "この範囲に一致するリンクはありません"
+  },
+  "studio15Untitled": {
+    "message": "無題"
+  },
+  "studio15Summary": {
+    "message": "{site} · 表示 {visible} 件、選択 {selected} 件、非表示の選択 {hidden} 件"
+  },
+  "studio15Total": {
+    "message": "出現 {count} 件 · 重複除外後 {unique} 件"
+  },
+  "studio15Range": {
+    "message": "対象：表示中の選択 {count} 件（{site}）"
+  },
+  "studio15Included": {
+    "message": "対象：{site}の選択 {count} 件（非表示を含む）"
+  },
+  "studio15Preview": {
+    "message": "Markdown 出力プレビュー · 選択 {count} 件 · {site}"
+  },
+  "studio15First": {
+    "message": "先頭 {count} 件を表示。選択範囲はすべて出力されます"
+  },
+  "studio15Compare": {
+    "message": "相対 URL の解決結果"
+  },
+  "studio15Base": {
+    "message": "基準 URL {url}"
+  },
+  "studio15Protection": {
+    "message": "選択範囲のみ・失効時の保護"
+  },
+  "studio15Lost": {
+    "message": "選択範囲が無効です"
+  },
+  "studio15Retained": {
+    "message": "選択が失効しました。前回の {count} 件を保持し、自動でページ全体には広げません。"
+  },
+  "studio15NoSelection": {
+    "message": "選択が無効です。ページ全体は自動で読み取りません。"
+  },
+  "studio15Reselect": {
+    "message": "元のページで選び直す"
+  },
+  "studio15PickAgain": {
+    "message": "元のページを選び直して範囲を指定"
+  },
+  "studio15Whole": {
+    "message": "ページ全体を再抽出"
+  },
+  "studio15Keep": {
+    "message": "前回の {count} 件を保持"
+  },
+  "studio15Dismiss": {
+    "message": "ツールに戻る"
+  },
+  "studio15Waiting": {
+    "message": "再選択、ページ全体の抽出、前回の結果の保持を選択してください"
+  },
+  "studio15Hint": {
+    "message": "絞り込みを変更すると、下部に現在の選択件数と範囲が表示されます。"
+  },
+  "studio15Partial": {
+    "message": "一部の結果のみ。先頭 {count} 件を確認しました。"
+  },
+  "studio15Excluded": {
+    "message": "空、無効、認証情報付き、HTTP(S) 以外の URL を {count} 件除外"
+  },
+  "studio15Open": {
+    "message": "選択を開く ({count})"
+  },
+  "studio15Urls": {
+    "message": "URL のみコピー ({count})"
+  },
+  "studio15Csv": {
+    "message": "CSV 出力 ({count})"
+  },
+  "studio15Send": {
+    "message": "Markdown エディターに挿入"
+  },
+  "studio15Md": {
+    "message": "Markdown をコピー ({count})"
+  },
+  "studio15Confirm": {
+    "message": "新しいタブで次の {count} 件にアクセスします。ホスト名を確認してください。"
+  },
+  "studio15Opened": {
+    "message": "タブを開くリクエスト：{opened} / {count}"
+  },
+  "studio15Risk": {
+    "message": "数式として実行されるおそれがある {count} セルを保護。"
+  },
+  "studio15Raw": {
+    "message": "保護なしで CSV 出力"
+  },
+  "studio15Unsafe": {
+    "message": "表計算ソフトで {count} セルが数式として実行される可能性があります。保護なしで出力しますか？"
+  },
+  "studio15Error": {
+    "message": "操作に失敗しました。選択範囲を確認して再試行してください。"
+  },
+  "studio15CopyFailed": {
+    "message": "コピーに失敗しました。選択したプレビューを手動でコピーしてください。"
+  },
+  "studio19Page": {
+    "message": "現在のページ"
+  },
+  "studio19Shot": {
+    "message": "スクリーンショット"
+  },
+  "studio19Local": {
+    "message": "端末の画像"
+  },
+  "studio19System": {
+    "message": "画面から取得"
+  },
+  "studio19Next": {
+    "message": "続けて取得"
+  },
+  "studio19Stop": {
+    "message": "停止"
+  },
+  "studio19Undo": {
+    "message": "画像の変更を戻す"
+  },
+  "studio19Hint": {
+    "message": "ページ、スクリーンショット、画像を選び、ピクセルをクリックして色を固定します。"
+  },
+  "studio19Base": {
+    "message": "合成の背景色"
+  },
+  "studio19Copy": {
+    "message": "コピー"
+  },
+  "studio19Clear": {
+    "message": "消去"
+  },
+  "studio19CheckClear": {
+    "message": "履歴を消去しますか？次に色を取得するまで元に戻せます。"
+  },
+  "studio19Restore": {
+    "message": "消去を取り消す"
+  },
+  "studio19History": {
+    "message": "今回の履歴（再選択・個別コピー）"
+  },
+  "studio19Copied": {
+    "message": "コピーしました"
+  },
+  "studio19CopyError": {
+    "message": "コピーできません。値を選択してコピーしてください。"
+  },
+  "studio19Contrast": {
+    "message": "白文字のコントラスト {ratio}（{grade}）"
+  },
+  "studio19Raw": {
+    "message": "約 {ratio} : 1（丸め前の値で通常の文字を判定：{grade}）"
+  },
+  "studio19AA": {
+    "message": "AA"
+  },
+  "studio19AAA": {
+    "message": "AAA"
+  },
+  "studio19Fail": {
+    "message": "AA 未満"
+  },
+  "studio19SelectCopy": {
+    "message": "選択してコピー"
+  },
+  "studio19Selected": {
+    "message": "選択中"
+  },
+  "studio19Keep": {
+    "message": "Esc で終了しても履歴 {count} 件は残ります。"
+  },
+  "studio19Fallback": {
+    "message": "画面から取得できないため画像に切り替えました。履歴 {count} 件を保持。"
+  },
+  "studio19Keys": {
+    "message": "矢印で移動、Enter で固定、Esc で終了"
+  },
+  "studio19Locked": {
+    "message": "クリックまたは再取得"
+  },
+  "studio19Bad": {
+    "message": "有効な静止画 PNG、JPEG、WebP を選択してください。"
+  },
+  "studio19Loading": {
+    "message": "取得中…"
+  },
+  "studio19Cancelled": {
+    "message": "取得を中止しました。結果は保持されています。"
+  },
+  "studio19Replace": {
+    "message": "画像を置換"
+  },
+  "studio19CheckReplace": {
+    "message": "画像を置換しますか？履歴を保持し、直前の置換を取り消せます。"
+  },
+  "studio19Limit": {
+    "message": "画像またはメモリの上限です。小さい画像を選んでください。"
+  },
+  "studio19Lock": {
+    "message": "画像処理を開始できません。再試行してください。"
+  },
+  "studio19Animated": {
+    "message": "先に静止画として保存してください。"
+  },
+  "studioPageSourceConfirmRegion": {
+    "message": "選択範囲を撮影"
   }
 }

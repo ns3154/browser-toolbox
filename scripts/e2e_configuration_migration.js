@@ -569,7 +569,7 @@ try {
       reupgraded.keyboard.userDefinedLinkHintCss === css,
     "再次升级损失最新配置",
   );
-  assert(reupgraded.toolboxSource.value.schemaVersion === 11 &&
+  assert(reupgraded.toolboxSource.value.schemaVersion === 12 &&
     reupgraded.toolboxSource.value.tools.smartSelection?.enabled === false &&
     reupgraded.toolboxSource.value.tools.smartSelection?.contextMenu === false &&
     reupgraded.toolboxSource.value.tools.smartSelection?.futureFlag === "synthetic" &&

@@ -1,0 +1,30 @@
+.s17-start {
+  width: min(470px,92%);
+  margin: auto;
+  padding: 22px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 10px;
+  color: var(--text);
+  overflow: auto;
+  max-height: 100%;
+}
+.s17-start p {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.s17-start button {
+  max-width: 100%;
+  white-space: normal;
+  margin: 3px;
+}
+.s17-start [hidden] {
+  display: none;
+}
+@media (max-width:840px) {
+  .s17-start {
+    padding: 14px;
+  }
+}

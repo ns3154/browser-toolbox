@@ -25,7 +25,7 @@ context("跨标签页全文搜索设置", () => {
       const before = schema.clone(old);
       const imported = migrations.migrateExportPayload(migrations.createExportPayload(old));
       assert.isTrue(imported.ok);
-      assert.equal(11, imported.settings.schemaVersion);
+      assert.equal(12, imported.settings.schemaVersion);
       assert.equal({ enabled: true }, imported.settings.tools.tabFullTextSearch);
       assert.equal(version === 9 ? { enabled: true, contextMenu: true } : old.tools.smartSelection,
         imported.settings.tools.smartSelection);

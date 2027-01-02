@@ -12,6 +12,7 @@
  */
 // BrowserToolbox 的隔离浏览器 E2E。脚本只使用本地 fixture 和临时 profile，不访问项目服务器。
 import puppeteer from "npm:puppeteer";
+import { openNativePopup } from "./e2e_quick_tools.js";
 import "../lib/browser_toolbox/module_registry.js";
 
 const projectRoot = decodeURIComponent(new URL("../", import.meta.url).pathname).replace(/\/$/, "");
@@ -1169,22 +1170,22 @@ async function testActionRestrictedPage(browser, id, errors) {
   await action.goto(`chrome-extension://${id}/pages/action.html`, { waitUntil: "load" });
   await action.bringToFront();
   await waitFor(() =>
-    action.$eval("#not-enabled-error", (element) => getComputedStyle(element).display !== "none")
+    action.evaluate(() =>
+      Boolean(document.querySelector(".bt-popup-surface")) &&
+      Boolean(document.querySelector(".bt-popup-banner")) &&
+      document.querySelector("#bt-popup-site-toggle")?.disabled === true
+    ).catch(() => false)
   );
   const state = await action.evaluate(() => ({
-    restrictionVisible: getComputedStyle(document.querySelector("#not-enabled-error")).display !==
-      "none",
-    controlsHidden:
-      getComputedStyle(document.querySelector("#browser-toolbox-controls")).display ===
-        "none",
-    restrictionText: document.querySelector("#not-enabled-error").textContent.trim(),
+    restrictionVisible: Boolean(document.querySelector(".bt-popup-banner")),
+    toggleDisabled: document.querySelector("#bt-popup-site-toggle")?.disabled === true,
+    settingsEnabled: !document.querySelector("#bt-popup-settings")?.disabled,
+    restrictionText: document.querySelector(".bt-popup-banner-text")?.textContent.trim() || "",
   }));
   assert(state.restrictionVisible, "动作页应显示受浏览器限制提示");
-  assert(state.controlsHidden, "受限页面不应显示 BrowserToolbox 操作控件");
-  assert(
-    state.restrictionText.includes("browser") || state.restrictionText.includes("浏览器"),
-    "受限页面提示应说明浏览器限制",
-  );
+  assert(state.toggleDisabled, "受限页面应禁用持久站点开关");
+  assert(state.settingsEnabled, "受限页面应保留设置入口");
+  assert(state.restrictionText.length > 0, "受限页面提示应说明限制原因");
   await action.close();
 }
 
@@ -1386,566 +1387,286 @@ async function testVomnibar(page, base127, options) {
   await page.setViewport({ width: 1280, height: 800 });
 }
 
-async function testActionControls(browser, id, fixture, errors) {
-  console.log("E2E: 动作页会话开关");
-  let action = await createPage(browser, errors);
-  let originalSettings;
+// 只延迟已经由真实控件生成的消息。导航前不要激活动作页，否则它会先收到切页失效事件。
+async function testStaleSessionRequest(action, fixture) {
+  const beforeUrl = fixture.url();
+  const afterUrl = new URL("/one.html?case=stale-enhancement", beforeUrl).href;
+  assert(beforeUrl !== afterUrl, "来源页必须实际导航");
+  const wheel = "#bt-popup-module-wheel";
+  for (const checked of [false, true]) {
+    await action.evaluate((selector) => document.querySelector(selector).click(), wheel);
+    await waitFor(() => action.evaluate(async (expected) => {
+      const key = "browserToolboxSessionOverrides";
+      const stored = (await chrome.storage.session.get(key))[key];
+      const button = document.querySelector("#bt-popup-module-wheel");
+      const local = BrowserToolboxSettingsRepositoryInstance.sessionOverrides;
+      return stored?.wheel === expected && stored.rocker === expected &&
+        local?.wheel === expected && local.rocker === expected &&
+        button?.checked === expected && !button.disabled &&
+        document.querySelector("#bt-popup-session-toggle")?.textContent.trim() ===
+          BrowserToolboxI18n.message("restoreSession");
+    }, checked));
+  }
   try {
-    await fixture.bringToFront();
-    await action.goto(`chrome-extension://${id}/pages/action.html`, { waitUntil: "load" });
-    await waitFor(() =>
-      action.$eval(
-        "#browser-toolbox-controls",
-        (element) => getComputedStyle(element).display !== "none",
-      )
-    );
-    // 无头浏览器会暂停后台标签的布局回调；初始化已记录目标站点后再激活动作页。
-    if (headless) await action.bringToFront();
-    // 在首次滚动和聚焦之前检查实际可点击区域，吸底导航遮住工具时也要报错。
-    await action.setViewport({ width: 400, height: 600 });
-    const firstScreen = await action.evaluate(async () => {
-      await document.fonts.ready;
-      const header = document.querySelector(".browser-toolbox-action-brand").getBoundingClientRect();
-      const footer = document.querySelector(".browser-toolbox-action-footer").getBoundingClientRect();
-      const cards = [...document.querySelectorAll("#browser-toolbox-tool-buttons button[data-tool-id]")];
-      const firstRow = cards.slice(0, 2).map((button) => {
-        const rect = button.getBoundingClientRect();
-        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-        return { id: button.dataset.toolId, top: rect.top, bottom: rect.bottom,
-          visible: rect.width > 0 && rect.height > 0 && rect.left >= -1 && rect.right <= innerWidth + 1 &&
-            rect.top >= Math.max(header.bottom, 0) - 1 && rect.bottom <= Math.min(footer.top, innerHeight) + 1,
-          reachable: button.contains(hit) && !button.disabled && button.tabIndex === 0 };
-      });
-      return { scrollY, firstRow, headerBottom: header.bottom, footerTop: footer.top };
-    });
-    assert(firstScreen.scrollY === 0 && firstScreen.firstRow.length === 2 &&
-      Math.abs(firstScreen.firstRow[0].top - firstScreen.firstRow[1].top) < 1 &&
-      firstScreen.firstRow.every((card) => card.visible && card.reachable),
-      `400×600 弹窗首屏应完整显示第一行两个可用工具：${JSON.stringify(firstScreen)}`);
-    for (const width of [320, 360, 400]) {
-      await action.setViewport({ width, height: 800 });
-      const layout = await action.evaluate(() => {
-        const positions = (selector) => [...document.querySelector(selector).children]
-          .map((item) => item.getBoundingClientRect())
-          .filter((item) => item.width > 0 && item.height > 0)
-          .sort((left, right) => left.top - right.top || left.left - right.left)
-          .slice(0, 2).map((item) => ({ left: item.left, right: item.right, top: item.top }));
-        const clipped = [...document.querySelectorAll(
-          ".browser-toolbox-enhancement-copy strong, .browser-toolbox-tool-card-copy strong, " +
-            ".browser-toolbox-footer-link > span:last-child",
-        )].filter((element) => {
-          const parent = element.closest(".browser-toolbox-enhancement-card, .browser-toolbox-tool-card, .browser-toolbox-footer-link");
-          const bounds = (element.closest(".browser-toolbox-enhancement-copy, .browser-toolbox-tool-card-copy") || parent)
-            .getBoundingClientRect();
-          const range = document.createRange();
-          range.selectNodeContents(element);
-          return [...range.getClientRects()].some((rect) => rect.left < bounds.left - 1 ||
-            rect.right > bounds.right + 1 || rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1);
-        }).map((element) => element.textContent.trim());
-        return {
-          enhancements: positions(".browser-toolbox-enhancement-grid"),
-          tools: positions("#browser-toolbox-tool-buttons"),
-          documentWidth: document.documentElement.scrollWidth,
-          availableWidth: document.documentElement.clientWidth,
-          clipped,
-        };
-      });
-      for (const [name, items] of [["模块", layout.enhancements], ["工具", layout.tools]]) {
-        assert(items.length === 2 && Math.abs(items[0].top - items[1].top) < 1 &&
-          items[1].left >= items[0].right, `${width}px 弹窗${name}未按双列排列`);
-      }
-      assert(layout.documentWidth <= layout.availableWidth + 1, `${width}px 弹窗横向溢出`);
-      if (width <= 360) assert(layout.clipped.length === 0, `${width}px 弹窗文字越界：${layout.clipped}`);
-      const screenshot = Deno.env.get("BROWSER_TOOLBOX_E2E_POPUP_SCREENSHOT");
-      if (screenshot && width === 320) await action.screenshot({ path: screenshot });
-    }
-    await action.setViewport({ width: 320, height: 480 });
-    const hostname = "console.cloud.enterprise-production.long-name.example.com";
-    const longTitle = await action.evaluate((value) => {
-      const title = document.querySelector("#browser-toolbox-current-site-title");
-      title.dataset.originalTitle = title.title;
-      title.dataset.originalText = title.textContent;
-      title.textContent = value;
-      title.title = value;
-      return { full: title.title, clipped: title.scrollWidth > title.clientWidth,
-        overflow: getComputedStyle(title).textOverflow };
-    }, hostname);
-    assert(longTitle.full === hostname && longTitle.clipped && longTitle.overflow === "ellipsis",
-      `长域名应单行省略并保留完整提示：${JSON.stringify(longTitle)}`);
-    await action.evaluate(() => {
-      const title = document.querySelector("#browser-toolbox-current-site-title");
-      title.title = title.dataset.originalTitle;
-      title.textContent = title.dataset.originalText;
-      document.scrollingElement.scrollTop = 0;
-    });
-    await sleep(100);
-    console.log("动作页初始滚动状态：", await action.evaluate(() => ({
-      top: document.scrollingElement.scrollTop, height: document.scrollingElement.scrollHeight,
-      client: document.scrollingElement.clientHeight, windowTop: scrollY,
-      documentTop: document.documentElement.scrollTop,
-      header: document.querySelector(".browser-toolbox-action-brand").className,
-      footer: document.querySelector(".browser-toolbox-action-footer").className,
-    })));
-    await waitFor(() => action.evaluate(() =>
-      document.scrollingElement.scrollHeight > document.scrollingElement.clientHeight &&
-      document.querySelector(".browser-toolbox-action-footer").classList.contains("has-scroll-bottom")
-    ));
-    await action.evaluate(() => { document.scrollingElement.scrollTop = document.scrollingElement.scrollHeight; });
-    await sleep(100);
-    console.log("动作页滚动状态：", await action.evaluate(() => ({
-      top: document.scrollingElement.scrollTop, height: document.scrollingElement.scrollHeight,
-      client: document.scrollingElement.clientHeight, windowTop: scrollY,
-      documentTop: document.documentElement.scrollTop,
-      header: document.querySelector(".browser-toolbox-action-brand").className,
-      footer: document.querySelector(".browser-toolbox-action-footer").className,
-    })));
-    await waitFor(() => action.evaluate(() =>
-      document.querySelector(".browser-toolbox-action-brand").classList.contains("has-scroll-top") &&
-      !document.querySelector(".browser-toolbox-action-footer").classList.contains("has-scroll-bottom")
-    ));
-    const sticky = await action.evaluate(() => {
-      const header = document.querySelector(".browser-toolbox-action-brand").getBoundingClientRect();
-      const footer = document.querySelector(".browser-toolbox-action-footer").getBoundingClientRect();
-      return { header: header.top, footer: footer.bottom, height: innerHeight };
-    });
-    assert(sticky.header >= -1 && sticky.header <= 1 && sticky.footer <= sticky.height + 1,
-      `滚动时头尾应保持在弹窗内：${JSON.stringify(sticky)}`);
-    await action.setViewport({ width: 360, height: 600 });
-    for (const scheme of ["light", "dark"]) {
-      await action.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
-      for (const theme of ["sage-mist", "cobalt", "paper-ink", "slate"]) {
-        await action.evaluate((name) => { document.documentElement.dataset.btTheme = name; }, theme);
-        await action.keyboard.press("Tab");
-        await action.focus("#browser-toolbox-toggle-keyboard");
-        const focus = await action.$eval("#browser-toolbox-toggle-keyboard", (input) => {
-          const card = input.closest(".browser-toolbox-enhancement-card");
-          const bounds = card.getBoundingClientRect();
-          const style = getComputedStyle(card);
-          return { visible: input.matches(":focus-visible"), outline: style.outlineStyle,
-            width: parseFloat(style.outlineWidth), left: bounds.left, right: bounds.right,
-            viewport: document.body.clientWidth };
-        });
-        assert(focus.visible && focus.outline !== "none" && focus.width === 2 &&
-          focus.left >= 2 && focus.right <= focus.viewport - 2,
-          `${theme}/${scheme} 瓦片焦点框不完整：${JSON.stringify(focus)}`);
-        if (theme === "slate" && scheme === "dark") {
-          const colors = await action.$eval("#browser-toolbox-toggle-keyboard + i", (track) => ({
-            track: getComputedStyle(track).backgroundColor,
-            knob: getComputedStyle(track, "::after").backgroundColor,
-          }));
-          assert(colors.track !== colors.knob, `深色 slate 开启滑块颜色无对比：${JSON.stringify(colors)}`);
-          const screenshot = Deno.env.get("BROWSER_TOOLBOX_E2E_POPUP_DARK_SCREENSHOT");
-          if (screenshot) await action.screenshot({ path: screenshot });
+    await action.evaluate(async (selector) => {
+      const storage = async () =>
+        JSON.stringify(await chrome.storage.session.get("browserToolboxSessionOverrides"));
+      const before = await storage();
+      const send = chrome.runtime.sendMessage;
+      const probe = globalThis.__staleEnhancement = {
+        calls: 0,
+        sent: 0,
+        unchanged: async () => await storage() === before,
+        restore() {
+          chrome.runtime.sendMessage = send;
+          this.cancel?.();
+          delete globalThis.__staleEnhancement;
+        },
+      };
+      chrome.runtime.sendMessage = function (message, ...args) {
+        if (message?.handler !== "browserToolbox.updateSession" || message.action !== "patch") {
+          return send.call(this, message, ...args);
         }
-      }
-    }
-    await action.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
-    await action.evaluate(() => { document.documentElement.dataset.btTheme = "sage-mist"; });
-    await action.setViewport({ width: 1280, height: 800 });
-    const initial = await action.evaluate(() => ({
-      wheel: document.querySelector("#browser-toolbox-toggle-wheel").checked,
-      label:
-        document.querySelector("#browser-toolbox-toggle-wheel").labels?.[0]?.textContent.trim() ||
-        document.querySelector("#browser-toolbox-toggle-wheel").getAttribute("aria-label") || "",
-      help: document.querySelector("#browser-toolbox-open-help")?.textContent.trim() || "",
-      title: document.title,
-      lang: document.documentElement.lang,
-      fullTextEntry: (() => {
-        const element = document.querySelector(".browser-toolbox-action-brand > #browser-toolbox-open-full-text-search");
-        if (!element) return null;
-        const icon = element.querySelector(".browser-toolbox-footer-icon");
-        const path = icon?.querySelector("svg path");
-        const bounds = path?.getBBox();
-        return { tag: element.tagName, icon: icon?.dataset.toolboxIcon,
-          svg: Boolean(path), path: path?.getAttribute("d")?.trim() || "",
-          pathWidth: bounds?.width || 0, pathHeight: bounds?.height || 0,
-          label: element.textContent.trim(),
-          tabIndex: element.tabIndex, visible: getComputedStyle(element).display !== "none" &&
-            getComputedStyle(element).visibility !== "hidden" && element.getBoundingClientRect().width > 0 };
-      })(),
-      footerEntries: [...document.querySelectorAll(".browser-toolbox-action-footer > *")]
-        .map((element) => element.id),
-      footerLinks: [...document.querySelectorAll(".browser-toolbox-action-footer > .browser-toolbox-footer-link")]
-        .map((element) => {
-          const icon = element.querySelector(".browser-toolbox-footer-icon");
-          const path = icon?.querySelector("svg path");
-          const bounds = path?.getBBox();
-          return { tag: element.tagName, icon: icon?.dataset.toolboxIcon,
-            svg: Boolean(path), path: path?.getAttribute("d")?.trim() || "",
-            pathWidth: bounds?.width || 0, pathHeight: bounds?.height || 0,
-            label: element.textContent.trim(),
-            tabIndex: element.tabIndex, visible: getComputedStyle(element).display !== "none" &&
-              getComputedStyle(element).visibility !== "hidden" && element.getBoundingClientRect().width > 0 };
-        }),
-      fullTextLabel: BrowserToolboxI18n.message("tabFullTextAction"),
-      settingsEntry: (() => {
-        const links = document.querySelectorAll('a[href*="mouse_options.html"]');
-        const item = links[0];
-        return links.length === 1 && item.id === "browser-toolbox-settings-link" &&
-          item.parentElement.classList.contains("browser-toolbox-action-brand") &&
-          item.href === chrome.runtime.getURL("pages/mouse_options.html") && item.target === "_blank" &&
-          item.tabIndex === 0 && item.getBoundingClientRect().width > 0 && item.dataset.toolboxIcon === "settings" &&
-          item.getAttribute("aria-label") === BrowserToolboxI18n.message("openSettings") &&
-          item.querySelector("svg path")?.getBBox().width > 0;
-      })(),
-      statuses: [
-        ".browser-toolbox-action-brand > #browser-toolbox-action-status",
-        "#browser-toolbox-tools > #browser-toolbox-tool-status",
-        ".browser-toolbox-action-footer > #browser-toolbox-footer-status",
-      ].map((selector) => {
-        const status = document.querySelector(selector);
-        return { tag: status.tagName, hidden: status.hidden, role: status.getAttribute("role"),
-          live: status.getAttribute("aria-live"), text: status.textContent };
-      }),
-      legacyDetails: Boolean(document.querySelector("#browser-toolbox-site-details")),
-    }));
-    assert(initial.wheel, "动作页应显示当前滚轮/摇杆会话状态");
-    assert(/Wheel|滚轮/.test(initial.label), "动作页滚轮/摇杆开关应有可读标签");
-    assert(/Open help|打开帮助/.test(initial.help), "动作页应提供打开帮助入口");
-    assert(/Browser Toolbox|浏览器工具箱/.test(initial.title), "动作页标题应使用产品本地化文案");
-    assert(["en", "zh-CN"].includes(initial.lang), `动作页应设置有效语言：${initial.lang}`);
-    assert(
-      initial.footerEntries.join(",") === [
-        "browser-toolbox-open-command-center",
-        "browser-toolbox-all-tools", "browser-toolbox-open-help", "browser-toolbox-footer-status",
-      ].join(",") && !initial.legacyDetails,
-      "动作页底栏应仅保留命令中心、全部工具、帮助和独立状态节点，且不显示旧版 Vimium 站点详情面板",
-    );
-    assert(
-      initial.fullTextEntry && initial.fullTextEntry.tag === "BUTTON" &&
-        initial.fullTextEntry.icon === "search" && initial.fullTextEntry.svg &&
-        initial.fullTextEntry.visible && initial.fullTextEntry.tabIndex === 0 &&
-        initial.fullTextEntry.label === initial.fullTextLabel &&
-        initial.fullTextEntry.pathWidth > 0 && initial.fullTextEntry.pathHeight > 0 &&
-        initial.footerLinks.length === 3 &&
-        initial.footerLinks.every((item) => item.tag === "BUTTON") &&
-        initial.footerLinks.map((item) => item.icon).join(",") === "command,grid,info" &&
-        initial.footerLinks.every((item) => item.svg && item.label && item.visible && item.tabIndex === 0) &&
-        initial.settingsEntry && initial.statuses.every((status) => status.tag === "P" &&
-          status.hidden && status.role === "status" && status.live === "polite" && status.text === ""),
-      `动作页顶栏全文搜索及底部三个入口与初始状态提示应保留名称、图标和无障碍语义：${JSON.stringify(initial)}`,
-    );
-    assert(
-      initial.footerLinks[0].path && initial.footerLinks[0].pathWidth > 0 &&
-        initial.footerLinks[0].pathHeight > 0 && initial.footerLinks[0].path !== initial.fullTextEntry.path,
-      `命令中心图标应有实际图形且不同于搜索图标：${JSON.stringify([initial.fullTextEntry, initial.footerLinks[0]])}`,
-    );
-    if (headless) await fixture.bringToFront();
-    await action.evaluate(() => document.querySelector("#browser-toolbox-open-help").click()).catch(
-      () => {},
-    );
-    await waitFor(() =>
-      fixture.evaluate(() =>
-        [...document.querySelectorAll(".vimium-reset")].some((wrapper) =>
-          wrapper.shadowRoot?.querySelector(
-            "iframe.vimium-help-dialog-frame.vimium-ui-component-visible",
-          ) != null
-        )
-      )
-    );
-    const helpFrame = await waitFor(() =>
-      fixture.frames().find((frame) => frame.url().includes("/pages/help_dialog_page.html"))
-    );
-    const helpSummary = await helpFrame.$eval("#browser-toolbox-help", (element) => ({
-      text: element.textContent,
-      status: element.querySelector("#browser-toolbox-help-status")?.textContent || "",
-      title: element.querySelector("#browser-toolbox-help-title")?.textContent || "",
-      dialogRole: element.closest("#dialog")?.getAttribute("role") || "",
-      dialogLabelledBy: element.closest("#dialog")?.getAttribute("aria-labelledby") || "",
-      dialogDescribedBy: element.closest("#dialog")?.getAttribute("aria-describedby") || "",
-      statusRole: element.querySelector("#browser-toolbox-help-status")?.getAttribute("role") || "",
-      statusLive:
-        element.querySelector("#browser-toolbox-help-status")?.getAttribute("aria-live") || "",
-      closeLabel: element.closest("#dialog")?.querySelector("#close")?.getAttribute("aria-label") ||
-        "",
-    }));
-    assert(
-      /Browser Toolbox Help|浏览器工具箱帮助/.test(helpSummary.title),
-      "帮助页应显示浏览器工具箱帮助标题",
-    );
-    assert(
-      /Disabled modules on this page|当前页面停用的模块/.test(helpSummary.status) &&
-        /Custom pointer|自定义指针/.test(helpSummary.status),
-      "帮助页应显示从顶层页面传入的当前模块状态",
-    );
-    assert(
-      /Site Rules|站点规则/.test(helpSummary.text) &&
-        /Privacy|隐私/.test(helpSummary.text),
-      "帮助页应说明站点规则和隐私边界",
-    );
-    assert(
-      helpSummary.dialogRole === "dialog" &&
-        helpSummary.dialogLabelledBy === "browser-toolbox-help-dialog-title" &&
-        helpSummary.dialogDescribedBy === "browser-toolbox-help-intro" &&
-        helpSummary.statusRole === "status" &&
-        helpSummary.statusLive === "polite" &&
-        /Close|关闭/.test(helpSummary.closeLabel),
-      `帮助页应提供完整对话框和状态无障碍语义：${JSON.stringify(helpSummary)}`,
-    );
-    await fixture.reload({ waitUntil: "load" });
-    await sleep(600);
-    // 真实动作弹窗在打开帮助后会关闭；重新建立一个动作页继续验证会话开关。
-    action = await createPage(browser, errors);
-    await fixture.bringToFront();
-    await action.goto(`chrome-extension://${id}/pages/action.html`, { waitUntil: "load" });
-    await waitFor(() =>
-      action.$eval(
-        "#browser-toolbox-controls",
-        (element) => getComputedStyle(element).display !== "none",
-      )
-    );
-    originalSettings = await action.evaluate(async () =>
-      (await chrome.storage.sync.get("browserToolboxSettings")).browserToolboxSettings
-    );
-
-    // 让原停用摘要断言依赖真实站点规则，不能靠默认关闭的指针或会话开关满足。
-    await patchSettings(action, { siteRules: [{
-      id: "e2e-action-mouse-only", matchType: "regex", pattern: originRegexPattern(fixture.url()),
-      enabled: true, modules: { mouse: false },
-    }] });
-    await waitFor(() => action.evaluate(() =>
-      document.querySelector("#browser-toolbox-site-status").textContent ===
-        BrowserToolboxI18n.message("siteRuleDisabledModules") + ": " + BrowserToolboxI18n.message("mouseGestures")
-    ));
-    await action.$eval("#browser-toolbox-toggle-wheel", (element) => {
-      element.checked = false;
-      element.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    await waitFor(async () => {
-      const stored = await action.evaluate(async () =>
-        (await chrome.storage.session.get("browserToolboxSessionOverrides"))
-          .browserToolboxSessionOverrides
-      );
-      return stored?.wheel === false && stored?.rocker === false &&
-        await action.$eval("#browser-toolbox-toggle-wheel", (element) => !element.checked) &&
-        await action.$eval(
-          "#browser-toolbox-site-status",
-          (element) => /Disabled modules|已停用模块/.test(element.textContent) &&
-            element.textContent === BrowserToolboxI18n.message("siteRuleDisabledModules") + ": " +
-              BrowserToolboxI18n.message("mouseGestures"),
-        );
-    });
-
-    await action.$eval("#browser-toolbox-toggle-wheel", (element) => {
-      element.checked = true;
-      element.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    await waitFor(async () => {
-      const stored = await action.evaluate(async () =>
-        (await chrome.storage.session.get("browserToolboxSessionOverrides"))
-          .browserToolboxSessionOverrides
-      );
-      return stored?.wheel === true && stored?.rocker === true &&
-        await action.$eval("#browser-toolbox-toggle-wheel", (element) => element.checked) &&
-        await action.$eval(
-          "#browser-toolbox-site-status",
-          (element) =>
-            /Disabled modules|已停用模块/.test(element.textContent) &&
-            !/Wheel|滚轮|Rocker|摇杆/.test(element.textContent),
-        );
-    });
-
-    // 只拦住弹窗已经核对来源、尚未交给浏览器的增强请求。导航完成后原样发送一次。
-    {
-      const originalUrl = fixture.url();
-      const nextUrl = new URL("/one.html?case=stale-enhancement", originalUrl).href;
-      assert(nextUrl !== originalUrl, "跳转目标必须不同于原页面");
-      try {
-        await action.evaluate(async () => {
-          const key = "browserToolboxSessionOverrides";
-          const snapshot = async () => JSON.stringify(await chrome.storage.session.get(key));
-          const before = await snapshot();
-          const repo = BrowserToolboxSettingsRepositoryInstance;
-          const input = document.querySelector("#browser-toolbox-toggle-wheel");
-          const stored = JSON.parse(before)[key];
-          if (!stored?.wheel || !stored.rocker || input.disabled || !input.checked) {
-            throw new Error("跳转前应有已开启的滚轮和摇杆会话");
-          }
-          const send = chrome.runtime.sendMessage;
-          const probe = globalThis.__staleEnhancement = {
-            calls: 0, sent: 0, unchanged: async () => await snapshot() === before,
-            restore() {
-              chrome.runtime.sendMessage = send;
-              this.cancel?.();
-              delete globalThis.__staleEnhancement;
-            },
-          };
-          chrome.runtime.sendMessage = function (message, ...args) {
-            if (message?.handler !== "browserToolbox.updateSession" || message.action !== "patch") {
-              return send.call(this, message, ...args);
+        if (++probe.calls !== 1) throw new Error("会话请求不得重试");
+        return new Promise((resolve, reject) => {
+          probe.cancel = () => reject(new Error("终止未发送的测试请求"));
+          probe.forward = async (from, to) => {
+            const fields = ["handler", "action", "patch", "enhancementTabId",
+              "enhancementWindowId", "enhancementSourceKey"];
+            const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(from));
+            const expected = btoa(String.fromCharCode(...new Uint8Array(digest)));
+            if (args.length || Object.keys(message).some((key) => !fields.includes(key)) ||
+              message.enhancementSourceKey !== expected ||
+              !Number.isInteger(message.enhancementTabId) ||
+              !Number.isInteger(message.enhancementWindowId) ||
+              Object.keys(message.patch).length !== 2 ||
+              message.patch.wheel !== false || message.patch.rocker !== false) {
+              throw new Error("会话请求须绑定原网址摘要，且不得携带网址或额外字段");
             }
-            if (++probe.calls !== 1) throw new Error("增强请求不得重试");
-            return new Promise((resolve, reject) => {
-              probe.cancel = () => reject(new Error("终止未发送的测试请求"));
-              probe.forward = async (from, to) => {
-                const fields = ["handler", "action", "patch", "enhancementTabId",
-                  "enhancementWindowId", "enhancementSourceKey"];
-                const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(from));
-                const expected = btoa(String.fromCharCode(...new Uint8Array(digest)));
-                if (args.length || Object.keys(message).some((name) => !fields.includes(name)) ||
-                  message.enhancementSourceKey !== expected ||
-                  !Number.isInteger(message.enhancementTabId) ||
-                  !Number.isInteger(message.enhancementWindowId) ||
-                  Object.keys(message.patch).length !== 2 ||
-                  message.patch.wheel !== false || message.patch.rocker !== false) {
-                  throw new Error("增强请求必须使用原网址摘要且不得携带网址或额外字段");
-                }
-                const tab = await chrome.tabs.get(message.enhancementTabId);
-                const allowed = (url) => repo.getEffectiveSettings(url).effectiveModules.enabled === true;
-                if (tab.url !== to || tab.pendingUrl || tab.status !== "complete" ||
-                  tab.windowId !== message.enhancementWindowId || !allowed(from) || !allowed(to) ||
-                  !await probe.unchanged()) throw new Error("发送前须完成同标签允许页跳转且会话不变");
-                probe.sent++;
-                const reply = await send.call(this, message);
-                probe.cancel = null;
-                resolve(reply);
-                return reply?.ok === false && reply.code === "SESSION_UPDATE_FAILED";
-              };
-            });
+            const tab = await chrome.tabs.get(message.enhancementTabId);
+            const allowed = (url) => BrowserToolboxSettingsRepositoryInstance
+              .getEffectiveSettings(url).effectiveModules.enabled === true;
+            if (!tab.active || tab.url !== to || tab.pendingUrl || tab.status !== "complete" ||
+              tab.windowId !== message.enhancementWindowId || !allowed(from) || !allowed(to) ||
+              !await probe.unchanged()) throw new Error("须在同标签允许页导航完成且会话未变后放行");
+            probe.sent++;
+            const reply = await send.call(this, message);
+            probe.cancel = null;
+            resolve(reply);
+            return { ok: reply?.ok, code: reply?.code };
           };
-          input.click();
         });
-        await waitFor(() => action.evaluate(() => Boolean(globalThis.__staleEnhancement.forward)));
-        await fixture.goto(nextUrl, { waitUntil: "load" });
-        await waitFor(() => action.evaluate(async (url) => {
-          const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-          return tab?.url === url && !tab.pendingUrl && tab.status === "complete";
-        }, nextUrl));
-        const rejected = await action.evaluate(
-          (from, to) => globalThis.__staleEnhancement.forward(from, to), originalUrl, nextUrl,
-        );
-        assert(rejected, "真实后台应拒绝跳转前生成的增强请求");
-        await waitFor(() => action.evaluate(() =>
-          document.querySelector("#browser-toolbox-site-status").textContent ===
-            BrowserToolboxI18n.message("sessionUpdateFailed") &&
-          document.querySelector("#browser-toolbox-toggle-wheel").checked
-        ));
-        assert(await action.evaluate(async () => {
-          const probe = globalThis.__staleEnhancement;
-          const session = BrowserToolboxSettingsRepositoryInstance.sessionOverrides;
-          return probe.calls === 1 && probe.sent === 1 && await probe.unchanged() &&
-            session.wheel === true && session.rocker === true;
-        }), "过时请求只能发送一次，完整会话存储及滚轮和摇杆开关应保持原状");
-      } finally {
-        await action.evaluate(() => globalThis.__staleEnhancement?.restore());
-        if (fixture.url() !== originalUrl) await fixture.goto(originalUrl, { waitUntil: "load" });
-      }
-    }
-
-    await action.evaluate(() => chrome.storage.session.remove("browserToolboxSessionOverrides"));
-    await waitFor(async () => {
-      const state = await action.evaluate(() => ({
-        session: BrowserToolboxSettingsRepositoryInstance.sessionOverrides,
-        buttonDisabled: document.querySelector("#browser-toolbox-disable-session")?.disabled,
-      }));
-      return Object.keys(state.session || {}).length === 0 && state.buttonDisabled === false;
-    });
-    await action.$eval("#browser-toolbox-disable-session", (element) => element.click());
-    await waitFor(async () => {
-      const state = await action.evaluate(async () => ({
-        session: (await chrome.storage.session.get("browserToolboxSessionOverrides"))
-          .browserToolboxSessionOverrides,
-        badge: document.querySelector("#browser-toolbox-site-badge")?.textContent.trim(),
-        badgeDisabled: document.querySelector("#browser-toolbox-site-badge")?.classList.contains(
-          "is-disabled",
-        ),
-        buttonText: document.querySelector("#browser-toolbox-disable-session")?.textContent,
-        buttonDisabled: document.querySelector("#browser-toolbox-disable-session")?.disabled,
-        status: document.querySelector("#browser-toolbox-site-status")?.textContent.trim(),
-        sessionStatus: document.querySelector("#browser-toolbox-session-status")?.textContent
-          .trim(),
-        badgeColor: document.querySelector("#browser-toolbox-site-badge")
-          ? getComputedStyle(document.querySelector("#browser-toolbox-site-badge")).color
-          : "",
-        dangerColor: (() => {
-          const probe = document.createElement("span");
-          probe.style.color = "var(--bt-danger)";
-          document.body.append(probe);
-          const color = getComputedStyle(probe).color;
-          probe.remove();
-          return color;
-        })(),
-        scope: document.querySelector(".browser-toolbox-section-count")?.textContent.trim(),
-        pausedByScope: document.querySelector("#browser-toolbox-enhancement-summary")?.classList
-          .contains("is-paused-by-scope") || false,
-        disabledStatuses: [...document.querySelectorAll(
-          ".browser-toolbox-module-status.is-disabled",
-        )].map((element) => element.textContent.trim()),
-        toggles: [...document.querySelectorAll("#browser-toolbox-enhancement-summary input")]
-          .map((element) => ({ checked: element.checked, disabled: element.disabled })),
-      }));
-      return JSON.stringify(state.session) === JSON.stringify({ enabled: false }) &&
-        /Inactive|已停用/.test(state.badge) &&
-        state.badgeDisabled === true &&
-        state.badgeColor === state.dangerColor &&
-        /Session paused|会话已暂停/.test(state.scope || "") &&
-        state.pausedByScope &&
-        /Restore this session|恢复本次会话/.test(state.buttonText || "") &&
-        state.buttonDisabled === false && state.toggles.every((toggle) =>
-          !toggle.checked && toggle.disabled
-        ) &&
-        state.disabledStatuses.length === state.toggles.length &&
-        state.disabledStatuses.every((text) => /Disabled|已停用/.test(text)) &&
-        /Disabled modules|当前页面停用的模块/.test(state.status || "") &&
-        /All sites paused for this session|本次会话已暂停全部网站的浏览增强/.test(
-          state.sessionStatus || "",
-        );
-    });
-
-    await action.$eval("#browser-toolbox-disable-session", (element) => element.click());
-    await waitFor(() =>
-      action.evaluate(async () => {
-        const stored = await chrome.storage.session.get("browserToolboxSessionOverrides");
-        const button = document.querySelector("#browser-toolbox-disable-session");
-        const toggles = [
-          ...document.querySelectorAll("#browser-toolbox-enhancement-summary input"),
-        ];
-        return !Object.hasOwn(stored, "browserToolboxSessionOverrides") &&
-          Object.keys(BrowserToolboxSettingsRepositoryInstance.sessionOverrides).length === 0 &&
-          /Pause all sites|暂停所有网站/.test(button?.textContent || "") && !button?.disabled &&
-          toggles.every((toggle) => !toggle.disabled) &&
-          document.querySelector("#browser-toolbox-toggle-wheel").checked;
-      })
+      };
+      document.querySelector(selector).click();
+    }, wheel);
+    await waitFor(() => action.evaluate(() => !!globalThis.__staleEnhancement.forward));
+    await fixture.goto(afterUrl, { waitUntil: "load" });
+    await waitFor(() => action.evaluate(async (url) => {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      return tab?.url === url && !tab.pendingUrl && tab.status === "complete";
+    }, afterUrl));
+    const result = await action.evaluate(
+      (from, to) => globalThis.__staleEnhancement.forward(from, to), beforeUrl, afterUrl,
     );
-    await action.evaluate(async (pattern) => {
-      const key = "browserToolboxSettings";
-      const values = await chrome.storage.sync.get(key);
-      const settings = BrowserToolboxSettingsSchema.mergeSettings(values[key], {
-        siteRules: [{
-          id: "e2e-action-rocker-only",
-          matchType: "regex",
-          pattern,
-          enabled: true,
-          modules: { rocker: false },
-        }],
-      });
-      if (globalThis.BrowserToolboxConfigurationClientInstance?.enabled) {
-        await BrowserToolboxConfigurationClientInstance.commit({ toolbox: settings });
-      } else await chrome.storage.sync.set({ [key]: settings });
-    }, originRegexPattern(fixture.url()));
-    await waitFor(async () => {
-      const state = await action.evaluate(() => ({
-        checked: document.querySelector("#browser-toolbox-toggle-wheel").checked,
-        status: document.querySelector("#browser-toolbox-site-status").textContent,
-      }));
-      return !state.checked && /Rocker|摇杆/.test(state.status) && !/Wheel|滚轮/.test(state.status);
-    });
+    assert(result.ok === false && result.code === "SESSION_UPDATE_FAILED",
+      `真实后台未拒绝导航前的会话写入：${JSON.stringify(result)}`);
+    // 导航已经终止旧请求。迟到的拒绝不能替换来源失效横幅或把旧操作的错误挂到新页面。
+    await waitFor(() => action.evaluate(() =>
+      document.querySelector(".bt-popup-banner-text")?.textContent ===
+        BrowserToolboxI18n.message("popupPageRestricted") &&
+      !!document.querySelector("#bt-popup-site-toggle:disabled") &&
+      !!document.querySelector('button[data-block-id="action:fullText"]:disabled') &&
+      document.querySelectorAll("input[data-module-key]:disabled").length === 4 &&
+      document.querySelectorAll("button[data-page-action]:disabled").length === 3
+    ));
+    assert(await action.evaluate(async () => {
+      const probe = globalThis.__staleEnhancement;
+      const local = BrowserToolboxSettingsRepositoryInstance.sessionOverrides;
+      const wheel = document.querySelector("#bt-popup-module-wheel");
+      return probe.calls === 1 && probe.sent === 1 && await probe.unchanged() &&
+        local.wheel === true && local.rocker === true && wheel.disabled && !wheel.checked &&
+        !document.querySelector("[data-error-for], .bt-popup-link-status") &&
+        !document.body.textContent.includes(BrowserToolboxI18n.message("sessionUpdateFailed"));
+    }), "旧请求拒绝后不得改变会话、解锁控件或污染当前提示");
   } finally {
-    if (originalSettings) {
-      await action.evaluate(
-        (settings) =>
-          globalThis.BrowserToolboxConfigurationClientInstance?.enabled
-            ? BrowserToolboxConfigurationClientInstance.commit({ toolbox: settings })
-            : chrome.storage.sync.set({ browserToolboxSettings: settings }),
-        originalSettings,
-      ).catch(() => {});
-    }
-    await action.evaluate(() => chrome.storage.session.remove("browserToolboxSessionOverrides"))
-      .catch(() => {});
-    await action.close().catch(() => {});
+    await action.evaluate(() => globalThis.__staleEnhancement?.restore());
+    if (fixture.url() !== beforeUrl) await fixture.goto(beforeUrl, { waitUntil: "load" });
   }
 }
 
+async function testActionControls(browser, id, fixture, errors) {
+  console.log("E2E: 动作页会话开关（V6）");
+  const action = await createPage(browser, errors);
+  const sessionKey = "browserToolboxSessionOverrides";
+  const controls = async () => {
+    await fixture.bringToFront();
+    await action.goto(`chrome-extension://${id}/pages/action.html`, { waitUntil: "load" });
+    await waitFor(() => action.evaluate((host) =>
+      document.querySelector(".bt-popup-site-btn")?.textContent === host &&
+      document.querySelector("#bt-popup-drawer-toggle")?.getAttribute("aria-expanded") === "false" &&
+      document.querySelector("#bt-popup-module-wheel:enabled:checked") !== null,
+    new URL(fixture.url()).host));
+  };
+  const toggle = async () => {
+    await action.evaluate(() => document.querySelector("#bt-popup-drawer-toggle").click());
+  };
+  let previous;
+  try {
+    await controls();
+    previous = await action.evaluate((key) => chrome.storage.session.get(key), sessionKey);
+    assert(!Object.hasOwn(previous, sessionKey), "专项开始前会话应无覆盖");
+    await toggle();
+    await testStaleSessionRequest(action, fixture);
+    await updateSessionFromAction(action, true);
+    await waitFor(() => action.evaluate(async (key) =>
+      !Object.hasOwn(await chrome.storage.session.get(key), key), sessionKey));
+
+    // 旧页已失效，导航回原址也不能复用它的绑定。
+    await controls();
+    await action.bringToFront();
+    await action.setViewport({ width: 284, height: 600 });
+    const firstScreen = await action.evaluate(async () => {
+      await document.fonts.ready;
+      const header = document.querySelector(".bt-popup-header").getBoundingClientRect();
+      const footer = document.querySelector(".bt-popup-footer").getBoundingClientRect();
+      const tools = [...document.querySelectorAll('[data-zone="main"] .bt-popup-row:first-child button')];
+      return {
+        top: scrollY,
+        ids: tools.map((tool) => tool.dataset.toolId),
+        reachable: tools.every((tool) => {
+          const r = tool.getBoundingClientRect();
+          return !tool.disabled && tool.tabIndex === 0 && r.width > 0 && r.height > 0 &&
+            r.left >= 0 && r.right <= innerWidth && r.top >= header.bottom - 1 &&
+            r.bottom <= Math.min(footer.top, innerHeight) + 1 &&
+            tool.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }),
+      };
+    });
+    assert(firstScreen.top === 0 && firstScreen.reachable &&
+      firstScreen.ids.join(",") === "json.format,codec.transform",
+      `首行工具应完整显示并可命中：${JSON.stringify(firstScreen)}`);
+    await toggle();
+    await action.waitForSelector("#bt-popup-drawer:not([hidden])", { visible: true });
+    const wheelLabel = await action.$eval("#bt-popup-module-wheel", (el) =>
+      el.labels?.[0]?.textContent.trim() || el.getAttribute("aria-label") || ""
+    );
+    assert(/Wheel|滚轮/.test(wheelLabel), "滚轮模块开关应有可读名称");
+    for (const width of [284, 320, 360, 400]) {
+      await action.setViewport({ width, height: 600 });
+      assert(await action.evaluate(() => {
+        const paired = (selector) => {
+          const [first, second] = [...document.querySelectorAll(selector)]
+            .map((node) => node.getBoundingClientRect());
+          return first?.width > 0 && second?.width > 0 &&
+            Math.abs(first.top - second.top) < 1 && second.left >= first.right;
+        };
+        return paired(".bt-popup-module-item") && paired('[data-zone="main"] .bt-popup-cell') &&
+          document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1;
+      }), `${width}px 模块和工具应保持双列且无横向溢出`);
+      const screenshot = Deno.env.get("BROWSER_TOOLBOX_E2E_POPUP_SCREENSHOT");
+      if (screenshot && width === 320) await action.screenshot({ path: screenshot });
+    }
+    await action.setViewport({ width: 284, height: 180 });
+    await action.evaluate(() => scrollTo(0, 0));
+    await action.mouse.move(140, 90);
+    await action.mouse.wheel({ deltaY: 1000 });
+    await waitFor(() => action.evaluate(() => {
+      const root = document.scrollingElement;
+      return root === document.documentElement && root.scrollTop > 0 &&
+        root.scrollTop + root.clientHeight >= root.scrollHeight - 1;
+    }));
+    assert(await action.evaluate(() =>
+      ['.bt-popup-module-item:last-child', '#bt-popup-session-toggle', '#bt-popup-drawer-toggle']
+        .every((selector) => {
+          const node = document.querySelector(selector);
+          const r = node.getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= innerHeight + 1 && r.width > 0 && r.height > 0 &&
+            node.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }) && ![...document.querySelectorAll("body, body *")].some((node) =>
+          /^(auto|scroll)$/.test(getComputedStyle(node).overflowY) &&
+          node.scrollHeight > node.clientHeight + 1)
+    ), "矮窗只能由根文档滚动，末项与底栏须可见且能命中");
+
+    // 普通动作标签置前后网页来源已失效。重新激活网页，打开真正的工具栏弹窗验证焦点和写入。
+    const popup = await openNativePopup(browser, action, fixture);
+    try {
+      await popup.click("#bt-popup-drawer-toggle");
+      await popup.until(() => {
+        const input = document.querySelector("#bt-popup-module-keyboard:enabled:checked");
+        return input && !document.querySelector("#bt-popup-drawer").hidden &&
+          input.getBoundingClientRect().bottom <= innerHeight;
+      });
+      for (const scheme of ["light", "dark"]) {
+        await popup.session.send("Emulation.setEmulatedMedia", {
+          features: [{ name: "prefers-color-scheme", value: scheme }],
+        });
+        for (const theme of ["sage-mist", "cobalt", "paper-ink", "slate"]) {
+          await popup.read((name) => {
+            document.documentElement.dataset.btTheme = name;
+            document.querySelector("#bt-popup-module-mouse").focus();
+          }, theme);
+          await popup.press("Tab");
+          const focus = await popup.read(async (scheme) => {
+            const input = document.activeElement;
+            const track = input?.nextElementSibling;
+            if (!track?.classList.contains("bt-popup-switch-track")) return { id: input?.id };
+            await Promise.all(track.getAnimations().map((animation) => animation.finished));
+            const style = getComputedStyle(track);
+            const r = track.getBoundingClientRect();
+            const inset = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth);
+            return {
+              media: matchMedia(`(prefers-color-scheme: ${scheme})`).matches,
+              id: input.id, checked: input.checked, visible: input.matches(":focus-visible"),
+              outline: style.outlineStyle, width: parseFloat(style.outlineWidth),
+              complete: r.width > 0 && r.height > 0 && r.left >= inset && r.right + inset <= innerWidth &&
+                r.top >= inset && r.bottom + inset <= innerHeight,
+              track: style.backgroundColor, knob: getComputedStyle(track, "::after").backgroundColor,
+            };
+          }, scheme);
+          assert(focus.media && focus.id === "bt-popup-module-keyboard" && focus.checked && focus.visible &&
+            focus.complete && focus.outline === "solid" && focus.width === 2,
+            `${theme}/${scheme} Tab 应到达键盘开关且焦点框完整：${JSON.stringify(focus)}`);
+          if (theme === "slate" && scheme === "dark") {
+            assert(focus.track !== focus.knob, `深色 slate 开启滑块颜色无对比：${JSON.stringify(focus)}`);
+            const screenshot = Deno.env.get("BROWSER_TOOLBOX_E2E_POPUP_DARK_SCREENSHOT");
+            if (screenshot) {
+              const { data } = await popup.session.send("Page.captureScreenshot", { format: "png" });
+              await Deno.writeFile(screenshot, Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
+            }
+          }
+        }
+      }
+      // 不先把焦点移到按钮，检验收起时是否会主动恢复焦点。
+      await popup.read(() => document.querySelector("#bt-popup-drawer-toggle").click());
+      await popup.until(() => document.querySelector("#bt-popup-drawer").hidden &&
+        document.activeElement === document.querySelector("#bt-popup-drawer-toggle"));
+      await popup.click("#bt-popup-drawer-toggle");
+      await popup.click("#bt-popup-module-wheel");
+      await popup.until(async (key) => {
+        const stored = (await chrome.storage.session.get(key))[key];
+        return stored?.wheel === false && stored.rocker === false &&
+          !!document.querySelector("#bt-popup-module-wheel:enabled:not(:checked)") &&
+          !document.querySelector("[data-error-for]");
+      }, sessionKey);
+      await popup.click("#bt-popup-session-toggle");
+      await popup.until(async (key) => !Object.hasOwn(await chrome.storage.session.get(key), key) &&
+        !!document.querySelector("#bt-popup-module-wheel:enabled:checked") &&
+        !document.querySelector(".bt-popup-banner, [data-error-for]"), sessionKey);
+    } finally {
+      await popup.close();
+    }
+  } finally {
+    try {
+      if (previous) await action.evaluate(async (key, before) => {
+        if (Object.hasOwn(before, key)) await chrome.storage.session.set(before);
+        else await chrome.storage.session.remove(key);
+      }, sessionKey, previous);
+    } finally {
+      await action.close();
+      await fixture.bringToFront();
+    }
+  }
+}
 async function testDesignFixtures(page, options, base127) {
   console.log("E2E: 设计文档 fixtures");
   for (const fileName of designFixtureFiles) {
@@ -2153,7 +1874,13 @@ async function testOptionsAccessibility(options) {
   await waitFor(() =>
     options.evaluate(() => Boolean(document.querySelector(".browser-toolbox-nav-item[aria-current=page]")))
   );
-  const semantics = await options.evaluate(() => {
+  const semantics = await options.evaluate(async () => {
+    const layoutEl = document.querySelector(".browser-toolbox-layout");
+    if (layoutEl) {
+      await Promise.all(
+        layoutEl.getAnimations({ subtree: false }).map((animation) => animation.finished.catch(() => {})),
+      );
+    }
     const controls = [...document.querySelectorAll("input, select, textarea")];
     const unnamed = controls.filter((control) => {
       if (control.type === "hidden") return false;
@@ -2189,12 +1916,15 @@ async function testOptionsAccessibility(options) {
         !document.querySelector("#discard-changes").offsetHeight &&
         document.querySelector("#save-status").offsetHeight > 0,
       unnamed: unnamed.map((control) => control.id || control.outerHTML.slice(0, 80)),
+      navExpanded: document.querySelector("#browser-toolbox-sidebar-toggle")?.getAttribute("aria-expanded") === "true",
+      sidebarWidth: document.querySelector(".browser-toolbox-sidebar")?.getBoundingClientRect().width || 0,
       navCategoryFontSize: Number.parseFloat(
         getComputedStyle(document.querySelector(".browser-toolbox-nav-category")).fontSize,
       ),
       navItemFontSize: Number.parseFloat(
         getComputedStyle(document.querySelector(".browser-toolbox-nav-item")).fontSize,
       ),
+      navItemHeight: document.querySelector(".browser-toolbox-nav-item")?.getBoundingClientRect().height || 0,
       searchLabelFontSize: Number.parseFloat(
         getComputedStyle(document.querySelector(".browser-toolbox-settings-search")).fontSize,
       ),
@@ -2223,9 +1953,14 @@ async function testOptionsAccessibility(options) {
     `设置页表单控件应有可访问名称：${JSON.stringify(semantics)}`,
   );
   assert(
-    semantics.navCategoryFontSize >= 15 && semantics.navItemFontSize >= 15 &&
-      semantics.searchLabelFontSize >= 13,
-    `设置页侧栏文字应保持清晰可读：${JSON.stringify(semantics)}`,
+    semantics.navExpanded
+      ? (Math.abs(semantics.sidebarWidth - 192) <= 1 &&
+        Math.abs(semantics.navCategoryFontSize - 11) <= 0.25 &&
+        Math.abs(semantics.navItemFontSize - 12.5) <= 0.25 &&
+        Math.abs(semantics.navItemHeight - 27) <= 1 &&
+        semantics.searchLabelFontSize >= 13)
+      : (Math.abs(semantics.sidebarWidth - 68) <= 1 && semantics.searchLabelFontSize >= 13),
+    `设置页侧栏宽度与字号应符合 V6 UI-05 双边容差：${JSON.stringify(semantics)}`,
   );
   const settingsTitle = await options.title();
   assert(
@@ -2481,6 +2216,17 @@ async function testOptionsAccessibility(options) {
     ],
   });
   await options.setViewport({ width: 480, height: 800 });
+  // setViewport 返回时媒体查询的 change 回调与网格宽度过渡可能还未完成。
+  await options.waitForFunction(() => {
+    const sidebar = document.querySelector(".browser-toolbox-sidebar");
+    const toggle = document.querySelector("#browser-toolbox-sidebar-toggle");
+    return innerWidth === 480 && matchMedia("(max-width: 1099px)").matches &&
+      matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      toggle.getAttribute("aria-expanded") === "false" &&
+      Math.abs(sidebar.getBoundingClientRect().width - 68) <= 1 &&
+      [sidebar, sidebar.closest(".browser-toolbox-layout")].every((node) =>
+        !node.getAnimations().some((animation) => animation.playState === "running"));
+  }, { timeout: 2000 });
   await options.focus("button[data-section='mouse']");
   await options.keyboard.press("Tab");
   const contrastFocus = await options.evaluate(() => {
@@ -2516,7 +2262,18 @@ async function testOptionsAccessibility(options) {
     responsive.transitionMilliseconds <= 0.1,
     `设置页低动效模式应关闭过渡动画：${JSON.stringify(responsive)}`,
   );
-  assertEqual(responsive.layout, "block", "设置页窄视口应切换为单列布局");
+  assertEqual(responsive.layout, "grid", "设置页 480px 应保留 V6 图标侧栏网格布局");
+  const rail480 = await options.$eval(
+    ".browser-toolbox-sidebar",
+    (el) => el.getBoundingClientRect().width,
+  );
+  assert(Math.abs(rail480 - 68) <= 1, `设置页 480px 图标侧栏应为 68±1px，实际 ${rail480}`);
+  await options.setViewport({ width: 390, height: 800 });
+  const layout390 = await options.$eval(
+    ".browser-toolbox-layout",
+    (el) => getComputedStyle(el).display,
+  );
+  assertEqual(layout390, "block", "设置页 390px 极窄视口应切换为单列布局");
   await mediaClient.send("Emulation.setEmulatedMedia", { features: [] });
   await mediaClient.detach();
   await options.setViewport({ width: 1280, height: 800 });

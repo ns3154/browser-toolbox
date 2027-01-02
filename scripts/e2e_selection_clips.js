@@ -274,7 +274,7 @@ async function activeDestination(path, previous = new Set(), { manualDraft = fal
   try {
     await page.waitForFunction(() => document.hasFocus() && !document.hidden, polling);
   } catch (error) {
-    // 仅报告测试页的状态，避免把网址、令牌或正文写到测试记录。
+    // 仅报告测试页的非敏感状态，避免把网址、令牌或正文写到测试记录。
     const state = await page.evaluate(async () => {
       const tab = await chrome.tabs.getCurrent();
       return {
@@ -283,11 +283,19 @@ async function activeDestination(path, previous = new Set(), { manualDraft = fal
         active: tab.active,
         windowFocused: (await chrome.windows.get(tab.windowId)).focused,
         ready: document.body.dataset.toolReady,
+        toolId: document.body.dataset.toolId || null,
         manual: !!document.querySelector(".tool-workbench.is-markdown-manual"),
         valuePresent: !!document.querySelector("#markdown-source")?.value,
+        hasLeft: Boolean(document.querySelector("#tool-input")?.value),
+        hasRight: Boolean(document.querySelector("#tool-input-right")?.value),
+        statusState: document.querySelector("#tool-status")?.dataset.state || null,
+        hasInputTokenParam: new URL(location.href).searchParams.has("inputToken"),
       };
     }).catch(() => null);
-    throw new Error(`目的页等待焦点超时 ${JSON.stringify(state)}`, { cause: error });
+    // 安全查询后台回执计数，仅用于定位对比页未聚焦原因。
+    const diffReceipts = await worker.evaluate(() => globalThis.__clipAudit?.diffReceipts ?? null)
+      .catch(() => null);
+    throw new Error(`目的页等待焦点超时 ${JSON.stringify({ ...state, diffReceipts })}`, { cause: error });
   }
   await page.evaluate(blockClipboard);
   assert(
@@ -390,30 +398,75 @@ async function mark() {
 async function compare() {
   const menu = await selectionMenu(second, right, true);
   assert(await worker.evaluate(() => __clipAudit.diffReceipts === 0), "对比前不能提前确认");
-  await finishSelection(second, menu, "compareOriginal");
-  const diff = await activeDestination("/pages/tools/index.html");
-  await network.waitForResource(diff.target());
-  await diff.waitForFunction(
-    ({ left, right }) =>
-      document.body.dataset.toolReady === "true" &&
-      document.querySelector("#tool-input")?.value === left &&
-      document.querySelector("#tool-input-right")?.value === right &&
-      document.querySelector("#diff-result-list .diff-remove code")?.textContent === left &&
-      document.querySelector("#diff-result-list .diff-add code")?.textContent === right,
-    polling,
-    { left: left.text, right: right.text },
-  );
-  const url = new URL(diff.url());
+  // 在触发跳转前通过后台 tabs.onUpdated 捕获初始带令牌 URL，避免消费后 clearInputToken() 造成竞态。
+  await worker.evaluate((prefix) => {
+    const capture = { url: null, tabId: null, done: false };
+    const listener = (tabId, change) => {
+      if (capture.done || !change.url?.startsWith(prefix)) return;
+      try {
+        if (new URL(change.url).searchParams.has("inputToken")) {
+          capture.url = change.url;
+          capture.tabId = tabId;
+          capture.done = true;
+        }
+      } catch (_) { /* 忽略非预期地址 */ }
+    };
+    chrome.tabs.onUpdated.addListener(listener);
+    globalThis.__clipDiffCapture = {
+      read: () => ({ url: capture.url, tabId: capture.tabId }),
+      dispose: () => {
+        chrome.tabs.onUpdated.removeListener(listener);
+        delete globalThis.__clipDiffCapture;
+      },
+    };
+  }, base + "/pages/tools/index.html?");
+  let diff;
+  let captured;
+  try {
+    await finishSelection(second, menu, "compareOriginal");
+    diff = await activeDestination("/pages/tools/index.html");
+    await network.waitForResource(diff.target());
+    await diff.waitForFunction(
+      ({ left, right }) =>
+        document.body.dataset.toolReady === "true" &&
+        document.querySelector("#tool-input")?.value === left &&
+        document.querySelector("#tool-input-right")?.value === right &&
+        document.querySelector("#diff-result-list .diff-remove code")?.textContent === left &&
+        document.querySelector("#diff-result-list .diff-add code")?.textContent === right,
+      polling,
+      { left: left.text, right: right.text },
+    );
+    await waitFor(async () => {
+      captured = await worker.evaluate(() => globalThis.__clipDiffCapture?.read());
+      return Boolean(captured?.url);
+    }, "未捕获对比工作台初始带令牌地址");
+  } finally {
+    await worker.evaluate(() => globalThis.__clipDiffCapture?.dispose()).catch(() => {});
+  }
+  const diffTabId = await diff.evaluate(async () => (await chrome.tabs.getCurrent()).id);
+  assert(captured.tabId === diffTabId, "捕获的初始令牌地址不属于对比工作台标签");
+  const initialUrl = captured.url;
+  const url = new URL(initialUrl);
   assert(
-    url.searchParams.size === 3 && !url.hash && url.searchParams.get("tool") === "text.diff" &&
+    initialUrl.split(/[?#]/)[0] === base + "/pages/tools/index.html" &&
+      url.searchParams.size === 3 && !url.hash && url.searchParams.get("tool") === "text.diff" &&
       url.searchParams.get("source") === "selection" &&
       /^[a-f0-9]{32}$/.test(url.searchParams.get("inputToken")),
-    "对比地址应只携带工具、来源和令牌",
+    "对比初始地址应只携带工具、来源和 32 位十六进制令牌",
   );
+  const clean = new URL(initialUrl);
+  clean.searchParams.delete("inputToken");
+  // toolReady 后地址栏必须已剥离 inputToken。
+  await waitFor(
+    () => diff.url() === clean.href,
+    "对比工作台消费令牌后未移除地址栏中的 inputToken",
+    5000,
+  );
+  assert(!new URL(diff.url()).searchParams.has("inputToken"), "对比工作台地址栏仍残留 inputToken");
   await verifyPrivacy(diff);
   assert(await worker.evaluate(() => __clipAudit.diffReceipts === 1), "对比工作台须实际确认一次接收");
-  // 保留同一地址刷新，已经消费的交接不能再恢复任一侧的原文。
-  await diff.reload({ waitUntil: "load", timeout: 15000 });
+  // 重放已消费的带令牌地址，不能再恢复任一侧的原文或再次确认。
+  await diff.goto(initialUrl, { waitUntil: "load", timeout: 15000 });
   await diff.waitForFunction(() =>
     document.body.dataset.toolReady === "true" &&
     document.querySelector('#tool-status[data-state="error"]')?.textContent ===
@@ -425,7 +478,7 @@ async function compare() {
       document.querySelector("#tool-input-right")?.value === "" &&
       !document.querySelector("#diff-result-list code")
     ),
-    "刷新后重放了对比原文",
+    "重放已消费令牌后恢复了对比原文",
   );
   await diff.close();
 }

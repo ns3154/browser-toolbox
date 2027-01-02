@@ -8,225 +8,50 @@ context("BrowserToolbox DOM integration", () => {
     return new DOMParser().parseFromString(await response.text(), "text/html");
   }
 
-  should("keep the popup layers and functional control IDs in the redesigned order", async () => {
+  should("keep the V6 popup mount shell and load modular popup renderer styles", async () => {
     const popup = await loadMarkup("../../pages/action.html");
-    assert.equal(
-      [
-        "browser-toolbox-action-brand",
-        "browser-toolbox-universal",
-        "browser-toolbox-scope-bar",
-        "browser-toolbox-tools",
-        "browser-toolbox-enhancement-summary",
-        "not-enabled-error",
-        "firefox-missing-permissions-error",
-        "browser-toolbox-action-footer",
-      ],
-      [...popup.querySelector("main").children]
-        .map((element) => element.id || element.className),
-    );
-
-    assert.equal(
-      ["browser-toolbox-controls", "browser-toolbox-session-controls"],
-      [...popup.querySelector(".browser-toolbox-scope-bar").children].map((node) => node.id),
-    );
-
-    const universal = popup.querySelector("#browser-toolbox-universal");
-    assert.equal(
-      [
-        "browser-toolbox-current-page-row",
-        "browser-toolbox-format-row",
-        "browser-toolbox-copy-row",
-        "browser-toolbox-link-status",
-        "page-actions",
-        "page-action-status",
-        "browser-toolbox-open-tab-management",
-        "browser-toolbox-reset-link-preferences",
-      ],
-      [...universal.children].map((element) => element.id || element.className),
-    );
-    const currentPageRow = universal.querySelector(".browser-toolbox-current-page-row");
-    const resetPreferences = universal.querySelector("#browser-toolbox-reset-link-preferences");
-    assert.equal(
-      ["browser-toolbox-current-page-badge", "browser-toolbox-current-page-title"],
-      [...currentPageRow.children].map((element) => element.id),
-    );
-    assert.isTrue(resetPreferences.hidden);
-    assert.isTrue(resetPreferences.disabled);
-    assert.isFalse(currentPageRow.contains(resetPreferences));
-    const formatRow = universal.querySelector(".browser-toolbox-format-row");
-    assert.equal(1, universal.querySelectorAll(".browser-toolbox-format-row").length);
-    assert.equal(1, universal.querySelectorAll(".browser-toolbox-copy-row").length);
-    assert.equal("group", formatRow.getAttribute("role"));
-    assert.equal(
-      ["url", "title", "markdown"],
-      [...formatRow.children].map((element) => element.dataset.linkFormat),
-    );
-    assert.equal(
-      ["false", "false", "true"],
-      [...formatRow.children].map((element) => element.getAttribute("aria-pressed")),
-    );
-    assert.isTrue(
-      [...formatRow.children].every((element) => element.matches("button[type=button]")),
-    );
-    assert.equal(
-      ["browser-toolbox-copy-page", "browser-toolbox-preview-link"],
-      [...universal.querySelector(".browser-toolbox-copy-row").children].map((element) =>
-        element.id
-      ),
-    );
-
-    const controlScopes = [
-      [".browser-toolbox-action-brand", [
-        "browser-toolbox-open-full-text-search",
-        "browser-toolbox-settings-link",
-        "browser-toolbox-action-status",
-      ]],
-      ["#browser-toolbox-universal", [
-        "browser-toolbox-current-page-badge",
-        "browser-toolbox-current-page-title",
-        "browser-toolbox-reset-link-preferences",
-        "browser-toolbox-copy-page",
-        "browser-toolbox-preview-link",
-        "browser-toolbox-link-status",
-        "page-actions",
-        "page-action-status",
-        "browser-toolbox-open-tab-management",
-        "browser-toolbox-tab-count",
-      ]],
-      ["#browser-toolbox-controls", [
-        "browser-toolbox-current-site-title",
-        "browser-toolbox-site-badge",
-        "browser-toolbox-site-status",
-        "browser-toolbox-manage-site",
-      ]],
-      ["#browser-toolbox-session-controls", [
-        "browser-toolbox-session-title",
-        "browser-toolbox-disable-session",
-        "browser-toolbox-session-status",
-      ]],
-      ["#browser-toolbox-tools", [
-        "browser-toolbox-tool-buttons",
-        "browser-toolbox-tool-status",
-      ]],
-      ["#browser-toolbox-enhancement-summary", [
-        "browser-toolbox-toggle-mouse",
-        "browser-toolbox-toggle-keyboard",
-        "browser-toolbox-toggle-drag",
-        "browser-toolbox-toggle-wheel",
-      ]],
-      [".browser-toolbox-action-footer", [
-        "browser-toolbox-open-command-center",
-        "browser-toolbox-all-tools",
-        "browser-toolbox-open-help",
-        "browser-toolbox-footer-status",
-      ]],
-    ];
-    for (const [scopeSelector, ids] of controlScopes) {
-      assert.equal(1, popup.querySelectorAll(scopeSelector).length);
-      const scope = popup.querySelector(scopeSelector);
-      assert.equal(
-        ids,
-        ids.filter((id) =>
-          scope.querySelectorAll(`#${id}`).length === 1 &&
-          popup.querySelectorAll(`#${id}`).length === 1
-        ),
-      );
-    }
-    const buttonIds = [
-      "browser-toolbox-open-full-text-search",
-      "browser-toolbox-reset-link-preferences",
-      "browser-toolbox-copy-page",
-      "browser-toolbox-preview-link",
-      "browser-toolbox-open-tab-management",
-      "browser-toolbox-manage-site",
-      "browser-toolbox-disable-session",
-      "browser-toolbox-open-command-center",
-      "browser-toolbox-all-tools",
-      "browser-toolbox-open-help",
-    ];
-    assert.equal(
-      buttonIds,
-      buttonIds.filter((id) => popup.querySelector(`#${id}`).matches("button[type=button]")),
-    );
-    assert.isTrue(popup.querySelector("#browser-toolbox-settings-link").matches("a"));
-    assert.isTrue(popup.querySelector("#browser-toolbox-tool-settings-link") === null);
-    assert.isTrue(popup.querySelector("#browser-toolbox-settings-footer-link") === null);
-    assert.isTrue(
-      popup.querySelector(".browser-toolbox-action-brand").lastElementChild.matches(
-        "p#browser-toolbox-action-status",
-      ),
-    );
-    const toolStatus = popup.querySelector("#browser-toolbox-tool-status");
-    assert.isTrue(toolStatus.matches("p[hidden]"));
-    assert.isTrue(
-      toolStatus.matches("#browser-toolbox-tools > #browser-toolbox-tool-buttons + p"),
-    );
-    assert.isTrue(popup.querySelector("#browser-toolbox-footer-status").matches("p[hidden]"));
-    const statusIds = [
-      "browser-toolbox-link-status",
-      "page-action-status",
-      "browser-toolbox-session-status",
-      "browser-toolbox-action-status",
-      "browser-toolbox-tool-status",
-      "browser-toolbox-footer-status",
-    ];
-    assert.equal(
-      statusIds,
-      statusIds.filter((id) =>
-        popup.querySelector(`#${id}`).matches('[role="status"][aria-live="polite"]')
-      ),
-    );
-    assert.equal(
-      [
-        "browser-toolbox-toggle-mouse",
-        "browser-toolbox-toggle-keyboard",
-        "browser-toolbox-toggle-drag",
-        "browser-toolbox-toggle-wheel",
-      ],
-      [...popup.querySelectorAll("#browser-toolbox-enhancement-summary input[type=checkbox]")].map((
-        element,
-      ) => element.id),
-    );
-    assert.equal(
-      [
-        "browser-toolbox-open-command-center",
-        "browser-toolbox-all-tools",
-        "browser-toolbox-open-help",
-        "browser-toolbox-footer-status",
-      ],
-      [...popup.querySelector(".browser-toolbox-action-footer").children].map((element) =>
-        element.id
-      ),
-    );
-    assert.equal(
-      4,
-      popup.querySelectorAll("#browser-toolbox-enhancement-summary input[type=checkbox]").length,
-    );
+    const main = popup.querySelector("main#bt-popup-root");
+    assert.isTrue(Boolean(main));
+    assert.isTrue(Boolean(popup.querySelector('link[href="popup_layout.css"]')));
+    assert.isTrue(Boolean(popup.querySelector('link[href="action.css"]')));
+    assert.isTrue(Boolean(popup.querySelector('script[src="action.js"][type="module"]')));
     assert.isTrue(popup.querySelector("#browser-toolbox-site-details") === null);
     assert.isTrue(popup.querySelector("#exclusion-rule-template") === null);
-    assert.isTrue(Boolean(popup.querySelector("#browser-toolbox-all-tools")));
-    assert.isTrue(Boolean(popup.querySelector("#browser-toolbox-open-command-center")));
   });
 
-  should("在确认来源页前隐藏网页工具组和状态提示，并为三个操作提供独立名称", async () => {
-    const popup = await loadMarkup("../../pages/action.html");
-    const group = popup.querySelector("#page-actions");
-    assert.isTrue(group.hidden);
-    assert.isTrue(popup.querySelector("#page-action-status").hidden);
-    assert.equal("group", group.getAttribute("role"));
-    assert.equal("pageActionGroup", group.getAttribute("data-i18n-aria-label"));
+  should("settings page exposes the three tools subtabs and removes legacy action-tool-list", async () => {
+    const settings = await loadMarkup("../../pages/mouse_options.html");
     assert.equal(
-      [
-        ["tables", "pageActionTables"],
-        ["images", "pageActionImages"],
-        ["highlight", "pageActionHighlight"],
-      ],
-      [...group.children].map((button) => {
-        assert.isTrue(button.matches("button[type=button]"));
-        assert.isTrue(button.firstElementChild.matches('[aria-hidden="true"]'));
-        return [button.dataset.pageAction, button.querySelector("[data-i18n]").dataset.i18n];
-      }),
+      ["layout", "tools", "templates"],
+      [...settings.querySelectorAll("[data-tools-tab]")].map((btn) => btn.dataset.toolsTab),
     );
+    assert.isTrue(Boolean(settings.querySelector("#popup-layout-builder")));
+    assert.isTrue(Boolean(settings.querySelector("#popup-builder-mode-switch")));
+    assert.isTrue(Boolean(settings.querySelector("#context-menu-tool-list")));
+    assert.isTrue(Boolean(settings.querySelector("#markdown-template-manage")));
+    assert.isTrue(settings.querySelector("#action-tool-list") === null);
+    const section = settings.querySelector('[data-panel="toolsOverview"]');
+    assert.equal(3, section.querySelectorAll('[role="tabpanel"][data-tools-tabpanel]').length);
+    for (const [name, fields] of [
+      ["layout", ["popup-layout-builder"]],
+      ["tools", [
+        "tools-enabled", "context-menu-enabled", "context-menu-tool-list", "smart-selection-enabled",
+        "smart-selection-context-menu", "tool-tab-full-text-search-enabled", "browser-tool-directory-search",
+      ]],
+      ["templates", ["markdown-template-manage", "markdown-template-settings"]],
+    ]) {
+      const tab = section.querySelector(`[role="tablist"] [role="tab"][data-tools-tab="${name}"]`);
+      const panel = settings.getElementById(tab.getAttribute("aria-controls"));
+      assert.equal(name, panel.dataset.toolsTabpanel);
+      assert.equal(tab.id, panel.getAttribute("aria-labelledby"));
+      assert.equal(String(name === "layout"), tab.getAttribute("aria-selected"));
+      assert.equal(name === "layout" ? 0 : -1, tab.tabIndex);
+      assert.equal(name !== "layout", panel.hidden);
+      for (const id of fields) assert.isTrue(panel.contains(settings.getElementById(id)));
+    }
+    // 确保设置页静态文档无重复 ID。
+    const ids = [...settings.querySelectorAll("[id]")].map((el) => el.id);
+    assert.equal(ids.length, new Set(ids).size);
   });
 
   should("expose exactly four settings groups and twelve navigable panels", async () => {
@@ -267,7 +92,7 @@ context("BrowserToolbox DOM integration", () => {
     const tools = await loadMarkup("../../pages/tools/index.html");
     const template = tools.querySelector("#tool-workbench-template").content;
     assert.isTrue(Boolean(template.querySelector("[data-tool-page='true']")));
-    assert.equal("../mouse_options.html#toolsOverview", template.querySelector("[data-i18n='allTools']").getAttribute("href"));
+    assert.equal("../mouse_options.html?toolsTab=tools#toolsOverview", template.querySelector("[data-i18n='allTools']").getAttribute("href"));
     assert.isTrue(Boolean(template.querySelector(".workbench-foot #tool-status[role='status']")));
     assert.isTrue(template.querySelector("#tool-run") === null);
     for (const selector of ["#codec-output", "#codec-decode-output", "#tool-input", "#tool-file-trigger"]) {
@@ -401,5 +226,13 @@ context("BrowserToolbox DOM integration", () => {
     assert.equal(["R"], result.pattern);
     session.cancel("test");
     assert.equal(0, session.snapshot(false).points.length);
+  });
+
+  should("settings manageToolMenu link routes to tools subtab without losing layout route", async () => {
+    const settings = await loadMarkup("../../pages/mouse_options.html");
+    const link = settings.querySelector('a[data-i18n="manageToolMenu"]');
+    assert.isTrue(Boolean(link));
+    assert.equal("?toolsTab=tools#toolsOverview", link.getAttribute("href"));
+    assert.equal("tools", link.dataset.toolsTarget);
   });
 });

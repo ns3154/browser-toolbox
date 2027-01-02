@@ -44,12 +44,14 @@ export class TabListOrigin {
     };
     api.tabs?.onRemoved?.addListener(removed);
     api.tabs?.onDetached?.addListener(removed);
+    api.tabs?.onAttached?.addListener(changed);
     api.tabs?.onReplaced?.addListener((_added, id) => removed(id));
     api.tabs?.onUpdated?.addListener((id, change) => {
       if (!hasState()) return;
       if (
         change.status === "loading" || change.url != null || change.pendingUrl != null ||
-        change.hidden === true || change.incognito != null || change.windowId != null
+        change.hidden === true || change.discarded === true || change.incognito != null ||
+        change.windowId != null
       ) changed(id);
       if (!this.attempts.size && !this.entries.has(id)) return;
       if (change.status === "loading") this.targetEvent(id, "loading");
@@ -69,6 +71,23 @@ export class TabListOrigin {
     api.webNavigation?.onCommitted?.addListener(navigated("committed"));
     api.webNavigation?.onHistoryStateUpdated?.addListener(navigated("changed"));
     api.webNavigation?.onReferenceFragmentUpdated?.addListener(navigated("changed"));
+    api.permissions?.onRemoved?.addListener((change) => {
+      if (!change?.origins?.length && Array.isArray(change?.permissions) &&
+        !change.permissions.some((name) => ["tabs", "webNavigation", "scripting"].includes(name))) {
+        return;
+      }
+      // 撤权后即使又获授权，旧弹窗也不能继续原写入。保留标签管理的独立凭据。
+      for (const attempt of this.popupAttempts) attempt.permissionRemoved = true;
+      for (const entry of this.popups.values()) entry.permissionRemoved = true;
+    });
+    api.windows?.onRemoved?.addListener((windowId) => {
+      for (const attempt of this.popupAttempts) {
+        if (attempt.windowId === windowId) attempt.invalid = true;
+      }
+      for (const entry of this.popups.values()) {
+        if (entry.source?.windowId === windowId) entry.invalid = true;
+      }
+    });
     api.tabs?.onActivated?.addListener(({ tabId, windowId }) => {
       if (!hasState()) return;
       for (const attempt of this.popupAttempts) {
@@ -158,11 +177,20 @@ export class TabListOrigin {
     }
   }
 
-  async bindPopup(sender, tabId, path = "pages/action.html") {
+  async bindPopup(sender, tabId, path = "pages/action.html", initialPage = null) {
     if (tabId != null && !Number.isInteger(tabId)) return { ok: false };
+    if (initialPage != null && (
+      path !== "pages/action.html" || tabId == null || typeof initialPage !== "object" ||
+      Array.isArray(initialPage) || !Number.isInteger(initialPage.windowId) ||
+      typeof initialPage.documentId !== "string" || !initialPage.documentId ||
+      initialPage.documentId.length > 128 ||
+      Object.keys(initialPage).some((key) => key !== "windowId" && key !== "documentId")
+    )) return { ok: false, code: "INVALID_OPTIONS" };
     // 绑定一开始就会暂存失效事件，监听必须先于首次异步查询。
     this.observe();
-    const attempt = { tabId, invalid: false, activations: [], focuses: [] };
+    const attempt = {
+      tabId, windowId: initialPage?.windowId, invalid: false, activations: [], focuses: [],
+    };
     this.popupAttempts.add(attempt);
     let entry;
     try {
@@ -171,7 +199,9 @@ export class TabListOrigin {
       if (this.popups.has(context.documentId)) return { ok: false };
       // 即使首次绑定失败也保留占位，避免同一弹窗改用后来的活动页。
       entry = { invalid: true, source: null, expires: Date.now() + POPUP_LIFETIME_MS };
-      entry.timer = setTimeout(() => this.popups.delete(context.documentId), POPUP_LIFETIME_MS);
+      entry.timer = setTimeout(() => {
+        if (this.popups.get(context.documentId) === entry) this.popups.delete(context.documentId);
+      }, POPUP_LIFETIME_MS);
       entry.timer?.unref?.();
       this.popups.set(context.documentId, entry);
       if (tabId == null) {
@@ -189,32 +219,148 @@ export class TabListOrigin {
         tab.incognito !== context.incognito || tab.active !== true || tab.hidden === true
       ) return { ok: false };
       const source = { id: tab.id, windowId: tab.windowId, incognito: tab.incognito, url: tab.url };
+      attempt.windowId = source.windowId;
       const focused = await this.popupFocused(sender, context, source);
-      const frame = path === "pages/command_center.html"
-        ? await this.api.webNavigation.getFrame({ tabId, frameId: 0 }).catch(() => null) : null;
+      // 兼容页可能没有顶层记录。保留标签管理入口，但绝不拿弹窗文档号代替网页文档号。
+      const readDocumentId = async () => {
+        const frame = await this.api.webNavigation?.getFrame?.({ tabId, frameId: 0 }).catch(() => null);
+        if (
+          !frame || frame.url !== source.url ||
+          frame.documentLifecycle && frame.documentLifecycle !== "active" ||
+          typeof frame.documentId !== "string" || !frame.documentId
+        ) return null;
+        return frame.documentId;
+      };
+      const initialDocId = await readDocumentId();
       const current = await this.api.tabs.get(tabId).catch(() => null);
+      const afterDocId = await readDocumentId();
       if (
         !focused || (await this.popupContext(sender, path))?.documentId !== context.documentId ||
         this.popups.get(context.documentId) !== entry
       ) return { ok: false };
+      entry.popupDocumentId = context.documentId;
       entry.source = source;
-      entry.documentId = frame?.url === source.url &&
-        (!frame.documentLifecycle || frame.documentLifecycle === "active") &&
-        typeof frame.documentId === "string" && frame.documentId ? frame.documentId : null;
+      // 网页身份只取自后台两次独立的顶层查询。前端快照只能否决绑定，不能补齐缺少的证明。
+      const docChanged = initialDocId !== afterDocId || Boolean(initialPage &&
+        (initialPage.documentId !== initialDocId || initialPage.windowId !== source.windowId));
+      entry.documentId = docChanged ? null : initialDocId;
       entry.placement = { windowId: source.windowId, incognito: source.incognito };
-      entry.invalid = attempt.invalid ||
+      entry.invalid = docChanged || attempt.invalid || Date.now() >= entry.expires ||
         attempt.activations.some((event) => event.windowId === source.windowId && event.tabId !== source.id) ||
         attempt.focuses.some((id) => id !== source.windowId) ||
         current?.id !== tab.id || current.windowId !== tab.windowId ||
         current.incognito !== tab.incognito || current.active !== true || current.hidden === true ||
+        tab.discarded === true || current.discarded === true ||
         current.url !== tab.url || typeof source.url !== "string" || !source.url ||
         tab.status === "loading" || Boolean(tab.pendingUrl) || current.status === "loading" ||
         Boolean(current.pendingUrl);
-      return { ok: true };
+      if (!initialPage) return { ok: true };
+      if (entry.invalid) return { ok: false, code: "SOURCE_CHANGED" };
+      if (attempt.permissionRemoved) return { ok: false, code: "RESTRICTED_PAGE" };
+      entry.siteDocumentVerified = true;
+      return { ok: true, expires: entry.expires };
     } catch (_) {
       return { ok: false };
     } finally {
       this.popupAttempts.delete(attempt);
+    }
+  }
+
+  // 页面响应可能很慢。探测前后分别读取当前授权和真实来源，最后再检查原弹窗是否仍在。
+  async verifyPageCapability(sender, context, entry, parsedUrl, isStillValid) {
+    const { source, documentId } = entry;
+    const changed = { ok: false, code: "SOURCE_CHANGED" };
+    const restricted = { ok: false, code: "RESTRICTED_PAGE" };
+    const inspect = async () => {
+      if (entry.permissionRemoved) return restricted;
+      if (!isStillValid() || !await this.popupFocused(sender, context, source)) return changed;
+      const [tab, frame] = await Promise.all([
+        this.api.tabs.get(source.id),
+        this.api.webNavigation.getFrame({ tabId: source.id, frameId: 0 }),
+      ]);
+      if (
+        tab?.id !== source.id || tab.windowId !== source.windowId ||
+        tab.incognito !== false || tab.active !== true || tab.hidden === true ||
+        tab.discarded === true || tab.status === "loading" || tab.pendingUrl || tab.url !== source.url ||
+        frame?.documentId !== documentId || frame.url !== source.url ||
+        frame.documentLifecycle && frame.documentLifecycle !== "active"
+      ) return changed;
+      try {
+        const permitted = await this.api.permissions.contains({
+          origins: [`${parsedUrl.protocol}//${parsedUrl.hostname}/*`],
+        });
+        if (permitted !== true) return restricted;
+      } catch (_) {
+        return restricted;
+      }
+      const popup = await this.popupContext(sender);
+      if (entry.permissionRemoved) return restricted;
+      if (popup?.documentId !== context.documentId || popup.incognito !== false || !isStillValid()) {
+        return changed;
+      }
+      return { ok: true, tab };
+    };
+    const before = await inspect();
+    if (!before.ok) return before;
+    try {
+      await this.api.tabs.sendMessage(
+        source.id,
+        { handler: "isVimiumInstalledInTab" },
+        { frameId: 0 },
+      );
+    } catch (_) {
+      return restricted;
+    }
+    return inspect();
+  }
+
+  // 非消费式复核：旧版标签绑定和命令面板绑定都不能用于站点写入。
+  async verifyPopupSiteSource(sender, expectedOrigin = null) {
+    const context = await this.popupContext(sender);
+    if (!context) return { ok: false, code: "PERMISSION_DENIED" };
+    const entry = this.popups.get(context.documentId);
+    if (!entry?.source || !entry.siteDocumentVerified || !entry.documentId ||
+      entry.popupDocumentId !== context.documentId) {
+      return { ok: false, code: "SOURCE_CHANGED" };
+    }
+    if (entry.source.incognito !== false || context.incognito !== false) {
+      return { ok: false, code: "INCOGNITO_UNAVAILABLE" };
+    }
+    const { source, documentId } = entry;
+    const isStillValid = () =>
+      !entry.invalid && !entry.permissionRemoved && !entry.claimed && !entry.pageActionPending &&
+      Date.now() < entry.expires && this.popups.get(context.documentId) === entry &&
+      entry.siteDocumentVerified && entry.popupDocumentId === context.documentId &&
+      entry.source === source && entry.documentId === documentId;
+    let parsed;
+    try {
+      parsed = new URL(source.url);
+    } catch (_) {
+      return { ok: false, code: "INVALID_ORIGIN" };
+    }
+    if (
+      !["http:", "https:"].includes(parsed.protocol) || !parsed.hostname ||
+      parsed.hostname.includes("*") || parsed.username || parsed.password
+    ) return { ok: false, code: "INVALID_ORIGIN" };
+    if (expectedOrigin != null && parsed.origin !== expectedOrigin) {
+      return { ok: false, code: "ORIGIN_MISMATCH" };
+    }
+    try {
+      const capability = await this.verifyPageCapability(
+        sender, context, entry, parsed, isStillValid,
+      );
+      if (!capability.ok) return capability;
+      if (!isStillValid()) return { ok: false, code: "SOURCE_CHANGED" };
+      return {
+        ok: true,
+        tab: capability.tab,
+        url: source.url,
+        origin: parsed.origin,
+        documentId,
+        isStillValid,
+      };
+    } catch (_) {
+      return { ok: false, code: "SOURCE_CHANGED" };
     }
   }
 

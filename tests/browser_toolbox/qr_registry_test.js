@@ -21,6 +21,7 @@ import "../../background_scripts/browser_toolbox/tool_input_token_store.js";
 import "../../background_scripts/browser_toolbox/tool_launcher.js";
 import "../../background_scripts/browser_toolbox/tool_context_menu_manager.js";
 import { SmartSelectionCoordinator } from "../../background_scripts/browser_toolbox/smart_selection_coordinator.js";
+import "../../lib/browser_toolbox/tools/tool_catalog.js";
 import "../../pages/tool_settings.js";
 import "../../pages/tools/tool_runtime.js";
 import "../../pages/tools/json_tool.js";
@@ -121,7 +122,6 @@ Deno.test("二维码设置可检索和独立勾选，导入后保留顺序且不
     search.value = "qrcode";
     search.dispatchEvent(new Event("input"));
     const row = $("#browser-tool-directory .browser-toolbox-tool-directory-item");
-    assert.equal(row.querySelector("code").textContent, qr.id);
     assert.equal(
       row.querySelector("a").href,
       chrome.runtime.getURL("pages/tools/index.html?tool=qr.code&source=settings"),
@@ -132,11 +132,9 @@ Deno.test("二维码设置可检索和独立勾选，导入后保留顺序且不
       icon.querySelector("path").getAttribute("d"),
       BrowserToolboxToolIcons.createIcon("code").querySelector("path").getAttribute("d"),
     );
-    for (const group of ["#action-tool-list", "#context-menu-tool-list"]) {
-      const input = $(group + ' input[data-tool-id="qr.code"]');
-      assert.equal(input.checked, false);
-      input.click();
-    }
+    const input = $('#context-menu-tool-list input[data-tool-id="qr.code"]');
+    assert.equal(input.checked, false);
+    input.click();
     controls.readForm(settings);
     assert.deepEqual(BrowserToolboxToolRegistryValidator.validateSettingsToolIds(settings), []);
     const result = BrowserToolboxSettingsValidator.validate(
@@ -149,7 +147,6 @@ Deno.test("二维码设置可检索和独立勾选，导入后保留顺序且不
     assert.equal(imported.ok, true);
     assert.deepEqual(imported.settings.tools.pinnedIds, [
       ...registry.DEFAULT_ACTION_TOOL_IDS,
-      qr.id,
     ]);
     assert.deepEqual(imported.settings.tools.contextMenu.toolIds, [
       ...registry.DEFAULT_CONTEXT_MENU_TOOL_IDS,

@@ -9120,6 +9120,15 @@
   "pageImagesPickerDownloadPng": {
     "message": "Download one PNG"
   },
+  "pageImagesPickerDownloadOriginal": {
+    "message": "Download original"
+  },
+  "pageImagesRemoteFetch": {
+    "message": "Cross-origin original (fetch on click)"
+  },
+  "pageImagesRemoteHighRes": {
+    "message": "High-res original available"
+  },
   "pageImagesPickerPngRequested": {
     "message": "PNG download requested."
   },
@@ -9144,5 +9153,5774 @@
   "onboardingDragMac": {
     "message": "Press ? for keyboard help. Hold Option (⌥) while dragging to use the browser’s native drag behavior.",
     "description": "平台修饰键显示"
+  },
+  "popupShortCodec": {
+    "message": "Codec"
+  },
+  "popupShortTime": {
+    "message": "Time"
+  },
+  "popupShortDiff": {
+    "message": "Diff"
+  },
+  "popupShortConfig": {
+    "message": "YAML"
+  },
+  "popupShortId": {
+    "message": "UUID"
+  },
+  "popupShortQr": {
+    "message": "QR"
+  },
+  "popupShortTabs": {
+    "message": "Tabs"
+  },
+  "popupShortFullText": {
+    "message": "Full text"
+  },
+  "popupPresetDeveloper": {
+    "message": "Developer"
+  },
+  "popupPresetGeekCompact": {
+    "message": "Compact 3-col"
+  },
+  "popupPresetMinimal": {
+    "message": "Minimal"
+  },
+  "popupPresetClipper": {
+    "message": "Clipper"
+  },
+  "popupPresetRecommended": {
+    "message": "Recommended"
+  },
+  "popupBlockHelp": {
+    "message": "Keyboard help"
+  },
+  "popupBlockHelpDesc": {
+    "message": "Show the keyboard shortcut reference."
+  },
+  "popupBlockTabsDesc": {
+    "message": "Browse, search, and organize tabs."
+  },
+  "popupBlockFullTextDesc": {
+    "message": "Search text across accessible tabs."
+  },
+  "popupBlockCommandCenterDesc": {
+    "message": "Search and run commands or tools."
+  },
+  "popupBlockPageTablesDesc": {
+    "message": "Extract tables from the current page."
+  },
+  "popupBlockPageImagesDesc": {
+    "message": "Extract images from the current page."
+  },
+  "popupBlockPageHighlightDesc": {
+    "message": "Highlight keywords on the current page."
+  },
+  "popupBlockModules": {
+    "message": "Temporary module toggles"
+  },
+  "popupBlockModulesDesc": {
+    "message": "Temporarily toggle four modules for this session."
+  },
+  "popupBlockLinkCopy": {
+    "message": "Link copy & preview"
+  },
+  "popupBlockLinkCopyDesc": {
+    "message": "Copy or preview the current page link."
+  },
+  "popupModulesTitle": {
+    "message": "Temporary"
+  },
+  "popupModuleKeyboard": {
+    "message": "Keyboard"
+  },
+  "popupLinkResetShort": {
+    "message": "Reset"
+  },
+  "popupLinkCopyShort": {
+    "message": "Copy"
+  },
+  "popupSiteShortLabel": {
+    "message": "Site"
+  },
+  "popupSiteEnableAria": {
+    "message": "Enable on this site"
+  },
+  "popupSiteToggleHint": {
+    "message": "Persists after saving; specific rules take priority."
+  },
+  "popupManageRules": {
+    "message": "Manage rules"
+  },
+  "popupManageSiteRules": {
+    "message": "Manage site rules"
+  },
+  "popupCustomizeLayout": {
+    "message": "Customize layout"
+  },
+  "popupRestrictedHostLabel": {
+    "message": "Browser page"
+  },
+  "popupPageRestricted": {
+    "message": "Access is not allowed on this page"
+  },
+  "popupAllSitesPaused": {
+    "message": "Paused on all sites"
+  },
+  "popupGlobalDisabledBanner": {
+    "message": "Disabled globally. Enable in Settings."
+  },
+  "popupConfirmRestoreRequired": {
+    "message": "Confirm restore in site rules"
+  },
+  "popupSeparateRulesExist": {
+    "message": "Separate rules exist"
+  },
+  "popupViewDetails": {
+    "message": "Details"
+  },
+  "popupRulesMatchedCurrent": {
+    "message": "Matched on this page:"
+  },
+  "popupRulesOtherSameOrigin": {
+    "message": "Other rules on this origin:"
+  },
+  "popupSiteDisabledBanner": {
+    "message": "Disabled on this site"
+  },
+  "popupPartialSessionBanner": {
+    "message": "Some modules adjusted for this session"
+  },
+  "popupViewAdjustments": {
+    "message": "View"
+  },
+  "popupRestoreSessionHint": {
+    "message": "Restoring clears all temporary session overrides"
+  },
+  "popupMoreCount": {
+    "message": "More ({count})"
+  },
+  "popupAddCommonActions": {
+    "message": "Add quick actions"
+  },
+  "popupSettingsShort": {
+    "message": "Settings"
+  },
+  "popupToolsDisabledReason": {
+    "message": "Tools are disabled"
+  },
+  "popupSyncQuotaFailed": {
+    "message": "Not saved: sync quota exceeded"
+  },
+  "popupSiteConflictReload": {
+    "message": "Rules changed elsewhere; please reload"
+  },
+  "popupSiteSaveFailed": {
+    "message": "Save failed; previous state kept"
+  },
+  "popupLivePreview": {
+    "message": "Live preview"
+  },
+  "popupSubtabLayout": {
+    "message": "Popup layout"
+  },
+  "popupSubtabTools": {
+    "message": "Tools & context menu"
+  },
+  "popupSubtabTemplates": {
+    "message": "Markdown templates"
+  },
+  "popupEditorViewMode": {
+    "message": "Editor view mode"
+  },
+  "popupModeSimple": {
+    "message": "Simple list"
+  },
+  "popupModeTable": {
+    "message": "Full table"
+  },
+  "popupToolSwitchesTitle": {
+    "message": "Tool switches"
+  },
+  "popupSelectedCount": {
+    "message": "{count} selected"
+  },
+  "popupSizeS": {
+    "message": "S"
+  },
+  "popupSizeM": {
+    "message": "M"
+  },
+  "popupSizeL": {
+    "message": "L"
+  },
+  "popupAlignLeft": {
+    "message": "Align left"
+  },
+  "popupAlignCenter": {
+    "message": "Align center"
+  },
+  "popupAlignRight": {
+    "message": "Align right"
+  },
+  "popupUndo": {
+    "message": "Undo"
+  },
+  "popupUndoDone": {
+    "message": "Undid last layout change"
+  },
+  "popupRestoreSaved": {
+    "message": "Revert saved"
+  },
+  "popupRestoredSaved": {
+    "message": "Reverted to saved layout"
+  },
+  "popupRestoreDefault": {
+    "message": "Reset layout"
+  },
+  "popupRestoredDefault": {
+    "message": "Reset draft to default layout (undoable)"
+  },
+  "popupZoneMain": {
+    "message": "Main"
+  },
+  "popupZoneDrawer": {
+    "message": "Drawer"
+  },
+  "popupZoneLabel": {
+    "message": "Zone"
+  },
+  "popupRowCount": {
+    "message": "{count} rows"
+  },
+  "popupUnifyAlign": {
+    "message": "Align all"
+  },
+  "popupDisplayNameLabel": {
+    "message": "Popup label"
+  },
+  "popupUseOriginalName": {
+    "message": "Original name"
+  },
+  "popupPreferredSize": {
+    "message": "Preferred size"
+  },
+  "popupActualColsPreferred": {
+    "message": "Actual {actual}/6 columns (preferred)"
+  },
+  "popupActualColsExpanded": {
+    "message": "Actual {actual}/6 columns (auto-filled)"
+  },
+  "popupTextAlign": {
+    "message": "Alignment"
+  },
+  "popupCompositeFixedHint": {
+    "message": "Composite blocks span the full row; zone and order can be changed."
+  },
+  "popupFixedStyle": {
+    "message": "Fixed style"
+  },
+  "popupFullRowFixed": {
+    "message": "L · Full row"
+  },
+  "popupFixed": {
+    "message": "Fixed"
+  },
+  "popupColName": {
+    "message": "Name"
+  },
+  "popupColAlign": {
+    "message": "Align"
+  },
+  "popupColSortRemove": {
+    "message": "Order & remove"
+  },
+  "popupRemoveBlock": {
+    "message": "Remove"
+  },
+  "popupLibraryTitle": {
+    "message": "Library"
+  },
+  "popupLibraryAddHint": {
+    "message": "Click + for main, menu for drawer"
+  },
+  "popupLibraryEmpty": {
+    "message": "All blocks are assembled"
+  },
+  "popupLibraryTools": {
+    "message": "Tools"
+  },
+  "popupLibraryOthers": {
+    "message": "Workspace & composite"
+  },
+  "popupAddToMain": {
+    "message": "Add to main"
+  },
+  "popupAddToDrawer": {
+    "message": "Add to drawer"
+  },
+  "popupMainEmptyHint": {
+    "message": "Main section is empty. Add items from the library below."
+  },
+  "popupDrawerEmpty": {
+    "message": "No drawer items"
+  },
+  "popupExpandEdit": {
+    "message": "Edit"
+  },
+  "popupCollapseDrawer": {
+    "message": "Collapse drawer"
+  },
+  "popupExpandDrawer": {
+    "message": "Expand drawer"
+  },
+  "popupBuilderFootnote": {
+    "message": "Preferred size guides row layout; rows auto-fill to 6 columns."
+  },
+  "popupPreviewCollapsed": {
+    "message": "Collapsed"
+  },
+  "popupPreviewClickHint": {
+    "message": "Click a block to locate it; actions do not run"
+  },
+  "popupPreviewLocated": {
+    "message": "Located {zone} item #{index}"
+  },
+  "popupCustomBadge": {
+    "message": "Custom"
+  },
+  "popupCustomLayoutLabel": {
+    "message": "Custom layout"
+  },
+  "popupChoosePreset": {
+    "message": "Presets"
+  },
+  "popupBasedOnModified": {
+    "message": "Based on {preset}, {count} modified"
+  },
+  "popupSaveToTakeEffect": {
+    "message": "Applies next time the popup opens after saving"
+  },
+  "popupPendingSaveTitle": {
+    "message": "Ready to save"
+  },
+  "popupOnlyLayoutChanged": {
+    "message": "Only popup layout changed"
+  },
+  "popupSyncUsageLabel": {
+    "message": "Sync usage"
+  },
+  "popupSyncQuotaRemaining": {
+    "message": "{remaining} bytes remaining in sync quota"
+  },
+  "popupSyncQuotaOver": {
+    "message": "Sync quota exceeded by {over} bytes"
+  },
+  "popupSyncQuotaHint": {
+    "message": "You can still save; long names or extra rules may exceed the item limit."
+  },
+  "popupSyncQuotaExceededTitle": {
+    "message": "Sync quota exceeded"
+  },
+  "popupCheckDisplayNames": {
+    "message": "Check labels"
+  },
+  "popupOpenSyncSettings": {
+    "message": "Sync settings"
+  },
+  "popupLabelControlCharsError": {
+    "message": "Label cannot contain control characters"
+  },
+  "popupLabelComposingError": {
+    "message": "Finish composing the label before saving."
+  },
+  "popupLabelTooLongError": {
+    "message": "Label must be at most {max} characters"
+  },
+  "popupMismatchTitle": {
+    "message": "Layout differs from pinned tools"
+  },
+  "popupMismatchDesc": {
+    "message": "Both values are kept. Choose which layout to apply before saving."
+  },
+  "popupAdoptCurrentLayout": {
+    "message": "Use current layout"
+  },
+  "popupRebuildFromPinned": {
+    "message": "Rebuild from pinned"
+  },
+  "popupCorruptTitle": {
+    "message": "Unrecognized popup layout"
+  },
+  "popupCorruptDesc": {
+    "message": "Editing is paused. Original settings remain intact."
+  },
+  "popupViewErrorFields": {
+    "message": "View error fields"
+  },
+  "popupOpenRecovery": {
+    "message": "Recovery"
+  },
+  "popupConflictTitle": {
+    "message": "Settings changed elsewhere"
+  },
+  "popupConflictDesc": {
+    "message": "Not saved. Review conflicts before reloading."
+  },
+  "popupViewChanges": {
+    "message": "View changes"
+  },
+  "popupReloadSettings": {
+    "message": "Reload"
+  },
+  "popupReviewMatchedSourceHint": {
+    "message": "Matched against the source tab in memory (read-only, no draft created)."
+  },
+  "popupReviewOriginOnlyHint": {
+    "message": "The source page could not be verified. Only site-wide rules are shown."
+  },
+  "popupReviewMatchedBadge": {
+    "message": "Matched"
+  },
+  "popupReviewSameOriginBadge": {
+    "message": "Same origin"
+  },
+  "popupDrawerCollapseShort": {
+    "message": "Collapse"
+  },
+  "toolMarkdownEdit": {
+    "message": "Markdown editor"
+  },
+  "toolMarkdownEditDescription": {
+    "message": "Write and preview a document, then download it as .md"
+  },
+  "toolMarkdownEditKeywords": {
+    "message": "Markdown MD write note edit preview document list"
+  },
+  "toolCodeFormat": {
+    "message": "Code formatter"
+  },
+  "toolCodeFormatDescription": {
+    "message": "Format JavaScript, CSS, Java, XML and SQL"
+  },
+  "toolCodeFormatKeywords": {
+    "message": "format code beautify indentation pretty print JavaScript JS CSS Java XML MySQL SQL"
+  },
+  "studio01Untitled": {
+    "message": "Untitled.md"
+  },
+  "studio01Name": {
+    "message": "Document name"
+  },
+  "studio01Dirty": {
+    "message": "Unsaved"
+  },
+  "studio01Source": {
+    "message": "Source only"
+  },
+  "studio01Preview": {
+    "message": "Preview only"
+  },
+  "studio01Split": {
+    "message": "Split"
+  },
+  "studio01Mode": {
+    "message": "View"
+  },
+  "studio01Sync": {
+    "message": "Sync scroll"
+  },
+  "studio01Hint": {
+    "message": "Write Markdown, paste text or drop a local .md file…"
+  },
+  "studio01Live": {
+    "message": "Live preview"
+  },
+  "studio01Import": {
+    "message": "Import .md"
+  },
+  "studio01ImportLocal": {
+    "message": "Open local .md"
+  },
+  "studio01Paste": {
+    "message": "Paste text"
+  },
+  "studio01PasteHint": {
+    "message": "Press Ctrl+V or ⌘V in the editor"
+  },
+  "studio01CopySource": {
+    "message": "Copy source"
+  },
+  "studio01Copy": {
+    "message": "Copy"
+  },
+  "studio01Copied": {
+    "message": "✓ Copied"
+  },
+  "studio01Download": {
+    "message": "Download .md"
+  },
+  "studio01Undo": {
+    "message": "Undo"
+  },
+  "studio01Redo": {
+    "message": "Redo"
+  },
+  "studio01Heading": {
+    "message": "Heading"
+  },
+  "studio01Bold": {
+    "message": "Bold"
+  },
+  "studio01Italic": {
+    "message": "Italic"
+  },
+  "studio01Quote": {
+    "message": "Quote"
+  },
+  "studio01List": {
+    "message": "Bullet list"
+  },
+  "studio01Number": {
+    "message": "Numbered list"
+  },
+  "studio01Task": {
+    "message": "Task list"
+  },
+  "studio01Link": {
+    "message": "Link"
+  },
+  "studio01Image": {
+    "message": "Image"
+  },
+  "studio01Table": {
+    "message": "Table"
+  },
+  "studio01Rule": {
+    "message": "Horizontal rule"
+  },
+  "studio01Code": {
+    "message": "Code block"
+  },
+  "studio01Clear": {
+    "message": "Clear"
+  },
+  "studio01Position": {
+    "message": "Ln {line}, Col {column}"
+  },
+  "studio01Totals": {
+    "message": "{lines} lines · {chars} characters including spaces and line breaks"
+  },
+  "studio01Pending": {
+    "message": "Preview pending"
+  },
+  "studio01Updated": {
+    "message": "Preview updated"
+  },
+  "studio01Plain": {
+    "message": "Long code shown as plain text"
+  },
+  "studio01PreviewLimit": {
+    "message": "Preview limit reached. Edit or download the source."
+  },
+  "studio01Inserted": {
+    "message": "Inserted lines {first}–{last} from {origin} · {count} characters"
+  },
+  "studio01Moved": {
+    "message": "Line {old} moved to {next}."
+  },
+  "studio01UndoInsert": {
+    "message": "Undo insertion"
+  },
+  "studio01Limit": {
+    "message": "Limit reached. Work in smaller sections. Original kept."
+  },
+  "studio01Started": {
+    "message": "Download started. Check the file."
+  },
+  "studio01Failed": {
+    "message": "Download failed. Retry or copy source."
+  },
+  "studio01Invalid": {
+    "message": "Choose one valid UTF-8 .md file"
+  },
+  "studio01ReplaceTitle": {
+    "message": "Replace this document with “{incoming}”?"
+  },
+  "studio01ReplaceConfirm": {
+    "message": "Replace"
+  },
+  "studio01ClearTitle": {
+    "message": "Clear {lines} lines?"
+  },
+  "studio01ClearConfirm": {
+    "message": "Clear document"
+  },
+  "studio01LeaveTitle": {
+    "message": "Leave the editor for the tools catalog?"
+  },
+  "studio01LeaveConfirm": {
+    "message": "Leave editor"
+  },
+  "studio01Guard": {
+    "message": "“{title}” has {lines} lines and {chars} characters. Download and check the original first. The browser controls tab close warnings."
+  },
+  "studio01Incoming": {
+    "message": "Incoming preview ({lines} lines · {chars} characters) {sample}"
+  },
+  "studio01Send": {
+    "message": "Open in Markdown editor"
+  },
+  "studio01Reading": {
+    "message": "Page to Markdown · Reading range"
+  },
+  "studio02Source": {
+    "message": "Source"
+  },
+  "studio02Compare": {
+    "message": "Original retained"
+  },
+  "studio02Result": {
+    "message": "Formatted code"
+  },
+  "studio02Placeholder": {
+    "message": "Type or paste code here"
+  },
+  "studio02Local": {
+    "message": "Local only · Code never runs"
+  },
+  "studio02Language": {
+    "message": "Language"
+  },
+  "studio02Auto": {
+    "message": "Auto"
+  },
+  "studio02Indent": {
+    "message": "Indent"
+  },
+  "studio02Spaces": {
+    "message": "{n} spaces"
+  },
+  "studio02Case": {
+    "message": "Keyword case"
+  },
+  "studio02Upper": {
+    "message": "Uppercase"
+  },
+  "studio02Lower": {
+    "message": "Lowercase"
+  },
+  "studio02Keep": {
+    "message": "Preserve"
+  },
+  "studio02Terminate": {
+    "message": "Append semicolon"
+  },
+  "studio02Automatic": {
+    "message": "Auto format"
+  },
+  "studio02Format": {
+    "message": "Format"
+  },
+  "studio02Stop": {
+    "message": "Stop"
+  },
+  "studio02Wrap": {
+    "message": "Wrap lines"
+  },
+  "studio02Copy": {
+    "message": "Copy result"
+  },
+  "studio02CopyCount": {
+    "message": "Copy result ({n} chars)"
+  },
+  "studio02CopyFailed": {
+    "message": "Copy failed. Copy the selection manually or download."
+  },
+  "studio02Download": {
+    "message": "Download"
+  },
+  "studio02DownloadFailed": {
+    "message": "Download did not start. Retry or copy manually."
+  },
+  "studio02Replace": {
+    "message": "{name} will change the source. Download a copy first if needed."
+  },
+  "studio02Import": {
+    "message": "Import"
+  },
+  "studio02ReadFailed": {
+    "message": "Read failed. Check size and UTF-8 encoding."
+  },
+  "studio02Paste": {
+    "message": "Paste"
+  },
+  "studio02ManualPaste": {
+    "message": "Paste into the source editor manually."
+  },
+  "studio02Undo": {
+    "message": "Undo"
+  },
+  "studio02Redo": {
+    "message": "Redo"
+  },
+  "studio02Clear": {
+    "message": "Clear"
+  },
+  "studio02More": {
+    "message": "More"
+  },
+  "studio02Draft": {
+    "message": "Download source"
+  },
+  "studio02Counts": {
+    "message": "{lines} lines / {n} chars"
+  },
+  "studio02Stale": {
+    "message": "Previous result expired"
+  },
+  "studio02Again": {
+    "message": "Format again"
+  },
+  "studio02Hint": {
+    "message": "Paste a Java method directly. Comments are preserved."
+  },
+  "studio02OnlyCode": {
+    "message": "Only code and comments are copied"
+  },
+  "studio02Large": {
+    "message": "Large input · Manual formatting"
+  },
+  "studio02Pending": {
+    "message": "Formatting pending"
+  },
+  "studio02Locate": {
+    "message": "Go to error"
+  },
+  "studio02Python": {
+    "message": "Python request example"
+  },
+  "studio02PythonOnly": {
+    "message": "Only unchanged Python examples from cURL with placeholders are supported. Regenerate at the source."
+  },
+  "studio02Method": {
+    "message": "Method fragment"
+  },
+  "studio02Detected": {
+    "message": "Detected {lang}"
+  },
+  "studio02Comments": {
+    "message": "Comments preserved"
+  },
+  "studio02Unsure": {
+    "message": "Uncertain language. Using {lang} for now. Choose a language to override."
+  },
+  "studio02Choose": {
+    "message": "Use {lang}"
+  },
+  "studio02Done": {
+    "message": "✓ Formatted ({lang})"
+  },
+  "studio02Confirm": {
+    "message": "Input exceeds 5 MiB. Processing may take time."
+  },
+  "studio02Busy": {
+    "message": "Checking and formatting…"
+  },
+  "studio02Timeout": {
+    "message": "Formatting timed out. Shorten the input and retry."
+  },
+  "studio02Failed": {
+    "message": "Formatter unavailable. Retry."
+  },
+  "studio02Stopped": {
+    "message": "Stopped. Source retained."
+  },
+  "studio02Missing": {
+    "message": "Line {line}, column {column}. Add </{expected}> before </{actual}>."
+  },
+  "studio02Unclosed": {
+    "message": "Line {line}, column {column}. Missing </{expected}>."
+  },
+  "studio02Limit": {
+    "message": "Size, depth or processing limit exceeded. Shorten the input."
+  },
+  "studio02Invalid": {
+    "message": "Cannot format safely. Check the language, quotes and brackets. Source preserved."
+  },
+  "studio02Selection": {
+    "message": "From page selection"
+  },
+  "studio02Batch": {
+    "message": "From batch text · SQL"
+  },
+  "studio02Restore": {
+    "message": "From SQL log restoration"
+  },
+  "studio02Curl": {
+    "message": "From cURL · Placeholder example"
+  },
+  "studio02Split": {
+    "message": "Resize source and result"
+  },
+  "studio02Horizontal": {
+    "message": "Long text · Horizontal scroll only"
+  },
+  "studio04pattern": {
+    "message": "Pattern"
+  },
+  "studio04sample": {
+    "message": "Test text (paste here)"
+  },
+  "studio04replacement": {
+    "message": "Replace with"
+  },
+  "studio04Run": {
+    "message": "Run again"
+  },
+  "studio04Stop": {
+    "message": "Stop"
+  },
+  "studio04Undo": {
+    "message": "Undo"
+  },
+  "studio04Redo": {
+    "message": "Redo"
+  },
+  "studio04Clear": {
+    "message": "Clear"
+  },
+  "studio04ClearMessage": {
+    "message": "Clear the pattern, test text and replacement?"
+  },
+  "studio04Import": {
+    "message": "Import text"
+  },
+  "studio04ImportMessage": {
+    "message": "Replace test text with {name}?"
+  },
+  "studio04Download": {
+    "message": "Download draft"
+  },
+  "studio04Limit": {
+    "message": "Shorten input to 2 MiB and pattern to 2048 UTF-16 units"
+  },
+  "studio04ReadError": {
+    "message": "Cannot read file. Choose UTF-8 text."
+  },
+  "studio04Edit": {
+    "message": "Edit"
+  },
+  "studio04Local": {
+    "message": "Local only · Stop at any time"
+  },
+  "studio04Fix": {
+    "message": "Add )"
+  },
+  "studio04Flagg": {
+    "message": "Global"
+  },
+  "studio04Flagi": {
+    "message": "Ignore case"
+  },
+  "studio04Flagm": {
+    "message": "Multiline"
+  },
+  "studio04Flags": {
+    "message": "Dot matches line breaks"
+  },
+  "studio04CopyFull": {
+    "message": "Copy matches"
+  },
+  "studio04Select": {
+    "message": "Extraction group"
+  },
+  "studio04CopyGroup": {
+    "message": "Copy ({n})"
+  },
+  "studio04CopyResult": {
+    "message": "Copy result"
+  },
+  "studio04Send": {
+    "message": "Send to batch text →"
+  },
+  "studio04Intervals": {
+    "message": "UTF-16 [start, end) from 0, end excluded"
+  },
+  "studio04Extract": {
+    "message": "Extract"
+  },
+  "studio04Preview": {
+    "message": "Replacement preview"
+  },
+  "studio04Line": {
+    "message": "Escape line breaks in the pattern"
+  },
+  "studio04Literal": {
+    "message": "Check delimiters and flags. Kept as typed."
+  },
+  "studio04Details": {
+    "message": "Matches ({n})"
+  },
+  "studio04Full": {
+    "message": "Full match"
+  },
+  "studio04Group": {
+    "message": "Group ${n}"
+  },
+  "studio04Range": {
+    "message": "Range"
+  },
+  "studio04More": {
+    "message": "Next page"
+  },
+  "studio04Empty": {
+    "message": "Empty string"
+  },
+  "studio04Missing": {
+    "message": "Unmatched"
+  },
+  "studio04Locate": {
+    "message": "Find in source"
+  },
+  "studio04Pending": {
+    "message": "Pending"
+  },
+  "studio04Idle": {
+    "message": "Enter a pattern"
+  },
+  "studio04Manual": {
+    "message": "Long input. Run manually."
+  },
+  "studio04Stopped": {
+    "message": "Stopped manually. Input kept."
+  },
+  "studio04Legend": {
+    "message": "Purple marks group ${n}"
+  },
+  "studio04Heavy": {
+    "message": "Highlighting off for large results. Click a match to locate it."
+  },
+  "studio04Excerpt": {
+    "message": "Preview shortened. Copy for full text."
+  },
+  "studio04Stats": {
+    "message": "Matches {n} · Groups {groups}"
+  },
+  "studio04Partial": {
+    "message": "Partial results. Narrow the search."
+  },
+  "studio04Zero": {
+    "message": "Valid · No matches"
+  },
+  "studio04Hits": {
+    "message": "Matches {n} · {ms} ms"
+  },
+  "studio04Done": {
+    "message": "✓ Done ({n})"
+  },
+  "studio04Running": {
+    "message": "Running · {ms} ms"
+  },
+  "studio04Risk": {
+    "message": "Excessive backtracking possible. Stop at any time."
+  },
+  "studio04Syntax": {
+    "message": "Invalid pattern. Check groups, classes and quantifiers."
+  },
+  "studio04Parenthesis": {
+    "message": "Missing closing parenthesis. Add ) at the end."
+  },
+  "studio04Timeout": {
+    "message": "Timed out at 2,000 ms. Input kept."
+  },
+  "studio04Failure": {
+    "message": "Worker unavailable. Retry."
+  },
+  "studio04Previous": {
+    "message": "Previous page"
+  },
+  "studio04ManualCopy": {
+    "message": "Copy failed. Copy the selection manually."
+  },
+  "studio04SingleLine": {
+    "message": "Use a single line for the replacement."
+  },
+  "studioHandoffSourceChanged": {
+    "message": "The source changed. Select it again."
+  },
+  "studioHandoffSelectionLost": {
+    "message": "The selection changed. Select it again."
+  },
+  "studioHandoffStaleResult": {
+    "message": "The result is out of date. Run again."
+  },
+  "studioHandoffTargetDirty": {
+    "message": "The destination has content. Choose how to insert."
+  },
+  "studioHandoffTargetChanged": {
+    "message": "The destination or insertion point changed. Confirm again."
+  },
+  "studioHandoffExpired": {
+    "message": "The transfer expired. Select again."
+  },
+  "studioHandoffLimit": {
+    "message": "Size limit exceeded. Select less or import in parts."
+  },
+  "studioHandoffUnsupported": {
+    "message": "Unsupported input. Check the format and destination."
+  },
+  "studioHandoffReview": {
+    "message": "Review sensitive data and replace it with placeholders."
+  },
+  "studioHandoffCancelled": {
+    "message": "Transfer cancelled."
+  },
+  "studioHandoffTimeout": {
+    "message": "Timed out. Select again."
+  },
+  "studioHandoffDenied": {
+    "message": "Cannot verify access. Check the source and settings."
+  },
+  "studioHandoffDisconnected": {
+    "message": "Disconnected. Select the destination again."
+  },
+  "studioHandoffUnknown": {
+    "message": "No receipt. Check the destination before inserting again."
+  },
+  "studioHandoffDisabled": {
+    "message": "The tool or menu is disabled. Check tool, site and session settings."
+  },
+  "studioHandoffNewInstance": {
+    "message": "New document selected."
+  },
+  "studioHandoffBlank": {
+    "message": "Open blank"
+  },
+  "studioHandoffManual": {
+    "message": "Selection transfer is off for this tool. Paste or import manually."
+  },
+  "studioHandoffStorage": {
+    "message": "Could not store the selection. Paste or import manually."
+  },
+  "studioDTarget": {
+    "message": "Send to"
+  },
+  "studioDDiffA": {
+    "message": "JSON diff A"
+  },
+  "studioDDiffB": {
+    "message": "JSON diff B"
+  },
+  "studioDExtract": {
+    "message": "Extract JSON fields"
+  },
+  "studioDEntity": {
+    "message": "Add entity sample"
+  },
+  "studioDSend": {
+    "message": "Send selection or full JSON"
+  },
+  "studioDDuplicate": {
+    "message": "Resolve duplicate keys before sending."
+  },
+  "studioDPreview": {
+    "message": "Convert to the following strict JSON and send?"
+  },
+  "studioDInvalid": {
+    "message": "Select a complete JSON value or clear the selection and fix the document."
+  },
+  "studioDRootInvalid": {
+    "message": "Fix the invalid JSON document first."
+  },
+  "studioDConversion": {
+    "message": "Cannot convert to strict JSON without data loss."
+  },
+  "studioDConfirm": {
+    "message": "Confirm and send"
+  },
+  "studioDChanged": {
+    "message": "The document or selection changed. Send again."
+  },
+  "studioDSendFailed": {
+    "message": "Could not send. Try again."
+  },
+  "studioPageSourcePick": {
+    "message": "Choose a source page"
+  },
+  "studioPageSourceCancel": {
+    "message": "Cancel"
+  },
+  "studioPageSourceConfirm": {
+    "message": "Allow once"
+  },
+  "studioPageSourceStop": {
+    "message": "Stop capture"
+  },
+  "studioPageSourceChanged": {
+    "message": "Source changed. Choose the page again."
+  },
+  "studioPageSourceLost": {
+    "message": "Selection lost. Reselect on the page."
+  },
+  "studioPageSourceDenied": {
+    "message": "Choose a regular webpage you can access."
+  },
+  "studioPageSourceDisabled": {
+    "message": "Tools are disabled for this site or session."
+  },
+  "studioPageSourceLimit": {
+    "message": "Limit reached. Choose a smaller range."
+  },
+  "studioPageSourceExpired": {
+    "message": "Access expired. Choose the source again."
+  },
+  "studioPageSourceEmpty": {
+    "message": "Open the extraction panel in this window first."
+  },
+  "studioPageSourceImage": {
+    "message": "Loaded image unavailable."
+  },
+  "studioPageSourceInvalid": {
+    "message": "Invalid range."
+  },
+  "studioPageSourceOpen": {
+    "message": "Open page tool"
+  },
+  "studioPageSourceTables": {
+    "message": "Extract tables"
+  },
+  "studioPageSourceImages": {
+    "message": "Extract images"
+  },
+  "studioPageSourceHighlight": {
+    "message": "Highlight text"
+  },
+  "studioPageSourceLinks": {
+    "message": "Extract links"
+  },
+  "studioPageSourceUrl": {
+    "message": "Page URL"
+  },
+  "studioPageSourceReader": {
+    "message": "Read text and loaded images"
+  },
+  "studioPageSourceOutline": {
+    "message": "Open outline and read selected section"
+  },
+  "studioPageSourceCapture": {
+    "message": "Capture page"
+  },
+  "studioPageSourceColor": {
+    "message": "Capture to pick a color"
+  },
+  "studioPageSourcePullTable": {
+    "message": "Send selected table to previous comparison tab"
+  },
+  "studioPageSourcePullImage": {
+    "message": "Send selected image to previous compression tab"
+  },
+  "studioPageSourcePage": {
+    "message": "Whole page"
+  },
+  "studioPageSourceSelection": {
+    "message": "Selection only"
+  },
+  "studioPageSourceFull": {
+    "message": "Scroll and capture full page"
+  },
+  "studioPageSourceVisible": {
+    "message": "Visible area only"
+  },
+  "studioPageSourceRegion": {
+    "message": "Selected area"
+  },
+  "studioPageSourceDrag": {
+    "message": "Drag to select. Arrows move, Shift + arrows resize."
+  },
+  "studioPageSourceAddress": {
+    "message": "Read address only"
+  },
+  "studioPageSourceSection": {
+    "message": "Selected section only"
+  },
+  "catalogWriting": {
+    "message": "Writing and development"
+  },
+  "catalogReading": {
+    "message": "Pages and reading"
+  },
+  "catalogData": {
+    "message": "JSON and tables"
+  },
+  "catalogImage": {
+    "message": "Capture, color and images"
+  },
+  "catalogLogs": {
+    "message": "API and log diagnostics"
+  },
+  "catalogCodec": {
+    "message": "Encoding, config and generators"
+  },
+  "catalogHint": {
+    "message": "Search by name, alias or use (SQL, OCR, deduplicate)"
+  },
+  "catalogAll": {
+    "message": "All"
+  },
+  "catalogNew": {
+    "message": "New tools"
+  },
+  "catalogActions": {
+    "message": "Page actions"
+  },
+  "catalogPage": {
+    "message": "Page action"
+  },
+  "catalogBadge": {
+    "message": "New"
+  },
+  "catalogInMain": {
+    "message": "On main screen"
+  },
+  "catalogInDrawer": {
+    "message": "In drawer"
+  },
+  "catalogAdd": {
+    "message": "Add to popup"
+  },
+  "catalogConfigure": {
+    "message": "Edit popup"
+  },
+  "catalogPending": {
+    "message": "Unsaved"
+  },
+  "catalogPageHint": {
+    "message": "Choose an accessible page to extract tables or images or highlight keywords."
+  },
+  "catalogRelated": {
+    "message": "Related tools"
+  },
+  "catalogManual": {
+    "message": "Open blank and paste manually"
+  },
+  "catalogSelectionWarning": {
+    "message": "This menu temporarily stores selected text in this browser session. It may contain credentials or personal data. Enable it? Cancel to paste manually instead."
+  },
+  "catalogRows": {
+    "message": "Main screen has {rows} rows. This item will be in row {next}."
+  },
+  "catalogLocate": {
+    "message": "Locate this block"
+  },
+  "catalogAfterPassword": {
+    "message": "Place next to the password generator in the drawer"
+  },
+  "catalogAfter": {
+    "message": "After the existing {count} items"
+  },
+  "catalogAdjust": {
+    "message": "Adjust placement"
+  },
+  "catalogDraft": {
+    "message": "Apply to draft"
+  },
+  "catalogSave": {
+    "message": "Save layout"
+  },
+  "catalogSyncWarning": {
+    "message": "Older devices may lose new tool settings. Update them first or cancel and turn off toolbox sync to save locally. Continue syncing?"
+  },
+  "catalogDraftLabel": {
+    "message": "Current draft"
+  },
+  "catalogStoredLabel": {
+    "message": "Stored layout"
+  },
+  "catalogToolCount": {
+    "message": "Matching tools: {count}"
+  },
+  "toolTextBatch": {
+    "message": "Batch text and sets"
+  },
+  "toolTextBatchKeywords": {
+    "message": "文本批量与集合运算 文字批次與集合運算 Batch text and sets テキスト一括処理と集合演算 Texto por lotes y conjuntos"
+  },
+  "toolTextBatchDescription": {
+    "message": "Deduplicate lists, compare sets and generate SQL IN clauses"
+  },
+  "toolRegexTest": {
+    "message": "Regex tester"
+  },
+  "toolRegexTestKeywords": {
+    "message": "正则表达式测试 正規表示式測試 Regex tester 正規表現テスト Prueba de expresiones regulares"
+  },
+  "toolRegexTestDescription": {
+    "message": "Match samples and extract capture groups"
+  },
+  "toolCronExpression": {
+    "message": "Cron expressions"
+  },
+  "toolCronExpressionKeywords": {
+    "message": "Cron 表达式 Cron 表達式 Cron expressions Cron 式 Expresiones Cron"
+  },
+  "toolCronExpressionDescription": {
+    "message": "Build schedules and preview run times"
+  },
+  "toolJsonDiff": {
+    "message": "JSON comparison"
+  },
+  "toolJsonDiffKeywords": {
+    "message": "JSON 结构对比 JSON 結構比較 JSON comparison JSON 構造比較 Comparación de JSON"
+  },
+  "toolJsonDiffDescription": {
+    "message": "Compare old and new values by path"
+  },
+  "toolJsonExtract": {
+    "message": "JSON field extraction"
+  },
+  "toolJsonExtractKeywords": {
+    "message": "JSON 字段提取 JSON 欄位擷取 JSON field extraction JSON フィールド抽出 Extracción de campos JSON"
+  },
+  "toolJsonExtractDescription": {
+    "message": "Extract selected fields as table columns"
+  },
+  "toolJsonEntity": {
+    "message": "JSON to classes"
+  },
+  "toolJsonEntityKeywords": {
+    "message": "JSON 转实体类 JSON 轉實體類別 JSON to classes JSON からクラスへ JSON a clases"
+  },
+  "toolJsonEntityDescription": {
+    "message": "Infer types and generate code from samples"
+  },
+  "toolTableCompare": {
+    "message": "Table comparison"
+  },
+  "toolTableCompareKeywords": {
+    "message": "数据表格核对 資料表格核對 Table comparison 表データの照合 Comparación de tablas"
+  },
+  "toolTableCompareDescription": {
+    "message": "Compare two tables by key"
+  },
+  "toolUrlParse": {
+    "message": "URL parser"
+  },
+  "toolUrlParseKeywords": {
+    "message": "URL 解析 URL 解析 URL parser URL 解析 Análisis de URL"
+  },
+  "toolUrlParseDescription": {
+    "message": "Inspect URL components, query and fragment"
+  },
+  "toolCurlConvert": {
+    "message": "cURL to code"
+  },
+  "toolCurlConvertKeywords": {
+    "message": "cURL 转代码 cURL 轉程式碼 cURL to code cURL をコードに変換 cURL a código"
+  },
+  "toolCurlConvertDescription": {
+    "message": "Generate request code without sending requests"
+  },
+  "toolLogView": {
+    "message": "Log viewer"
+  },
+  "toolLogViewKeywords": {
+    "message": "日志查看器 記錄檔檢視器 Log viewer ログビューア Visor de registros"
+  },
+  "toolLogViewDescription": {
+    "message": "Filter log lines and inspect context"
+  },
+  "toolSqlRestore": {
+    "message": "SQL log reconstruction"
+  },
+  "toolSqlRestoreKeywords": {
+    "message": "SQL 日志还原 SQL 記錄檔還原 SQL log reconstruction SQL ログ復元 Restauración de SQL"
+  },
+  "toolSqlRestoreDescription": {
+    "message": "Parse MyBatis Preparing / Parameters templates and values"
+  },
+  "toolDataMask": {
+    "message": "Data masking"
+  },
+  "toolDataMaskKeywords": {
+    "message": "数据脱敏 資料遮罩 Data masking データのマスキング Enmascarado de datos"
+  },
+  "toolDataMaskDescription": {
+    "message": "Review and mask sensitive fields"
+  },
+  "toolLinkExtract": {
+    "message": "Page link extraction"
+  },
+  "toolLinkExtractKeywords": {
+    "message": "网页链接提取 網頁連結擷取 Page link extraction ページリンク抽出 Extracción de enlaces"
+  },
+  "toolLinkExtractDescription": {
+    "message": "Filter and export page links"
+  },
+  "toolPageRead": {
+    "message": "Reader mode"
+  },
+  "toolPageReadKeywords": {
+    "message": "阅读模式 閱讀模式 Reader mode リーダーモード Modo lectura"
+  },
+  "toolPageReadDescription": {
+    "message": "Read an article or selected chapter"
+  },
+  "toolPageOutline": {
+    "message": "Page outline"
+  },
+  "toolPageOutlineKeywords": {
+    "message": "网页目录 網頁目錄 Page outline ページ目次 Índice de página"
+  },
+  "toolPageOutlineDescription": {
+    "message": "Navigate sections by heading"
+  },
+  "toolPageCapture": {
+    "message": "Page screenshot"
+  },
+  "toolPageCaptureKeywords": {
+    "message": "网页截图 網頁截圖 Page screenshot ページ撮影 Captura de página"
+  },
+  "toolPageCaptureDescription": {
+    "message": "Capture a page region and cover private details"
+  },
+  "toolColorPick": {
+    "message": "Color picker"
+  },
+  "toolColorPickKeywords": {
+    "message": "取色器 取色器 Color picker スポイト Selector de color"
+  },
+  "toolColorPickDescription": {
+    "message": "Sample a color from a page or image"
+  },
+  "toolImageCompress": {
+    "message": "Image compression and conversion"
+  },
+  "toolImageCompressKeywords": {
+    "message": "图片压缩与转换 圖片壓縮與轉換 Image compression and conversion 画像圧縮と変換 Compresión y conversión de imágenes"
+  },
+  "toolImageCompressDescription": {
+    "message": "Change image dimensions, quality and format"
+  },
+  "toolImageOcr": {
+    "message": "Image OCR"
+  },
+  "toolImageOcrKeywords": {
+    "message": "图片文字识别 OCR 圖片文字辨識 OCR Image OCR 画像文字認識 OCR OCR de imágenes"
+  },
+  "toolImageOcrDescription": {
+    "message": "Recognize and correct text in images locally"
+  },
+  "catalogPosition": {
+    "message": "{zone}, item {index}"
+  },
+  "catalogRemoveDrawer": {
+    "message": "Remove from drawer"
+  },
+  "catalogRemoveMain": {
+    "message": "Remove from main screen"
+  },
+  "catalogRemoveHint": {
+    "message": "Only this entry will be removed. The order of other items stays the same. You can still open or add it from the directory."
+  },
+  "catalogResize": {
+    "message": "Password generator changes from L to M. You can undo this."
+  },
+  "catalogInsert": {
+    "message": "After the password generator, keeping its size"
+  },
+  "catalogOtherDraft": {
+    "message": "There are unsaved changes. Only the layout draft will change. Review all changes before saving settings."
+  },
+  "catalogDiscard": {
+    "message": "Discard this change"
+  },
+  "catalogQuota": {
+    "message": "Shorten names, remove unused entries or disable toolbox sync and save locally. Your draft is retained."
+  },
+  "catalogDraftPending": {
+    "message": "Pending save"
+  },
+  "studioSharedCompress": {
+    "message": "Image compression"
+  },
+  "studioSharedDownloadFirst": {
+    "message": "Download original first"
+  },
+  "studioSharedDownloadFailed": {
+    "message": "Download could not start. Your draft is unchanged."
+  },
+  "studioSharedDownloadStarted": {
+    "message": "Download started. Check the file before continuing."
+  },
+  "studioSharedSample": {
+    "message": "Test text or sample"
+  },
+  "studioSharedRange": {
+    "message": "Source lines {range}"
+  },
+  "studioSharedOffsets": {
+    "message": "Range {range}"
+  },
+  "studioSharedItems": {
+    "message": "Items · {count}"
+  },
+  "studioSharedLines": {
+    "message": "Lines · {count}"
+  },
+  "studioSharedBlocks": {
+    "message": "Blocks · {count}"
+  },
+  "studioSharedImages": {
+    "message": "Images · {count}"
+  },
+  "studioSharedChars": {
+    "message": "Characters · {count}"
+  },
+  "studioSharedBelow": {
+    "message": "Insert below this line"
+  },
+  "studioSharedBelowRange": {
+    "message": "Below line {line} (lines {first}–{last})"
+  },
+  "studioSharedAfterLine": {
+    "message": "Below line {line}"
+  },
+  "studioSharedCursor": {
+    "message": "Insert at cursor"
+  },
+  "studioSharedAtColumn": {
+    "message": "Line {line}, column {column}"
+  },
+  "studioSharedAtCursor": {
+    "message": "At cursor on line {line}"
+  },
+  "studioSharedAppend": {
+    "message": "Append at end"
+  },
+  "studioSharedAfterLast": {
+    "message": "After the last line ({lines})"
+  },
+  "studioSharedAtEnd": {
+    "message": "Keep existing content and append"
+  },
+  "studioSharedNew": {
+    "message": "Open a new draft"
+  },
+  "studioSharedKeepOriginal": {
+    "message": "Keep this draft and all unsaved edits"
+  },
+  "studioSharedReplace": {
+    "message": "Replace current content"
+  },
+  "studioSharedReplaceHint": {
+    "message": "Unexported changes in “{title}” may be lost."
+  },
+  "studioSharedUnsaved": {
+    "message": "Unsaved changes in “{title}”"
+  },
+  "studioSharedOccupied": {
+    "message": "“{title}” already has content"
+  },
+  "studioSharedReturn": {
+    "message": "Back to {name}"
+  },
+  "studioSharedCancelReturn": {
+    "message": "Cancel and return to {name}"
+  },
+  "studioSharedLine": {
+    "message": "Current line {line} is “{preview}”. The draft will be preserved."
+  },
+  "studioSharedCreate": {
+    "message": "Create draft"
+  },
+  "studioSharedConfirmReplace": {
+    "message": "Confirm replacement"
+  },
+  "studioSharedInsert": {
+    "message": "Confirm insertion"
+  },
+  "studioSharedDraft": {
+    "message": "Draft · Lines {lines} · Characters {chars}"
+  },
+  "studioSharedSessions": {
+    "message": "Open tools"
+  },
+  "studioSharedDirty": {
+    "message": "Unsaved"
+  },
+  "studioSharedClose": {
+    "message": "Close this tool"
+  },
+  "studioSharedKeep": {
+    "message": "Keep and return"
+  },
+  "studioSharedCapacity": {
+    "message": "Four sources are open. Choose one to close or cancel and open another tab."
+  },
+  "studioSharedSent": {
+    "message": "Sent to {name}"
+  },
+  "studioSharedDestination": {
+    "message": "Choose a destination"
+  },
+  "studioSharedThisTab": {
+    "message": "This tab"
+  },
+  "studioSharedOtherTab": {
+    "message": "Another tab"
+  },
+  "studioSharedChangeSide": {
+    "message": "Switch to side {side}"
+  },
+  "studioSharedUnavailable": {
+    "message": "Cannot open this tool. Check your tool settings and retry."
+  },
+  "studioSharedAppendPosition": {
+    "message": "Append at line {line} · Extra line breaks: {count}"
+  },
+  "studio18Scope": {
+    "message": "Scope"
+  },
+  "studio18Region": {
+    "message": "Region"
+  },
+  "studio18Visible": {
+    "message": "Visible area"
+  },
+  "studio18Full": {
+    "message": "Full page"
+  },
+  "studio18Mark": {
+    "message": "Annotate"
+  },
+  "studio18Crop": {
+    "message": "Crop"
+  },
+  "studio18Arrow": {
+    "message": "Arrow"
+  },
+  "studio18Box": {
+    "message": "Rectangle"
+  },
+  "studio18Text": {
+    "message": "Text"
+  },
+  "studio18TextHint": {
+    "message": "Enter text, then drag a box"
+  },
+  "studio18Mask": {
+    "message": "■ Opaque mask"
+  },
+  "studio18Blur": {
+    "message": "Visual blur"
+  },
+  "studio18BlurHint": {
+    "message": "Blur is cosmetic. Mask private data."
+  },
+  "studio18Undo": {
+    "message": "Undo"
+  },
+  "studio18Redo": {
+    "message": "Redo"
+  },
+  "studio18Copy": {
+    "message": "Copy image"
+  },
+  "studio18Save": {
+    "message": "Save PNG"
+  },
+  "studio18More": {
+    "message": "Send to ▾"
+  },
+  "studio18Capture": {
+    "message": "Capture"
+  },
+  "studio18Retake": {
+    "message": "Retake"
+  },
+  "studio18Start": {
+    "message": "Choose a page"
+  },
+  "studio18Instructions": {
+    "message": "Choose an area and confirm on the source page, or import a local image."
+  },
+  "studio18Import": {
+    "message": "Import image"
+  },
+  "studio18Select": {
+    "message": "Set selection"
+  },
+  "studio18Keyboard": {
+    "message": "Drag to annotate. Enter selects or applies. Arrows move. Shift or Alt adjusts the end or start. Esc cancels."
+  },
+  "studio18X": {
+    "message": "Left"
+  },
+  "studio18Y": {
+    "message": "Top"
+  },
+  "studio18Width": {
+    "message": "Width"
+  },
+  "studio18Height": {
+    "message": "Height"
+  },
+  "studio18Apply": {
+    "message": "Apply"
+  },
+  "studio18Cancel": {
+    "message": "Cancel"
+  },
+  "studio18Stop": {
+    "message": "Stop"
+  },
+  "studio18Zoom": {
+    "message": "Actual size / Fit"
+  },
+  "studio18Review": {
+    "message": "Review flattened image"
+  },
+  "studio18Back": {
+    "message": "Back to editing"
+  },
+  "studio18Preview": {
+    "message": "Scaled preview · Output {size} · Undo or redo masks in this session"
+  },
+  "studio18Result": {
+    "message": "✓ Output {size} · Opaque masks {count} · Copy, save and send use the flattened copy"
+  },
+  "studio18Reminder": {
+    "message": "Check masks before sharing"
+  },
+  "studio18Merged": {
+    "message": "Flattened copy ({size})"
+  },
+  "studio18Ocr": {
+    "message": "Recognize text (OCR)"
+  },
+  "studio18OcrHint": {
+    "message": "No original or removable layers"
+  },
+  "studio18Compress": {
+    "message": "Compress or convert"
+  },
+  "studio18CompressHint": {
+    "message": "WebP / JPEG · Masks retained {count}"
+  },
+  "studio18Color": {
+    "message": "Pick colors"
+  },
+  "studio18ColorHint": {
+    "message": "Sample only the flattened copy"
+  },
+  "studio18Count": {
+    "message": "Opaque masks applied {count}"
+  },
+  "studio18Safety": {
+    "message": "Only the flattened image is sent. Check that all sensitive details are covered."
+  },
+  "studio18History": {
+    "message": "Undo and redo are available here. Edit history stays on this page."
+  },
+  "studio18Replace": {
+    "message": "Replace this image?"
+  },
+  "studio18Protect": {
+    "message": "Loading a new image clears the current image and its history. Download first to keep a copy."
+  },
+  "studio18ReplaceConfirm": {
+    "message": "Replace on success"
+  },
+  "studio18Progress": {
+    "message": "Total {total} px · Through row {end} ({percent}%)"
+  },
+  "studio18Range": {
+    "message": "This segment covers rows {start}–{end}. Remaining {next}–{total} ({remaining} rows)."
+  },
+  "studio18Last": {
+    "message": "Segment {start}–{end} · Remaining rows {remaining}"
+  },
+  "studio18SavePart": {
+    "message": "Save this segment"
+  },
+  "studio18Resume": {
+    "message": "Capture next segment"
+  },
+  "studio18Switch": {
+    "message": "Capture a region"
+  },
+  "studio18PartLimit": {
+    "message": "Segment limit reached. Save this part before continuing."
+  },
+  "studio18Restricted": {
+    "message": "This capture is unavailable here. Choose a regular web page or import an image."
+  },
+  "studio18Access": {
+    "message": "Visible and full page capture have different requirements. No new permissions requested."
+  },
+  "studio18Working": {
+    "message": "Working…"
+  },
+  "studio18Copied": {
+    "message": "Flattened image copied"
+  },
+  "studio18Cancelled": {
+    "message": "Cancelled"
+  },
+  "studio18Invalid": {
+    "message": "Invalid image or selection"
+  },
+  "studio18Unsupported": {
+    "message": "Choose a static PNG, JPEG or WebP"
+  },
+  "studio18Animated": {
+    "message": "Animations are unsupported. Import a still image."
+  },
+  "studio18Lock": {
+    "message": "Image lock unavailable. Try again later."
+  },
+  "studio18Image": {
+    "message": "Image operation unavailable"
+  },
+  "studio18Alpha": {
+    "message": "Image contains transparency"
+  },
+  "studio18Stale": {
+    "message": "Image changed. Review again."
+  },
+  "studio18Limit": {
+    "message": "Image or memory limit reached. Reduce the area or close other images."
+  },
+  "studio18CopyError": {
+    "message": "Copy failed. Save the PNG instead."
+  },
+  "studio18SaveError": {
+    "message": "Could not start download. Try again."
+  },
+  "studio18Failed": {
+    "message": "Operation failed. Try again."
+  },
+  "studio01Local": {
+    "message": "Editing locally"
+  },
+  "studio01Counts": {
+    "message": "Lines: {lines} · Characters: {chars}"
+  },
+  "studio01ReplaceWarning": {
+    "message": "Importing will replace your unsaved changes. You can download the current draft first."
+  },
+  "studio01ClearWarning": {
+    "message": "This draft has unsaved changes. Clearing removes all text. Downloaded files are unaffected."
+  },
+  "studio01ClearSaved": {
+    "message": "All text will be cleared. Your local file will stay intact."
+  },
+  "studio01LeaveWarning": {
+    "message": "You have unsaved changes. Download the draft before leaving to keep them."
+  },
+  "studio01BrowserNote": {
+    "message": "Your browser decides whether to warn you when you close or reload this tab."
+  },
+  "studio01DownloadDraft": {
+    "message": "Download draft first (.md)"
+  },
+  "studio01ContinueReplace": {
+    "message": "Continue importing"
+  },
+  "studio01ContinueClear": {
+    "message": "Continue clearing"
+  },
+  "studio02Alternatives": {
+    "message": "Language uncertain. The snippet {snippet} could be {first} or {second}. Using {first} for now."
+  },
+  "studio02SwitchTo": {
+    "message": "Switch to {lang}"
+  },
+  "studio02KeepLanguage": {
+    "message": "Keep {lang}"
+  },
+  "studio02OtherLanguage": {
+    "message": "Choose another language"
+  },
+  "studio02ManualChoice": {
+    "message": "Your manual choice stays in effect as you type."
+  },
+  "studio02Edited": {
+    "message": "Source edited"
+  },
+  "studio02AddedParameter": {
+    "message": "Added parameter {name}"
+  },
+  "studio02Updated": {
+    "message": "Updated"
+  },
+  "studio02LargeDetail": {
+    "message": "{lines} lines · {indent} indent"
+  },
+  "studio02Scroll": {
+    "message": "Horizontal scroll"
+  },
+  "studio02CopyAll": {
+    "message": "Copy all code"
+  },
+  "studio02Cleared": {
+    "message": "Previous result cleared"
+  },
+  "studio03ListA": {
+    "message": "List A"
+  },
+  "studio03ListB": {
+    "message": "List B"
+  },
+  "studio03Both": {
+    "message": "Both lists"
+  },
+  "studio03Scope": {
+    "message": "Apply to"
+  },
+  "studio03Result": {
+    "message": "Current result"
+  },
+  "studio03Intersection": {
+    "message": "Intersection"
+  },
+  "studio03Union": {
+    "message": "Union"
+  },
+  "studio03OnlyA": {
+    "message": "A only"
+  },
+  "studio03OnlyB": {
+    "message": "B only"
+  },
+  "studio03Difference": {
+    "message": "Symmetric difference"
+  },
+  "studio03Split": {
+    "message": "Split"
+  },
+  "studio03Mixed": {
+    "message": "Comma / newline"
+  },
+  "studio03Comma": {
+    "message": "Comma"
+  },
+  "studio03CommaSpace": {
+    "message": "Comma + space"
+  },
+  "studio03Tab": {
+    "message": "Tab"
+  },
+  "studio03Lines": {
+    "message": "Newline"
+  },
+  "studio03Custom": {
+    "message": "Custom"
+  },
+  "studio03DelimiterLabel": {
+    "message": "Delimiter"
+  },
+  "studio03Delimiter": {
+    "message": "Enter a nonempty delimiter"
+  },
+  "studio03Trim": {
+    "message": "Trim"
+  },
+  "studio03Drop": {
+    "message": "Remove blanks"
+  },
+  "studio03Unique": {
+    "message": "Keep first"
+  },
+  "studio03Ignore": {
+    "message": "Ignore case when comparing"
+  },
+  "studio03More": {
+    "message": "Replace / affixes / quotes"
+  },
+  "studio03Find": {
+    "message": "Find text"
+  },
+  "studio03Replace": {
+    "message": "Replace with"
+  },
+  "studio03Prefix": {
+    "message": "Prefix"
+  },
+  "studio03Suffix": {
+    "message": "Suffix"
+  },
+  "studio03Quote": {
+    "message": "Quotes"
+  },
+  "studio03None": {
+    "message": "None"
+  },
+  "studio03Single": {
+    "message": "Single"
+  },
+  "studio03Double": {
+    "message": "Double"
+  },
+  "studio03Decorate": {
+    "message": "Affixes and quotes"
+  },
+  "studio03Case": {
+    "message": "Case"
+  },
+  "studio03Keep": {
+    "message": "Keep case"
+  },
+  "studio03Upper": {
+    "message": "Uppercase"
+  },
+  "studio03Lower": {
+    "message": "Lowercase"
+  },
+  "studio03Sort": {
+    "message": "Sort"
+  },
+  "studio03Original": {
+    "message": "Original order"
+  },
+  "studio03Asc": {
+    "message": "Ascending"
+  },
+  "studio03Desc": {
+    "message": "Descending"
+  },
+  "studio03Join": {
+    "message": "Join with"
+  },
+  "studio03Filter": {
+    "message": "Filter"
+  },
+  "studio03Preview": {
+    "message": "Filter preview"
+  },
+  "studio03Unapplied": {
+    "message": "Not applied"
+  },
+  "studio03Contains": {
+    "message": "Contains"
+  },
+  "studio03Apply": {
+    "message": "Apply filter"
+  },
+  "studio03Cancel": {
+    "message": "Cancel"
+  },
+  "studio03PreviewHint": {
+    "message": "Applying updates the list and SQL and keeps the source intact."
+  },
+  "studio03Steps": {
+    "message": "Processing steps"
+  },
+  "studio03Current": {
+    "message": "Current output"
+  },
+  "studio03CopyList": {
+    "message": "Copy list"
+  },
+  "studio03CopyJoined": {
+    "message": "Copy joined text"
+  },
+  "studio03Export": {
+    "message": "Export current set"
+  },
+  "studio03SQL": {
+    "message": "SQL IN fragment"
+  },
+  "studio03Number": {
+    "message": "Numbers"
+  },
+  "studio03String": {
+    "message": "Strings"
+  },
+  "studio03Escape": {
+    "message": "MySQL escaping"
+  },
+  "studio03Ask": {
+    "message": "Choose escaping"
+  },
+  "studio03Literal": {
+    "message": "Literal (NO_BACKSLASH_ESCAPES)"
+  },
+  "studio03MySQL": {
+    "message": "MySQL backslash escapes"
+  },
+  "studio03CopySQL": {
+    "message": "Copy SQL fragment"
+  },
+  "studio03Full": {
+    "message": "Edit full query"
+  },
+  "studio03Fragment": {
+    "message": "Fragment only"
+  },
+  "studio03Manual": {
+    "message": "Enter the full query. List edits leave it unchanged."
+  },
+  "studio03Send": {
+    "message": "Format SQL fragment →"
+  },
+  "studio03SendFull": {
+    "message": "Format full query →"
+  },
+  "studio03Empty": {
+    "message": "No items"
+  },
+  "studio03InvalidNumber": {
+    "message": "Invalid decimal. Use strings. Position"
+  },
+  "studio03NonValue": {
+    "message": "Filter out missing or null values first"
+  },
+  "studio03Control": {
+    "message": "Unsupported control character"
+  },
+  "studio03Ambiguous": {
+    "message": "Backslash or control character. Check the MySQL escape mode."
+  },
+  "studio03Leading": {
+    "message": "Use strings to preserve leading zeros"
+  },
+  "studio03Preserved": {
+    "message": "Leading zeros preserved"
+  },
+  "studio03Escaped": {
+    "message": "Single quotes doubled"
+  },
+  "studio03Undo": {
+    "message": "Undo"
+  },
+  "studio03Redo": {
+    "message": "Redo"
+  },
+  "studio03Run": {
+    "message": "Run"
+  },
+  "studio03Stop": {
+    "message": "Stop"
+  },
+  "studio03Clear": {
+    "message": "Clear"
+  },
+  "studio03Import": {
+    "message": "Import"
+  },
+  "studio03Save": {
+    "message": "Download source"
+  },
+  "studio03Flatten": {
+    "message": "Convert to editable text"
+  },
+  "studio03Protect": {
+    "message": "This replaces list {slot} and removes column types and row numbers. {name}"
+  },
+  "studio03Hint": {
+    "message": "Paste a list or import local text"
+  },
+  "studio03Fallback": {
+    "message": "Copy manually"
+  },
+  "studio03Records": {
+    "message": "Kept {n} cells. First 100 rows, columns, types and values"
+  },
+  "studio03Removed": {
+    "message": "Removed {n} duplicates"
+  },
+  "studio03Count": {
+    "message": "{n} items"
+  },
+  "studio03Special": {
+    "message": "Missing {m} · null {n} · empty {e}"
+  },
+  "studio03Pending": {
+    "message": "Pending"
+  },
+  "studio03Stopped": {
+    "message": "Stopped. Run again to retry."
+  },
+  "studio03Failed": {
+    "message": "Processing failed. Source retained. Try again."
+  },
+  "studio03Timeout": {
+    "message": "Timed out. Try smaller batches."
+  },
+  "studio03Limit": {
+    "message": "Over 10 MiB or 100,000 items. Split the input."
+  },
+  "studio16Body": {
+    "message": "Reader mode"
+  },
+  "studio16Page": {
+    "message": "Read article"
+  },
+  "studio16Selection": {
+    "message": "Read selection only"
+  },
+  "studio16Stop": {
+    "message": "Stop"
+  },
+  "studio16Undo": {
+    "message": "Undo replacement"
+  },
+  "studio16Redo": {
+    "message": "Redo replacement"
+  },
+  "studio16Restore": {
+    "message": "Restore original position"
+  },
+  "studio16Locate": {
+    "message": "Back to reading position on page"
+  },
+  "studio16Headings": {
+    "message": "Go to section"
+  },
+  "studio16Settings": {
+    "message": "Sections, spacing and source"
+  },
+  "studio16Choose": {
+    "message": "Choose a page and confirm the scope there"
+  },
+  "studio16Smaller": {
+    "message": "Smaller text"
+  },
+  "studio16Larger": {
+    "message": "Larger text"
+  },
+  "studio16Theme": {
+    "message": "Reading theme"
+  },
+  "studio16Light": {
+    "message": "Light"
+  },
+  "studio16Paper": {
+    "message": "Paper"
+  },
+  "studio16Dark": {
+    "message": "Dark"
+  },
+  "studio16Narrow": {
+    "message": "Narrow"
+  },
+  "studio16Medium": {
+    "message": "Medium width"
+  },
+  "studio16Wide": {
+    "message": "Wide"
+  },
+  "studio16Spacing": {
+    "message": "Spacing {n}"
+  },
+  "studio16Find": {
+    "message": "Find in article"
+  },
+  "studio16Prev": {
+    "message": "Previous"
+  },
+  "studio16Next": {
+    "message": "Next"
+  },
+  "studio16Close": {
+    "message": "Close"
+  },
+  "studio16NoMatch": {
+    "message": "No matches"
+  },
+  "studio16Copy": {
+    "message": "Copy selection · {n} chars"
+  },
+  "studio16Send": {
+    "message": "Send to Web to Markdown"
+  },
+  "studio16Chapter": {
+    "message": "Only “{title}”"
+  },
+  "studio16Keep": {
+    "message": "Keep tables, code and available source links"
+  },
+  "studio16NoChapter": {
+    "message": "No section available"
+  },
+  "studio16Full": {
+    "message": "Full article (all sections)"
+  },
+  "studio16Include": {
+    "message": "Include author, date and images"
+  },
+  "studio16Authorize": {
+    "message": "First authorize a complete article separately"
+  },
+  "studio16Selected": {
+    "message": "Selected text"
+  },
+  "studio16Chars": {
+    "message": "{n} chars (can copy first)"
+  },
+  "studio16Progress": {
+    "message": "Reading progress {n}%"
+  },
+  "studio16Source": {
+    "message": "Source: "
+  },
+  "studio16Section": {
+    "message": "Selected section only"
+  },
+  "studio16Failed": {
+    "message": "Action incomplete. Original kept."
+  },
+  "studio16Incomplete": {
+    "message": "Article may be incomplete. Return to the page, read a selection or choose again."
+  },
+  "studio16Loading": {
+    "message": "Waiting for approval or reading page…"
+  },
+  "studio16Filtered": {
+    "message": "Navigation and recommendations filtered · Images, quotes, tables, code and source links kept"
+  },
+  "studio16Fallback": {
+    "message": "Block unavailable. Original position restored."
+  },
+  "studio16NoImage": {
+    "message": "No readable image copy"
+  },
+  "studio16Figure": {
+    "message": "Fig. {n}"
+  },
+  "studio21Original": {
+    "message": "Original (read-only)"
+  },
+  "studio21Result": {
+    "message": "Editable OCR text"
+  },
+  "studio21Manual": {
+    "message": "Enter text manually"
+  },
+  "studio21Drop": {
+    "message": "Drop an image, paste a screenshot or choose a file"
+  },
+  "studio21Formats": {
+    "message": "Still PNG, JPEG or WebP · Local OCR only"
+  },
+  "studio21Import": {
+    "message": "Import image"
+  },
+  "studio21Paste": {
+    "message": "Paste image"
+  },
+  "studio21Scope": {
+    "message": "OCR area"
+  },
+  "studio21Full": {
+    "message": "Entire image"
+  },
+  "studio21Region": {
+    "message": "Region"
+  },
+  "studio21ClearBox": {
+    "message": "Clear region"
+  },
+  "studio21Clear": {
+    "message": "Clear text selection"
+  },
+  "studio21Language": {
+    "message": "OCR language"
+  },
+  "studio21mixed": {
+    "message": "Chinese, English and digits"
+  },
+  "studio21zh": {
+    "message": "Chinese"
+  },
+  "studio21en": {
+    "message": "English"
+  },
+  "studio21digits": {
+    "message": "Digits"
+  },
+  "studio21Layout": {
+    "message": "Line breaks"
+  },
+  "studio21Lines": {
+    "message": "Keep line breaks"
+  },
+  "studio21Merge": {
+    "message": "Join lines"
+  },
+  "studio21Run": {
+    "message": "Recognize"
+  },
+  "studio21Again": {
+    "message": "Run again"
+  },
+  "studio21Stop": {
+    "message": "Stop"
+  },
+  "studio21UndoReplace": {
+    "message": "Switch to previous draft"
+  },
+  "studio21Saved": {
+    "message": "Switch saved draft"
+  },
+  "studio21Change": {
+    "message": "Change image"
+  },
+  "studio21Reselect": {
+    "message": "Reselect"
+  },
+  "studio21Resize": {
+    "message": "Resize panes"
+  },
+  "studio21Undo": {
+    "message": "Undo edit"
+  },
+  "studio21Redo": {
+    "message": "Redo"
+  },
+  "studio21Preview": {
+    "message": "Full preview with joined lines"
+  },
+  "studio21Continue": {
+    "message": "Continue editing"
+  },
+  "studio21Save": {
+    "message": "Export .txt"
+  },
+  "studio21Copy": {
+    "message": "Copy all ({n} chars)"
+  },
+  "studio21CopySelection": {
+    "message": "Copy {n} selected chars"
+  },
+  "studio21All": {
+    "message": "Copy all"
+  },
+  "studio21Markdown": {
+    "message": "Insert into Markdown"
+  },
+  "studio21Batch": {
+    "message": "Send to batch editor"
+  },
+  "studio21Local": {
+    "message": "Local OCR · No uploads"
+  },
+  "studio21Merged": {
+    "message": "Flattened screenshot"
+  },
+  "studio21Imported": {
+    "message": "Local image"
+  },
+  "studio21Count": {
+    "message": "Lines {lines} · Characters {n}"
+  },
+  "studio21Corrected": {
+    "message": "Manually corrected"
+  },
+  "studio21Selected": {
+    "message": "{n} chars selected for export and sharing"
+  },
+  "studio21Raw": {
+    "message": "Raw OCR · Similarity {n}%"
+  },
+  "studio21Review": {
+    "message": "Check uncertain characters"
+  },
+  "studio21Previous": {
+    "message": "Previous draft. Run OCR for the new area or language."
+  },
+  "studio21Tip": {
+    "message": "Draft line breaks: {n}. Preview and choose a position in an existing note."
+  },
+  "studio21Ready": {
+    "message": "Select a region or read the whole image"
+  },
+  "studio21GuardImage": {
+    "message": "Protect edits before changing images"
+  },
+  "studio21GuardRun": {
+    "message": "Protect edits before rerunning OCR"
+  },
+  "studio21Protect": {
+    "message": "New results replace this draft. Copy, download or keep it and open a new draft here."
+  },
+  "studio21Keep": {
+    "message": "Keep draft and continue"
+  },
+  "studio21Replace": {
+    "message": "Replace"
+  },
+  "studio21Limit": {
+    "message": "Limit exceeded. Reduce the image, select up to 4 MP or shorten the text."
+  },
+  "studio21Timeout": {
+    "message": "Timed out. Try a smaller region."
+  },
+  "studio21Stopped": {
+    "message": "Stopped. Image, selection and edits retained."
+  },
+  "studio21Unavailable": {
+    "message": "Offline model unavailable. Type manually."
+  },
+  "studio21Failed": {
+    "message": "Failed. Draft retained. Try again."
+  },
+  "studio21Lock": {
+    "message": "Image lock unavailable. Try again."
+  },
+  "studio21Invalid": {
+    "message": "Cannot decode image. Choose another file."
+  },
+  "studio21Animated": {
+    "message": "Choose a still image instead of an animation."
+  },
+  "studio21Empty": {
+    "message": "No text found. Reselect, change image or type. Previous draft retained."
+  },
+  "studio21PasteHelp": {
+    "message": "Use the paste shortcut or import an image"
+  },
+  "studio21One": {
+    "message": "Import one image at a time"
+  },
+  "studio21loading": {
+    "message": "Loading offline model"
+  },
+  "studio21preparing": {
+    "message": "Preparing image"
+  },
+  "studio21recognizing": {
+    "message": "Recognizing region"
+  },
+  "studio21Width": {
+    "message": "Width"
+  },
+  "studio21Height": {
+    "message": "Height"
+  },
+  "studio21Keys": {
+    "message": "Arrows move, Shift resizes end, Alt resizes start, Esc clears, Shift-drag reselects"
+  },
+  "studio21Apply": {
+    "message": "Apply region"
+  },
+  "studio21Adjust": {
+    "message": "Drag or enter pixel bounds"
+  },
+  "studio21Bounds": {
+    "message": "Use whole pixels inside the image with positive dimensions"
+  },
+  "studio21UseDraft": {
+    "message": "Use previous draft"
+  },
+  "studio21Using": {
+    "message": "Using previous draft without rerunning OCR"
+  },
+  "studio21Close": {
+    "message": "Close current draft"
+  },
+  "studio21CloseHint": {
+    "message": "This draft cannot be recovered after closing. Other drafts stay open."
+  },
+  "studio21Backup": {
+    "message": "Download original draft"
+  },
+  "studioSharedKeepDraft": {
+    "message": "Your draft is still open"
+  },
+  "studioSharedNoAutoDiscard": {
+    "message": "Starting a download won’t replace, clear or close your draft."
+  },
+  "studioSharedContinueEditing": {
+    "message": "Keep editing"
+  },
+  "studioSharedStartingDownload": {
+    "message": "Preparing your draft for download…"
+  },
+  "pageTablesSendCompare": {
+    "message": "Send to comparison"
+  },
+  "pageImagesSendCompress": {
+    "message": "Send to compression"
+  },
+  "pageActionSending": {
+    "message": "Sending. Close this panel to stop."
+  },
+  "pageActionStarted": {
+    "message": "Transfer started. Keep this panel open and check the destination tool."
+  },
+  "pageActionSendFailed": {
+    "message": "Could not send. Reopen the extraction panel and check the source."
+  },
+  "studio07Source": {
+    "message": "JSON sample"
+  },
+  "studio07Paste": {
+    "message": "Paste strict JSON and pick fields or enter a path"
+  },
+  "studio07Resize": {
+    "message": "Resize panes"
+  },
+  "studio07Root": {
+    "message": "Record path (auto)"
+  },
+  "studio07Placeholder": {
+    "message": "Missing value placeholder"
+  },
+  "studio07Separator": {
+    "message": "Custom separator"
+  },
+  "studio07Run": {
+    "message": "Extract"
+  },
+  "studio07Stop": {
+    "message": "Stop"
+  },
+  "studio07Copy": {
+    "message": "Copy"
+  },
+  "studio07Csv": {
+    "message": "Export CSV"
+  },
+  "studio07Missing": {
+    "message": "Missing values"
+  },
+  "studio07Blank": {
+    "message": "Missing → blank"
+  },
+  "studio07Custom": {
+    "message": "Use placeholder"
+  },
+  "studio07Skip": {
+    "message": "Skip incomplete rows"
+  },
+  "studio07Dedup": {
+    "message": "Deduplicate by"
+  },
+  "studio07Keep": {
+    "message": "✓ Keep duplicates"
+  },
+  "studio07Row": {
+    "message": "Identical rows"
+  },
+  "studio07Key": {
+    "message": "Current column"
+  },
+  "studio07By": {
+    "message": "By {key}"
+  },
+  "studio07All": {
+    "message": "Keep all ({n})"
+  },
+  "studio07Format": {
+    "message": "Copy format"
+  },
+  "studio07Lines": {
+    "message": "One per line"
+  },
+  "studio07Join": {
+    "message": "Delimited"
+  },
+  "studio07Table": {
+    "message": "Aligned table"
+  },
+  "studio07Selected": {
+    "message": "Column to copy, deduplicate and send"
+  },
+  "studio07Target": {
+    "message": "Target list"
+  },
+  "studio07Settings": {
+    "message": "Settings"
+  },
+  "studio07Undo": {
+    "message": "Undo"
+  },
+  "studio07Redo": {
+    "message": "Redo"
+  },
+  "studio07Edit": {
+    "message": "Edit"
+  },
+  "studio07Preview": {
+    "message": "Pick fields"
+  },
+  "studio07Add": {
+    "message": "Add column"
+  },
+  "studio07Remove": {
+    "message": "Remove column"
+  },
+  "studio07Null": {
+    "message": "Blank null in text and tables"
+  },
+  "studio07Raw": {
+    "message": "Export unprotected"
+  },
+  "studio07Risk": {
+    "message": "A spreadsheet may run formulas in raw cells. Disable protection?"
+  },
+  "studio07Import": {
+    "message": "Import"
+  },
+  "studio07Clear": {
+    "message": "Clear"
+  },
+  "studio07Download": {
+    "message": "Download source"
+  },
+  "studio07Send": {
+    "message": "Send to batch"
+  },
+  "studio07Pending": {
+    "message": "Extraction pending, you can stop it"
+  },
+  "studio07Stopped": {
+    "message": "Stopped, source kept"
+  },
+  "studio07Manual": {
+    "message": "Large input. Run manually."
+  },
+  "studio07Large": {
+    "message": "Over 5 MiB. Extract anyway?"
+  },
+  "studio07Invalid": {
+    "message": "Invalid JSON"
+  },
+  "studio07DuplicateKey": {
+    "message": "Fix duplicate keys in the object"
+  },
+  "studio07InvalidPath": {
+    "message": "Invalid path syntax"
+  },
+  "studio07Unsupported": {
+    "message": "Unsupported path expression"
+  },
+  "studio07Expand": {
+    "message": "Specify a record path for nested arrays in Settings"
+  },
+  "studio07Unaligned": {
+    "message": "Use distinct paths under one record root"
+  },
+  "studio07Limit": {
+    "message": "Limit exceeded. Reduce the selection."
+  },
+  "studio07Timeout": {
+    "message": "Timed out. Reduce the input."
+  },
+  "studio07Failed": {
+    "message": "Action failed. Source kept."
+  },
+  "studio07Position": {
+    "message": "Line {line}, column {column}"
+  },
+  "studio07Column": {
+    "message": "Column {n}"
+  },
+  "studio07Choose": {
+    "message": "Keep which row"
+  },
+  "studio07Apply": {
+    "message": "Apply"
+  },
+  "studio07Cancel": {
+    "message": "Cancel"
+  },
+  "studio07Prev": {
+    "message": "Previous"
+  },
+  "studio07Next": {
+    "message": "Continue with {n} values from {key}"
+  },
+  "studio07Forward": {
+    "message": "Next"
+  },
+  "studio07After": {
+    "message": "Rows after applying: {n}"
+  },
+  "studio07Conflict": {
+    "message": "By {key} · Conflict preview · Not applied"
+  },
+  "studio07Warning": {
+    "message": "Different rows share {key} = {value}. All {n} rows are still kept."
+  },
+  "studio07Hits": {
+    "message": "Matches: {n}"
+  },
+  "studio07Count": {
+    "message": "Items: {n}"
+  },
+  "studio07Duplicates": {
+    "message": "Duplicates: {n} ({value})"
+  },
+  "studio07Stats": {
+    "message": "Hits {n} · Rows {rows} · Missing {missing} · Export {out}"
+  },
+  "studio07Zero": {
+    "message": "Valid path, zero matches in {n} records"
+  },
+  "studio07Valid": {
+    "message": "Valid path · Matches: {n}"
+  },
+  "studio07Aligned": {
+    "message": "Aligned preview ({n} rows)"
+  },
+  "studio07Result": {
+    "message": "Extracted in original order"
+  },
+  "studio07Distinct": {
+    "message": "Missing, null and 0 are distinct"
+  },
+  "studio07CsvPreview": {
+    "message": "CSV preview"
+  },
+  "studio07Protected": {
+    "message": "Protected cells: {n}"
+  },
+  "studio07Unprotected": {
+    "message": "Unprotected cells: {n}"
+  },
+  "studio07Advice": {
+    "message": "Use ordered deduplication on A in Text Batch to create SQL IN."
+  },
+  "studio07ToBatch": {
+    "message": "Send to batch ({n}) →"
+  },
+  "studio07Example": {
+    "message": "Comma preview"
+  },
+  "studio07Export": {
+    "message": "Export CSV ({n})"
+  },
+  "studio07CopyTable": {
+    "message": "Copy table"
+  },
+  "studio07CopyColumn": {
+    "message": "Copy column ({n})"
+  },
+  "studio07Replace": {
+    "message": "Replace all JSON input?"
+  },
+  "studio07Continue": {
+    "message": "Continue"
+  },
+  "studio07Order": {
+    "message": "Original row"
+  },
+  "studio07Absent": {
+    "message": "Missing field"
+  },
+  "studio11Local": {
+    "message": "Examples only · No execution or requests"
+  },
+  "studio11Reveal": {
+    "message": "Show original for 10 s"
+  },
+  "studio11Hide": {
+    "message": "Hide original"
+  },
+  "studio11Undo": {
+    "message": "Undo"
+  },
+  "studio11Redo": {
+    "message": "Redo"
+  },
+  "studio11Language": {
+    "message": "Target language"
+  },
+  "studio11Safe": {
+    "message": "Credentials masked"
+  },
+  "studio11Wrap": {
+    "message": "Wrap result"
+  },
+  "studio11Source": {
+    "message": "cURL command (masked by default)"
+  },
+  "studio11Clear": {
+    "message": "Clear"
+  },
+  "studio11Paste": {
+    "message": "Paste one cURL command. Unparsed text stays hidden."
+  },
+  "studio11Parsed": {
+    "message": "Parsed fields (editable)"
+  },
+  "studio11Restore": {
+    "message": "Restore fields"
+  },
+  "studio11Generate": {
+    "message": "Regenerate"
+  },
+  "studio11Copy": {
+    "message": "Copy example"
+  },
+  "studio11Send": {
+    "message": "Format masked code"
+  },
+  "studio11Example": {
+    "message": "Masked example"
+  },
+  "studio11Title": {
+    "message": "{name} example (masked)"
+  },
+  "studio11CopyName": {
+    "message": "Copy {name}"
+  },
+  "studio11Detected": {
+    "message": "{method} detected"
+  },
+  "studio11Pending": {
+    "message": "{count} edits · Regenerate"
+  },
+  "studio11Applied": {
+    "message": "{count} edits kept"
+  },
+  "studio11Hint": {
+    "message": "Regenerate after editing."
+  },
+  "studio11Queries": {
+    "message": "Query fields: {count}"
+  },
+  "studio11Headers": {
+    "message": "Header"
+  },
+  "studio11HeaderCount": {
+    "message": "Headers: {count}"
+  },
+  "studio11Conflict": {
+    "message": "Resolve each conflicting edit"
+  },
+  "studio11Stale": {
+    "message": "Regenerate to update"
+  },
+  "studio11Shared": {
+    "message": "✓ Copy and format use the same masked code"
+  },
+  "studio11Proceed": {
+    "message": "Accept differences and generate"
+  },
+  "studio11Copied": {
+    "message": "Masked example copied"
+  },
+  "studio11Failed": {
+    "message": "Action failed. Try again."
+  },
+  "studio11Original": {
+    "message": "Original: {value}"
+  },
+  "studio11Part": {
+    "message": "Section"
+  },
+  "studio11Field": {
+    "message": "Field"
+  },
+  "studio11Value": {
+    "message": "Value"
+  },
+  "studio11Load": {
+    "message": "Show more fields"
+  },
+  "studio11Method": {
+    "message": "Method (may be unsupported)"
+  },
+  "studio11Url": {
+    "message": "Address"
+  },
+  "studio11Params": {
+    "message": "Query"
+  },
+  "studio11Cookies": {
+    "message": "Cookie"
+  },
+  "studio11Json": {
+    "message": "JSON body"
+  },
+  "studio11Body": {
+    "message": "Body"
+  },
+  "studio11Data": {
+    "message": "Form"
+  },
+  "studio11Edit": {
+    "message": "Edit"
+  },
+  "studio11Discard": {
+    "message": "Clear command and field edits?"
+  },
+  "studio11Cancel": {
+    "message": "Cancel"
+  },
+  "studio11Use": {
+    "message": "Use new: {value}"
+  },
+  "studio11Deleted": {
+    "message": "Deleted"
+  },
+  "studio11Keep": {
+    "message": "Keep edit: {value}"
+  },
+  "studio11Compare": {
+    "message": "#{index} {key} · Original {old}, new {fresh}, edited {value}."
+  },
+  "studio11Shell": {
+    "message": "One static command only. Check quotes, variables, files or redirects."
+  },
+  "studio11Invalid": {
+    "message": "Check command and fields."
+  },
+  "studio11Loss": {
+    "message": "Stopped for duplicate JSON keys, lossy numbers or root null."
+  },
+  "studio11JsonError": {
+    "message": "Invalid or oversized JSON. Correct the source."
+  },
+  "studio11Ambiguous": {
+    "message": "Mixed or ambiguous body formats. Separate them."
+  },
+  "studio11Encoding": {
+    "message": "Check form and query names, equals signs and percent encoding."
+  },
+  "studio11Confirm": {
+    "message": "Review omitted options and body changes first."
+  },
+  "studio11Address": {
+    "message": "Enter a base URL. Edit query fields separately."
+  },
+  "studio11Limit": {
+    "message": "Size or field limit exceeded. Reduce input."
+  },
+  "studio11Blocked": {
+    "message": "Safety check failed or tool unavailable. Output blocked."
+  },
+  "studio11CompressedFetch": {
+    "message": "--compressed: Fetch handles decompression and Accept-Encoding."
+  },
+  "studio11CompressedPython": {
+    "message": "--compressed: requests decodes supported formats."
+  },
+  "studio11CompressedJava": {
+    "message": "--compressed omitted. Handle decompression in Java."
+  },
+  "studio11Ignored": {
+    "message": "{arg} omitted. Check runtime defaults."
+  },
+  "studio11Unknown": {
+    "message": "Unknown option at position {arg} omitted with its value. Method or body may differ."
+  },
+  "studio11Removed": {
+    "message": "Removed URL credentials, fragment or sensitive path."
+  },
+  "studio11JsonType": {
+    "message": "Added JSON Content-Type instead of the default form type."
+  },
+  "studio11Opaque": {
+    "message": "Uncertain body masked in full."
+  },
+  "studio11Multipart": {
+    "message": "Text fields only. URL-encoded form replaces multipart boundaries and parts."
+  },
+  "studio11Dict": {
+    "message": "Duplicate {arg}. All masked pairs shown in order. Python dict keeps the last value."
+  },
+  "studio11Restricted": {
+    "message": "Runtime-controlled {arg} omitted."
+  },
+  "studio11NoBody": {
+    "message": "Fetch disallows GET and HEAD bodies. Body omitted."
+  },
+  "studio11More": {
+    "message": "{count} more differences. Reduce options."
+  },
+  "studio12Local": {
+    "message": "Local only · No uploads"
+  },
+  "studio12Empty": {
+    "message": "Paste a log or import a local UTF-8 file (up to 100 MiB)"
+  },
+  "studio12Content": {
+    "message": "Log message"
+  },
+  "studio12Line": {
+    "message": "Line"
+  },
+  "studio12Entry": {
+    "message": "Entry"
+  },
+  "studio12Time": {
+    "message": "Time"
+  },
+  "studio12Level": {
+    "message": "Level"
+  },
+  "studio12Thread": {
+    "message": "Thread"
+  },
+  "studio12Request": {
+    "message": "Request ID"
+  },
+  "studio12Pick": {
+    "message": "Toggle line {n}"
+  },
+  "studio12Around": {
+    "message": "[Context]"
+  },
+  "studio12Picked": {
+    "message": "[Selected]"
+  },
+  "studio12Stack": {
+    "message": "{n} stack lines ({range})"
+  },
+  "studio12Include": {
+    "message": "Include stack"
+  },
+  "studio12Undo": {
+    "message": "Undo"
+  },
+  "studio12Redo": {
+    "message": "Redo"
+  },
+  "studio12Clear": {
+    "message": "Clear"
+  },
+  "studio12Stop": {
+    "message": "Stop"
+  },
+  "studio12Retry": {
+    "message": "Filter again"
+  },
+  "studio12Paste": {
+    "message": "Paste log"
+  },
+  "studio12Import": {
+    "message": "Import file"
+  },
+  "studio12All": {
+    "message": "All"
+  },
+  "studio12From": {
+    "message": "From"
+  },
+  "studio12To": {
+    "message": "To"
+  },
+  "studio12Prev": {
+    "message": "Previous match"
+  },
+  "studio12Next": {
+    "message": "Next match"
+  },
+  "studio12ContextSize": {
+    "message": "Lines on each side"
+  },
+  "studio12Search": {
+    "message": "Keyword / regex"
+  },
+  "studio12Regex": {
+    "message": "Regex"
+  },
+  "studio12Only": {
+    "message": "Hits only"
+  },
+  "studio12Plain": {
+    "message": "Plain text"
+  },
+  "studio12Wrap": {
+    "message": "Wrap"
+  },
+  "studio12Context": {
+    "message": "Show context"
+  },
+  "studio12Collapse": {
+    "message": "Hide context"
+  },
+  "studio12Reset": {
+    "message": "Deselect"
+  },
+  "studio12Export": {
+    "message": "Export selection"
+  },
+  "studio12None": {
+    "message": "No entries. Adjust filters."
+  },
+  "studio12Waiting": {
+    "message": "Waiting for input"
+  },
+  "studio12Syntax": {
+    "message": "Invalid regex. Edit and retry."
+  },
+  "studio12Timeout": {
+    "message": "Regex timed out. Narrow the filter."
+  },
+  "studio12Stopped": {
+    "message": "Stopped. Filter again."
+  },
+  "studio12Limit": {
+    "message": "Limit exceeded. Narrow the range or split the file."
+  },
+  "studio12BadTime": {
+    "message": "Enter a valid range in HH:mm:ss"
+  },
+  "studio12Blank": {
+    "message": "Empty content. Select lines with text."
+  },
+  "studio12Multiline": {
+    "message": "Use a single-line match."
+  },
+  "studio12ReadError": {
+    "message": "Read failed. Check file and UTF-8 encoding."
+  },
+  "studio12Failed": {
+    "message": "Failed. Original retained."
+  },
+  "studio12Working": {
+    "message": "Indexing or filtering…"
+  },
+  "studio12Window": {
+    "message": "Searching candidate lines {a}–{b}"
+  },
+  "studio12Range": {
+    "message": "Selected lines {range} ({n})"
+  },
+  "studio12Hint": {
+    "message": "Select line numbers. Search and context keep the selection."
+  },
+  "studio12Hidden": {
+    "message": "{n} selected lines hidden"
+  },
+  "studio12Copy": {
+    "message": "Copy {n} lines"
+  },
+  "studio12Sql": {
+    "message": "Restore SQL ({n} lines) →"
+  },
+  "studio12Mask": {
+    "message": "Mask data ({n} lines) →"
+  },
+  "studio12Omitted": {
+    "message": "Filtered out lines {lines}"
+  },
+  "studio12Stats": {
+    "message": "{entries} entries · {lines} lines including {stack} stack lines"
+  },
+  "studio12Unknown": {
+    "message": "Unknown format. Viewing raw text."
+  },
+  "studio12Hits": {
+    "message": "{n} hits · Current line {line}"
+  },
+  "studio12Return": {
+    "message": "Filters and selection retained on return"
+  },
+  "studio12Progress": {
+    "message": "Indexing {n}%"
+  },
+  "studio12Replace": {
+    "message": "Replace log"
+  },
+  "studio12Guard": {
+    "message": "This removes all {n} lines of {name} and its selection."
+  },
+  "studio12Load": {
+    "message": "View log"
+  },
+  "studio12Continue": {
+    "message": "Include hidden lines"
+  },
+  "studio12CopyError": {
+    "message": "Copy failed. Export selection instead."
+  },
+  "studio12Part": {
+    "message": "Long line {a}–{b} / {n}"
+  },
+  "studio21Preserved": {
+    "message": "Your edits were kept"
+  },
+  "studio21Finished": {
+    "message": "Recognition and edits complete"
+  },
+  "studio21Recognized": {
+    "message": "Recognition complete. Check the text."
+  },
+  "studio21RegionLines": {
+    "message": "Selection · {n} lines"
+  },
+  "studio21Editable": {
+    "message": "Editable text"
+  },
+  "studio21LayoutTitle": {
+    "message": "Recognition result ({layout} · editable)"
+  },
+  "studio21SelectionCount": {
+    "message": "{n} characters selected"
+  },
+  "studio21SelectionScope": {
+    "message": "Only selected text is exported or sent"
+  },
+  "studio21Sync": {
+    "message": "Copy and insertion preview follow your edits"
+  },
+  "studio21LimitedDiff": {
+    "message": "Some changes are not marked. Compare the original recognition with your draft."
+  },
+  "studio21Letter": {
+    "message": "letter {c}"
+  },
+  "studio21Digit": {
+    "message": "digit {c}"
+  },
+  "studio21StoppedImage": {
+    "message": "Image and selection kept"
+  },
+  "studio21SourceTitle": {
+    "message": "Image text recognition (OCR)"
+  },
+  "studio21CompactTitle": {
+    "message": "Image text recognition"
+  },
+  "studio13Source": {
+    "message": "Log excerpt"
+  },
+  "studio13Hint": {
+    "message": "Paste one or more MyBatis Preparing and Parameters entries. Unmatched lines appear separately."
+  },
+  "studio13Undo": {
+    "message": "Undo"
+  },
+  "studio13Redo": {
+    "message": "Redo"
+  },
+  "studio13Clear": {
+    "message": "Clear"
+  },
+  "studio13Download": {
+    "message": "Download source"
+  },
+  "studio13Paste": {
+    "message": "Paste mixed logs"
+  },
+  "studio13PasteHint": {
+    "message": "Press Ctrl+V or ⌘V in the log pane"
+  },
+  "studio13Import": {
+    "message": "Import .log"
+  },
+  "studio13Stop": {
+    "message": "Stop"
+  },
+  "studio13Retry": {
+    "message": "Retry"
+  },
+  "studio13Other": {
+    "message": "Start with other logs"
+  },
+  "studio13CopyAll": {
+    "message": "Copy restored ({n})"
+  },
+  "studio13Export": {
+    "message": "Export restored ({n})"
+  },
+  "studio13ExportBoth": {
+    "message": "Export including review ({n})"
+  },
+  "studio13Local": {
+    "message": "Review only · No database connection"
+  },
+  "studio13Scope": {
+    "message": "Include pending items ({pending}) as comments. Restored items ({n}) are always included."
+  },
+  "studio13Review": {
+    "message": "Needs review"
+  },
+  "studio13Copied": {
+    "message": "Copied"
+  },
+  "studio13CopyError": {
+    "message": "Copy failed. Copy the selected text manually."
+  },
+  "studio13Working": {
+    "message": "Parsing logs…"
+  },
+  "studio13Empty": {
+    "message": "Paste or import logs"
+  },
+  "studio13Stopped": {
+    "message": "Stopped. Source retained."
+  },
+  "studio13Timeout": {
+    "message": "Timed out. Split the logs."
+  },
+  "studio13Limit": {
+    "message": "Limit exceeded. Split the logs."
+  },
+  "studio13Status": {
+    "message": "Restored {n} · Pending {pending}"
+  },
+  "studio13Origin": {
+    "message": "Log viewer · Original lines {range} ({n} total)"
+  },
+  "studio13Replace": {
+    "message": "This action ({name}) replaces all {n} log lines. You can download the source first."
+  },
+  "studio13Read": {
+    "message": "Choose a nonempty UTF-8 .log file"
+  },
+  "studio13Failed": {
+    "message": "Operation failed. Try again."
+  },
+  "studio13Line": {
+    "message": "Line {n}"
+  },
+  "studio13Filter": {
+    "message": "Same thread only"
+  },
+  "studio13Need": {
+    "message": "Parameters needed: {n}"
+  },
+  "studio13Confirm": {
+    "message": "Confirm pairing"
+  },
+  "studio13Cancel": {
+    "message": "Cancel and leave unpaired"
+  },
+  "studio13None": {
+    "message": "No matching records"
+  },
+  "studio13More": {
+    "message": "Show more"
+  },
+  "studio13Conflict": {
+    "message": "Request, thread or statement mismatch"
+  },
+  "studio13Recommended": {
+    "message": "Same thread"
+  },
+  "studio13Candidate": {
+    "message": "Candidate"
+  },
+  "studio13Count": {
+    "message": "Parameters: {n}"
+  },
+  "studio13Caution": {
+    "message": "Check the lines, request and thread. Cancel if unsure."
+  },
+  "studio13Manual": {
+    "message": "Manually paired"
+  },
+  "studio13Success": {
+    "message": "Matched"
+  },
+  "studio13Ratio": {
+    "message": "{n} / {total} replaced"
+  },
+  "studio13CopyReview": {
+    "message": "Copy pending excerpt"
+  },
+  "studio13CopyOne": {
+    "message": "Copy SQL"
+  },
+  "studio13Send": {
+    "message": "Format code →"
+  },
+  "studio13Locate": {
+    "message": "Go to source"
+  },
+  "studio13Unlink": {
+    "message": "Remove pairing"
+  },
+  "studio13Unused": {
+    "message": "Unused parameter"
+  },
+  "studio13Position": {
+    "message": "? {n} → "
+  },
+  "studio13Offset": {
+    "message": "Template column {n} (UTF-16)"
+  },
+  "studio13Syntax": {
+    "message": "Empty SQL or unclosed quote or comment"
+  },
+  "studio13Unpaired": {
+    "message": "Unpaired template"
+  },
+  "studio13Unsafe": {
+    "message": "Check type, escaping or delimiters"
+  },
+  "studio13Ambiguous": {
+    "message": "Check parameter boundaries"
+  },
+  "studio13Missing": {
+    "message": "Missing parameters: {n}"
+  },
+  "studio13Extra": {
+    "message": "Extra parameters: {n}. Check delimiters."
+  },
+  "studio13Orphan": {
+    "message": "Unpaired parameters"
+  },
+  "studio13Corrected": {
+    "message": "View corrected parameters"
+  },
+  "studio13Correct": {
+    "message": "Correct parameters"
+  },
+  "studio13Explain": {
+    "message": "One value per line with its type suffix or bare null. Commas stay in the value. The source is unchanged."
+  },
+  "studio13Apply": {
+    "message": "Apply corrections"
+  },
+  "studio13Discard": {
+    "message": "Cancel corrections"
+  },
+  "studio13Revert": {
+    "message": "Restore parameters"
+  },
+  "studio14Show": {
+    "message": "Reveal for 30s"
+  },
+  "studio14Hide": {
+    "message": "Hide originals"
+  },
+  "studio14Local": {
+    "message": "Local only · One review for copy and download"
+  },
+  "studio14Source": {
+    "message": "Original"
+  },
+  "studio14Result": {
+    "message": "Masked result"
+  },
+  "studio14Hits": {
+    "message": "Matches"
+  },
+  "studio14Panels": {
+    "message": "View"
+  },
+  "studio14Rules": {
+    "message": "Rules"
+  },
+  "studio14Format": {
+    "message": "Input format"
+  },
+  "studio14Text": {
+    "message": "Text"
+  },
+  "studio14Log": {
+    "message": "Log"
+  },
+  "studio14Json": {
+    "message": "JSON"
+  },
+  "studio14Csv": {
+    "message": "CSV"
+  },
+  "studio14Tsv": {
+    "message": "TSV"
+  },
+  "studio14Request": {
+    "message": "HTTP request"
+  },
+  "studio14Email": {
+    "message": "Email"
+  },
+  "studio14Phone": {
+    "message": "Phone"
+  },
+  "studio14Cookie": {
+    "message": "Cookie"
+  },
+  "studio14Token": {
+    "message": "Access token"
+  },
+  "studio14Card": {
+    "message": "ID / Card"
+  },
+  "studio14Custom": {
+    "message": "Field / Custom"
+  },
+  "studio14Field": {
+    "message": "Field"
+  },
+  "studio14Fields": {
+    "message": "Fields or JSON paths (comma-separated)"
+  },
+  "studio14Pattern": {
+    "message": "Custom regex"
+  },
+  "studio14Substitute": {
+    "message": "Field and regex replacement"
+  },
+  "studio14Strategy": {
+    "message": "Strategy"
+  },
+  "studio14Partial": {
+    "message": "Partial"
+  },
+  "studio14Alias": {
+    "message": "Aliases"
+  },
+  "studio14Whole": {
+    "message": "Whole value"
+  },
+  "studio14AliasHint": {
+    "message": "Email and IDs use aliases. Phones are partially masked and credentials fully replaced."
+  },
+  "studio14Protect": {
+    "message": "Block formulas"
+  },
+  "studio14Protected": {
+    "message": "Protected {n} formula risks"
+  },
+  "studio14Unsafe": {
+    "message": "{n} unprotected cells may run formulas"
+  },
+  "studio14Edit": {
+    "message": "Edit original"
+  },
+  "studio14Undo": {
+    "message": "Undo"
+  },
+  "studio14Redo": {
+    "message": "Redo"
+  },
+  "studio14Clear": {
+    "message": "Clear"
+  },
+  "studio14ClearHint": {
+    "message": "Clear the original and exceptions. Only reviewed results can be downloaded."
+  },
+  "studio14Paste": {
+    "message": "Paste here or choose Edit original"
+  },
+  "studio14Run": {
+    "message": "Retry"
+  },
+  "studio14Stop": {
+    "message": "Stop"
+  },
+  "studio14View": {
+    "message": "View result"
+  },
+  "studio14Review": {
+    "message": "Reviewed {lines} lines, {hits} matches and {count} exceptions"
+  },
+  "studio14Download": {
+    "message": "Download (.{ext})"
+  },
+  "studio14Copy": {
+    "message": "Copy {lines} masked lines"
+  },
+  "studio14Risk": {
+    "message": "Lines {rows} retain {count} originals. Review before sharing."
+  },
+  "studio14Warning": {
+    "message": "Check for omissions. Changes require a new review."
+  },
+  "studio14None": {
+    "message": "No matches. Check for missed sensitive data."
+  },
+  "studio14Conflict": {
+    "message": "Review merged overlapping ranges"
+  },
+  "studio14Type": {
+    "message": "Some JSON values become strings"
+  },
+  "studio14Locked": {
+    "message": "Review before copying or downloading."
+  },
+  "studio14Saved": {
+    "message": "Downloading {lines} lines with {count} originals."
+  },
+  "studio14Copied": {
+    "message": "Copied {lines} lines with {count} originals."
+  },
+  "studio14Failed": {
+    "message": "Action failed. Retry."
+  },
+  "studio14Visible": {
+    "message": "Visible briefly"
+  },
+  "studio14Hidden": {
+    "message": "Originals hidden"
+  },
+  "studio14Kept": {
+    "message": "Keep original"
+  },
+  "studio14Counts": {
+    "message": "{hits} matches · {count} exceptions"
+  },
+  "studio14Line": {
+    "message": "Line {n}"
+  },
+  "studio14Cancel": {
+    "message": "Remove exception"
+  },
+  "studio14Keep": {
+    "message": "Keep this on line {n}"
+  },
+  "studio14All": {
+    "message": "Keep all {n}"
+  },
+  "studio14Reset": {
+    "message": "Clear exceptions"
+  },
+  "studio14Trace": {
+    "message": "Trace ID kept {id}"
+  },
+  "studio14More": {
+    "message": "Show more lines"
+  },
+  "studio14Limit": {
+    "message": "Limit exceeded. Reduce input."
+  },
+  "studio14RegexError": {
+    "message": "Check pattern, empty matches or replacement"
+  },
+  "studio14Timeout": {
+    "message": "Timed out. Reduce input."
+  },
+  "studio14Stopped": {
+    "message": "Stopped. Retry when ready."
+  },
+  "studio14Invalid": {
+    "message": "Check input and selected format."
+  },
+  "studio14Summary": {
+    "message": "{lines} lines · {count} exceptions"
+  },
+  "studio14Origin": {
+    "message": "Log viewer · Lines {range} ({lines} lines)"
+  },
+  "studio14Working": {
+    "message": "Processing locally…"
+  },
+  "studio14Position": {
+    "message": "Line"
+  },
+  "studio14Original": {
+    "message": "Original"
+  },
+  "studio14Expected": {
+    "message": "Output"
+  },
+  "studio14Action": {
+    "message": "Action"
+  },
+  "studio14ValidJson": {
+    "message": "Valid JSON"
+  },
+  "studio17Title": {
+    "message": "Page outline"
+  },
+  "studio17Open": {
+    "message": "Choose source page"
+  },
+  "studio17Intro": {
+    "message": "Confirm on the source page to open its outline. Search and jump without changing the page. Only reading a section extracts its contents."
+  },
+  "studio17Waiting": {
+    "message": "Continue on the source page"
+  },
+  "studio17Unavailable": {
+    "message": "Reader mode is unavailable"
+  },
+  "studio17Cancel": {
+    "message": "Cancel"
+  },
+  "studio17Refresh": {
+    "message": "Rescan"
+  },
+  "studio17Back": {
+    "message": "Go back"
+  },
+  "studio17Close": {
+    "message": "Close"
+  },
+  "studio17Hide": {
+    "message": "Collapse outline"
+  },
+  "studio17Search": {
+    "message": "Find a section"
+  },
+  "studio17Clear": {
+    "message": "Clear search"
+  },
+  "studio17Hint": {
+    "message": "Closing restores page width and reading position"
+  },
+  "studio17Matches": {
+    "message": "matches"
+  },
+  "studio17Hit": {
+    "message": "Match"
+  },
+  "studio17Current": {
+    "message": "Reading"
+  },
+  "studio17Selected": {
+    "message": "Selected"
+  },
+  "studio17CopyLink": {
+    "message": "Copy link"
+  },
+  "studio17NoAnchor": {
+    "message": "No anchor"
+  },
+  "studio17Local": {
+    "message": "You can jump to “{name}” here, but it has no shareable link."
+  },
+  "studio17Read": {
+    "message": "Read “{name}” (selected section)"
+  },
+  "studio17Continue": {
+    "message": "Read from current position"
+  },
+  "studio17Copy": {
+    "message": "Copy outline text"
+  },
+  "studio17Copied": {
+    "message": "Copied"
+  },
+  "studio17Failed": {
+    "message": "Copy failed. Check clipboard access."
+  },
+  "studio17Empty": {
+    "message": "No usable headings found"
+  },
+  "studio17Changed": {
+    "message": "Page changed. Rescan to continue."
+  },
+  "studio17Limit": {
+    "message": "Scan limit reached. Showing the first {name} headings."
+  },
+  "studio17Fallback": {
+    "message": "Position changed. Tried to restore the closest available point."
+  },
+  "studio17Toggle": {
+    "message": "Expand or collapse “{name}”"
+  },
+  "studio20Import": {
+    "message": "Import / paste images"
+  },
+  "studio20Privacy": {
+    "message": "Local only · No uploads"
+  },
+  "studio20Drop": {
+    "message": "Drop or paste PNG, JPEG or WebP"
+  },
+  "studio20Queue": {
+    "message": "Queue"
+  },
+  "studio20Original": {
+    "message": "Original"
+  },
+  "studio20Preview": {
+    "message": "Preview"
+  },
+  "studio20Compare": {
+    "message": "Drag to compare · Shift + arrows to pan"
+  },
+  "studio20Reset": {
+    "message": "Reset"
+  },
+  "studio20Page": {
+    "message": "Page images"
+  },
+  "studio20Capture": {
+    "message": "Page capture"
+  },
+  "studio20Local": {
+    "message": "Local image"
+  },
+  "studio20Undo": {
+    "message": "Undo"
+  },
+  "studio20Redo": {
+    "message": "Redo"
+  },
+  "studio20Include": {
+    "message": "Include in ZIP"
+  },
+  "studio20Clear": {
+    "message": "Clear"
+  },
+  "studio20Remove": {
+    "message": "Remove"
+  },
+  "studio20Discard": {
+    "message": "Clear all images and results?"
+  },
+  "studio20Params": {
+    "message": "Image {n}"
+  },
+  "studio20Only": {
+    "message": "This image only"
+  },
+  "studio20Batch": {
+    "message": "Apply to all"
+  },
+  "studio20Format": {
+    "message": "Output format"
+  },
+  "studio20Quality": {
+    "message": "Quality"
+  },
+  "studio20Locked": {
+    "message": "Ratio locked"
+  },
+  "studio20Unlocked": {
+    "message": "Ratio unlocked"
+  },
+  "studio20width": {
+    "message": "Width"
+  },
+  "studio20height": {
+    "message": "Height"
+  },
+  "studio20Size": {
+    "message": "Resize"
+  },
+  "studio20Expand": {
+    "message": "Show settings"
+  },
+  "studio20Collapse": {
+    "message": "Hide settings"
+  },
+  "studio20Fill": {
+    "message": "Fill transparent areas"
+  },
+  "studio20white": {
+    "message": "White"
+  },
+  "studio20black": {
+    "message": "Black"
+  },
+  "studio20Custom": {
+    "message": "Custom color"
+  },
+  "studio20AlphaNote": {
+    "message": "JPEG has no transparency. Fill only this image with {color}."
+  },
+  "studio20Transparent": {
+    "message": "Use WebP to keep transparency"
+  },
+  "studio20Cancel": {
+    "message": "Cancel"
+  },
+  "studio20Confirm": {
+    "message": "Confirm fill {color}"
+  },
+  "studio20Increase": {
+    "message": "Size increased by"
+  },
+  "studio20Keep": {
+    "message": "Keep original"
+  },
+  "studio20Stop": {
+    "message": "Stop"
+  },
+  "studio20Retry": {
+    "message": "Retry"
+  },
+  "studio20Pending": {
+    "message": "Review image {n}"
+  },
+  "studio20Download": {
+    "message": "Download current"
+  },
+  "studio20All": {
+    "message": "Download all ({n})"
+  },
+  "studio20ReadyCount": {
+    "message": "Download ready ({n})"
+  },
+  "studio20Receiving": {
+    "message": "Waiting for page approval"
+  },
+  "studio20Append": {
+    "message": "Add to this queue"
+  },
+  "studio20Saved": {
+    "message": "Saved"
+  },
+  "studio20Check": {
+    "message": "Check redactions before sharing"
+  },
+  "studio20Limit": {
+    "message": "Size or batch limit exceeded. Resize or split the batch."
+  },
+  "studio20Invalid": {
+    "message": "Invalid image. Retry or remove it."
+  },
+  "studio20Waiting": {
+    "message": "Waiting"
+  },
+  "studio20Decoding": {
+    "message": "Decoding"
+  },
+  "studio20Encoding": {
+    "message": "Encoding"
+  },
+  "studio20Alpha": {
+    "message": "Confirm background"
+  },
+  "studio20Failed": {
+    "message": "Failed"
+  },
+  "studio20Stopped": {
+    "message": "Stopped"
+  },
+  "studio20Unsupported": {
+    "message": "Unsupported format. Use static PNG, JPEG or WebP."
+  },
+  "studio20Animated": {
+    "message": "Animated images are unsupported"
+  },
+  "studio20Unavailable": {
+    "message": "Image processing unavailable. Retry."
+  },
+  "studio20larger": {
+    "message": "Larger"
+  },
+  "studio20ready": {
+    "message": "Ready"
+  },
+  "studio20List": {
+    "message": "Review ZIP contents"
+  },
+  "studio20Zip": {
+    "message": "Download ZIP"
+  },
+  "studio20Expired": {
+    "message": "Page image missing or expired. Resend or import manually."
+  },
+  "studio03Clean": {
+    "message": "Trim / drop empty"
+  },
+  "studio03Affix": {
+    "message": "Affixes / quotes"
+  },
+  "studio03Substitute": {
+    "message": "Replace"
+  },
+  "studio03Options": {
+    "message": "More options"
+  },
+  "studio03AfterUnique": {
+    "message": "{n} after deduplication"
+  },
+  "studio03UniqueA": {
+    "message": "Unique A"
+  },
+  "studio03CopyCount": {
+    "message": "Copy IDs ({n})"
+  },
+  "studio03CopyItems": {
+    "message": "Copy IDs ({n})"
+  },
+  "studio03CopyIN": {
+    "message": "Copy SQL IN fragment"
+  },
+  "studio03Based": {
+    "message": "SQL IN from {op} ({n})"
+  },
+  "studio03Output": {
+    "message": "Current output: {op} ({n})"
+  },
+  "studio03CurrentResult": {
+    "message": "Current result: {op} ({n})"
+  },
+  "studio03CustomTitle": {
+    "message": "Batch text · Custom delimiters, filters and SQL escaping"
+  },
+  "studio03OriginalA": {
+    "message": "Original input (list A)"
+  },
+  "studio03SplitBy": {
+    "message": "Split on {sep}"
+  },
+  "studio03EmptyCount": {
+    "message": "Empty items: {n}"
+  },
+  "studio03DropCount": {
+    "message": "Removed {n} empty items"
+  },
+  "studio03RepeatExample": {
+    "message": "Removed duplicate {value} (kept item {i})"
+  },
+  "studio03Step": {
+    "message": "Step"
+  },
+  "studio03Total": {
+    "message": "Items left"
+  },
+  "studio03Change": {
+    "message": "Change"
+  },
+  "studio03Remaining": {
+    "message": "{n} left"
+  },
+  "studio03PreviewSQL": {
+    "message": "SQL IN preview"
+  },
+  "studio03Numeric": {
+    "message": "Numbers (lose leading zeros)"
+  },
+  "studio03Strings": {
+    "message": "Strings (keep zeros, escape quotes)"
+  },
+  "studio03ZeroExample": {
+    "message": "{value} keeps leading zeros {zeros}."
+  },
+  "studio03QuoteExample": {
+    "message": "SQL doubles single quotes in {value} ({escaped})."
+  },
+  "studio03Identifiers": {
+    "message": "Current IDs"
+  },
+  "studio03CopyHint": {
+    "message": "Copy IDs and SQL IN separately"
+  },
+  "studio03Blank": {
+    "message": "Blank for all"
+  },
+  "studio03Wrap": {
+    "message": "Wrap lines"
+  },
+  "studio11NoteSummary": {
+    "message": "Parameter notes for {name} ({count}): "
+  },
+  "studio11EditMethod": {
+    "message": "Edit request method"
+  },
+  "studio18Recapture": {
+    "message": "Take another screenshot"
+  },
+  "studio18Return": {
+    "message": "Go back"
+  },
+  "studio18ReviewCopy": {
+    "message": "One image copy will be sent"
+  },
+  "studio18SaveRows": {
+    "message": "Save rows {start}–{end}"
+  },
+  "studio18SavedRows": {
+    "message": "Download started for rows {start}–{end}"
+  },
+  "studio18Finished": {
+    "message": "Reached the end of {total} pixel rows. This image contains only the last segment."
+  },
+  "studio18Limited": {
+    "message": "Page restrictions stopped continuous capture."
+  },
+  "studio18Changed": {
+    "message": "Could not verify the source or frame continuity. Stitching stopped."
+  },
+  "studio18Interrupted": {
+    "message": "Full-page capture was interrupted."
+  },
+  "studio18SegmentLimit": {
+    "message": "Single capture limit reached."
+  },
+  "studio18Local": {
+    "message": "Local image"
+  },
+  "studio18SendOcr": {
+    "message": "Send to OCR"
+  },
+  "studio18SendCompress": {
+    "message": "Send to compression"
+  },
+  "studio18Segment": {
+    "message": "Page rows {start}–{end}"
+  },
+  "studio12ClearField": {
+    "message": "Clear {field} filter"
+  },
+  "studio12Excluded": {
+    "message": "Excluded {n} lines of {id} by {filters}"
+  },
+  "studio12FixedRange": {
+    "message": "Context never expands the selection"
+  },
+  "studio12PairOnly": {
+    "message": "SQL template and parameters only, no email or stack"
+  },
+  "studio12SqlPreview": {
+    "message": "Send to SQL log restoration"
+  },
+  "studio12MaskPreview": {
+    "message": "Data masking · Send original lines"
+  },
+  "studio12Emails": {
+    "message": "Possible email addresses: {n}"
+  },
+  "studio12PairTarget": {
+    "message": "Only this SQL template and its parameters will be sent"
+  },
+  "studio12RawTarget": {
+    "message": "Keep original time, level, thread, request ID and class"
+  },
+  "studio12LineCount": {
+    "message": "Lines: {n}"
+  },
+  "studio06Import": {
+    "message": "Import into {s}"
+  },
+  "studio06Copy": {
+    "message": "Copy report ({n})"
+  },
+  "studio06Export": {
+    "message": "Export report"
+  },
+  "studio06Match": {
+    "message": "Array matching"
+  },
+  "studio06Position": {
+    "message": "By position"
+  },
+  "studio06Field": {
+    "message": "By field"
+  },
+  "studio06Key": {
+    "message": "Match field"
+  },
+  "studio06Order": {
+    "message": "Ignore key order and spacing"
+  },
+  "studio06Only": {
+    "message": "Differences only"
+  },
+  "studio06Ignore": {
+    "message": "Ignore paths"
+  },
+  "studio06Paths": {
+    "message": "One JSONPath per line"
+  },
+  "studio06Run": {
+    "message": "Compare"
+  },
+  "studio06Stop": {
+    "message": "Stop"
+  },
+  "studio06A": {
+    "message": "Old response (A)"
+  },
+  "studio06B": {
+    "message": "New response (B)"
+  },
+  "studio06Clear": {
+    "message": "Clear"
+  },
+  "studio06Save": {
+    "message": "Download source"
+  },
+  "studio06Undo": {
+    "message": "Undo"
+  },
+  "studio06Redo": {
+    "message": "Redo"
+  },
+  "studio06Title": {
+    "message": "Structural differences"
+  },
+  "studio06Distinguish": {
+    "message": "Missing ≠ null ≠ \"\" (type and value counted separately)"
+  },
+  "studio06Kind": {
+    "message": "Change"
+  },
+  "studio06Path": {
+    "message": "Logical path"
+  },
+  "studio06Old": {
+    "message": "Old A"
+  },
+  "studio06New": {
+    "message": "New B"
+  },
+  "studio06Value": {
+    "message": "Value changed"
+  },
+  "studio06Type": {
+    "message": "Type changed"
+  },
+  "studio06Added": {
+    "message": "Added"
+  },
+  "studio06Removed": {
+    "message": "Removed"
+  },
+  "studio06Same": {
+    "message": "Equal"
+  },
+  "studio06Empty": {
+    "message": "String (empty)"
+  },
+  "studio06Absent": {
+    "message": "Missing field"
+  },
+  "studio06Fold": {
+    "message": "{n} unchanged records collapsed"
+  },
+  "studio06Expand": {
+    "message": "Show all fields"
+  },
+  "studio06Moved": {
+    "message": "Reordered"
+  },
+  "studio06Review": {
+    "message": "Review · {g} groups, {n} records"
+  },
+  "studio06Duplicate": {
+    "message": "Duplicate match key"
+  },
+  "studio06Missing": {
+    "message": "Missing match key"
+  },
+  "studio06Invalid": {
+    "message": "Non-scalar match key"
+  },
+  "studio06Reference": {
+    "message": "Reference only"
+  },
+  "studio06Ready": {
+    "message": "Comparison complete"
+  },
+  "studio06Waiting": {
+    "message": "Enter JSON on both sides"
+  },
+  "studio06Running": {
+    "message": "Comparing…"
+  },
+  "studio06Manual": {
+    "message": "Start comparison manually"
+  },
+  "studio06Large": {
+    "message": "Combined input exceeds 5 MiB. Continue?"
+  },
+  "studio06Stopped": {
+    "message": "Stopped. Compare again to retry."
+  },
+  "studio06Timeout": {
+    "message": "Timed out. Reduce input."
+  },
+  "studio06Limit": {
+    "message": "Size or complexity limit exceeded. Split the input."
+  },
+  "studio06BadPath": {
+    "message": "Check ignored paths"
+  },
+  "studio06BadKey": {
+    "message": "Enter a match field and do not ignore it"
+  },
+  "studio06Stale": {
+    "message": "Previous report invalid"
+  },
+  "studio06Error": {
+    "message": "Invalid JSON at line {line}, column {column}"
+  },
+  "studio06Comma": {
+    "message": "Next object found. Add a comma after } on line {n}"
+  },
+  "studio06Locate": {
+    "message": "Go to line {n}"
+  },
+  "studio06Repeated": {
+    "message": "Duplicate object key"
+  },
+  "studio06Replace": {
+    "message": "Replace all of {s}? {file}"
+  },
+  "studio06Failed": {
+    "message": "Action failed. Source retained."
+  },
+  "studio06Changed": {
+    "message": "Input changed. Try again."
+  },
+  "studio06Copied": {
+    "message": "Copied"
+  },
+  "studio06CopyFailed": {
+    "message": "Copy failed. Export the report."
+  },
+  "studio06More": {
+    "message": "Show more"
+  },
+  "studio06Csv": {
+    "message": "Confirmed changes CSV"
+  },
+  "studio06Protected": {
+    "message": "Protected CSV cells: {n}"
+  },
+  "studio06String": {
+    "message": "String"
+  },
+  "studio06Number": {
+    "message": "Number"
+  },
+  "studio06Boolean": {
+    "message": "Boolean"
+  },
+  "studio06Object": {
+    "message": "Object"
+  },
+  "studio06Array": {
+    "message": "Array"
+  },
+  "studio05Linux": {
+    "message": "Linux · 5 fields"
+  },
+  "studio05Quartz": {
+    "message": "Quartz · 6/7 fields"
+  },
+  "studio05Dialect": {
+    "message": "Cron dialect"
+  },
+  "studio05Note": {
+    "message": "Preview only. No tasks are scheduled."
+  },
+  "studio05Expression": {
+    "message": "Cron expression"
+  },
+  "studio05Copy": {
+    "message": "Copy expression"
+  },
+  "studio05Clear": {
+    "message": "Clear"
+  },
+  "studio05Confirm": {
+    "message": "Clear the expression and keep simulation settings?"
+  },
+  "studio05Undo": {
+    "message": "Undo"
+  },
+  "studio05Redo": {
+    "message": "Redo"
+  },
+  "studio05Second": {
+    "message": "Second"
+  },
+  "studio05Minute": {
+    "message": "Minute"
+  },
+  "studio05Hour": {
+    "message": "Hour"
+  },
+  "studio05Day": {
+    "message": "Day of month"
+  },
+  "studio05Month": {
+    "message": "Month"
+  },
+  "studio05Week": {
+    "message": "Weekday"
+  },
+  "studio05Year": {
+    "message": "Year"
+  },
+  "studio05Every": {
+    "message": "Every {field}"
+  },
+  "studio05Daily": {
+    "message": "Every day"
+  },
+  "studio05Monthly": {
+    "message": "Every month"
+  },
+  "studio05Ignore": {
+    "message": "Unspecified"
+  },
+  "studio05Workdays": {
+    "message": "Monday to Friday"
+  },
+  "studio05Run": {
+    "message": "{days} at {time} ({zone})"
+  },
+  "studio05Value": {
+    "message": "{field} is {value}"
+  },
+  "studio05Or": {
+    "message": "or"
+  },
+  "studio05AtMinute": {
+    "message": "Minute {value}"
+  },
+  "studio05AtHour": {
+    "message": "Hour {value}"
+  },
+  "studio05Last": {
+    "message": "{n} days before month end"
+  },
+  "studio05End": {
+    "message": "Last day of month"
+  },
+  "studio05LastWork": {
+    "message": "Weekday nearest to {n} days before month end"
+  },
+  "studio05Near": {
+    "message": "Weekday nearest day {n}"
+  },
+  "studio05Final": {
+    "message": "Last {day} of each month"
+  },
+  "studio05Nth": {
+    "message": "{day} number {n} each month"
+  },
+  "studio05Settings": {
+    "message": "Rule and simulation"
+  },
+  "studio05Days": {
+    "message": "Run on"
+  },
+  "studio05Time": {
+    "message": "Run at"
+  },
+  "studio05Zone": {
+    "message": "Time zone"
+  },
+  "studio05Start": {
+    "message": "Simulate from"
+  },
+  "studio05Offset": {
+    "message": "Choose start offset"
+  },
+  "studio05Count": {
+    "message": "Occurrences"
+  },
+  "studio05Next": {
+    "message": "Next {count} runs"
+  },
+  "studio05After": {
+    "message": "In about {n} days"
+  },
+  "studio05First": {
+    "message": "Next"
+  },
+  "studio05Past": {
+    "message": "{day} {time} has passed. Next is {next} ({date})."
+  },
+  "studio05Policy": {
+    "message": "Strictly after start. Gaps are skipped and repeated times shown separately. Schedulers may differ."
+  },
+  "studio05Valid": {
+    "message": "✓ Valid expression ({dialect})"
+  },
+  "studio05Empty": {
+    "message": "Enter an expression or set conditions"
+  },
+  "studio05Invalid": {
+    "message": "Invalid {field}. Check syntax and range {range}."
+  },
+  "studio05NeedLinux": {
+    "message": "Found {count} fields. Linux needs 5. Quartz starts with seconds. Only field 7 is the year."
+  },
+  "studio05NeedQuartz": {
+    "message": "Found {count} fields. Quartz needs 6 or 7, with seconds first and optional year."
+  },
+  "studio05Question": {
+    "message": "Use ? for either day of month or weekday, never both."
+  },
+  "studio05Loss": {
+    "message": "Seconds, year, special rules or day OR weekday prevent a lossless conversion. Original kept."
+  },
+  "studio05Keep": {
+    "message": "Keep editing original"
+  },
+  "studio05Switch": {
+    "message": "Switch to {dialect}"
+  },
+  "studio05Special": {
+    "message": "Complex conditions kept. Edit the relevant field above."
+  },
+  "studio05Gap": {
+    "message": "This local time does not exist. Choose another start."
+  },
+  "studio05Fold": {
+    "message": "Start time occurs twice. Choose an offset."
+  },
+  "studio05Impossible": {
+    "message": "No matching calendar date. Check month and day."
+  },
+  "studio05February": {
+    "message": "February has no day {day}."
+  },
+  "studio05Expired": {
+    "message": "The specified years have no runs left."
+  },
+  "studio05Exhausted": {
+    "message": "No more runs in the specified years."
+  },
+  "studio05Budget": {
+    "message": "Search range or budget reached. No further results found."
+  },
+  "studio05CountError": {
+    "message": "Enter an integer from 1 to 100."
+  },
+  "studio05StartError": {
+    "message": "Use a valid start, e.g. YYYY-MM-DD HH:mm. Seconds optional."
+  },
+  "studio05ZoneError": {
+    "message": "Choose a valid time zone."
+  },
+  "studio05Limit": {
+    "message": "Expression exceeds 4 KiB. Shorten it. Original kept."
+  },
+  "studio05Stop": {
+    "message": "Stop"
+  },
+  "studio05Stopped": {
+    "message": "Stopped. Original kept."
+  },
+  "studio05Waiting": {
+    "message": "Calculating…"
+  },
+  "studio05Missing": {
+    "message": "All remaining scheduled times fall in time zone gaps and were skipped."
+  },
+  "studio05Example": {
+    "message": "Load weekday example"
+  },
+  "studio05Converted": {
+    "message": "Adjusted seconds, day and weekday. No year added."
+  },
+  "studio08Paste": {
+    "message": "Paste JSON samples on separate lines"
+  },
+  "studio08Samples": {
+    "message": "JSON samples"
+  },
+  "studio08Preview": {
+    "message": "Preview"
+  },
+  "studio08Run": {
+    "message": "Generate"
+  },
+  "studio08Stop": {
+    "message": "Stop"
+  },
+  "studio08Stopped": {
+    "message": "Stopped. Samples retained."
+  },
+  "studio08Undo": {
+    "message": "Undo"
+  },
+  "studio08Redo": {
+    "message": "Redo"
+  },
+  "studio08Clear": {
+    "message": "Clear"
+  },
+  "studio08Replace": {
+    "message": "Clear these samples? You can download them first."
+  },
+  "studio08Source": {
+    "message": "Save input"
+  },
+  "studio08Review": {
+    "message": "Edit types"
+  },
+  "studio08Back": {
+    "message": "Back to samples"
+  },
+  "studio08Download": {
+    "message": "Download {file}"
+  },
+  "studio08Zip": {
+    "message": "Download ZIP ({n} .{ext})"
+  },
+  "studio08Copy": {
+    "message": "Copy {file}"
+  },
+  "studio08All": {
+    "message": "Copy all {n} files"
+  },
+  "studio08Language": {
+    "message": "Language"
+  },
+  "studio08Java": {
+    "message": "Java class"
+  },
+  "studio08Ts": {
+    "message": "TypeScript interface"
+  },
+  "studio08Kt": {
+    "message": "Kotlin data class"
+  },
+  "studio08Root": {
+    "message": "Root name"
+  },
+  "studio08Path": {
+    "message": "Sample path"
+  },
+  "studio08Layout": {
+    "message": "File layout"
+  },
+  "studio08Multi": {
+    "message": "Separate files"
+  },
+  "studio08Single": {
+    "message": "Single file"
+  },
+  "studio08Naming": {
+    "message": "Property names"
+  },
+  "studio08Camel": {
+    "message": "camelCase"
+  },
+  "studio08Raw": {
+    "message": "Original names"
+  },
+  "studio08Annotation": {
+    "message": "Annotations"
+  },
+  "studio08NoAnnotation": {
+    "message": "No annotations"
+  },
+  "studio08Methods": {
+    "message": "Getters and setters"
+  },
+  "studio08Fields": {
+    "message": "Fields only"
+  },
+  "studio08Duplicate": {
+    "message": "Fix duplicate keys"
+  },
+  "studio08BadPath": {
+    "message": "Check path, e.g. $.orders"
+  },
+  "studio08Object": {
+    "message": "Select an object or a nonempty array of objects"
+  },
+  "studio08Limit": {
+    "message": "Limit exceeded. Try smaller samples."
+  },
+  "studio08Decimal": {
+    "message": "Too many digits or exponent too large"
+  },
+  "studio08Name": {
+    "message": "Rename duplicate, reserved or invalid identifiers"
+  },
+  "studio08Timeout": {
+    "message": "Inference timed out. Reduce sample size."
+  },
+  "studio08Worker": {
+    "message": "Inference failed. Retry."
+  },
+  "studio08Invalid": {
+    "message": "Fix invalid JSON and retry"
+  },
+  "studio08Position": {
+    "message": "Line {line}, column {col}"
+  },
+  "studio08Locate": {
+    "message": "Locate"
+  },
+  "studio08Manual": {
+    "message": "Large input. Generate manually."
+  },
+  "studio08Stale": {
+    "message": "Samples changed. Update pending."
+  },
+  "studio08Large": {
+    "message": "Over 5 MiB. Continue?"
+  },
+  "studio08Busy": {
+    "message": "Inferring types…"
+  },
+  "studio08Pending": {
+    "message": "Provisional, review required"
+  },
+  "studio08Files": {
+    "message": "Source files"
+  },
+  "studio08Manifest": {
+    "message": "Preview and ZIP contents ({n})"
+  },
+  "studio08One": {
+    "message": "Download file"
+  },
+  "studio08Count": {
+    "message": "{n} types to review"
+  },
+  "studio08Unsafe": {
+    "message": "number may lose precision. Preserve numeric tokens before parsing."
+  },
+  "studio08Mapping": {
+    "message": "Renaming does not convert runtime data"
+  },
+  "studio08ReviewTitle": {
+    "message": "Types and nullability ({n} samples)"
+  },
+  "studio08Original": {
+    "message": "To review {n} → {left}"
+  },
+  "studio08Issues": {
+    "message": "Review items"
+  },
+  "studio08Every": {
+    "message": "All fields"
+  },
+  "studio08References": {
+    "message": "No Java nullability annotations. Nullable fields"
+  },
+  "studio08Structure": {
+    "message": "Mappings and declarations"
+  },
+  "studio08Ready": {
+    "message": "Confirmed and regenerated. Ready to export."
+  },
+  "studio08Viewing": {
+    "message": "Viewing {file} · {n} files"
+  },
+  "studio08Jackson": {
+    "message": "Mapping requires jackson-annotations"
+  },
+  "studio08Shared": {
+    "message": "Overrides persist across languages"
+  },
+  "studio08Hint": {
+    "message": "Single file uses nested static classes in Java"
+  },
+  "studio08Temporary": {
+    "message": "Contains provisional types. Copies and downloads will be marked."
+  },
+  "studio08Proceed": {
+    "message": "Export provisional result"
+  },
+  "studio08Failed": {
+    "message": "Action failed. Retry."
+  },
+  "studio08Field": {
+    "message": "Field"
+  },
+  "studio08Observed": {
+    "message": "Observations"
+  },
+  "studio08Type": {
+    "message": "Adjusted type"
+  },
+  "studio08Nullability": {
+    "message": "Nullable"
+  },
+  "studio08More": {
+    "message": "Show more"
+  },
+  "studio08Missing": {
+    "message": "Missing"
+  },
+  "studio08Null": {
+    "message": "Only null"
+  },
+  "studio08Empty": {
+    "message": "Empty array"
+  },
+  "studio08Conflict": {
+    "message": "Type conflict"
+  },
+  "studio08Rename": {
+    "message": "Name conflict. Confirm rename."
+  },
+  "studio08Counts": {
+    "message": "Seen {n}/{total} · missing {missing} · null {nulls}"
+  },
+  "studio08Precision": {
+    "message": "Precision {p} · scale {s}"
+  },
+  "studio08Required": {
+    "message": "Non-null"
+  },
+  "studio08Nullable": {
+    "message": "Nullable"
+  },
+  "studio08Element": {
+    "message": "Elements"
+  },
+  "studio08Property": {
+    "message": "Property"
+  },
+  "studio08Class": {
+    "message": "Class name"
+  },
+  "studio08ConfirmName": {
+    "message": "Confirm name"
+  },
+  "studio20QueueActions": {
+    "message": "Queue actions"
+  },
+  "studio20ChooseFill": {
+    "message": "Choose a fill"
+  },
+  "studio20AlphaSource": {
+    "message": "Original · transparent {format}"
+  },
+  "studio20AlphaPreview": {
+    "message": "Preview · JPEG on {color}"
+  },
+  "studio20Unchanged": {
+    "message": "Other images unchanged ({n})."
+  },
+  "studio20OriginalSize": {
+    "message": "Original size"
+  },
+  "studio20AlphaHint": {
+    "message": "Image {n} “{name}” has transparency. Select it to choose a background."
+  },
+  "studio20PendingTotal": {
+    "message": "Pending ({n}) · Only selected results ({count}) in ZIP"
+  },
+  "studio20FillAction": {
+    "message": "Confirm background color"
+  },
+  "studio20PendingPage": {
+    "message": "Add this webpage image to the queue?"
+  },
+  "studio20LargerSkip": {
+    "message": "Larger results are unchecked by default."
+  },
+  "studio20StillReady": {
+    "message": "Other selected images ({n}) are still available to download."
+  },
+  "studio09Table": {
+    "message": "Table {s}"
+  },
+  "studio09Pull": {
+    "message": "Use extracted web table"
+  },
+  "studio09Export": {
+    "message": "Export differences · {format} ({n})"
+  },
+  "studio09ExportReview": {
+    "message": "Export for review · {format} ({n})"
+  },
+  "studio09Run": {
+    "message": "Compare"
+  },
+  "studio09Stop": {
+    "message": "Stop"
+  },
+  "studio09Cancelled": {
+    "message": "Cancelled"
+  },
+  "studio09Undo": {
+    "message": "Undo"
+  },
+  "studio09Redo": {
+    "message": "Redo"
+  },
+  "studio09Map": {
+    "message": "Map columns"
+  },
+  "studio09Trim": {
+    "message": "Trim whitespace"
+  },
+  "studio09Fold": {
+    "message": "Ignore case"
+  },
+  "studio09Limit": {
+    "message": "Row, cell or byte limit exceeded. Reduce the range."
+  },
+  "studio09BadTolerance": {
+    "message": "Enter a nonnegative decimal tolerance"
+  },
+  "studio09BadMap": {
+    "message": "Set a key and check for missing or repeated columns"
+  },
+  "studio09BadCsv": {
+    "message": "Table {s} is empty or has invalid quoting"
+  },
+  "studio09Width": {
+    "message": "Table {s}, line {n} has {a} columns, expected {b}"
+  },
+  "studio09BadFile": {
+    "message": "Choose a readable UTF-8 file"
+  },
+  "studio09Expired": {
+    "message": "Web table transfer expired. Extract again."
+  },
+  "studio09Failure": {
+    "message": "Operation failed. Check input and retry."
+  },
+  "studio09Cancel": {
+    "message": "Cancel"
+  },
+  "studio09Web": {
+    "message": "Extracted web table"
+  },
+  "studio09Pending": {
+    "message": "Data or rules changed. Compare again."
+  },
+  "studio09Working": {
+    "message": "Processing…"
+  },
+  "studio09Replace": {
+    "message": "Confirm replacement"
+  },
+  "studio09Clear": {
+    "message": "Clear"
+  },
+  "studio09Guard": {
+    "message": "Change table {s} ({name}) only. {file}"
+  },
+  "studio09Edit": {
+    "message": "Replace / paste"
+  },
+  "studio09Import": {
+    "message": "Import file"
+  },
+  "studio09Delimiter": {
+    "message": "Delimiter"
+  },
+  "studio09Header": {
+    "message": "Header row"
+  },
+  "studio09Save": {
+    "message": "Download original"
+  },
+  "studio09Paste": {
+    "message": "Paste a table, import CSV / TSV or use an extracted table"
+  },
+  "studio09Key": {
+    "message": "Match key"
+  },
+  "studio09Fields": {
+    "message": "Compare fields"
+  },
+  "studio09Tolerance": {
+    "message": "Tolerance"
+  },
+  "studio09Money": {
+    "message": "Amount"
+  },
+  "studio09Text": {
+    "message": "Text"
+  },
+  "studio09Remove": {
+    "message": "Remove mapping"
+  },
+  "studio09Add": {
+    "message": "Add mapping"
+  },
+  "studio09Both": {
+    "message": "Provide both tables"
+  },
+  "studio09Rows": {
+    "message": "Rows · {n}"
+  },
+  "studio09Dimensions": {
+    "message": "Rows · {r}, columns · {c}"
+  },
+  "studio09Target": {
+    "message": "Import into"
+  },
+  "studio09Continue": {
+    "message": "Continue"
+  },
+  "studio09Unsaved": {
+    "message": "Table {s} has unsaved content"
+  },
+  "studio09Only": {
+    "message": "Replace only table {s} ({name}). Keep {other} unchanged."
+  },
+  "studio09Before": {
+    "message": "Download old table first"
+  },
+  "studio09Applied": {
+    "message": "Imported into {s}. Undo available."
+  },
+  "studio09State": {
+    "message": "Status"
+  },
+  "studio09Same": {
+    "message": "Same"
+  },
+  "studio09Changed": {
+    "message": "Changed"
+  },
+  "studio09OnlyA": {
+    "message": "A only"
+  },
+  "studio09OnlyB": {
+    "message": "B only"
+  },
+  "studio09Review": {
+    "message": "Review"
+  },
+  "studio09All": {
+    "message": "All"
+  },
+  "studio09Diff": {
+    "message": "Differences"
+  },
+  "studio09SameNote": {
+    "message": "Matches under current rules"
+  },
+  "studio09ChangedNote": {
+    "message": "Values differ. Neither side takes precedence."
+  },
+  "studio09OnlyANote": {
+    "message": "No matching row in B"
+  },
+  "studio09OnlyBNote": {
+    "message": "No matching row in A"
+  },
+  "studio09Duplicate": {
+    "message": "Duplicate key ({i}/{n})"
+  },
+  "studio09Candidate": {
+    "message": "Candidate for a duplicate key"
+  },
+  "studio09Missing": {
+    "message": "Missing key"
+  },
+  "studio09Invalid": {
+    "message": "Invalid amount in this group"
+  },
+  "studio09Reason": {
+    "message": "Reason"
+  },
+  "studio09Line": {
+    "message": "Source row {s}"
+  },
+  "studio09Absent": {
+    "message": "Missing columns {s}"
+  },
+  "studio09Delta": {
+    "message": "Delta (B − A)"
+  },
+  "studio09Format": {
+    "message": "Export format"
+  },
+  "studio09Safe": {
+    "message": "Protected CSV"
+  },
+  "studio09Raw": {
+    "message": "Raw CSV"
+  },
+  "studio09Wrap": {
+    "message": "Wrap"
+  },
+  "studio09AbsentValue": {
+    "message": "(missing)"
+  },
+  "studio09SourceLine": {
+    "message": "{s} row {n}"
+  },
+  "studio09Detail": {
+    "message": "Original values and deltas"
+  },
+  "studio09Copy": {
+    "message": "Copy differences ({n})"
+  },
+  "studio09CopyReview": {
+    "message": "Copy for review ({n})"
+  },
+  "studio09Selected": {
+    "message": "Copy selected row"
+  },
+  "studio09Protected": {
+    "message": "Protected cells · {n}"
+  },
+  "studio09RiskCount": {
+    "message": "Risky cells · {n}"
+  },
+  "studio09Risk": {
+    "message": "Risky cells · {n}. Spreadsheets may execute formulas. Open only in a trusted environment."
+  },
+  "studio09Source": {
+    "message": "Source and row"
+  },
+  "studio09Note": {
+    "message": "Note"
+  },
+  "studio09Unique": {
+    "message": "Confirmed differences · unique matches"
+  },
+  "studio09Scope": {
+    "message": "Differences include rows unique to either side"
+  },
+  "studio09Done": {
+    "message": "Comparison complete"
+  },
+  "studio10Local": {
+    "message": "Local only · No site visit"
+  },
+  "studio10Paste": {
+    "message": "Paste a full URL or select a source page"
+  },
+  "studio10EditUrl": {
+    "message": "Edit rebuilt URL"
+  },
+  "studio10Undo": {
+    "message": "↶ Undo"
+  },
+  "studio10Redo": {
+    "message": "↷ Redo"
+  },
+  "studio10Take": {
+    "message": "Use page URL"
+  },
+  "studio10Clear": {
+    "message": "Clear"
+  },
+  "studio10Show": {
+    "message": "Show URL details"
+  },
+  "studio10CopyUrl": {
+    "message": "Copy rebuilt URL"
+  },
+  "studio10Draft": {
+    "message": "Draft"
+  },
+  "studio10Manual": {
+    "message": "Copy failed. Copy manually."
+  },
+  "studio10Limit": {
+    "message": "URL exceeds 256 KiB or edit too large. Split the input. Draft retained."
+  },
+  "studio10Protect": {
+    "message": "This changes the current URL and its parameters. You can download a copy first."
+  },
+  "studio10New": {
+    "message": "Open a new draft"
+  },
+  "studio10Replace": {
+    "message": "Replace current draft"
+  },
+  "studio10Stop": {
+    "message": "Stop import"
+  },
+  "studio10Invalid": {
+    "message": "Enter a valid full URL or a nonempty parameter. Check scheme, port and line breaks."
+  },
+  "studio10Edit": {
+    "message": "Edit"
+  },
+  "studio10Add": {
+    "message": "＋ Add parameter"
+  },
+  "studio10Signed": {
+    "message": "⚠ Changes may invalidate a URL signature."
+  },
+  "studio10Form": {
+    "message": "Form · + means space, %2B means +"
+  },
+  "studio10Literal": {
+    "message": "URL · + and %2B both mean +"
+  },
+  "studio10Name": {
+    "message": "Name"
+  },
+  "studio10Value": {
+    "message": "Decoded value"
+  },
+  "studio10Equals": {
+    "message": "Include equals sign ="
+  },
+  "studio10Save": {
+    "message": "Apply"
+  },
+  "studio10NeedEquals": {
+    "message": "Values require an equals sign"
+  },
+  "studio10Clean": {
+    "message": "Remove tracking ▾"
+  },
+  "studio10Check": {
+    "message": "Remove only these {count} entries and keep the remaining order."
+  },
+  "studio10Remove": {
+    "message": "Confirm removal"
+  },
+  "studio10Empty": {
+    "message": "(empty)"
+  },
+  "studio10Bare": {
+    "message": "Bare key"
+  },
+  "studio10Keep": {
+    "message": "(keep =)"
+  },
+  "studio10Segment": {
+    "message": "Empty segment"
+  },
+  "studio10BadName": {
+    "message": "Invalid name encoding"
+  },
+  "studio10BadValue": {
+    "message": "Invalid value encoding"
+  },
+  "studio10Duplicate": {
+    "message": "Duplicate #{n}"
+  },
+  "studio10Removed": {
+    "message": "Removed"
+  },
+  "studio10Deleted": {
+    "message": "Deleted"
+  },
+  "studio10UndoClean": {
+    "message": "Undo removal"
+  },
+  "studio10Undelete": {
+    "message": "Undo deletion"
+  },
+  "studio10Added": {
+    "message": "Added"
+  },
+  "studio10Renamed": {
+    "message": "Renamed (was {old})"
+  },
+  "studio10Changed": {
+    "message": "Changed (was {old})"
+  },
+  "studio10Kept": {
+    "message": "Empty value kept"
+  },
+  "studio10Decoded": {
+    "message": "Decoded"
+  },
+  "studio10Same": {
+    "message": "Unchanged"
+  },
+  "studio10Reset": {
+    "message": "Restore item"
+  },
+  "studio10CopyRaw": {
+    "message": "Copy raw value"
+  },
+  "studio10CopyValue": {
+    "message": "Copy decoded value"
+  },
+  "studio10Delete": {
+    "message": "Delete"
+  },
+  "studio10Count": {
+    "message": "Query parameters ({total} original, {kept} kept)"
+  },
+  "studio10Number": {
+    "message": "#"
+  },
+  "studio10Raw": {
+    "message": "Raw value"
+  },
+  "studio10State": {
+    "message": "Status"
+  },
+  "studio10Actions": {
+    "message": "Actions"
+  },
+  "studio10Prev": {
+    "message": "Previous"
+  },
+  "studio10Next": {
+    "message": "Next"
+  },
+  "studio10Pending": {
+    "message": "Parsing soon…"
+  },
+  "studio10Cleaned": {
+    "message": "✓ Tracking parameters removed · {n}"
+  },
+  "studio10Malformed": {
+    "message": "⚠ Invalid percent encoding. Affected fields retain their raw text."
+  },
+  "studio10Scheme": {
+    "message": "Scheme"
+  },
+  "studio10Host": {
+    "message": "Host"
+  },
+  "studio10Port": {
+    "message": "Port"
+  },
+  "studio10Path": {
+    "message": "Path"
+  },
+  "studio10Hash": {
+    "message": "Fragment (hash)"
+  },
+  "studio10Live": {
+    "message": "Live URL from edited parameters"
+  },
+  "studio10Built": {
+    "message": "Rebuilt URL"
+  },
+  "studio10Download": {
+    "message": "Download URL"
+  },
+  "studio10CopyJson": {
+    "message": "Copy ordered pairs as JSON"
+  },
+  "studio10Ordered": {
+    "message": "Ordered JSON pairs"
+  },
+  "studio10Summary": {
+    "message": "✓ Changed {changed}, removed {deleted} · Restore individually or undo"
+  },
+  "studio10Order": {
+    "message": "Duplicate keys and order preserved"
+  },
+  "studio07Fields": {
+    "message": "Selected fields"
+  },
+  "studio07Retain": {
+    "message": "Keep duplicates"
+  },
+  "studio07Review": {
+    "message": "Deduplicate by {key} · Conflict preview"
+  },
+  "studio07NotApplied": {
+    "message": "Not applied"
+  },
+  "studio07Original": {
+    "message": "Original row {n}"
+  },
+  "studio07Variants": {
+    "message": "{groups} conflicting groups by {key}. {value} has {variants} distinct rows. Keeping {n} rows for now."
+  },
+  "studio07WholeHint": {
+    "message": "Whole-row deduplication merges only identical rows and keeps all distinct records."
+  },
+  "studio07NullLiteral": {
+    "message": "Keep literal null"
+  },
+  "studio07NullEmpty": {
+    "message": "Leave null blank"
+  },
+  "studio07RowsMissing": {
+    "message": "Missing {n} · Export {out} rows"
+  },
+  "studio07BatchCount": {
+    "message": "Batch text processing keeps {n} items after deduplicating in order."
+  },
+  "studio07SqlHint": {
+    "message": "You can generate a SQL IN clause."
+  },
+  "studio15Local": {
+    "message": "Local DOM only · Links stay unopened"
+  },
+  "studio15Choose": {
+    "message": "Choose source page"
+  },
+  "studio15Again": {
+    "message": "Extract again"
+  },
+  "studio15Stop": {
+    "message": "Stop"
+  },
+  "studio15Stopped": {
+    "message": "Stopped. Previous results retained."
+  },
+  "studio15Working": {
+    "message": "Waiting for source confirmation…"
+  },
+  "studio15Undo": {
+    "message": "Undo extraction"
+  },
+  "studio15Redo": {
+    "message": "Redo extraction"
+  },
+  "studio15From": {
+    "message": "Source: "
+  },
+  "studio15Scope": {
+    "message": "Extraction scope"
+  },
+  "studio15Page": {
+    "message": "Entire page"
+  },
+  "studio15PageCount": {
+    "message": "Page ({count} → {unique} unique)"
+  },
+  "studio15Selection": {
+    "message": "Selection only"
+  },
+  "studio15SelectFirst": {
+    "message": "For a selection, highlight it on the page first, then return to choose and confirm the source."
+  },
+  "studio15Boundary": {
+    "message": "Internal means an exact hostname match. Subdomains are separate."
+  },
+  "studio15All": {
+    "message": "All"
+  },
+  "studio15Internal": {
+    "message": "Internal"
+  },
+  "studio15External": {
+    "message": "External"
+  },
+  "studio15Dedupe": {
+    "message": "Merge identical URLs"
+  },
+  "studio15Anchors": {
+    "message": "Skip page anchors"
+  },
+  "studio15Domains": {
+    "message": "All hosts"
+  },
+  "studio15Types": {
+    "message": "All file types"
+  },
+  "studio15Search": {
+    "message": "Filter title or URL…"
+  },
+  "studio15Include": {
+    "message": "Include hidden selections"
+  },
+  "studio15AllVisible": {
+    "message": "Select all filtered results across pages"
+  },
+  "studio15Prev": {
+    "message": "Previous"
+  },
+  "studio15Next": {
+    "message": "Next"
+  },
+  "studio15Title": {
+    "message": "Link text"
+  },
+  "studio15Href": {
+    "message": "Original DOM href"
+  },
+  "studio15Resolved": {
+    "message": "Resolved URL"
+  },
+  "studio15Class": {
+    "message": "Type"
+  },
+  "studio15Url": {
+    "message": "Full target URL"
+  },
+  "studio15Domain": {
+    "message": "Host"
+  },
+  "studio15Times": {
+    "message": "Occurrences"
+  },
+  "studio15Count": {
+    "message": "× {count}"
+  },
+  "studio15Location": {
+    "message": "Source position {position}"
+  },
+  "studio15Empty": {
+    "message": "No matching links in this scope"
+  },
+  "studio15Untitled": {
+    "message": "Untitled"
+  },
+  "studio15Summary": {
+    "message": "{site} · Visible {visible} · Checked {selected} · Hidden checked {hidden}"
+  },
+  "studio15Total": {
+    "message": "Occurrences {count} · Unique {unique}"
+  },
+  "studio15Range": {
+    "message": "Filtered selection ({site}): {count}"
+  },
+  "studio15Included": {
+    "message": "{site} selected, including hidden: {count}"
+  },
+  "studio15Preview": {
+    "message": "Markdown preview · Selected {count} · {site}"
+  },
+  "studio15First": {
+    "message": "Showing the first {count}. Export includes the full selection."
+  },
+  "studio15Compare": {
+    "message": "Relative URL comparison"
+  },
+  "studio15Base": {
+    "message": "Base URL {url}"
+  },
+  "studio15Protection": {
+    "message": "Selection only · Recovery"
+  },
+  "studio15Lost": {
+    "message": "Selection lost"
+  },
+  "studio15Retained": {
+    "message": "Selection lost. Previous links retained: {count}. The scope will not expand automatically."
+  },
+  "studio15NoSelection": {
+    "message": "No valid selection. The page will not be read automatically."
+  },
+  "studio15Reselect": {
+    "message": "Return to page to reselect"
+  },
+  "studio15PickAgain": {
+    "message": "Choose a page to reselect"
+  },
+  "studio15Whole": {
+    "message": "Extract entire page instead"
+  },
+  "studio15Keep": {
+    "message": "Keep previous results ({count})"
+  },
+  "studio15Dismiss": {
+    "message": "Back to tool"
+  },
+  "studio15Waiting": {
+    "message": "Choose a new selection, the whole page or the previous results"
+  },
+  "studio15Hint": {
+    "message": "The action bar updates the selection count and scope as filters change."
+  },
+  "studio15Partial": {
+    "message": "Partial results. Links scanned: {count}."
+  },
+  "studio15Excluded": {
+    "message": "Excluded empty, invalid, credentialed or non-HTTP(S) targets: {count}"
+  },
+  "studio15Open": {
+    "message": "Open selected ({count})"
+  },
+  "studio15Urls": {
+    "message": "Copy URLs ({count})"
+  },
+  "studio15Csv": {
+    "message": "Export CSV ({count})"
+  },
+  "studio15Send": {
+    "message": "Insert into Markdown editor"
+  },
+  "studio15Md": {
+    "message": "Copy Markdown ({count})"
+  },
+  "studio15Confirm": {
+    "message": "Check the hosts before visiting these URLs in new tabs ({count})."
+  },
+  "studio15Opened": {
+    "message": "Tabs requested: {opened} / {count}"
+  },
+  "studio15Risk": {
+    "message": "Cells protected from formula execution: {count}."
+  },
+  "studio15Raw": {
+    "message": "Export unprotected CSV"
+  },
+  "studio15Unsafe": {
+    "message": "Cells that may run formulas: {count}. Export without protection?"
+  },
+  "studio15Error": {
+    "message": "Action failed. Check your selection and try again."
+  },
+  "studio15CopyFailed": {
+    "message": "Copy failed. Copy the highlighted preview manually."
+  },
+  "studio19Page": {
+    "message": "Current page"
+  },
+  "studio19Shot": {
+    "message": "Screenshot"
+  },
+  "studio19Local": {
+    "message": "Local image"
+  },
+  "studio19System": {
+    "message": "Pick from screen"
+  },
+  "studio19Next": {
+    "message": "Pick again"
+  },
+  "studio19Stop": {
+    "message": "Stop"
+  },
+  "studio19Undo": {
+    "message": "Undo replacement"
+  },
+  "studio19Hint": {
+    "message": "Choose a page, screenshot or local image. Click a pixel to lock its color."
+  },
+  "studio19Base": {
+    "message": "Background"
+  },
+  "studio19Copy": {
+    "message": "Copy"
+  },
+  "studio19Clear": {
+    "message": "Clear"
+  },
+  "studio19CheckClear": {
+    "message": "Clear samples? You can undo until the next pick."
+  },
+  "studio19Restore": {
+    "message": "Undo clear"
+  },
+  "studio19History": {
+    "message": "Session samples · select or copy"
+  },
+  "studio19Copied": {
+    "message": "Copied"
+  },
+  "studio19CopyError": {
+    "message": "Copy failed. Select the value and copy it manually."
+  },
+  "studio19Contrast": {
+    "message": "White text {ratio} ({grade})"
+  },
+  "studio19Raw": {
+    "message": "Approx. {ratio} : 1. Normal text rated {grade} before rounding."
+  },
+  "studio19AA": {
+    "message": "AA"
+  },
+  "studio19AAA": {
+    "message": "AAA"
+  },
+  "studio19Fail": {
+    "message": "Below AA"
+  },
+  "studio19SelectCopy": {
+    "message": "Select and copy"
+  },
+  "studio19Selected": {
+    "message": "Selected"
+  },
+  "studio19Keep": {
+    "message": "Esc stops picking and keeps {count} samples."
+  },
+  "studio19Fallback": {
+    "message": "Live picking unavailable. Switched to images and kept {count} samples."
+  },
+  "studio19Keys": {
+    "message": "Arrows to move, Enter to lock, Esc to stop"
+  },
+  "studio19Locked": {
+    "message": "Click or pick again"
+  },
+  "studio19Bad": {
+    "message": "Choose a valid still PNG, JPEG or WebP image."
+  },
+  "studio19Loading": {
+    "message": "Picking…"
+  },
+  "studio19Cancelled": {
+    "message": "Picking cancelled. Results kept."
+  },
+  "studio19Replace": {
+    "message": "Replace image"
+  },
+  "studio19CheckReplace": {
+    "message": "Replace image? Samples stay. You can undo the last replacement."
+  },
+  "studio19Limit": {
+    "message": "Image or memory limit reached. Choose a smaller image."
+  },
+  "studio19Lock": {
+    "message": "Cannot lock image processing. Retry."
+  },
+  "studio19Animated": {
+    "message": "Save a still frame first."
+  },
+  "studioPageSourceConfirmRegion": {
+    "message": "Capture selection"
   }
 }

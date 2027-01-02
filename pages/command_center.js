@@ -60,6 +60,17 @@ function settingsEntries() {
 export function createCommandPanel(dismiss, onLayout = () => {}) {
   const byId = (name) => document.getElementById(`command-center-${name}`);
   const input = byId("search"), list = byId("results"), status = byId("status");
+  const related = document.createElement("button");
+  related.id = "command-center-related";
+  related.type = "button";
+  related.hidden = true;
+  list.after(related);
+  let expanded = false;
+  related.addEventListener("click", () => {
+    expanded = !expanded;
+    render(filtered[index]?.id);
+    input.focus();
+  });
   const confirm = byId("confirm"), accept = byId("accept");
   let target, entries = [], filtered = [], index = 0, generation = 0;
   let commands, tabState, markdownBinding, smartSelectionInteractionId, smartSelectionAvailable;
@@ -103,16 +114,22 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
 
   function render(selectedId) {
     if (!visible) return;
-    filtered = api.searchEntries(
-      enabled ? entries : entries.filter((item) => item.kind !== "tool"),
-      input.value,
-    );
+    const available = enabled ? entries : entries.filter((item) => item.kind !== "tool");
+    const sql = input.value.trim().toLowerCase() === "sql";
+    const direct = api.searchEntries(available, input.value);
+    const all = sql ? api.searchEntries(available, input.value, { includeRelated: true }) : direct;
+    filtered = expanded ? all : direct;
+    related.hidden = all.length === direct.length;
+    related.textContent = msg("catalogRelated") + " " + (all.length - direct.length) + (expanded ? " ▴" : " ▾");
+    related.setAttribute("aria-expanded", String(expanded));
     list.replaceChildren();
     list.scrollTop = 0;
     input.removeAttribute("aria-activedescendant");
     showStatus(filtered.length
       ? `${filtered.length} ${msg("commandCenterResultCount")}`
       : msg("commandCenterNoResults"), !filtered.length);
+    const count = direct.filter((entry) => entry.kind === "tool").length;
+    if (sql && (direct.length || all.length)) showStatus(msg("catalogToolCount").replace("{count}", String(count)), true);
     const query = input.value.trim();
     const match = query && new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
     const items = document.createDocumentFragment();
@@ -125,7 +142,10 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
       item.setAttribute("aria-selected", "false");
       const scope = document.createElement("span");
       scope.className = "source";
-      scope.textContent = msg(entry.scopeKey);
+      scope.textContent = msg(sql && tools.SQL_PRIMARY.includes(entry.toolId)
+        ? entry.toolId === "sql.restore" ? "catalogLogs" : "catalogWriting"
+        : entry.scopeKey);
+      if (sql && entry.kind === "tool") item.classList.add("bt-sql-tool");
       const title = document.createElement("span");
       title.className = "title";
       let offset = 0;
@@ -154,6 +174,7 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
     pending = value;
     confirm.hidden = !value;
     list.hidden = Boolean(value);
+    if (value) related.hidden = true;
     input.readOnly = Boolean(value);
     input.setAttribute("aria-expanded", String(!value));
     if (value) {
@@ -208,8 +229,11 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
         return confirmation({ entry, tabIds });
       }
       if (entry.kind === "setting") {
+        const targetHash = entry.hash === "#toolsOverview"
+          ? "?toolsTab=tools#toolsOverview"
+          : entry.hash;
         await chrome.tabs.create({
-          url: chrome.runtime.getURL(`pages/mouse_options.html${entry.hash}`),
+          url: chrome.runtime.getURL(`pages/mouse_options.html${targetHash}`),
         });
       } else {
         const result = await send("execute", {
@@ -246,6 +270,8 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
     smartSelectionInteractionId = null;
     smartSelectionAvailable = false;
     fullTextPopupSourceError = null;
+    expanded = false;
+    related.hidden = true;
     entries = filtered = [];
     index = 0;
     input.value = "";
@@ -321,7 +347,7 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
     }
   }
 
-  input.addEventListener("input", () => { if (entries.length) render(); });
+  input.addEventListener("input", () => { expanded = false; if (entries.length) render(); });
   input.addEventListener("compositionstart", () => composing = true);
   input.addEventListener("compositionend", () => composing = false);
   list.addEventListener("pointermove", (event) => {
@@ -349,7 +375,7 @@ export function createCommandPanel(dismiss, onLayout = () => {}) {
       if (!event.repeat) run(pending?.entry || filtered[index], Boolean(pending));
     }
   });
-  window.addEventListener("focus", async () => {
+  globalThis.addEventListener("focus", async () => {
     if (!visible || pending) return;
     if (document.activeElement === document.body) input.focus({ preventScroll: true });
     if (!entries.length) return;

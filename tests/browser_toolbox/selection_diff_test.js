@@ -901,3 +901,267 @@ Deno.test("两份真实划词控制器可跨页对比，标记后即释放选区
     h.close();
   }
 });
+
+Deno.test("回执后 replaceState 仅移除 inputToken 时仍激活目标页，其他变化或文档变更仍拒绝", async () => {
+  const removeToken = (raw) => {
+    const parsed = new URL(raw);
+    parsed.searchParams.delete("inputToken");
+    return parsed.href;
+  };
+  const prepare = async () => {
+    const h = fixture();
+    await h.mark();
+    const peer = h.connect(2, right);
+    const { markId } = await peer.request("source");
+    h.launch(async ({ token, sender, consume }) => {
+      const value = await h.coordinator.received(token, sender, await consume());
+      assert(value);
+      assert(await h.coordinator.acknowledge(token, sender));
+      return { ok: true };
+    });
+    return { h, peer, markId };
+  };
+
+  // (a) activateReceived 执行前已完成 replaceState 删除 inputToken（同一 documentId），仍成功激活。
+  {
+    const { h, peer, markId } = await prepare();
+    try {
+      h.launch(async ({ token, sender, consume, tab }) => {
+        const value = await h.coordinator.received(token, sender, await consume());
+        assert(value);
+        assert(await h.coordinator.acknowledge(token, sender));
+        tab.url = removeToken(tab.url);
+        h.listeners.update(tab.id, { url: tab.url }, { ...tab });
+        return { ok: true };
+      });
+      const response = await peer.request("compareOriginal", { markId });
+      assert(response.ok, response.code);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert.deepEqual(h.activations, [[42, { active: true }]]);
+    } finally {
+      h.close();
+    }
+  }
+
+  // (a2) activateReceived 两次校验之间发生 replaceState 删除 inputToken，仍保留激活意图并成功激活。
+  {
+    const { h, peer, markId } = await prepare();
+    try {
+      let emitted = false;
+      const origWindowsGet = h.coordinator.api.windows.get;
+      h.coordinator.api.windows.get = async (id) => {
+        const targetTab = h.tabs.get(42);
+        if (!emitted && targetTab && h.coordinator.activating.size > 0) {
+          emitted = true;
+          const clean = removeToken(targetTab.url);
+          targetTab.url = clean;
+          h.listeners.update(42, { url: clean }, { ...targetTab });
+        }
+        return await origWindowsGet(id);
+      };
+      const response = await peer.request("compareOriginal", { markId });
+      assert(response.ok, response.code);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(emitted);
+      assert.deepEqual(h.activations, [[42, { active: true }]]);
+    } finally {
+      h.close();
+    }
+  }
+
+  // (a3) activateReceived 期间 replaceState 触发 { status: "loading", url: cleanUrl }（无 pendingUrl）后再触发 { status: "complete" }，仍成功激活。
+  {
+    const { h, peer, markId } = await prepare();
+    try {
+      let emitted = false;
+      const origWindowsGet = h.coordinator.api.windows.get;
+      h.coordinator.api.windows.get = async (id) => {
+        const targetTab = h.tabs.get(42);
+        if (!emitted && targetTab && h.coordinator.activating.size > 0) {
+          emitted = true;
+          const clean = removeToken(targetTab.url);
+          targetTab.url = clean;
+          targetTab.status = "loading";
+          h.listeners.update(42, { status: "loading", url: clean }, { ...targetTab });
+          targetTab.status = "complete";
+          h.listeners.update(42, { status: "complete" }, { ...targetTab });
+        }
+        return await origWindowsGet(id);
+      };
+      const response = await peer.request("compareOriginal", { markId });
+      assert(response.ok, response.code);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(emitted);
+      assert.deepEqual(h.activations, [[42, { active: true }]]);
+    } finally {
+      h.close();
+    }
+  }
+
+  // (b) 工具、路径、查询参数、片段变化，或存在 pendingUrl、documentId 变化时仍拒绝激活。
+  const invalidCases = [
+    ["不同工具", (url) => removeToken(url).replace("tool=text.diff", "tool=time.convert")],
+    ["不同路径", (url) => removeToken(url).replace("pages/tools/index.html", "pages/other.html")],
+    ["额外查询参数", (url) => removeToken(url) + "&extra=1"],
+    ["修改其他查询参数", (url) => removeToken(url).replace("source=selection", "source=action")],
+    ["附加片段", (url) => removeToken(url) + "#other"],
+  ];
+  for (const [label, mutateUrl] of invalidCases) {
+    const { h, peer, markId } = await prepare();
+    try {
+      h.launch(async ({ token, sender, consume, tab }) => {
+        const value = await h.coordinator.received(token, sender, await consume());
+        assert(value);
+        assert(await h.coordinator.acknowledge(token, sender));
+        tab.url = mutateUrl(tab.url);
+        return { ok: true };
+      });
+      assert((await peer.request("compareOriginal", { markId })).ok, label);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert.equal(h.activations.length, 0, label);
+    } finally {
+      h.close();
+    }
+  }
+
+  for (
+    const [label, patch] of [
+      ["存在外部 pendingUrl", (tab) => tab.pendingUrl = "https://other.test/"],
+      [
+        "pendingUrl 指向 cleanUrl",
+        (tab) => tab.pendingUrl = removeToken(tab.url),
+      ],
+      [
+        "cleanUrl 状态下 pendingUrl 指向原 token 地址",
+        (tab) => {
+          const original = tab.url;
+          tab.url = removeToken(original);
+          tab.pendingUrl = original;
+        },
+      ],
+      [
+        "documentId 变化",
+        (tab, frames) => {
+          tab.url = removeToken(tab.url);
+          frames.get(42).documentId = "replaced-doc";
+        },
+      ],
+    ]
+  ) {
+    const { h, peer, markId } = await prepare();
+    try {
+      h.launch(async ({ token, sender, consume, tab }) => {
+        const value = await h.coordinator.received(token, sender, await consume());
+        assert(value);
+        assert(await h.coordinator.acknowledge(token, sender));
+        patch(tab, h.frames);
+        return { ok: true };
+      });
+      assert((await peer.request("compareOriginal", { markId })).ok, label);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert.equal(h.activations.length, 0, label);
+    } finally {
+      h.close();
+    }
+  }
+
+  // (b2) 两次校验之间若触发带 pendingUrl 或无关地址的 onUpdated，仍取消激活。
+  for (
+    const [label, emitUpdate] of [
+      [
+        "onUpdated 含无关 URL",
+        (tab, listeners) => {
+          const next = removeToken(tab.url) + "&extra=1";
+          listeners.update(42, { url: next }, { ...tab, url: next });
+        },
+      ],
+      [
+        "onUpdated 含 pendingUrl=cleanUrl",
+        (tab, listeners) => {
+          const clean = removeToken(tab.url);
+          listeners.update(42, { pendingUrl: clean }, { ...tab, pendingUrl: clean });
+        },
+      ],
+      [
+        "onUpdated 单独触发 status=loading（无 cleanUrl）",
+        (tab, listeners) => {
+          tab.status = "loading";
+          listeners.update(42, { status: "loading" }, { ...tab });
+        },
+      ],
+      [
+        "onUpdated 含 status=loading、url=cleanUrl 和 pendingUrl=cleanUrl",
+        (tab, listeners) => {
+          const clean = removeToken(tab.url);
+          listeners.update(
+            42,
+            { status: "loading", url: clean, pendingUrl: clean },
+            { ...tab, status: "loading", url: clean, pendingUrl: clean },
+          );
+        },
+      ],
+    ]
+  ) {
+    const { h, peer, markId } = await prepare();
+    try {
+      let emitted = false;
+      const origWindowsGet = h.coordinator.api.windows.get;
+      h.coordinator.api.windows.get = async (id) => {
+        const targetTab = h.tabs.get(42);
+        if (!emitted && targetTab && h.coordinator.activating.size > 0) {
+          emitted = true;
+          emitUpdate(targetTab, h.listeners);
+        }
+        return await origWindowsGet(id);
+      };
+      assert((await peer.request("compareOriginal", { markId })).ok, label);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(emitted, label);
+      assert.equal(h.activations.length, 0, label);
+    } finally {
+      h.close();
+    }
+  }
+
+  // (b3) activateSearch 不放宽 URL 匹配（即使仅差 inputToken 参数也不激活）。
+  {
+    const { h, peer, markId } = await prepare();
+    try {
+      const response = await peer.request("compareOriginal", { markId });
+      assert(response.ok);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      h.activations.length = 0;
+      const searchUrl = "https://search.test/?q=hello&inputToken=tok123";
+      h.tabs.set(99, {
+        id: 99,
+        windowId: 1,
+        incognito: false,
+        active: false,
+        url: removeToken(searchUrl),
+      });
+      await h.coordinator.activateSearch({
+        sender: h.tabs.get(2)
+          ? {
+            id: "test",
+            url: h.tabs.get(2).url,
+            tab: { ...h.tabs.get(2) },
+            frameId: 0,
+            documentId: "doc-2",
+          }
+          : null,
+        identity: { documentId: "doc-2", incognito: false, runtimeEpoch: 1 },
+        source: {
+          url: h.tabs.get(2).url,
+          permissionEpoch: 0,
+          windowId: 1,
+          incognito: false,
+          documentId: "doc-2",
+        },
+        target: { tabId: 99, windowId: 1, incognito: false, url: searchUrl },
+      });
+      assert.equal(h.activations.length, 0);
+    } finally {
+      h.close();
+    }
+  }
+});

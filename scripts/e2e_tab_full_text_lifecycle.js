@@ -495,6 +495,8 @@ try {
     });
     const save = async (expected) => {
       await focusTab(options);
+      await options.click('[data-tools-tab="tools"]');
+      await options.waitForSelector('[data-tools-tabpanel="tools"]:not([hidden])');
       await options.$eval("#tool-tab-full-text-search-enabled", (node) => node.scrollIntoView({ block: "center" }));
       await clickReal(options, options, "#tool-tab-full-text-search-enabled");
       await options.waitForFunction(() => !document.querySelector("#save-settings").disabled, { timeout: 10000 });
@@ -509,6 +511,8 @@ try {
       ) && (await prefs()).search === expected, "设置开关未保存", 15000);
       await options.goto("about:blank");
       await open();
+      await options.click('[data-tools-tab="tools"]');
+      await options.waitForSelector('[data-tools-tabpanel="tools"]:not([hidden])');
       assert(await options.$eval("#tool-tab-full-text-search-enabled", (node) => node.checked) === expected,
         "重开设置页后全文搜索开关不符");
     };

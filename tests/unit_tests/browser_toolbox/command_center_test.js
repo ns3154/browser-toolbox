@@ -6,6 +6,28 @@ import "../../../lib/browser_toolbox/command_center.js";
 import "../../../pages/settings_sections.js";
 
 context("Command center", () => {
+  should("同词命中时保留命令与设置前缀顺序，工具别名优先于工具前缀", () => {
+    const entries = [
+      { id: "tool:prefix", kind: "tool", title: "Demo editor" },
+      { id: "tool:alias", kind: "tool", title: "Editor", exactSearchAliases: ["demo"] },
+      { id: "setting:prefix", kind: "setting", title: "Demo settings" },
+      { id: "command:prefix", kind: "command", title: "Demo command" },
+      { id: "command:alias", kind: "command", title: "Open", exactSearchAliases: ["demo"] },
+      { id: "tool:exact", kind: "tool", title: "Demo", exactSearchAliases: ["demo"] },
+    ];
+    assert.equal(
+      [
+        "tool:exact",
+        "command:alias",
+        "setting:prefix",
+        "command:prefix",
+        "tool:alias",
+        "tool:prefix",
+      ],
+      BrowserToolboxCommandCenter.searchEntries(entries, " DeMo ").map((entry) => entry.id),
+    );
+  });
+
   should("combine searchable commands, tools, and settings in stable order", () => {
     const api = BrowserToolboxCommandCenter;
     const entries = api.createEntries({
@@ -212,4 +234,83 @@ context("Command center", () => {
     }
   });
 
+});
+
+context("工具用途检索", () => {
+  should("五语公开词库下检索中文别名与跨字段用途，保持既有 Markdown 和 MySQL 优先级", async () => {
+    const api = BrowserToolboxCommandCenter;
+    for (const locale of ["zh_CN", "zh_TW", "en", "ja", "es"]) {
+      const messages = JSON.parse(await Deno.readTextFile(`_locales/${locale}/messages.json`));
+      const entries = api.createEntries({
+        tools: BrowserToolboxToolRegistry.entries, localize: (key) => messages[key]?.message || key,
+      });
+      const ids = (q) => api.searchEntries(entries, q).map((entry) => entry.toolId);
+      for (const [q, id] of [
+        ["md", "page.markdown"], ["markdown", "page.markdown"], ["MySQL", "table.convert"],
+        ["CSV", "table.convert"], ["ocr", "image.ocr"], ["去重 sql", "text.batch"],
+        ["MyBatis 参数", "sql.restore"], ["美化 Java", "code.format"], ["图片转文字", "image.ocr"],
+      ]) assert.equal(id, ids(q)[0]);
+      assert.equal(["sql.restore", "code.format", "text.batch"], ids("sql"));
+    }
+  });
+
+  should("SQL 只重排已提供的工具，相关项另列，保留命令和设置", () => {
+    const api = BrowserToolboxCommandCenter;
+    const registry = BrowserToolboxToolRegistry;
+    const entries = api.createEntries({
+      commands: [{ name: "sql", supportedInputs: ["ui"], title: "SQL" }],
+      settings: [{ id: "sql", title: "SQL" }],
+      tools: registry.entries,
+      localize: (key) => ({ toolTextBatchKeywords: "名单 去重", toolSqlRestoreDescription: "MyBatis 参数" })[key] || key,
+    });
+    const ids = (q, includeRelated, data = entries) =>
+      api.searchEntries(data, q, { includeRelated }).filter((item) => item.kind === "tool").map((item) => item.toolId);
+    assert.equal(["sql.restore", "code.format", "text.batch"], ids("  SqL "));
+    assert.equal(["sql.restore", "code.format", "text.batch", "table.convert"], ids("SQL", true));
+    assert.equal(["code.format", "text.batch"], ids("sql", false, entries.filter((item) => item.toolId !== "sql.restore")));
+    assert.equal([], ids("sql", true, entries.filter((item) => item.kind !== "tool")));
+    assert.equal(["command:sql", "setting:sql"], api.searchEntries(entries, "sql").filter((e) => !e.toolId).map((e) => e.id));
+    assert.equal(["text.batch"], ids("去重 sql"));
+    assert.equal(["sql.restore"], ids("mybatis 参数"));
+    assert.isTrue(ids("mysql").includes("table.convert"));
+    assert.isTrue(ids("csv").includes("table.convert"));
+  });
+});
+
+context("完整工具目录与管理入口共存", () => {
+  for (const locale of ["zh_CN", "zh_TW", "en", "ja", "es"]) {
+    should(locale + " 保留管理短词、旧工具用途和过滤后的检索顺序", async () => {
+      const api = BrowserToolboxCommandCenter;
+      const registry = BrowserToolboxToolRegistry;
+      const messages = JSON.parse(await Deno.readTextFile(`_locales/${locale}/messages.json`));
+      const localize = (key) => messages[key]?.message || key;
+      const commands = BrowserToolboxCommandDefinitions.listCommands();
+      const settings = BrowserToolboxSettingsSections.SECTIONS.map(({ id, labelKey, searchKeys }) => ({
+        id, title: localize(labelKey), keywords: [id, ...searchKeys.map(localize)],
+      }));
+      const options = { tools: registry.entries, settings, localize };
+      const entries = api.createEntries({ ...options, commands });
+      const without = api.createEntries(options);
+      const ids = (q, data = entries) => api.searchEntries(data, q).map((entry) => entry.id);
+      assert.equal(21, entries.filter((e) => registry.STUDIO_IDS.includes(e.toolId)).length);
+      assert.equal(31, entries.filter((e) => e.kind === "tool").length);
+      assert.equal(3, entries.filter((e) => e.managementView).length);
+      for (const [query, target] of [
+        ["去重", "management:duplicates"], ["工作区", "management:workspace"], ["摘录集", "management:clips"],
+        ["tabs", "command:BrowserToolbox.showTabList"], ["ft", "command:BrowserToolbox.openTabFullTextSearch"],
+        ["去重 sql", "tool:text.batch"], ["json", "tool:json.format"], ["校验 JSON", "tool:json.format"],
+        ["markdown", "tool:page.markdown"], ["md", "tool:page.markdown"], ["mysql", "tool:table.convert"],
+        ["compare", "tool:text.diff"], ["对比 text", "tool:text.diff"], ["MyBatis 参数", "tool:sql.restore"],
+      ]) assert.equal(target, ids(query)[0], query);
+      assert.isTrue(ids("去重").includes("tool:text.batch"));
+      assert.equal("tool:text.batch", ids("去重", without)[0]);
+      for (const q of ["工作区", "去重", "摘录集"]) {
+        assert.isFalse(ids(q, without).some((id) => id.startsWith("management:")));
+      }
+      assert.equal(["tool:sql.restore", "tool:code.format", "tool:text.batch"],
+        ids("sql").filter((id) => id.startsWith("tool:")));
+      const exact = api.createEntries({ settings: [{ id: "a", title: "去重" }, { id: "b", title: "去重" }] });
+      assert.equal(["setting:a", "setting:b"], ids("去重", [...entries, ...exact]).slice(0, 2));
+    });
+  }
 });

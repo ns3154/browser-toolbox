@@ -157,15 +157,21 @@ export async function startIsolatedBrowser(excludedPort = 0, extraArgs = []) {
           item.url().endsWith("/background_scripts/main.js")
         );
         if (!target) return false;
+        let probe;
         try {
-          const worker = await target.worker();
-          const ready = await worker?.evaluate(() =>
-            typeof chrome !== "undefined" &&
-            Boolean(chrome.runtime && chrome.scripting?.executeScript)
-          );
-          return ready ? target : false;
+          // 使用临时 CDP 会话并在结束后 detach；target.worker() 会在主扩展 SW 上保留永久调试会话，
+          // 后续 ServiceWorker.stopWorker 重启时会导致 CFT 间歇卡死在 starting 状态。
+          probe = await target.createCDPSession();
+          const { result, exceptionDetails } = await probe.send("Runtime.evaluate", {
+            expression:
+              'typeof chrome !== "undefined" && Boolean(chrome.runtime && chrome.scripting?.executeScript)',
+            returnByValue: true,
+          });
+          return !exceptionDetails && result?.value === true ? target : false;
         } catch (_) {
           return false;
+        } finally {
+          await probe?.detach().catch(() => {});
         }
       },
       "独立扩展后台 API 未就绪",

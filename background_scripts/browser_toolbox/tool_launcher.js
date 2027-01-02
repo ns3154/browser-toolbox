@@ -6,15 +6,19 @@
 
   function createToolUrl(toolId, { token = "", source = "action", notice = "" } = {}) {
     const descriptor = registry.get(toolId);
-    if (!descriptor || !descriptor.allowedSources.includes(source)) return null;
-    if (toolId === "page.markdown" && (token || notice)) return null;
+    if (!descriptor || !registry.isActive(toolId) || !descriptor.allowedSources.includes(source)) return null;
+    if ((token || notice) && (toolId === "page.markdown" || descriptor.inputMode === "none" ||
+      !descriptor.surfaces.contextMenu || source !== "selection")) return null;
+    const codecNotice = toolId === "codec.transform" && source === "selection" && notice === "empty-selection";
+    if (notice && (token && !codecNotice || !["empty-selection", "selection-too-large", "selection-manual",
+      "selection-unavailable", "tools-disabled"].includes(notice))) return null;
     if (token && !tokenPattern.test(token)) return null;
-    if (token && source !== "selection") return null;
+
     const url = new URL(chrome.runtime.getURL("pages/tools/index.html"));
     url.searchParams.set("tool", toolId);
     url.searchParams.set("source", source);
     if (token) url.searchParams.set("inputToken", token);
-    if (["empty-selection", "selection-too-large"].includes(notice)) {
+    if (notice) {
       url.searchParams.set("notice", notice);
     }
     return url.href;
@@ -53,9 +57,10 @@
   }
 
   // 原生右键没有划词端口。发生首次空白等待时，绑定来源顶层文档，每次唤醒重新核实。
-  function menuSource(api, tabs, source) {
+  function menuSource(api, tabs, source, validate = null) {
     let documentId;
     const checkBeforeSubmit = () => {
+      if (validate) return validate();
       const settings = globalThis.BrowserToolboxSettingsRepositoryInstance.getEffectiveSettings(source.url);
       if (settings?.tools?.enabled !== true || settings.tools.contextMenu?.enabled === false ||
         settings.effectiveModules?.enabled === false) throw new Error("TOOLS_DISABLED");
@@ -77,6 +82,7 @@
         documentId && frame.documentId !== documentId) throw new Error("SOURCE_CHANGED");
       documentId = frame.documentId;
       checkBeforeSubmit();
+      return documentId;
     };
     return { beforeNavigate, checkBeforeSubmit };
   }
@@ -319,7 +325,7 @@
           scope: "page", source: options.source || "action", tab: options.tab, requestId: options.requestId,
         });
       }
-      const url = createToolUrl(toolId, options);
+      let url = createToolUrl(toolId, options);
       if (!url) {
         return invocationApi.createResult(
           false,
@@ -341,7 +347,16 @@
           tabs: this.tabs,
           signal: options.signal,
           bind: async (target) => {
-            if (!await store.bindTarget(options.token, target)) throw new Error("TARGET_BIND_FAILED");
+            try {
+              if (!await store.bindTarget(options.token, target)) throw new Error("TARGET_BIND_FAILED");
+            } catch (error) {
+              // 加入目标身份后可能才超过会话上限。只复用刚创建且仍受监控的空白页。
+              if (!options.menuInput || options.onBound) throw error;
+              await store.discard(options.token);
+              url = createToolUrl(toolId, { source: "selection", notice:
+                error.code === "LIMIT_EXCEEDED" ? "selection-too-large" : "selection-unavailable" });
+              return;
+            }
             await options.onBound?.(target);
           },
           beforeNavigate: options.beforeNavigate,
@@ -368,7 +383,7 @@
   }
 
   globalThis.BrowserToolboxToolLauncher = Object.freeze({
-    ToolLauncher, createToolUrl, isUntouchedBlankTab, useBlankTab,
+    ToolLauncher, createToolUrl, isUntouchedBlankTab, useBlankTab, menuSource, requireSiteAccess,
   });
   globalThis.BrowserToolboxToolLauncherInstance ||= new ToolLauncher();
 })();

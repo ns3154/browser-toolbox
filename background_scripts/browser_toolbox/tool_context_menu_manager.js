@@ -5,6 +5,7 @@ import { loadLinkPreferences } from "../../lib/browser_toolbox/link_preferences.
   const registry = globalThis.BrowserToolboxToolRegistry;
   const tokenStore = globalThis.BrowserToolboxToolInputTokenStoreInstance;
   const launcher = globalThis.BrowserToolboxToolLauncherInstance;
+  const sensitiveTools = new Set(["curl.convert", "log.view", "sql.restore", "data.mask"]);
   const ROOT_ID = "browser-toolbox.root";
   const ALL_TOOLS_ID = "browser-toolbox.all-tools";
   const MANAGE_ID = "browser-toolbox.manage-tools";
@@ -46,9 +47,10 @@ import { loadLinkPreferences } from "../../lib/browser_toolbox/link_preferences.
   }
 
   class ToolContextMenuManager {
-    constructor({ contextMenus = chrome.contextMenus, settingsRepository, openSettings } = {}) {
+    constructor({ contextMenus = chrome.contextMenus, settingsRepository, openSettings, isPaused = () => false } = {}) {
       this.contextMenus = contextMenus;
       this.settingsRepository = settingsRepository;
+      this.isPaused = isPaused;
       this.openSettings = openSettings || (() =>
         chrome.tabs.create({
           url: chrome.runtime.getURL("pages/mouse_options.html"),
@@ -206,6 +208,7 @@ import { loadLinkPreferences } from "../../lib/browser_toolbox/link_preferences.
         }));
       }
       for (const toolId of selected) {
+        if (!registry.isActive(toolId)) continue;
         if (toolId === "page.markdown") {
           await this.createMarkdownEntries(ROOT_ID, "browser-toolbox.configured-tool.",
             globalThis.BrowserToolboxI18n?.message(registry.get(toolId).titleKey) || toolId);
@@ -235,7 +238,9 @@ import { loadLinkPreferences } from "../../lib/browser_toolbox/link_preferences.
         await this.create(menuProperties({
           id: toolIdForMenu(descriptor.id),
           parentId: ALL_TOOLS_ID,
-          title: globalThis.BrowserToolboxI18n?.message(descriptor.titleKey) || descriptor.id,
+          title: (globalThis.BrowserToolboxI18n?.message(descriptor.titleKey) || descriptor.id) +
+            (sensitiveTools.has(descriptor.id) && !selected.includes(descriptor.id)
+              ? " · " + message("studioHandoffBlank", "Open blank") : ""),
           // 没有选中文本时仍保留入口，点击后打开空白工具页。
           contexts: ["all"],
         }));
@@ -291,24 +296,87 @@ import { loadLinkPreferences } from "../../lib/browser_toolbox/link_preferences.
       if (!prefix) return;
       const toolId = info.menuItemId.slice(prefix.length);
       const descriptor = registry.get(toolId);
-      if (!descriptor || !descriptor.allowedSources.includes("selection")) return;
+      if (!registry.isActive(toolId) || !descriptor?.surfaces.contextMenu || descriptor.inputMode === "none" ||
+        toolId === "page.markdown" || !descriptor.allowedSources.includes("selection")) return;
+      const configured = prefix === prefixes[1];
       const input = typeof info.selectionText === "string" ? info.selectionText : "";
-      let token = "";
+      let token = "", menu = null, guard, manual = false;
       let notice = input ? "" : "empty-selection";
-      if (descriptor.inputMode !== "none" && input.length > 0) {
-        try {
-          token = await tokenStore.put({
-            toolId,
-            input,
-            source: "selection",
-            tabId: tab?.id,
-          });
-        } catch (_) {
-          // 超出一次性令牌上限时仍打开空白工具页，让用户可以手工粘贴或导入本地文件。
-          notice = "selection-too-large";
+      try {
+        // 生产入口注入策略仓库。首读、绑定后及派发前均检查，标签切换后不借用新文档。
+        if (this.settingsRepository) {
+          if (info.frameId > 0 || info.pageUrl !== tab.url || info.frameUrl && info.frameUrl !== tab.url ||
+            !/^https?:\/\//i.test(tab.url) || !Number.isInteger(tab.id)) throw new Error("SOURCE_CHANGED");
+          const api = globalThis.BrowserToolboxToolLauncher;
+          await this.settingsRepository.ensureLoaded(globalThis.BrowserToolboxCommandRegistry);
+          manual = !configured && sensitiveTools.has(toolId) &&
+            !this.settingsRepository.getEffectiveSettings(tab.url).tools?.contextMenu?.toolIds?.includes(toolId);
+          guard = api.menuSource(chrome, chrome.tabs, tab, () => this.checkPolicy(tab, toolId, configured, manual));
+          const documentId = await guard.beforeNavigate();
+          await api.requireSiteAccess(chrome, tab);
+          menu = { configured, documentId };
         }
+        if (manual) notice = "selection-manual";
+        else if (input) {
+          try {
+            token = await tokenStore.put({ toolId, input, source: "selection", tabId: tab.id, menu });
+          } catch (error) {
+            notice = error.code === "LIMIT_EXCEEDED" ? "selection-too-large" : "selection-unavailable";
+          }
+        }
+        await guard?.beforeNavigate();
+        const result = await launcher.open(toolId, { token, notice, source: "selection", tab, menuInput: true, ...guard });
+        if (!result?.ok && token) await tokenStore.discard(token);
+        if (result?.code === "PERMISSION_DENIED") return this.disabledNotice(toolId, tab);
+        return result;
+      } catch (error) {
+        if (token) await tokenStore.discard(token);
+        if (error.message === "TOOLS_DISABLED") return this.disabledNotice(toolId, tab);
+        return { ok: false, code: "SOURCE_CHANGED" };
       }
-      return launcher.open(toolId, { token, notice, source: "selection", tab });
+    }
+
+    async disabledNotice(toolId, tab) {
+      // 原生点击事件没有可显示的返回值。只开扩展自有的说明页，入口拒绝挂载和领取。
+      const url = globalThis.BrowserToolboxToolLauncher.createToolUrl(toolId, {
+        source: "selection", notice: "tools-disabled",
+      });
+      const current = await chrome.tabs.get(tab.id).catch(() => null);
+      if (url && current?.active && current.windowId === tab.windowId &&
+        current.incognito === tab.incognito && current.url === tab.url && !current.pendingUrl) {
+        await chrome.tabs.create({ url, windowId: tab.windowId });
+      }
+      return { ok: false, code: "TOOLS_DISABLED" };
+    }
+
+    checkPolicy(tab, toolId, configured, manual = false) {
+      const settings = this.settingsRepository.getEffectiveSettings(tab.url);
+      const menu = settings.tools?.contextMenu;
+      const sensitive = sensitiveTools.has(toolId) && !manual;
+      if (this.isPaused(tab.id) || this.settingsRepository.sessionOverrides?.enabled === false ||
+        settings.tools?.enabled !== true || settings.effectiveModules?.enabled !== true ||
+        menu?.enabled !== true || (configured || sensitive) && !menu.toolIds?.includes(toolId)) {
+        throw new Error("TOOLS_DISABLED");
+      }
+    }
+
+    async verifyMenu(value) {
+      if (!value.menu) return true;
+      try {
+        const [tab, frame] = await Promise.all([
+          chrome.tabs.get(value.tabId),
+          chrome.webNavigation.getFrame({ tabId: value.tabId, frameId: 0 }),
+          this.settingsRepository.ensureLoaded(globalThis.BrowserToolboxCommandRegistry),
+        ]);
+        if (tab?.id !== value.tabId || tab.windowId !== value.target.windowId ||
+          tab.incognito !== value.target.incognito || tab.pendingUrl || tab.discarded || tab.frozen ||
+          tab.status === "loading" || !/^https?:\/\//i.test(tab.url) || frame?.url !== tab.url ||
+          frame.documentId !== value.menu.documentId ||
+          frame.documentLifecycle && frame.documentLifecycle !== "active") return false;
+        await globalThis.BrowserToolboxToolLauncher.requireSiteAccess(chrome, tab);
+        this.checkPolicy(tab, value.toolId, value.menu.configured);
+        return true;
+      } catch (_) { return false; }
     }
 
     async handleSmartLink(info, originalTab) {

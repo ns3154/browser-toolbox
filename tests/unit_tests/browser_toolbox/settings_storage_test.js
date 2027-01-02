@@ -74,6 +74,32 @@ context("Settings storage adapter", () => {
     await chrome.storage.session.clear();
   }
 
+  should("损坏的规范值保留原样，不回退到另一处旧键或空安装", async () => {
+    for (const value of [null, false, "", 0]) {
+      await clearStorage();
+      await chrome.storage.local.set({ browserToolboxSettings: value });
+      await chrome.storage.sync.set({ openKeyMouseSettings: { schemaVersion: 9 } });
+      const result = await new BrowserToolboxSettingsStorageAdapter().readSettings();
+      assert.equal("local", result.area);
+      assert.isTrue(result.locations.local.canonicalPresent);
+      assert.equal(value, result.value);
+    }
+  });
+
+  should("只在首次保存迁移前像，读回不一致时中止", async () => {
+    const key = "browserToolboxSettingsMigrationBackup";
+    const raw = { schemaVersion: 11, tools: { pinnedIds: [], other: { keep: true } } };
+    const h = createQuotaHarness();
+    await h.storage.writeMigrationBackup(raw);
+    await h.storage.writeMigrationBackup({ schemaVersion: 12 });
+    assert.equal(raw, (await h.local.get(null))[key]);
+    assert.equal(["local.set"], h.writes);
+    const broken = createQuotaHarness();
+    broken.local.set = async () => {};
+    const [result] = await Promise.allSettled([broken.storage.writeMigrationBackup(raw)]);
+    assert.equal("CONFIGURATION_READBACK_FAILED", result.reason?.code);
+  });
+
   should("prefer canonical keys and fall back to legacy keys", async () => {
     await clearStorage();
     const storage = new BrowserToolboxSettingsStorageAdapter();
@@ -143,6 +169,51 @@ context("Settings storage adapter", () => {
       );
     },
   );
+
+  should("切区写入后及删除回执前出现的外部版本均保留，仅撤回自己的目标值", async () => {
+    const key = "browserToolboxSettings";
+    for (const stage of ["目标写入", "旧区清理"]) {
+      await clearStorage();
+      const storage = new BrowserToolboxSettingsStorageAdapter();
+      const old = {
+        schemaVersion: 11,
+        general: { browserSyncEnabled: true },
+        tools: { pinnedIds: [] },
+      };
+      const remote = { ...old, tools: { pinnedIds: ["json.format"] } };
+      const draft = {
+        schemaVersion: 12,
+        general: { browserSyncEnabled: false },
+        tools: { pinnedIds: ["image.ocr"] },
+      };
+      await storage.sync.set({ [key]: old });
+      const expected = await storage.readSettings();
+      await storage.writeMigrationBackup(old);
+      const targetSet = storage.local.set;
+      const remove = storage.sync.remove;
+      let removes = 0;
+      storage.local.set = async function (values) {
+        await targetSet.call(this, values);
+        if (stage === "目标写入") await storage.sync.set({ [key]: remote });
+      };
+      storage.sync.remove = async function (keys) {
+        removes++;
+        await remove.call(this, keys);
+        if (stage === "旧区清理") await storage.sync.set({ [key]: remote });
+      };
+      try {
+        const [result] = await Promise.allSettled([storage.writeSettings(draft, expected)]);
+        assert.equal("CONFIGURATION_EXTERNAL_CONFLICT", result.reason?.code);
+        assert.equal(stage === "目标写入" ? 0 : 1, removes);
+        assert.equal(remote, (await storage.sync.get(null))[key]);
+        assert.equal({ browserToolboxSettingsMigrationBackup: old }, await storage.local.get(null));
+        assert.equal(["image.ocr"], draft.tools.pinnedIds);
+      } finally {
+        storage.local.set = targetSet;
+        storage.sync.remove = remove;
+      }
+    }
+  });
 
   should("roll back the target area when old-area cleanup fails", async () => {
     await clearStorage();
@@ -446,4 +517,160 @@ context("Settings storage adapter", () => {
     assert.equal("item", failure?.quota);
     assert.equal([], writes);
   });
+});
+
+context("通知时序", () => {
+  const key = "browserToolboxSettings";
+  const before = { schemaVersion: 11 };
+  const after = { schemaVersion: 12 };
+  const future = { schemaVersion: 13 };
+  const third = { schemaVersion: 14 };
+  const change = BrowserToolboxSettingsStorage.changeOwnedValue;
+  for (
+    const phase of [
+      "调用前",
+      "读后写前",
+      "写入后",
+      "读回前",
+      "读回后",
+      "删除中",
+      "外端删除",
+      "第三值",
+      "补偿失败",
+      "历史通知",
+      "迟到通知",
+      "无通知接口",
+      "重复通知",
+    ]
+  ) {
+    should(phase, async () => {
+      const listeners = new Set();
+      let value = before, reads = 0, writes = 0, fired = false;
+      const notify = (oldValue, newValue) => {
+        const item = {};
+        if (oldValue !== undefined) item.oldValue = structuredClone(oldValue);
+        if (newValue !== undefined) item.newValue = structuredClone(newValue);
+        for (const listener of listeners) listener({ [key]: item }, "sync");
+      };
+      const apply = (next) => {
+        const old = value;
+        value = next;
+        notify(old, next);
+      };
+      const inject = (next) => {
+        fired = true;
+        apply(next);
+      };
+      const mutate = (next) =>
+        Promise.try(() => {
+          writes++;
+          if (writes === 1) {
+            if (["删除中", "第三值", "补偿失败"].includes(phase)) inject(future);
+            if (phase === "外端删除") inject(undefined);
+            if (phase === "历史通知") {
+              fired = true;
+              notify(future, after);
+            }
+          } else if (phase === "补偿失败") throw new Error("合成补偿失败");
+          apply(next);
+          if (writes === 1 && phase === "写入后") inject(future);
+          if (phase === "重复通知") notify(before, after);
+        });
+      const storage = {
+        onChanged: phase === "无通知接口" ? undefined : {
+          addListener: (listener) => listeners.add(listener),
+          removeListener: (listener) => listeners.delete(listener),
+        },
+        sync: {
+          get: (keys) =>
+            Promise.try(() => {
+              assert.isTrue([keys].flat().includes(key));
+              reads++;
+              if (reads === 2 && phase === "读回前") inject(future);
+              const snapshot = value === undefined ? {} : { [key]: structuredClone(value) };
+              if (reads === 1 && phase === "读后写前") inject(future);
+              if (reads === 2 && phase === "读回后") inject(future);
+              if (reads === 3 && phase === "第三值") inject(third);
+              return snapshot;
+            }),
+          set: (items) => mutate(items[key]),
+          remove: () => mutate(undefined),
+        },
+      };
+      if (phase === "调用前") inject(future);
+      const [result] = await Promise.allSettled([
+        change(storage, "sync", key, before, phase === "删除中" ? undefined : after),
+      ]);
+      assert.equal(0, listeners.size);
+      if (phase === "迟到通知") notify(future, after);
+      if (["迟到通知", "无通知接口", "重复通知"].includes(phase)) {
+        assert.equal("fulfilled", result.status);
+        assert.equal(after, value);
+        assert.equal(1, writes);
+        return;
+      }
+      assert.isTrue(fired);
+      if (phase === "历史通知") {
+        assert.equal(after, value);
+        assert.equal(1, writes);
+        return;
+      }
+      assert.equal("rejected", result.status);
+      if (phase === "补偿失败") {
+        assert.equal("合成补偿失败", result.reason.message);
+        assert.equal(after, value);
+        assert.equal(2, writes);
+      } else {
+        assert.equal("CONFIGURATION_EXTERNAL_CONFLICT", result.reason.code);
+        assert.equal(phase === "第三值" ? third : phase === "外端删除" ? undefined : future, value);
+        if (["调用前", "读后写前"].includes(phase)) assert.equal(0, writes);
+      }
+    });
+  }
+});
+
+context("后备补偿归属", () => {
+  for (const mode of ["外部删除", "外部写入同值"]) {
+    should(mode, async () => {
+      const key = "browserToolboxSettings";
+      const original = { schemaVersion: 11 };
+      const draft = { schemaVersion: 12, general: { browserSyncEnabled: false } };
+      const values = { sync: original, local: undefined };
+      const counts = { sync: 0, local: 0 };
+      let hit = false;
+      const area = (name) => ({
+        get: () =>
+          Promise.try(() => {
+            const count = ++counts[name];
+            if (mode === "外部删除" && name === "sync" && count === 4) {
+              hit = true;
+              values.sync = undefined;
+            }
+            if (mode === "外部写入同值" && name === "local" && count === 3) {
+              hit = true;
+              values.local = structuredClone(draft);
+            }
+            return values[name] === undefined ? {} : { [key]: structuredClone(values[name]) };
+          }),
+        set: (items) =>
+          Promise.try(() => {
+            values[name] = structuredClone(items[key]);
+          }),
+        remove: () =>
+          Promise.try(() => {
+            values[name] = undefined;
+          }),
+      });
+      const adapter = new BrowserToolboxSettingsStorageAdapter({
+        sync: area("sync"),
+        local: area("local"),
+      });
+      const source = await adapter.readSettings();
+      const [result] = await Promise.allSettled([adapter.writeSettings(draft, source)]);
+      assert.isTrue(hit);
+      assert.equal("CONFIGURATION_EXTERNAL_CONFLICT", result.reason?.code);
+      assert.equal(mode === "外部删除" ? undefined : original, values.sync);
+      assert.equal(mode === "外部删除" ? undefined : draft, values.local);
+    });
+  }
 });

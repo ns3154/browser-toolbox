@@ -716,3 +716,317 @@ panelTest("扫描有上限，空页面和全部受限时不能触发导出", asy
     ),
   );
 });
+
+async function readZipEntries(blob) {
+  assert.equal(blob.type, "application/zip");
+  const buffer = await blob.arrayBuffer();
+  const data = new DataView(buffer);
+  const result = new Map();
+  let offset = 0;
+  while (data.getUint32(offset, true) === 0x04034b50) {
+    const size = data.getUint32(offset + 18, true);
+    const nameSize = data.getUint16(offset + 26, true);
+    const start = offset + 30;
+    const path = new TextDecoder().decode(new Uint8Array(buffer, start, nameSize));
+    result.set(path, new Uint8Array(buffer, start + nameSize, size).slice());
+    offset = start + nameSize + size;
+  }
+  assert.equal(data.getUint32(offset, true), 0x02014b50);
+  assert.equal(data.getUint16(buffer.byteLength - 12, true), result.size);
+  return result;
+}
+
+function remoteFixture(fetchImage, extraContext = {}) {
+  const f = fixture();
+  const controller = new f.w.AbortController();
+  const message = (key, values = {}) => {
+    assert.match(key, /^(?:pageImages|pageAction)/);
+    return [key, ...Object.entries(values).map(([k, v]) => k + "=" + v)].join(" ");
+  };
+  const close = () => {
+    controller.abort();
+    f.host.remove();
+  };
+  return {
+    ...f,
+    openRemote: () =>
+      tool.open({
+        host: f.host,
+        root: f.root,
+        message,
+        close,
+        signal: controller.signal,
+        fetchImage,
+        ...extraContext,
+      }),
+    closeRemote: close,
+  };
+}
+
+const jpeg = Uint8Array.of(0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46);
+const webp = Uint8Array.of(0x52, 0x49, 0x46, 0x46, 0x12, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50);
+
+Deno.test("打开面板、翻页、全选和勾选跨源公开 HTTPS 图片均零预取", () => {
+  const fetched = [];
+  const f = remoteFixture((url) => {
+    fetched.push(url);
+    return Promise.resolve({ bytes: jpeg, mime: "image/jpeg", ext: "jpg" });
+  });
+  try {
+    for (let i = 0; i < 14; i++) {
+      f.add(`https://images.cdn-sample.com/pic-${i}.jpg`, { tainted: true });
+    }
+    f.openRemote();
+    assert.equal(f.choices().length, 12);
+    assert.ok(f.choices().every((input) => !input.disabled));
+    assert.match(f.choices()[0].getAttribute("aria-label"), /pageImagesRemoteFetch/);
+    assert.equal(f.byId("png").textContent, "pageImagesPickerDownloadPng");
+    f.choices()[0].click();
+    assert.equal(f.choices()[0].checked, true);
+    f.byId("next").click();
+    assert.equal(f.choices().length, 2);
+    f.byId("all").click();
+    assert.match(f.byId("summary").textContent, /count=14$/);
+    assert.match(f.byId("zip").textContent, /count=14$/);
+    assert.equal(fetched.length, 0);
+  } finally {
+    f.closeRemote();
+    f.dispose();
+  }
+});
+
+Deno.test("单选跨源公开 HTTPS 图片显示下载原图并保留真实 MIME 与扩展名", async () => {
+  const fetched = [];
+  const replies = new Map([
+    ["https://images.cdn-sample.com/photo.jpg", { bytes: jpeg, mime: "image/jpeg", ext: "jpg" }],
+    ["https://images.cdn-sample.com/anim.webp", { bytes: webp, mime: "image/webp", ext: "webp" }],
+  ]);
+  const f = remoteFixture((url, opts) => {
+    fetched.push({ url, maxBytes: opts?.maxBytes });
+    return Promise.resolve(replies.get(url) || null);
+  });
+  try {
+    f.add("https://images.cdn-sample.com/photo.jpg", { tainted: true });
+    f.add("https://images.cdn-sample.com/anim.webp", { tainted: true });
+    f.openRemote();
+    assert.equal(f.byId("png").textContent, "pageImagesPickerDownloadPng");
+    f.choices()[0].click();
+    assert.equal(f.byId("png").textContent, "pageImagesPickerDownloadOriginal");
+    await f.activate("png");
+    assert.equal(f.calls.downloads[0].name, "image-001.jpg");
+    assert.equal(f.calls.blobs[0].type, "image/jpeg");
+    assert.deepEqual(new Uint8Array(await f.calls.blobs[0].arrayBuffer()), jpeg);
+    f.choices()[0].click();
+    f.choices()[1].click();
+    assert.equal(f.byId("png").textContent, "pageImagesPickerDownloadOriginal");
+    await f.activate("png");
+    assert.equal(f.calls.downloads[1].name, "image-002.webp");
+    assert.equal(f.calls.blobs[1].type, "image/webp");
+    assert.deepEqual(new Uint8Array(await f.calls.blobs[1].arrayBuffer()), webp);
+    assert.deepEqual(fetched.map((x) => x.url), [
+      "https://images.cdn-sample.com/photo.jpg",
+      "https://images.cdn-sample.com/anim.webp",
+    ]);
+  } finally {
+    f.closeRemote();
+    f.dispose();
+  }
+});
+
+Deno.test("混合本地 PNG 与跨源 JPEG 打包 ZIP，各自保留正确扩展名与原始字节", async () => {
+  const f = remoteFixture((url) => {
+    assert.equal(url, "https://images.cdn-sample.com/remote.jpg");
+    return Promise.resolve({ bytes: jpeg, mime: "image/jpeg", ext: "jpg" });
+  });
+  try {
+    f.add("/local.png");
+    f.add("https://images.cdn-sample.com/remote.jpg", { tainted: true });
+    f.openRemote();
+    f.byId("all").click();
+    assert.equal(f.byId("png").textContent, "pageImagesPickerDownloadPng");
+    assert.match(f.byId("zip").textContent, /count=2$/);
+    await f.activate("zip");
+    const entries = await readZipEntries(f.calls.blobs[0]);
+    assert.deepEqual([...entries.keys()], ["image-001.png", "image-002.jpg"]);
+    assert.deepEqual(entries.get("image-001.png"), png);
+    assert.deepEqual(entries.get("image-002.jpg"), jpeg);
+  } finally {
+    f.closeRemote();
+    f.dispose();
+  }
+});
+
+Deno.test("srcset、picture/source 与包裹 a href 高清源优先拉取，失败自动回退 currentSrc", async () => {
+  const calls = [];
+  const f = remoteFixture((url) => {
+    calls.push(url);
+    if (url.endsWith("fail-high.jpg")) return Promise.resolve(null);
+    if (url.endsWith("big-2x.webp")) {
+      return Promise.resolve({ bytes: webp, mime: "image/webp", ext: "webp" });
+    }
+    return Promise.resolve({ bytes: jpeg, mime: "image/jpeg", ext: "jpg" });
+  });
+  try {
+    // srcset 宽度描述符优先（含逗号 CDN 路径）
+    const srcsetImg = f.add("https://images.cdn-sample.com/w_400,q_auto/a.jpg", { tainted: true });
+    srcsetImg.setAttribute(
+      "srcset",
+      "https://images.cdn-sample.com/w_400,q_auto/a.jpg 400w, https://images.cdn-sample.com/w_1600,q_auto/a.jpg 1600w",
+    );
+    // picture/source 跳过 SVG，选择最高分辨率位图
+    const picture = f.doc.createElement("picture");
+    const svgSource = f.doc.createElement("source");
+    svgSource.setAttribute("type", "image/svg+xml");
+    svgSource.setAttribute("srcset", "https://images.cdn-sample.com/vector.svg 4x");
+    const webpSource = f.doc.createElement("source");
+    webpSource.setAttribute("type", "image/webp");
+    webpSource.setAttribute(
+      "srcset",
+      "https://images.cdn-sample.com/small-1x.webp 1x, https://images.cdn-sample.com/big-2x.webp 2x",
+    );
+    const picImg = f.add("https://images.cdn-sample.com/pic-fallback.jpg", { tainted: true });
+    picture.append(svgSource, webpSource, picImg);
+    f.doc.body.append(picture);
+    // 外层 a href 指向公开 HTTPS 位图原图，且高分图拉取失败时回退到 currentSrc
+    const anchor = f.doc.createElement("a");
+    anchor.setAttribute("href", "https://images.cdn-sample.com/fail-high.jpg");
+    const linkedImg = f.add("https://images.cdn-sample.com/thumb.jpg", { tainted: true });
+    anchor.append(linkedImg);
+    f.doc.body.append(anchor);
+
+    f.openRemote();
+    assert.equal(calls.length, 0);
+    assert.ok(
+      f.choices().every((input) =>
+        /pageImagesRemoteHighRes/.test(input.getAttribute("aria-label"))
+      ),
+    );
+    f.byId("all").click();
+    await f.activate("zip");
+    assert.deepEqual(calls, [
+      "https://images.cdn-sample.com/w_1600,q_auto/a.jpg",
+      "https://images.cdn-sample.com/big-2x.webp",
+      "https://images.cdn-sample.com/fail-high.jpg",
+      "https://images.cdn-sample.com/thumb.jpg",
+    ]);
+    const entries = await readZipEntries(f.calls.blobs[0]);
+    assert.deepEqual([...entries.keys()], ["image-001.jpg", "image-002.webp", "image-003.jpg"]);
+  } finally {
+    f.closeRemote();
+    f.dispose();
+  }
+});
+
+Deno.test("跨源图片发送到图片压缩与转换经 createImageBitmap 转无污染 PNG 后传输", async () => {
+  const sent = [];
+  const order = [];
+  let closed = false;
+  let receivedBlob = null;
+  const fakeBitmap = {
+    width: 320,
+    height: 240,
+    close() {
+      closed = true;
+    },
+  };
+  const transfer = {
+    register: () => true,
+    prepare: (kind, version) => {
+      order.push("prepare:" + kind + ":" + version);
+      return Promise.resolve("permit-1");
+    },
+    withdraw: (kind, permit) => order.push("withdraw:" + kind + ":" + permit),
+    send: (kind, bytes, opts) => {
+      order.push("send:" + kind);
+      assert.equal(opts.permit, "permit-1");
+      assert.equal(opts.valid(), true);
+      sent.push(bytes);
+      return Promise.resolve({ ok: true });
+    },
+  };
+  const f = remoteFixture((url) => {
+    order.push("fetch:" + url);
+    return Promise.resolve({ bytes: jpeg, mime: "image/jpeg", ext: "jpg" });
+  }, { transfer });
+  try {
+    f.w.createImageBitmap = (blob) => {
+      order.push("decode");
+      receivedBlob = blob;
+      return Promise.resolve(fakeBitmap);
+    };
+    const origGetContext = f.w.HTMLCanvasElement.prototype.getContext;
+    f.w.HTMLCanvasElement.prototype.getContext = function (type) {
+      if (type !== "2d") return origGetContext.call(this, type);
+      return {
+        drawImage: (source, x, y, width, height) => {
+          if (source === fakeBitmap) {
+            assert.equal(x + y, 0);
+            assert.equal(width, 320);
+            assert.equal(height, 240);
+            this.model = {};
+            f.calls.drawn.push({ image: source, width, height });
+            return;
+          }
+          return origGetContext.call(this, type).drawImage(source, x, y, width, height);
+        },
+        getImageData: () => origGetContext.call(this, type).getImageData(),
+      };
+    };
+    f.add("https://images.cdn-sample.com/send.jpg", { tainted: true });
+    f.openRemote();
+    f.choices()[0].click();
+    assert.equal(f.byId("send").disabled, false);
+    await f.activate("send");
+    assert.equal(order[0].startsWith("prepare:images:"), true);
+    assert.deepEqual(order.slice(1), [
+      "fetch:https://images.cdn-sample.com/send.jpg",
+      "decode",
+      "send:images",
+    ]);
+    assert.equal(receivedBlob.type, "image/jpeg");
+    assert.deepEqual(new Uint8Array(await receivedBlob.arrayBuffer()), jpeg);
+    assert.equal(closed, true);
+    assert.deepEqual(sent, [png]);
+    assert.equal(f.byId("status").textContent, "pageActionStarted");
+  } finally {
+    f.closeRemote();
+    f.dispose();
+  }
+});
+
+Deno.test("http、127.0.0.1、.test 与保留后缀跨源地址仍不可勾选且不调用 fetchImage", () => {
+  const fetched = [];
+  const f = remoteFixture((url) => {
+    fetched.push(url);
+    return Promise.resolve({ bytes: jpeg, mime: "image/jpeg", ext: "jpg" });
+  });
+  try {
+    for (
+      const url of [
+        "http://images.cdn-sample.com/plain.jpg",
+        "https://127.0.0.1/local.png",
+        "https://cdn.test/blocked.webp",
+        "https://localhost/self.png",
+        "https://assets.local/lan.png",
+        "https://assets.internal/corp.png",
+        "https://user:pass@images.cdn-sample.com/auth.jpg",
+        "https://images.cdn-sample.com:8443/port.jpg",
+        "https://[::1]/v6.png",
+        "https://demo.example/reserved.jpg",
+      ]
+    ) {
+      f.add(url, { tainted: true });
+    }
+    f.openRemote();
+    assert.equal(f.choices().length, 10);
+    for (const input of f.choices()) {
+      assert.equal(input.disabled, true);
+      assert.match(input.getAttribute("aria-label"), /pageImagesRestricted/);
+    }
+    assert.equal(f.byId("all").disabled, true);
+    assert.equal(fetched.length, 0);
+  } finally {
+    f.closeRemote();
+    f.dispose();
+  }
+});

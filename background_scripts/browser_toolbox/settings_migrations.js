@@ -11,13 +11,22 @@
  */
 (function () {
   const schema = globalThis.BrowserToolboxSettingsSchema;
-  const COMMAND_PREFIX = "BrowserToolbox.";
-  const LEGACY_COMMAND_PREFIX = "OpenKeyMouse.";
-  const EXPORT_FORMAT = "browser-toolbox-settings";
-  const LEGACY_EXPORT_FORMAT = "open-key-mouse-settings";
-  const CURRENT_EXPORT_FORMAT_VERSION = 1;
-  const EXPORT_FORMATS = Object.freeze([EXPORT_FORMAT, LEGACY_EXPORT_FORMAT]);
-  const KEYBOARD_EXPORT_FIELDS = Object.freeze([
+  // 普通网页内容脚本仅安装同步门面；首次调用迁移或导出函数时再初始化 30 个 Set 键表与迁移函数。
+  const isContentWebPage = typeof chrome !== "undefined" && Boolean(chrome.runtime?.id) &&
+    ["http:", "https:", "file:"].includes(globalThis.location?.protocol) &&
+    !globalThis.isUnitTests && !globalThis.vimiumDomTestsAreRunning;
+
+  // 延迟初始化状态机：null（未构建）-> 已冻结的完整迁移器对象。
+  let migrationsInstance = null;
+
+  function initializeMigrations() {
+    const COMMAND_PREFIX = "BrowserToolbox.";
+    const LEGACY_COMMAND_PREFIX = "OpenKeyMouse.";
+    const EXPORT_FORMAT = "browser-toolbox-settings";
+    const LEGACY_EXPORT_FORMAT = "open-key-mouse-settings";
+    const CURRENT_EXPORT_FORMAT_VERSION = 1;
+    const EXPORT_FORMATS = Object.freeze([EXPORT_FORMAT, LEGACY_EXPORT_FORMAT]);
+    const KEYBOARD_EXPORT_FIELDS = Object.freeze([
     "scrollStepSize",
     "smoothScroll",
     "keyMappings",
@@ -40,11 +49,11 @@
     "helpDialog_showAdvancedCommands",
     "ignoreKeyboardLayout",
   ]);
-  const MAX_UNKNOWN_FIELDS = 100;
-  const WORKSPACE_KEY = "browserToolboxTabWorkspacesV1";
-  const CARDINAL_DIRECTIONS = new Set(["U", "D", "L", "R"]);
+    const MAX_UNKNOWN_FIELDS = 100;
+    const WORKSPACE_KEY = "browserToolboxTabWorkspacesV1";
+    const CARDINAL_DIRECTIONS = new Set(["U", "D", "L", "R"]);
 
-  const ROOT_SETTING_KEYS = new Set([
+    const ROOT_SETTING_KEYS = new Set([
     "settingsVersion",
     "schemaVersion",
     "general",
@@ -89,6 +98,7 @@
     tools: new Set([
       "enabled",
       "pinnedIds",
+      "popup",
       "contextMenu",
       "documentFormatter",
       "smartSelection",
@@ -98,6 +108,8 @@
       "contextMenuToolIds",
     ]),
   });
+  const TOOL_POPUP_KEYS = new Set(["preset", "main", "drawer", "overrides"]);
+  const TOOL_POPUP_OVERRIDE_KEYS = new Set(["size", "align", "short", "label"]);
   const BROWSER_STARTUP_KEYS = new Set(["enabled", "url", "newTabEnabled"]);
   const TOOL_CONTEXT_MENU_KEYS = new Set(["enabled", "toolIds"]);
   const TOOL_SMART_SELECTION_KEYS = new Set(["enabled", "contextMenu"]);
@@ -308,44 +320,98 @@
     return next;
   }
 
+  // 历史资格和当前显示能力分开核验。覆盖项即使只剩标题，也不能跳过旧版检查。
+  function toolEntryConflicts(tools, popupAllowed, menuAllowed) {
+    const conflicts = [];
+    const popup = tools?.popup;
+    const unsupported = (id) => typeof id !== "string" ||
+      (id.startsWith("tool:") && !popupAllowed(id.slice(5)));
+    for (const zone of ["main", "drawer"]) {
+      if (Array.isArray(popup?.[zone]) && popup[zone].some(unsupported)) {
+        conflicts.push("tools.popup." + zone);
+      }
+    }
+    if (Object.keys(popup?.overrides || {}).some(unsupported)) conflicts.push("tools.popup.overrides");
+    for (const [path, ids, allowed] of [
+      ["pinnedIds", tools?.pinnedIds, popupAllowed],
+      ["contextMenu.toolIds", tools?.contextMenu?.toolIds, menuAllowed],
+      ["actionToolIds", tools?.actionToolIds, popupAllowed],
+      ["contextMenuToolIds", tools?.contextMenuToolIds, menuAllowed],
+    ]) {
+      if (Array.isArray(ids) && ids.some((id) => !allowed(id))) conflicts.push("tools." + path);
+    }
+    return conflicts;
+  }
+
+  function unsupportedFields(conflicts) {
+    throw Object.assign(new Error("UNSUPPORTED_CONFIGURATION_FIELDS"), {
+      code: "UNSUPPORTED_CONFIGURATION_FIELDS", conflicts,
+    });
+  }
+
+  // 在克隆、合并或早期快照的 ID 过滤之前检查；旧档不能借新版注册表宣称新入口有效。
+  function assertRawSettings(input, version) {
+    if (!isRecord(input) || !Number.isSafeInteger(version) || version < 0) {
+      unsupportedFields(["schemaVersion"]);
+    }
+    if (version > schema.CURRENT_SCHEMA_VERSION) return;
+    const tools = input.tools;
+    if (tools === undefined) return;
+    if (version >= 9 && !isRecord(tools)) unsupportedFields(["tools"]);
+    if (!isRecord(tools)) return;
+    const modern = version >= 9;
+    const allowed = (id, menu) => {
+      if (!modern) return !schema.V12_ADDED_TOOLS.includes(id);
+      if (version < 12 && !schema.V11_POPUP_TOOLS.includes(id)) return false;
+      // 9、10 没有二维码，表格转换当时仅支持目录和选区。
+      if (version <= 10 && (id === "qr.code" || (!menu && id === "table.convert"))) return false;
+      return menu
+        ? schema.supportsTool(id, "selection", "contextMenu")
+        : schema.supportsTool(id, "action", "popup");
+    };
+    const conflicts = toolEntryConflicts(tools, (id) => allowed(id, false), (id) => allowed(id, true));
+    if (conflicts.length) unsupportedFields(conflicts);
+    if (Object.hasOwn(tools, "popup")) {
+      // 结构校验必须看到原对象，否则危险自有键可能已被防御性合并丢弃。
+      const errors = globalThis.BrowserToolboxSettingsValidator?.popupErrors?.(tools.popup);
+      if (!errors || errors.length) unsupportedFields(["tools.popup"]);
+    }
+    if (!modern) return;
+    for (const [owner, name, path] of [
+      [tools, "pinnedIds", "tools.pinnedIds"],
+      [tools.contextMenu, "toolIds", "tools.contextMenu.toolIds"],
+      [tools, "actionToolIds", "tools.actionToolIds"],
+      [tools, "contextMenuToolIds", "tools.contextMenuToolIds"],
+    ]) {
+      if (owner && Object.hasOwn(owner, name) &&
+        (!Array.isArray(owner[name]) || new Set(owner[name]).size !== owner[name].length)) {
+        unsupportedFields([path]);
+      }
+    }
+  }
+
+  // 只改变可写标识集合。缺失、空数组和自定义布局都不在这里重建。
+  function migrate11To12(input) {
+    assertRawSettings(input, 11);
+    return { ...schema.clone(input), schemaVersion: 12 };
+  }
+
+  function isVersionOnlyUpgrade(raw, migrated) {
+    if (raw?.schemaVersion !== 11 || migrated?.schemaVersion !== 12) return false;
+    try {
+      assertRawSettings(raw, 11);
+    } catch {
+      return false;
+    }
+    return globalThis.BrowserToolboxValueUtils.equalValues({ ...raw, schemaVersion: 12 }, migrated);
+  }
+
   function normalizeToolIds(ids, defaults, max, source, surface) {
-    const registry = globalThis.BrowserToolboxToolRegistry;
-    const fallbackSources = new Map([
-      ["json.format", {
-        sources: ["action", "selection", "page", "command"],
-        surfaces: ["popup", "contextMenu"],
-      }],
-      ["config.convert", {
-        sources: ["action", "selection", "command"],
-        surfaces: ["popup", "contextMenu"],
-      }],
-      ["text.diff", {
-        sources: ["action", "selection", "command"],
-        surfaces: ["popup", "contextMenu"],
-      }],
-      ["codec.transform", {
-        sources: ["action", "selection", "command"],
-        surfaces: ["popup", "contextMenu"],
-      }],
-      ["time.convert", {
-        sources: ["action", "selection", "command"],
-        surfaces: ["popup", "contextMenu"],
-      }],
-      ["id.generate", { sources: ["action", "command"], surfaces: ["popup"] }],
-      ["password.generate", { sources: ["action", "command"], surfaces: ["popup"] }],
-      ["table.convert", { sources: ["action", "selection", "command"], surfaces: ["contextMenu"] }],
-      ["page.markdown", { sources: ["action", "selection", "page", "command"], surfaces: ["popup", "contextMenu"] }],
-    ]);
     if (!Array.isArray(ids)) return [...defaults];
     const result = [];
     const seen = new Set();
     for (const id of ids) {
-      const descriptor = registry?.get?.(id);
-      const fallback = fallbackSources.get(id);
-      const allowed = descriptor
-        ? descriptor.allowedSources.includes(source) && descriptor.surfaces?.[surface] === true
-        : fallback?.sources.includes(source) && fallback?.surfaces.includes(surface);
-      if (!allowed || seen.has(id)) continue;
+      if (!schema.supportsTool(id, source, surface) || seen.has(id)) continue;
       seen.add(id);
       result.push(id);
       if (result.length === max) break;
@@ -371,6 +437,12 @@
     next.tools = mergedTools && typeof mergedTools === "object" && !Array.isArray(mergedTools)
       ? mergedTools
       : schema.clone(defaults);
+    // 无 popup 时绝不补写；存在 popup 时保留原值（含损坏形态），由校验器或界面降级处理。
+    if (Object.hasOwn(source, "popup")) {
+      next.tools.popup = schema.clone(source.popup);
+    } else {
+      delete next.tools.popup;
+    }
     next.tools.enabled = typeof source.enabled === "boolean" ? source.enabled : defaults.enabled;
     next.tools.pinnedIds = normalizeToolIds(
       Array.isArray(source.pinnedIds) ? source.pinnedIds : legacyPinned,
@@ -525,6 +597,20 @@
     );
     const contextMenu = settings.tools?.contextMenu;
     collectObjectUnknownFields(contextMenu, TOOL_CONTEXT_MENU_KEYS, "tools.contextMenu", output);
+    if (settings.tools && Object.hasOwn(settings.tools, "popup")) {
+      const popup = settings.tools.popup;
+      collectObjectUnknownFields(popup, TOOL_POPUP_KEYS, "tools.popup", output);
+      if (isRecord(popup?.overrides)) {
+        for (const [blockId, overrideValue] of Object.entries(popup.overrides)) {
+          collectObjectUnknownFields(
+            overrideValue,
+            TOOL_POPUP_OVERRIDE_KEYS,
+            `tools.popup.overrides.${blockId}`,
+            output,
+          );
+        }
+      }
+    }
     collectObjectUnknownFields(
       settings.tools?.smartSelection,
       TOOL_SMART_SELECTION_KEYS,
@@ -600,6 +686,7 @@
 
   // 工作区独立保存在本机。只在导入文件时排除这个顶层键，常规迁移仍能读取存量配置。
   function prepareImportedSettings(settings, current = {}) {
+    assertRawSettings(settings, Object.hasOwn(settings, "schemaVersion") ? settings.schemaVersion : 0);
     const next = { ...settings };
     if (Object.hasOwn(current, WORKSPACE_KEY)) next[WORKSPACE_KEY] = current[WORKSPACE_KEY];
     else delete next[WORKSPACE_KEY];
@@ -689,6 +776,13 @@
       return { ok: false, code: "unsupported-keyboard-format" };
     }
     const report = collectExportUnknownFields(payload);
+    let settings;
+    try {
+      settings = prepareImportedSettings(payload.settings);
+    } catch (failure) {
+      if (failure.code !== "UNSUPPORTED_CONFIGURATION_FIELDS") throw failure;
+      return { ok: false, code: "invalid-settings", ...report };
+    }
     const keyboardSettings = payload.keyboardSettings
       ? Object.fromEntries(
         KEYBOARD_EXPORT_FIELDS.filter((key) => Object.hasOwn(payload.keyboardSettings.values, key))
@@ -704,7 +798,7 @@
       ok: true,
       format: payload.format,
       formatVersion,
-      settings: prepareImportedSettings(payload.settings),
+      settings,
       ...report,
       keyboardSettings,
     };
@@ -715,10 +809,13 @@
    * @param {Object} input 旧设置。
    * @returns {Object} 当前 schema 设置。
    */
-  function migrate(input) {
+  function migrate(input = {}) {
     // 先保留旧版本原始字段，避免默认配置提前补齐后遮蔽 gestureBindings 等迁移入口。
-    let current = schema.clone(input || {});
-    let version = Number.isInteger(current.schemaVersion) ? current.schemaVersion : 0;
+    let version = input && Object.hasOwn(input, "schemaVersion") ? input.schemaVersion : 0;
+    assertRawSettings(input, version);
+    let current = schema.clone(input);
+    if (version > schema.CURRENT_SCHEMA_VERSION) return current;
+    const modern = version >= 9;
     while (version < schema.CURRENT_SCHEMA_VERSION) {
       if (version === 0) current = migrate0To1(current);
       else if (version === 1) current = migrate1To2(current);
@@ -731,16 +828,32 @@
       else if (version === 8) current = migrate8To9(current);
       else if (version === 9) current = migrate9To10(current);
       else if (version === 10) current = migrate10To11(current);
+      else if (version === 11) current = migrate11To12(current);
       else throw new Error(`Unsupported settings schema: ${version}`);
       version = current.schemaVersion;
     }
-    // 主题字段属于新增外观预设；迁移旧版本或同版本备份时补齐默认值，不触发额外版本号升级。
-    if (!isRecord(current.general)) current.general = {};
-    if (current.general.theme == null) {
-      current.general.theme = schema.DEFAULT_SETTINGS.general.theme;
+    // 现代档保留显式非法类型交给校验器拒绝，只有早期格式需要过滤、去重和补值。
+    if (modern) {
+      const tools = current.tools;
+      if (isRecord(tools)) {
+        if (Object.hasOwn(tools, "actionToolIds")) {
+          if (!Object.hasOwn(tools, "pinnedIds")) tools.pinnedIds = tools.actionToolIds;
+          delete tools.actionToolIds;
+        }
+        if (Object.hasOwn(tools, "contextMenuToolIds")) {
+          if (!Object.hasOwn(tools, "contextMenu")) tools.contextMenu = {};
+          if (isRecord(tools.contextMenu) && !Object.hasOwn(tools.contextMenu, "toolIds")) {
+            tools.contextMenu.toolIds = tools.contextMenuToolIds;
+          }
+          delete tools.contextMenuToolIds;
+        }
+      }
+    } else {
+      normalizeToolSettings(current, current.tools);
     }
-    normalizeToolSettings(current, current.tools);
-    return migrateCommandNamespaces(current);
+    const result = migrateCommandNamespaces(current);
+    if (schema.omitsPinnedIds(input)) delete result.tools.pinnedIds;
+    return result;
   }
 
   /**
@@ -751,36 +864,85 @@
   function migrateExportPayload(payload) {
     const parsed = parseExportPayload(payload);
     if (!parsed || !parsed.ok) return parsed;
+    if (parsed.settings.schemaVersion > schema.CURRENT_SCHEMA_VERSION) {
+      return { ok: false, code: "invalid-settings" };
+    }
     return { ...parsed, settings: migrate(parsed.settings) };
   }
 
-  globalThis.BrowserToolboxSettingsMigrations = Object.freeze({
-    COMMAND_PREFIX,
-    LEGACY_COMMAND_PREFIX,
-    EXPORT_FORMAT,
-    LEGACY_EXPORT_FORMAT,
-    CURRENT_EXPORT_FORMAT_VERSION,
-    EXPORT_FORMATS,
-    KEYBOARD_EXPORT_FIELDS,
-    migrate0To1,
-    migrate1To2,
-    migrate2To3,
-    migrate3To4,
-    migrate4To5,
-    migrate5To6,
-    migrate6To7,
-    migrate7To8,
-    migrate8To9,
-    migrate9To10,
-    normalizeToolSettings,
-    migrateCommandName,
-    migrateCommandNamespaces,
-    collectSettingsUnknownFields,
-    collectExportUnknownFields,
-    prepareImportedSettings,
-    migrate,
-    createExportPayload,
-    parseExportPayload,
-    migrateExportPayload,
-  });
+    return Object.freeze({
+      COMMAND_PREFIX,
+      LEGACY_COMMAND_PREFIX,
+      EXPORT_FORMAT,
+      LEGACY_EXPORT_FORMAT,
+      CURRENT_EXPORT_FORMAT_VERSION,
+      EXPORT_FORMATS,
+      KEYBOARD_EXPORT_FIELDS,
+      migrate0To1,
+      migrate1To2,
+      migrate2To3,
+      migrate3To4,
+      migrate4To5,
+      migrate5To6,
+      migrate6To7,
+      migrate7To8,
+      migrate8To9,
+      migrate9To10,
+      migrate10To11,
+      migrate11To12,
+      toolEntryConflicts,
+      isVersionOnlyUpgrade,
+      normalizeToolSettings,
+      migrateCommandName,
+      migrateCommandNamespaces,
+      collectSettingsUnknownFields,
+      collectExportUnknownFields,
+      prepareImportedSettings,
+      migrate,
+      createExportPayload,
+      parseExportPayload,
+      migrateExportPayload,
+    });
+  }
+
+  function ensureMigrations() {
+    migrationsInstance ||= initializeMigrations();
+    return migrationsInstance;
+  }
+
+  globalThis.BrowserToolboxSettingsMigrations = isContentWebPage
+    ? Object.freeze({
+      get COMMAND_PREFIX() { return ensureMigrations().COMMAND_PREFIX; },
+      get LEGACY_COMMAND_PREFIX() { return ensureMigrations().LEGACY_COMMAND_PREFIX; },
+      get EXPORT_FORMAT() { return ensureMigrations().EXPORT_FORMAT; },
+      get LEGACY_EXPORT_FORMAT() { return ensureMigrations().LEGACY_EXPORT_FORMAT; },
+      get CURRENT_EXPORT_FORMAT_VERSION() { return ensureMigrations().CURRENT_EXPORT_FORMAT_VERSION; },
+      get EXPORT_FORMATS() { return ensureMigrations().EXPORT_FORMATS; },
+      get KEYBOARD_EXPORT_FIELDS() { return ensureMigrations().KEYBOARD_EXPORT_FIELDS; },
+      migrate0To1: (input) => ensureMigrations().migrate0To1(input),
+      migrate1To2: (input) => ensureMigrations().migrate1To2(input),
+      migrate2To3: (input) => ensureMigrations().migrate2To3(input),
+      migrate3To4: (input) => ensureMigrations().migrate3To4(input),
+      migrate4To5: (input) => ensureMigrations().migrate4To5(input),
+      migrate5To6: (input) => ensureMigrations().migrate5To6(input),
+      migrate6To7: (input) => ensureMigrations().migrate6To7(input),
+      migrate7To8: (input) => ensureMigrations().migrate7To8(input),
+      migrate8To9: (input) => ensureMigrations().migrate8To9(input),
+      migrate9To10: (input) => ensureMigrations().migrate9To10(input),
+      migrate10To11: (input) => ensureMigrations().migrate10To11(input),
+      migrate11To12: (input) => ensureMigrations().migrate11To12(input),
+      toolEntryConflicts: (...args) => ensureMigrations().toolEntryConflicts(...args),
+      isVersionOnlyUpgrade: (raw, migrated) => ensureMigrations().isVersionOnlyUpgrade(raw, migrated),
+      normalizeToolSettings: (next, inputTools) => ensureMigrations().normalizeToolSettings(next, inputTools),
+      migrateCommandName: (commandName) => ensureMigrations().migrateCommandName(commandName),
+      migrateCommandNamespaces: (input) => ensureMigrations().migrateCommandNamespaces(input),
+      collectSettingsUnknownFields: (settings) => ensureMigrations().collectSettingsUnknownFields(settings),
+      collectExportUnknownFields: (payload) => ensureMigrations().collectExportUnknownFields(payload),
+      prepareImportedSettings: (settings, current) => ensureMigrations().prepareImportedSettings(settings, current),
+      migrate: (input) => ensureMigrations().migrate(input),
+      createExportPayload: (settings, options) => ensureMigrations().createExportPayload(settings, options),
+      parseExportPayload: (payload) => ensureMigrations().parseExportPayload(payload),
+      migrateExportPayload: (payload) => ensureMigrations().migrateExportPayload(payload),
+    })
+    : ensureMigrations();
 })();

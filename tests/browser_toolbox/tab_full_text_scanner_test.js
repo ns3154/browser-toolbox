@@ -587,6 +587,86 @@ Deno.test("命中后来源变为受保护或祖先裁剪时不可定位和摘录
   }
 });
 
+Deno.test("稳定定位只核对一次原文，核对后失效的范围不触发滚动", async () => {
+  const dom = fixture("<p>定位目标</p>");
+  const run = harness(dom);
+  try {
+    await run.start("目标");
+    const hitId = run.chunks()[0].hitIds[0];
+    const range = dom.window.Range.prototype;
+    const original = range.toString;
+    let reads = 0;
+    range.toString = function () {
+      reads++;
+      return original.call(this);
+    };
+    assert((await run.request("locate", { hitId })).ok, "稳定命中必须可以定位");
+    equal(reads, 1, "不应为同一锚点重复核验原文");
+
+    let measured = false;
+    range.getClientRects = () => {
+      measured = true;
+      return [];
+    };
+    range.toString = function () {
+      const text = original.call(this);
+      // 模拟核验即将结束时网页改写段落，旧原文匹配也不能继续使用旧位置。
+      dom.window.document.querySelector("p").textContent = "已变更";
+      return text;
+    };
+    const stale = await run.request("locate", { hitId });
+    assert(!stale.ok && stale.code === "SOURCE_CHANGED", "段落变化必须使定位失效");
+    assert(!measured, "不得测量或滚动已失效的命中范围");
+  } finally {
+    run.close();
+  }
+});
+
+Deno.test("定位复用本次祖先样式，滚动后重测矩形，下次定位重新识别裁剪", async () => {
+  const dom = fixture('<div style="overflow-y: auto"><p>定位目标</p></div>');
+  const { window } = dom;
+  const panel = window.document.querySelector("div");
+  const run = harness(dom);
+  try {
+    let top = 120;
+    let scrolls = 0;
+    panel.getBoundingClientRect = () => ({
+      left: 0,
+      right: 100,
+      top: 0,
+      bottom: 80,
+      width: 100,
+      height: 80,
+    });
+    panel.scrollBy = (delta) => {
+      scrolls++;
+      top -= delta.top;
+    };
+    window.Range.prototype.getClientRects = () => [
+      { left: 20, right: 80, top, bottom: top + 10, width: 60, height: 10 },
+    ];
+    await run.start("目标");
+    const hitId = run.chunks()[0].hitIds[0];
+    const read = window.getComputedStyle.bind(window);
+    let reads = 0;
+    window.getComputedStyle = (element) => {
+      if (element === panel) reads++;
+      return read(element);
+    };
+    assert((await run.request("locate", { hitId })).ok, "滚动容器内的命中应该可达");
+    equal(reads, 1, "这次定位和滚动只应取一次同一祖先的样式");
+    equal(scrolls, 1, "没有按命中所在容器滚动");
+    equal(top, 40, "滚动后命中没有进入容器可见区域");
+    top = 120;
+    panel.style.overflowY = "hidden";
+    const clipped = await run.request("locate", { hitId });
+    assert(!clipped.ok, "更换裁剪样式后不得沿用上次定位的滚动权限");
+    equal(scrolls, 1, "不能继续滚动已禁止滚动的祖先");
+  } finally {
+    run.close();
+  }
+});
+
 Deno.test("512 层合成嵌套仍在原节点与时间预算内扫描", async () => {
   const dom = fixture("<main id='root'></main>");
   let current = dom.window.document.querySelector("#root");

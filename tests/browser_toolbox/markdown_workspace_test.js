@@ -68,7 +68,9 @@ async function withWorkspace(run) {
       postMessage(payload) {
         this.payload = payload;
       }
-      terminate() {}
+      terminate() {
+        this.terminated = true;
+      }
       finish(result) {
         this.onmessage({ data: { type: "result", generation: this.payload.generation, result } });
       }
@@ -408,11 +410,40 @@ Deno.test("单页来源失效会取消仍在运行的转换", async () => {
     h.snapshot(0);
     await waitFor(() => h.workers.length === 1);
     h.emit({ type: "FAILED", itemId: 0, generation: 1, code: "JOB_EXPIRED", retryable: true });
+    assert.equal(h.workers[0].terminated, true);
+    assert.equal(h.messages.some((message) => message.type === "ACK"), false);
     h.workers[0].finish(h.result("已失效的结果"));
     await settle();
     assert.equal(h.document.querySelector("#markdown-source").value, "");
     assert.equal(h.document.querySelector("#markdown-download").disabled, true);
     assert.equal(h.document.querySelector("#tool-status").textContent, "toolMarkdownSourceChanged");
+  });
+});
+
+Deno.test("单页转换开始前失效不再使用旧快照", async () => {
+  await withWorkspace(async (h) => {
+    h.ready(1);
+    h.snapshot(0);
+    h.emit({ type: "FAILED", itemId: 0, generation: 1, code: "JOB_EXPIRED", retryable: true });
+    await settle();
+    assert.equal(h.workers.length, 0);
+    assert.equal(h.messages.some((message) => message.type === "ACK"), false);
+    assert.equal(h.document.querySelector("#tool-status").textContent, "toolMarkdownSourceChanged");
+  });
+});
+
+Deno.test("单页转换完成才确认一次，错误代次不能中断当前转换", async () => {
+  await withWorkspace(async (h) => {
+    const acknowledgements = () => h.messages.filter((message) => message.type === "ACK");
+    h.ready(1);
+    h.snapshot(0);
+    await waitFor(() => h.workers.length === 1);
+    assert.equal(acknowledgements().length, 0);
+    h.emit({ type: "FAILED", itemId: 0, generation: 2, code: "JOB_EXPIRED" });
+    h.workers[0].finish(h.result("有效正文"));
+    await settle();
+    assert.deepEqual(acknowledgements(), [{ type: "ACK", jobId: "job", itemId: 0, generation: 1 }]);
+    assert.equal(h.document.querySelector("#markdown-source").value, "有效正文");
   });
 });
 

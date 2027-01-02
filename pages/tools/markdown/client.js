@@ -18,6 +18,7 @@ export function createMarkdownClient(
   const generations = new Map();
   const queue = [];
   const requests = new Map();
+  const retries = new Set();
 
   function send(message) {
     if (!disposed && port) port.postMessage(message);
@@ -33,31 +34,49 @@ export function createMarkdownClient(
 
   async function receive(message) {
     if (disposed || !message || typeof message !== "object") return;
+    // 未绑定任务时只能接收握手或失败，迟到的无来源错误不能中断已领取的任务。
+    if (!jobId && message.type !== "READY") {
+      if (message.type === "FAILED" && message.itemId == null) {
+        dispose();
+        onFailure({ code: message.code || "NO_JOB", retryable: false });
+      }
+      return;
+    }
+    if (message.jobId != null && jobId && message.jobId !== jobId) return;
     if (
       message.type === "READY" && !jobId && typeof message.jobId === "string" &&
       Array.isArray(message.items)
     ) {
-      jobId = message.jobId;
+      const items = [];
       for (const item of message.items) {
         if (
-          !Number.isInteger(item.itemId) || !Number.isInteger(item.generation) ||
+          !Number.isInteger(item?.itemId) || !Number.isInteger(item.generation) ||
           generations.has(item.itemId)
         ) continue;
         generations.set(item.itemId, item.generation);
         queue.push(item.itemId);
+        items.push(item);
       }
+      if (!message.jobId || !items.length) {
+        dispose();
+        onFailure({ code: "NO_JOB", retryable: false });
+        return;
+      }
+      jobId = message.jobId;
       onReady({
         mode: message.mode,
         scope: message.scope,
         total: message.total,
-        items: message.items,
+        items,
       });
       next();
     } else if (
       message.type === "SNAPSHOT" && message.jobId === jobId &&
-      active?.itemId === message.itemId && active.generation === message.generation
+      active && active.itemId === message.itemId && active.generation === message.generation
     ) {
+      if (active.receiving) return;
       const claimed = active;
+      claimed.receiving = true;
       try {
         await onSnapshot({
           itemId: message.itemId,
@@ -82,8 +101,13 @@ export function createMarkdownClient(
       active = null;
       next();
     } else if (message.type === "FAILED") {
-      if (message.itemId != null && generations.get(message.itemId) !== message.generation) return;
+      if (
+        !generations.has(message.itemId) || generations.get(message.itemId) !== message.generation
+      ) return;
       const queued = queue.indexOf(message.itemId);
+      // 允许队列中的来源提前过期，也允许后台拒绝重试。已完成的来源不再处理旧错误。
+      if (queued < 0 && active?.itemId !== message.itemId && !retries.has(message.itemId)) return;
+      retries.delete(message.itemId);
       if (queued >= 0) queue.splice(queued, 1);
       onFailure({
         itemId: message.itemId,
@@ -91,15 +115,16 @@ export function createMarkdownClient(
         code: message.code,
         retryable: message.retryable === true,
       });
-      if (active?.itemId === message.itemId && active.generation === message.generation) {
+      if (active && active.itemId === message.itemId && active.generation === message.generation) {
         active = null;
         next();
       }
     } else if (message.type === "ITEM_READY") {
       if (
-        !generations.has(message.itemId) || !Number.isInteger(message.generation) ||
-        message.generation <= generations.get(message.itemId)
+        !retries.has(message.itemId) || !Number.isInteger(message.generation) ||
+        message.generation !== generations.get(message.itemId) + 1
       ) return;
+      retries.delete(message.itemId);
       generations.set(message.itemId, message.generation);
       const queued = queue.indexOf(message.itemId);
       if (queued >= 0) queue.splice(queued, 1);
@@ -144,6 +169,7 @@ export function createMarkdownClient(
       request.reject(Object.assign(new Error("CANCELLED"), { code: "CANCELLED" }));
     }
     requests.clear();
+    retries.clear();
     port?.disconnect();
     port = null;
     jobId = null;
@@ -174,7 +200,11 @@ export function createMarkdownClient(
       dispose();
     },
     retry(itemId) {
-      if (jobId && generations.has(itemId)) {
+      if (
+        jobId && generations.has(itemId) && active?.itemId !== itemId &&
+        !queue.includes(itemId) && !retries.has(itemId)
+      ) {
+        retries.add(itemId);
         send({ type: "RETRY", jobId, itemId, generation: generations.get(itemId) });
       }
     },

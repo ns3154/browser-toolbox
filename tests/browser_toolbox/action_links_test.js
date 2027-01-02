@@ -34,7 +34,30 @@ async function fixture(
     popupUrl = "https://popup.invalid/", savedPreferences = {},
     extensionScheme = "chrome-extension" } = {},
 ) {
-  const html = await Deno.readTextFile("pages/action.html");
+  // action_links 作为兼容模块独立测试，使用其所需的最小结构而不耦合新版弹窗外壳。
+  const html = `<!DOCTYPE html><html><body>
+    <section id="browser-toolbox-universal">
+      <div class="browser-toolbox-current-page-row">
+        <span id="browser-toolbox-current-page-badge" hidden></span>
+        <p id="browser-toolbox-current-page-title"></p>
+      </div>
+      <div class="browser-toolbox-format-row">
+        <button type="button" data-link-format="url" aria-pressed="false" disabled></button>
+        <button type="button" data-link-format="title" aria-pressed="false" disabled></button>
+        <button type="button" data-link-format="markdown" aria-pressed="true" disabled></button>
+      </div>
+      <div class="browser-toolbox-copy-row">
+        <button id="browser-toolbox-copy-page" type="button" disabled></button>
+        <button id="browser-toolbox-preview-link" type="button" disabled></button>
+      </div>
+      <button id="browser-toolbox-open-tab-management" type="button">
+        <svg aria-hidden="true"></svg>
+        <span id="browser-toolbox-tab-count"></span>
+      </button>
+      <button id="browser-toolbox-reset-link-preferences" type="button" hidden disabled></button>
+      <p id="browser-toolbox-link-status" hidden></p>
+    </section>
+  </body></html>`;
   const dom = new JSDOM(html, { url: popupUrl, pretendToBeVisual: true });
   const doc = dom.window.document;
   const tab = {

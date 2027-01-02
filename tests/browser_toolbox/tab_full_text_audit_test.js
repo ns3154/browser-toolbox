@@ -18,8 +18,8 @@ Deno.test("命令面板的固定本地模板仅允许一个指定调用点", () 
 });
 
 Deno.test("既有静态帮助链接不允许变形或附带额外请求", () => {
-  const file = "pages/action.html";
-  const line = '<p><a href="https://github.com/ns3154/browser-toolbox/blob/main/docs/permissions.md"';
+  const file = "pages/popup_renderer.js";
+  const line = 'link.href = "https://github.com/ns3154/browser-toolbox/blob/main/docs/permissions.md";';
   assert.equal(auditNetworkLines(file, line).findings.length, 0);
   assert.ok(auditNetworkLines("pages/tab_list.html", line).findings.length);
   assert.ok(auditNetworkLines(file, line.replace("ns3154/browser-toolbox", "other/repo")).findings.length);

@@ -7,7 +7,7 @@ const byId = (id) => document.getElementById(id);
 
 // spanning 无痕后台无法枚举无痕扩展页；只向原生文档定向探测回应自己的身份。
 const isTopLevelToolPage = globalThis.location?.href.split(/[?#]/)[0] ===
-  chrome.runtime.getURL("pages/tools/index.html") && window.top === window;
+  chrome.runtime.getURL("pages/tools/index.html") && globalThis.window.top === globalThis.window;
 if (isTopLevelToolPage) chrome.runtime.onMessage?.addListener((request, sender, respond) => {
   if (request?.name !== "BrowserToolboxProbeUiDocument" || sender?.id !== chrome.runtime.id ||
     chrome.extension?.inIncognitoContext !== true || document.prerendering ||
@@ -36,7 +36,7 @@ function acknowledgeInput(params) {
     .catch(() => false);
 }
 
-function mountCodec(descriptor, implementation, params, { root = document, initialInput, signal } = {}) {
+function mountCodec(descriptor, implementation, params, { root = document, initialInput, signal, consume } = {}) {
   const byId = (id) => root === document ? document.getElementById(id) : root.querySelector(`#${id}`);
   const header = byId("tool-title");
   header.textContent = message(descriptor.titleKey);
@@ -618,6 +618,8 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
     if (textType) {
       try {
         const decoded = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+        // 识别二进制数据时必须检查制表与换行之外的控制字符。
+        // deno-lint-ignore no-control-regex
         if (!/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(decoded)) text = decoded;
       } catch (_) {
         // 无法确认为 UTF-8 文本时保留原始字节，不交给文本转换。
@@ -687,7 +689,7 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
       };
       let consumed;
       try {
-        consumed = await consumeInput(params, descriptor.id);
+        consumed = await (consume ? consume() : consumeInput(params, descriptor.id));
       } catch (error) {
         if (keepLocalInput() || fileRead.pending) return;
         throw error;
@@ -712,8 +714,11 @@ function mountCodec(descriptor, implementation, params, { root = document, initi
     if (state.fileError) return;
     if (tokenInvalid) setStatus(message("toolTokenInvalid"));
     const notice = params.get("notice");
-    if (notice === "empty-selection") setStatus(message("toolEmptySelection"));
-    if (notice === "selection-too-large") setStatus(message("toolSelectionTooLarge"));
+    if (notice) {
+      const { selectionNoticeKey } = await import("./studio/shared/handoff/index.js");
+      const key = selectionNoticeKey(notice);
+      if (key && !signal?.aborted && revision === state.inputRevision) setStatus(message(key));
+    }
   }
 
   return setup();
@@ -794,7 +799,7 @@ function loadSelectionStyle(session, file) {
 export async function mountSelectionWorkbench({ toolId, input, isCurrent } = {}) {
   const ownPage = globalThis.location?.href.split(/[?#]/)[0] ===
     chrome.runtime.getURL("pages/smart_selection_page.html");
-  if (!ownPage || window.top === window || chrome.extension?.inIncognitoContext !== true ||
+  if (!ownPage || globalThis.window.top === globalThis.window || chrome.extension?.inIncognitoContext !== true ||
     globalThis.BrowserToolboxUIAuthorization?.session?.component !== "smartSelection" ||
     typeof isCurrent !== "function" || typeof input !== "string" || !input ||
     input.length > 64 * 1024 || new TextEncoder().encode(input).byteLength > 64 * 1024 ||
@@ -866,32 +871,80 @@ export async function mountSelectionWorkbench({ toolId, input, isCurrent } = {})
   }
 }
 
+function clearInputToken() {
+  const url = new URL(document.location.href);
+  url.searchParams.delete("inputToken");
+  try {
+    document.defaultView.history.replaceState(null, "", url.href);
+  } catch (error) {
+    // 不透明来源可能拒绝更改历史。票据已经失效，此时不能用重载丢掉用户输入。
+    if (error.name !== "SecurityError") throw error;
+  }
+}
+
 async function init() {
   await globalThis.BrowserToolboxI18n.applyStoredLocale(document);
   await globalThis.BrowserToolboxTheme.applyStoredTheme(document);
   globalThis.BrowserToolboxTheme.watchTheme(document);
   const params = new URLSearchParams(location.search);
-  const descriptor = registry.get(params.get("tool")) || registry.get(registry.TOOL_IDS[0]);
-  const implementation = globalThis.BrowserToolboxToolLoader.load(descriptor.id);
-  if (descriptor.id === "codec.transform") {
-    await mountCodec(descriptor, implementation, params);
-  } else {
-    const { mountWorkbench } = await import("./workbench.js");
-    await mountWorkbench(
-      descriptor,
-      implementation,
-      params,
-      () => consumeInput(params, descriptor.id),
-      () => acknowledgeInput(params),
-    );
+  const api = await import("./studio/shared/handoff/index.js");
+  const route = api.validateLaunch(params);
+  const token = params.has("inputToken");
+  let claimed = false;
+  const consume = () => {
+    claimed = true;
+    return consumeInput(params, params.get("tool"));
+  };
+  const acknowledge = () => acknowledgeInput(params);
+  try {
+    if (!route.ok || !registry.isActive(route.toolId) ||
+      token && !params.get("inputToken")) {
+      if (token) await consume().catch(() => null);
+      throw new Error(message(token ? "toolTokenInvalid" : api.handoffMessageKey(route.code)));
+    }
+    const descriptor = registry.get(route.toolId);
+    const implementation = globalThis.BrowserToolboxToolLoader.load(descriptor.id);
+    if (implementation.studio || ["json.format", "page.markdown"].includes(descriptor.id)) {
+      const { createHost } = await import("./studio/shared/host.js");
+      const host = createHost(api);
+      const clean = new URLSearchParams(params);
+      clean.delete("inputToken");
+      await host.open(descriptor.id, false, { params: implementation.studio ? clean : params, consume, acknowledge, token });
+    } else {
+      if (descriptor.id === "codec.transform") await mountCodec(descriptor, implementation, params, { consume });
+      else {
+        const { mountWorkbench } = await import("./workbench.js");
+        await mountWorkbench(descriptor, implementation, params, consume, acknowledge);
+      }
+      const link = document.querySelector(".workbench-breadcrumb a[href]");
+      link?.addEventListener("click", async (event) => {
+        if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const { directory, openSeparate } = await import("./studio/shared/directory.js");
+        try {
+          const id = await directory({ status: (text) => byId("tool-status").textContent = text });
+          if (id) openSeparate(id);
+        } catch {
+          byId("tool-status").textContent = message("studioSharedUnavailable");
+        }
+      });
+    }
+  } finally {
+    // 旧双侧对比的回执校验完整地址。回执完成或领取失败后清除票据，不产生新历史项。
+    if (token) {
+      if (!claimed) await consume().catch(() => null);
+      clearInputToken();
+      params.delete("inputToken");
+    }
   }
   document.body.dataset.toolReady = "true";
 }
 
 if (isTopLevelToolPage) document.addEventListener("DOMContentLoaded", () =>
   init().catch((error) => {
-    const status = byId("tool-status");
-    status.textContent = error.message;
+    const status = byId("tool-status") ?? document.createElement("p");
+    if (!status.isConnected) document.body.prepend(status);
+    status.textContent = error.code ? message("studioSharedUnavailable") : error.message;
     const placeholder = document.querySelector("main[data-tool-page][inert]");
     if (placeholder) {
       // 初始语言或主题失败时，仍要让键盘和辅助技术能读到错误并重试。
@@ -904,5 +957,4 @@ if (isTopLevelToolPage) document.addEventListener("DOMContentLoaded", () =>
       placeholder.before(status, retry);
       placeholder.hidden = true;
     }
-    console.error(error);
   }));

@@ -12,7 +12,7 @@ context("Settings migrations", () => {
       schemaVersion: 0,
       gestureBindings: [{ pattern: ["R"], commandName: "OpenKeyMouse.newWindow" }],
     });
-    assert.equal(11, migrated.schemaVersion);
+    assert.equal(12, migrated.schemaVersion);
     assert.equal(["R"], migrated.mouse.bindings[0].pattern);
     assert.equal("BrowserToolbox.newWindow", migrated.mouse.bindings[0].commandName);
     assert.isFalse(migrated.privacy.telemetry);
@@ -51,7 +51,7 @@ context("Settings migrations", () => {
       "BrowserToolbox.openLinkForeground",
       migrated.superDrag.bindings[0].commandName,
     );
-    assert.equal(11, migrated.schemaVersion);
+    assert.equal(12, migrated.schemaVersion);
     assert.equal("regex", migrated.siteRules[0].matchType);
     assert.isTrue(migrated.siteRules[0].enabled);
     assert.equal("browser-toolbox-settings", BrowserToolboxSettingsMigrations.EXPORT_FORMAT);
@@ -98,7 +98,7 @@ context("Settings migrations", () => {
         },
       }],
     });
-    assert.equal(11, migrated.schemaVersion);
+    assert.equal(12, migrated.schemaVersion);
     assert.equal({
       preset: "editor",
       mouse: { enabled: false, activationDistancePx: 24 },
@@ -110,7 +110,7 @@ context("Settings migrations", () => {
       schemaVersion: 7,
       browserStartup: { enabled: true, url: "https://example.com" },
     });
-    assert.equal(11, migrated.schemaVersion);
+    assert.equal(12, migrated.schemaVersion);
     assert.equal(
       { enabled: true, url: "https://example.com", newTabEnabled: false },
       migrated.browserStartup,
@@ -129,7 +129,7 @@ context("Settings migrations", () => {
         newTabEnabled: true,
       },
     });
-    assert.equal(11, migrated.schemaVersion);
+    assert.equal(12, migrated.schemaVersion);
     assert.equal(true, migrated.browserStartup.newTabEnabled);
   });
 
@@ -144,7 +144,7 @@ context("Settings migrations", () => {
     });
     const parsed = migrations.migrateExportPayload(payload);
     assert.isTrue(parsed.ok);
-    assert.equal(11, parsed.settings.schemaVersion);
+    assert.equal(12, parsed.settings.schemaVersion);
     assert.equal("BrowserToolbox.newWindow", parsed.settings.mouse.bindings[0].commandName);
     assert.equal([], payload.localAssets);
 

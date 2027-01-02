@@ -364,31 +364,50 @@ try {
         BrowserToolboxI18n.message("saved") &&
       !document.querySelector("#settings-error").textContent.trim() &&
       document.querySelector("#language")?.value === "zh_CN" &&
-      [...document.querySelectorAll("#browser-tool-directory .browser-toolbox-tool-directory-item")]
-          .find((item) => item.querySelector("code")?.textContent === "page.markdown")
-          ?.querySelector("strong")?.textContent.trim() === "网页转 Markdown", {
+      (() => {
+        // 公开目录将标题放在 .bt-catalog-open 内，读取时排除附加徽标文本；旧结构回退到 strong。
+        const item = [...document.querySelectorAll("#browser-tool-directory .browser-toolbox-tool-directory-item")]
+          .find((entry) => entry.querySelector('a[href*="tool=page.markdown"]'));
+        const link = item?.querySelector(".bt-catalog-open");
+        if (!link) return item?.querySelector("strong")?.textContent.trim();
+        const copy = link.cloneNode(true);
+        copy.querySelectorAll(".bt-catalog-tag").forEach((tag) => tag.remove());
+        return copy.textContent.trim();
+      })() === "网页转 Markdown", {
       timeout: 10000,
     });
   }
   console.log("中文设置已就绪，打开目录。");
-  await settings.goto(`${base}/pages/mouse_options.html#toolsOverview`, { waitUntil: "load" });
+  await settings.goto(`${base}/pages/mouse_options.html?toolsTab=tools#toolsOverview`, { waitUntil: "load" });
+  await settings.waitForSelector('[data-tools-tabpanel="tools"]:not([hidden])');
   await settings.waitForFunction(
-    () =>
-      [...document.querySelectorAll("#browser-tool-directory .browser-toolbox-tool-directory-item")]
-        .find((item) => item.querySelector("code")?.textContent === "page.markdown")
-        ?.querySelector("strong")?.textContent.trim() === "网页转 Markdown",
+    () => {
+      const item = [...document.querySelectorAll("#browser-tool-directory .browser-toolbox-tool-directory-item")]
+        .find((entry) => entry.querySelector('a[href*="tool=page.markdown"]'));
+      const link = item?.querySelector(".bt-catalog-open");
+      if (!link) return item?.querySelector("strong")?.textContent.trim() === "网页转 Markdown";
+      const copy = link.cloneNode(true);
+      copy.querySelectorAll(".bt-catalog-tag").forEach((tag) => tag.remove());
+      return copy.textContent.trim() === "网页转 Markdown";
+    },
     { timeout: 10000 },
   );
   const catalog = await settings.$$("#browser-tool-directory .browser-toolbox-tool-directory-item");
   let card;
   for (const item of catalog) {
-    if (await item.$eval("code", (node) => node.textContent) === "page.markdown") {
+    if (await item.$('a[href*="tool=page.markdown"]')) {
       card = item;
       break;
     }
   }
   assert(card, "全部工具目录缺少网页转 Markdown");
-  const title = await card.$eval("strong", (node) => node.textContent.trim());
+  const title = await card.evaluate((item) => {
+    const link = item.querySelector(".bt-catalog-open");
+    if (!link) return item.querySelector("strong")?.textContent.trim();
+    const copy = link.cloneNode(true);
+    copy.querySelectorAll(".bt-catalog-tag").forEach((tag) => tag.remove());
+    return copy.textContent.trim();
+  });
   assert(title === "网页转 Markdown", `工具目录名称不正确：${title}`);
   const beforeBlank = new Set(browser.targets());
   await settings.bringToFront();

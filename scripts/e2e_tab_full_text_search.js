@@ -558,16 +558,10 @@ async function clickNativePopup(
   try {
     await waitFor(
       async () =>
-        await evaluate(`Boolean(document.querySelector(${JSON.stringify(selector)}) &&
-      ["#browser-toolbox-tools", "#browser-toolbox-session-controls"].every((name) =>
-        getComputedStyle(document.querySelector(name)).display !== "none") &&
-      (${JSON.stringify(extensionSource)} ?
-        (getComputedStyle(document.querySelector("#not-enabled-error")).display !== "none" ||
-          ["#browser-toolbox-controls", "#browser-toolbox-enhancement-summary"].every((name) =>
-            getComputedStyle(document.querySelector(name)).display !== "none")) :
-        ["#browser-toolbox-controls", "#browser-toolbox-enhancement-summary"].every((name) =>
-          getComputedStyle(document.querySelector(name)).display !== "none")) &&
-      document.querySelectorAll("#browser-toolbox-tool-buttons [data-tool-id]").length > 0)`),
+        await evaluate(`Boolean(document.querySelector(".bt-popup-surface") &&
+      document.querySelector(${JSON.stringify(selector)}) &&
+      document.querySelector(".bt-popup-header") &&
+      document.querySelector(".bt-popup-footer"))`),
       "原生弹窗内容未就绪",
     );
     const sourceId = await tabId(sourcePage);
@@ -612,7 +606,7 @@ async function clickNativePopup(
     }), b = target.getBoundingClientRect();
       const x = b.x + b.width / 2, y = b.y + b.height / 2;
       const vv = window.visualViewport, style = getComputedStyle(target);
-      return { x, y, left:b.left, right:b.right, top:b.top, bottom:b.bottom,
+      return { id: target.id, x, y, left:b.left, right:b.right, top:b.top, bottom:b.bottom,
         width:b.width, height:b.height, vw:document.documentElement.clientWidth,
         vh:document.documentElement.clientHeight, innerWidth, innerHeight,
         visualWidth:vv?.width ?? innerWidth, visualHeight:vv?.height ?? innerHeight,
@@ -685,7 +679,7 @@ async function clickNativePopup(
           });
           lastHit = await evaluate("globalThis.__fullTextPopupHit");
           const after = await evaluate(geometry);
-          return lastHit?.id === selector.slice(1) && Math.abs(lastHit.x - current.x) < 1 &&
+          return lastHit?.id === current.id && Math.abs(lastHit.x - current.x) < 1 &&
               Math.abs(lastHit.y - current.y) < 1 && sameBox(current, after) && usable(after)
             ? after
             : null;
@@ -720,7 +714,7 @@ async function clickNativePopup(
     assert(
       ["pointerdown", "pointerup", "click"].every((type) => {
         const matching = events.filter((event) => event.type === type);
-        return matching.length === 1 && matching[0].id === selector.slice(1);
+        return matching.length === 1 && matching[0].id === clickBox.id;
       }),
       `原生弹窗的可信事件未命中目标：${JSON.stringify(events)}`,
     );
@@ -808,7 +802,7 @@ async function reopenFromPopup(sourcePage, mode, windowId = null, reused = true,
   try {
     if (mode === "direct") {
       await clickNativePopup(
-        "#browser-toolbox-open-full-text-search",
+        '[data-block-id="action:fullText"] button',
         false,
         sourcePage,
         windowId,
@@ -816,7 +810,7 @@ async function reopenFromPopup(sourcePage, mode, windowId = null, reused = true,
       );
     } else {
       const popup = await clickNativePopup(
-        "#browser-toolbox-open-command-center",
+        '[data-block-id="action:commandCenter"] button',
         true,
         sourcePage,
         windowId,
@@ -1126,7 +1120,7 @@ try {
     const before = new Set(browser.targets());
     const scans = await worker.evaluate(() => globalThis.__fullTextTestScanCount);
     const offset = await worker.evaluate(() => globalThis.__fullTextTestPopupReceipts.length);
-    await clickNativePopup("#browser-toolbox-open-full-text-search", false, options);
+    await clickNativePopup('[data-block-id="action:fullText"] button', false, options);
     const receipt = await waitFor(
       () =>
         worker.evaluate(
@@ -2080,7 +2074,7 @@ try {
       await result.close();
       result = null;
       let before = new Set(browser.targets());
-      await clickNativePopup("#browser-toolbox-open-full-text-search");
+      await clickNativePopup('[data-block-id="action:fullText"] button');
       console.log("原生弹窗：直接入口收到真实指针并完成按下释放");
       let target = await browser.waitForTarget(
         (item) =>
@@ -2100,7 +2094,7 @@ try {
       await assertResultWindow(result);
       await result.close();
       result = null;
-      const popup = await clickNativePopup("#browser-toolbox-open-command-center", true);
+      const popup = await clickNativePopup('[data-block-id="action:commandCenter"] button', true);
       console.log("原生弹窗：命令中心入口收到真实指针并完成按下释放");
       try {
         await preparePopupFt(popup);

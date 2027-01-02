@@ -1152,3 +1152,130 @@ context("BrowserToolbox Markdown capture and handoff", () => {
     },
   );
 });
+
+context("网页转 Markdown 领取边界", () => {
+  should("没有任务时只报告失败，空快照和迟到完成不能成功", async () => {
+    const original = chrome.runtime.connect;
+    const channel = port(42), received = [];
+    chrome.runtime.connect = () => channel;
+    const client = createMarkdownClient({
+      source: "action",
+      onFailure: ({ code }) => received.push(code),
+      onDone: () => received.push("DONE"),
+      onSnapshot: () => received.push("SNAPSHOT"),
+    });
+    try {
+      client.start();
+      channel.onMessage.emit({ type: "ITEM_READY", generation: 1 });
+      channel.onMessage.emit({ type: "FAILED", code: "NO_JOB" });
+      channel.onMessage.emit({ type: "SNAPSHOT", jobId: null });
+      channel.onMessage.emit({ type: "DONE" });
+      channel.disconnect();
+      await tick();
+      assert.equal(["NO_JOB"], received);
+      assert.equal(["HELLO"], channel.messages.map((m) => m.type));
+    } finally {
+      client.dispose();
+      chrome.runtime.connect = original;
+    }
+  });
+});
+
+context("网页转 Markdown 的来源和代次", () => {
+  for (const end of ["cancel", "disconnect"]) {
+    should("迟到错误和越代消息不推进队列，结束后忽略回调 " + end, async () => {
+      const original = chrome.runtime.connect;
+      const channel = port(42), failures = [], snapshots = [];
+      chrome.runtime.connect = () => channel;
+      const emit = channel.onMessage.emit;
+      const claims = () =>
+        channel.messages.filter((m) => m.type === "CLAIM").map((m) => [m.itemId, m.generation]);
+      let resolve;
+      const client = createMarkdownClient({
+        onFailure: ({ code }) => failures.push(code),
+        onSnapshot: ({ itemId }) => {
+          snapshots.push(itemId);
+          return new Promise((done) => resolve = done);
+        },
+      });
+      try {
+        client.start();
+        emit({
+          type: "READY",
+          jobId: "job",
+          items: [0, 1].map((itemId) => ({ itemId, generation: 1 })),
+        });
+        emit({ type: "FAILED", code: "NO_JOB" });
+        emit({ type: "FAILED", itemId: 99, code: "UNKNOWN" });
+        emit({ type: "ITEM_READY", itemId: 0, generation: 2 });
+        emit({ type: "FAILED", itemId: 0, generation: 1, jobId: "other", code: "OLD" });
+        emit({ type: "SNAPSHOT", jobId: "job" });
+        assert.equal([[0, 1]], claims());
+        assert.equal([], failures);
+        emit({ type: "FAILED", itemId: 0, generation: 1, code: "TIMEOUT", retryable: true });
+        client.retry(0);
+        emit({ type: "ITEM_READY", itemId: 0, generation: 5 });
+        emit({ type: "ITEM_READY", itemId: 0, generation: 2 });
+        emit({ type: "FAILED", itemId: 0, generation: 1, code: "OLD" });
+        emit({ type: "SNAPSHOT", jobId: "job", itemId: 0, generation: 1 });
+        emit({ type: "FAILED", itemId: 1, generation: 1, code: "RESTRICTED" });
+        assert.equal([[0, 1], [1, 1], [0, 2]], claims());
+        emit({ type: "SNAPSHOT", jobId: "job", itemId: 0, generation: 2 });
+        emit({ type: "SNAPSHOT", jobId: "job", itemId: 0, generation: 2 });
+        assert.equal([0], snapshots);
+        if (end === "cancel") client.cancel();
+        else channel.disconnect();
+        resolve();
+        emit({ type: "FAILED", itemId: 0, generation: 2, code: "OLD" });
+        emit({ type: "ITEM_READY", itemId: 0, generation: 3 });
+        await tick();
+        assert.equal(
+          ["TIMEOUT", "RESTRICTED", ...(end === "cancel" ? [] : ["DISCONNECTED"])],
+          failures,
+        );
+        assert.equal(0, channel.messages.filter((m) => m.type === "ACK").length);
+        assert.equal(
+          end === "cancel" ? 1 : 0,
+          channel.messages.filter((m) => m.type === "CANCEL").length,
+        );
+        assert.equal(3, claims().length);
+      } finally {
+        client.dispose();
+        chrome.runtime.connect = original;
+      }
+    });
+  }
+});
+
+context("网页转 Markdown 空列表和已确认来源", () => {
+  should("拒绝空列表，已确认来源的迟到失败不会覆盖文稿或重新排队", async () => {
+    const original = chrome.runtime.connect;
+    for (const empty of [true, false]) {
+      const channel = port(42), events = [];
+      chrome.runtime.connect = () => channel;
+      const client = createMarkdownClient({
+        onReady: () => events.push("READY"),
+        onSnapshot: ({ itemId }) => events.push(itemId),
+        onFailure: ({ code }) => events.push(code),
+      });
+      try {
+        client.start();
+        const item = { itemId: 0, generation: 1 };
+        channel.onMessage.emit({ type: "READY", jobId: "job", items: empty ? [] : [item] });
+        channel.onMessage.emit({ type: "SNAPSHOT", jobId: "job", ...item });
+        await tick();
+        channel.onMessage.emit({ type: "FAILED", ...item, code: "JOB_EXPIRED" });
+        channel.onMessage.emit({ type: "ITEM_READY", itemId: 0, generation: 2 });
+        await tick();
+        assert.equal(empty ? ["NO_JOB"] : ["READY", 0], events);
+        assert.equal(
+          empty ? ["HELLO"] : ["HELLO", "CLAIM", "ACK"],
+          channel.messages.map((m) => m.type),
+        );
+      } finally {
+        client.dispose();
+        chrome.runtime.connect = original;
+      }
+    }
+  });
+});

@@ -123,3 +123,33 @@ context("BrowserToolbox Markdown drafts", () => {
     }
   });
 });
+
+context("网页转 Markdown 无来源保护", () => {
+  should("握手前断线不创建空稿，也不接受断线后的任务", async () => {
+    const original = chrome.runtime.connect;
+    let receive, disconnect;
+    const calls = [];
+    chrome.runtime.connect = () => ({
+      onMessage: { addListener: (fn) => receive = fn },
+      onDisconnect: { addListener: (fn) => disconnect = fn },
+      postMessage: ({ type }) => calls.push(type),
+      disconnect: () => disconnect(),
+    });
+    const client = createMarkdownClient({
+      source: "action",
+      onReady: () => calls.push("READY"),
+      onFailure: ({ code }) => calls.push(code),
+    });
+    try {
+      client.start();
+      disconnect();
+      receive({ type: "READY", jobId: "late", items: [{ itemId: 0, generation: 1 }] });
+      client.retry(0);
+      await Promise.resolve();
+      assert.equal(["HELLO", "NO_JOB"], calls);
+    } finally {
+      client.dispose();
+      chrome.runtime.connect = original;
+    }
+  });
+});

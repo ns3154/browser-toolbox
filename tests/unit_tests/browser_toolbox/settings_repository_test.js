@@ -1,4 +1,5 @@
 import "../test_helper.js";
+import { deepStrictEqual } from "node:assert/strict";
 import "../../../lib/browser_toolbox/value_utils.js";
 import "../../../lib/browser_toolbox/settings_schema.js";
 import "../../../lib/browser_toolbox/regex_safety.js";
@@ -28,7 +29,7 @@ context("Settings repository", () => {
     assert.isTrue(repository.getSettings().general.enabled);
 
     const loaded = await repository.load(BrowserToolboxCommandRegistry);
-    assert.equal(11, loaded.schemaVersion);
+    assert.equal(12, loaded.schemaVersion);
     assert.isTrue(loaded.general.enabled);
     assert.isTrue(repository.listenerInstalled);
     assert.equal(
@@ -37,13 +38,208 @@ context("Settings repository", () => {
         "browserToolboxSettingsMigrationBackup"
       ],
     );
-    assert.equal(
-      11,
-      (await chrome.storage.sync.get("browserToolboxSettings"))["browserToolboxSettings"]
-        .schemaVersion,
-    );
+    const physical = (await chrome.storage.sync.get(null)).browserToolboxSettings;
+    assert.equal(12, physical.schemaVersion);
+    assert.equal(BrowserToolboxSettingsSchema.DEFAULT_SETTINGS, physical);
+    assert.equal(loaded, physical);
+    assert.isFalse(Object.hasOwn(physical.tools, "popup"));
     assert.equal(repository.settings, await repository.ensureLoaded(BrowserToolboxCommandRegistry));
     repository.installListener(BrowserToolboxCommandRegistry);
+  });
+
+  for (const phase of ["已有12切区", "双区11与13", "10迁移会话失败"]) {
+    should(`后备物理基线：${phase}不得清除另一端 13`, async () => {
+      await clearStorage();
+      const key = "browserToolboxSettings";
+      const initial = structuredClone(BrowserToolboxSettingsSchema.DEFAULT_SETTINGS);
+      const future = { ...structuredClone(initial), schemaVersion: 13 };
+      const storage = new BrowserToolboxSettingsStorageAdapter();
+      const repository = new BrowserToolboxSettingsRepository(storage);
+      const inject = () => storage.sync.set({ [key]: future });
+      if (phase === "双区11与13") {
+        initial.schemaVersion = 11;
+        initial.general.browserSyncEnabled = false;
+        await storage.local.set({ [key]: initial });
+        await inject();
+      } else {
+        if (phase === "10迁移会话失败") {
+          initial.schemaVersion = 10;
+          delete initial.tools.tabFullTextSearch;
+          storage.readSessionOverrides = async () => {
+            await inject();
+            throw new Error("合成会话读取失败");
+          };
+        }
+        await storage.sync.set({ [key]: initial });
+      }
+      const run = async () => {
+        const draft = await repository.load(BrowserToolboxCommandRegistry);
+        if (phase === "已有12切区") await inject();
+        draft.general.enabled = false;
+        draft.general.browserSyncEnabled = false;
+        await repository.setSettings(draft, BrowserToolboxCommandRegistry);
+      };
+      const [result] = await Promise.allSettled([run()]);
+      assert.equal(13, (await storage.sync.get(key))[key]?.schemaVersion);
+      assert.equal("rejected", result.status);
+      assert.equal(phase === "10迁移会话失败" ? "合成会话读取失败" : "CONFIGURATION_EXTERNAL_CONFLICT",
+        result.reason.code || result.reason.message);
+      deepStrictEqual((await storage.local.get(key))[key], phase === "双区11与13" ? initial : undefined);
+    });
+  }
+
+  should("合法 11 仅浏览或重启保持缺失、空数组、旧六项和自定义顺序，备份零写入", async () => {
+    const schema = BrowserToolboxSettingsSchema;
+    for (const ids of [undefined, [], schema.DEFAULT_ACTION_TOOL_IDS, ["qr.code", "table.convert"]]) {
+      await clearStorage();
+      const original = schema.clone(schema.DEFAULT_SETTINGS);
+      original.schemaVersion = 11;
+      if (ids === undefined) delete original.tools.pinnedIds;
+      else original.tools.pinnedIds = [...ids];
+      await chrome.storage.sync.set({ browserToolboxSettings: original });
+      const storage = Object.create(BrowserToolboxSettingsStorageInstance);
+      const calls = [];
+      for (const method of ["writeSettings", "writeMigrationBackup", "restoreSettings"]) {
+        storage[method] = async (...args) => {
+          calls.push(method);
+          return await BrowserToolboxSettingsStorageInstance[method](...args);
+        };
+      }
+      for (let index = 0; index < 2; index++) {
+        const repository = new BrowserToolboxSettingsRepository(storage);
+        const loaded = await repository.load(BrowserToolboxCommandRegistry);
+        assert.equal({ ...original, schemaVersion: 12 }, loaded);
+        assert.equal(original, (await chrome.storage.sync.get(null)).browserToolboxSettings);
+        assert.equal({}, await chrome.storage.local.get(null));
+        assert.equal([], calls);
+      }
+    }
+  });
+
+  should("后备仓库撤销不写，首次修改保留真实旧档，并拒绝覆盖其他端更改", async () => {
+    const key = "browserToolboxSettings";
+    for (const conflict of [false, true]) {
+      await clearStorage();
+      const old = BrowserToolboxSettingsSchema.clone(BrowserToolboxSettingsSchema.DEFAULT_SETTINGS);
+      old.schemaVersion = 11;
+      delete old.tools.pinnedIds;
+      await chrome.storage.sync.set({ [key]: old });
+      const repository = new BrowserToolboxSettingsRepository();
+      const draft = await repository.load(BrowserToolboxCommandRegistry);
+      await repository.setSettings(draft, BrowserToolboxCommandRegistry);
+      assert.equal(old, (await chrome.storage.sync.get(null))[key]);
+      assert.equal({}, await chrome.storage.local.get(null));
+      draft.tools.pinnedIds = ["image.compress"];
+      chrome.storage.onChanged.func = undefined;
+      const remote = structuredClone(old);
+      remote.tools.pinnedIds = [];
+      if (conflict) await chrome.storage.sync.set({ [key]: remote });
+      const [result] = await Promise.allSettled([repository.setSettings(draft, BrowserToolboxCommandRegistry)]);
+      if (conflict) assert.equal("CONFIGURATION_EXTERNAL_CONFLICT", result.reason?.code);
+      else {
+        // 合并默认字段后对象键的插入顺序会变，严格比较完整对象及所有数组的顺序。
+        deepStrictEqual(result.value, draft);
+        assert.equal(["image.compress"], result.value.tools.pinnedIds);
+      }
+      deepStrictEqual((await chrome.storage.sync.get(null))[key], conflict ? remote : draft);
+      assert.equal(conflict ? undefined : old, (await chrome.storage.local.get(null)).browserToolboxSettingsMigrationBackup);
+    }
+  });
+
+  for (const stage of ["备份", "第二次配额检查", "写目标区后"]) {
+    for (const switchArea of [false, true]) {
+      should(`11 首次保存期间${stage}遇外部${switchArea ? "切区" : "更新"}，保留原件、外部值和草稿`, async () => {
+        await clearStorage();
+        const key = "browserToolboxSettings";
+        const old = structuredClone(BrowserToolboxSettingsSchema.DEFAULT_SETTINGS);
+        old.schemaVersion = 11;
+        old.tools.pinnedIds = [];
+        const remote = structuredClone(old);
+        remote.general.browserSyncEnabled = !switchArea;
+        remote.tools.pinnedIds = ["qr.code"];
+        await chrome.storage.sync.set({ [key]: old });
+        const storage = new BrowserToolboxSettingsStorageAdapter();
+        const repository = new BrowserToolboxSettingsRepository(storage);
+        const draft = await repository.load(BrowserToolboxCommandRegistry);
+        chrome.storage.onChanged.func = undefined;
+        draft.tools.pinnedIds = ["data.mask"];
+        const expected = structuredClone(draft);
+        let injected = false;
+        async function inject() {
+          if (injected) return;
+          injected = true;
+          if (switchArea) {
+            await chrome.storage.local.set({ [key]: remote });
+            await chrome.storage.sync.remove(key);
+          } else {
+            await chrome.storage.sync.set({ [key]: remote });
+          }
+        }
+        const backup = storage.writeMigrationBackup.bind(storage);
+        storage.writeMigrationBackup = async (raw) => {
+          await backup(raw);
+          if (stage === "备份") await inject();
+        };
+        let checks = 0;
+        const budget = storage.assertSyncBudget.bind(storage);
+        storage.assertSyncBudget = async (value) => {
+          await budget(value);
+          if (++checks === 2 && stage === "第二次配额检查") await inject();
+        };
+        const set = storage.sync.set;
+        storage.sync.set = async function (items) {
+          await set.call(this, items);
+          if (stage === "写目标区后" && items[key]?.schemaVersion === 12) await inject();
+        };
+        try {
+          const [result] = await Promise.allSettled([repository.setSettings(draft, BrowserToolboxCommandRegistry)]);
+          const sync = (await chrome.storage.sync.get(null))[key];
+          const local = await chrome.storage.local.get(null);
+          assert.isTrue(injected);
+          deepStrictEqual(draft, expected);
+          deepStrictEqual(local.browserToolboxSettingsMigrationBackup, old);
+          deepStrictEqual(sync, switchArea ? undefined : remote);
+          deepStrictEqual(local[key], switchArea ? remote : undefined);
+          assert.equal("CONFIGURATION_EXTERNAL_CONFLICT", result.reason?.code);
+          deepStrictEqual(repository.getSettings(), { ...old, schemaVersion: 12 });
+        } finally {
+          storage.sync.set = set;
+        }
+      });
+    }
+  }
+
+  should("拒绝高版本、畸形版本和非法旧布局时不生成备份、不覆盖旧备份、不执行恢复写入", async () => {
+    for (const raw of [
+      { schemaVersion: 13 }, { schemaVersion: "11" }, { schemaVersion: 11.5 },
+      { schemaVersion: 11, tools: { pinnedIds: ["code.format"] } },
+      { schemaVersion: 11, tools: { popup: { preset: "minimal", future: true } } },
+      { schemaVersion: 12, tools: { contextMenu: { enabled: false, toolIds: ["image.ocr"] } } },
+    ]) {
+      await clearStorage();
+      const backup = { browserToolboxSettingsMigrationBackup: { schemaVersion: 9 } };
+      await chrome.storage.sync.set({ browserToolboxSettings: raw });
+      await chrome.storage.local.set(backup);
+      const storage = Object.create(BrowserToolboxSettingsStorageInstance);
+      const calls = [];
+      for (const method of ["writeSettings", "writeMigrationBackup", "restoreSettings"]) {
+        storage[method] = async (...args) => {
+          calls.push(method);
+          return await BrowserToolboxSettingsStorageInstance[method](...args);
+        };
+      }
+      const repo = new BrowserToolboxSettingsRepository(storage);
+      let rejected = false;
+      try {
+        await repo.load(BrowserToolboxCommandRegistry);
+      } catch {
+        rejected = true;
+      }
+      assert.isTrue(rejected);
+      assert.equal([], calls);
+      assert.equal(backup, await chrome.storage.local.get(null));
+      assert.equal(raw, (await chrome.storage.sync.get(null)).browserToolboxSettings);
+    }
   });
 
   should("ignore object key order when deciding whether to create a backup", async () => {

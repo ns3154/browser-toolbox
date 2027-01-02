@@ -16,6 +16,7 @@ function harness(
   {
     raw = "  免费额度\n",
     available = true,
+    clipAvailable = false,
     mode = "confirm",
     sensitive = false,
     incognito = false,
@@ -156,6 +157,7 @@ function harness(
                 ok: true,
                 sensitive: state.sensitive,
                 localSearchAvailable: state.available,
+                clipAvailable,
                 localSearchMode: state.mode,
               })
             );
@@ -361,6 +363,72 @@ Deno.test("本地搜索只发送原始选区一次，并在确认目标切焦后
     port.emit({ id: sent[0].id, ok: true });
     await flush();
     assert(ui.disposed && port.disconnected, "收到成功回执后应释放组件和端口");
+  } finally {
+    h.api.close();
+  }
+});
+
+for (const action of ["localSearch", "addClip"]) {
+  Deno.test(`${action} 交接切页后的尺寸、滚动和缩放通知不能撤销有效请求`, async () => {
+    const h = harness({ clipAvailable: true });
+    try {
+      h.settings.effectiveModules.tabFullTextSearch = true;
+      const ui = await h.open(), port = h.port();
+      h.action(action);
+      await flush();
+      const sent = port.sent.find((message) => message.action === action);
+      assert(sent, "应发出交接请求");
+      port.emit({ type: "verifyLocalSelection", nonce: "activate", requireActive: false });
+      assert(port.sent.at(-1).ok, "切页前必须已通过来源复核");
+      h.document.hidden = true;
+      h.state.focused = false;
+      h.event("visibilitychange");
+      let writes = 0;
+      ui.iframeElement.style.setProperty = () => writes++;
+      ui.handler({
+        data: { name: "smartSelectionSize", interactionId: ui.data.interactionId, height: 340 },
+      });
+      h.windowEvent("scroll");
+      h.windowEvent("resize");
+      assert(
+        !port.disconnected && !ui.disposed && !writes &&
+          ui.iframeElement.style.visibility === "hidden" &&
+          !port.sent.some((message) => message.type === "cancelLocalSelection"),
+        "迟到的布局通知不能重排浮窗或取消已授权交接",
+      );
+      port.emit({ type: "verifyLocalSelection", nonce: "after", requireActive: false });
+      assert(port.sent.at(-1).nonce === "after" && port.sent.at(-1).ok, "仍须应答原选区复核");
+      port.emit({ id: sent.id, ok: true });
+      await flush();
+      assert(
+        ui.disposed && port.disconnected &&
+          port.sent.filter((message) => message.action === action).length === 1,
+        "成功后释放来源，不能重复提交",
+      );
+    } finally {
+      h.api.close();
+    }
+  });
+}
+
+Deno.test("隐藏交接时若来源身份已变，迟到的重新定位仍须取消交接", async () => {
+  const h = harness();
+  try {
+    const ui = await h.open(), port = h.port();
+    h.action("localSearch");
+    await flush();
+    port.emit({ type: "verifyLocalSelection", nonce: "activate", requireActive: false });
+    h.document.hidden = true;
+    h.state.focused = false;
+    h.event("visibilitychange");
+    assert(!port.disconnected, "授权切页后保留原请求");
+    h.context.BrowserToolboxRuntimeHostInstance.runtimeEpoch++;
+    h.windowEvent("resize");
+    assert(
+      ui.disposed && port.disconnected &&
+        port.sent.some((message) => message.type === "cancelLocalSelection"),
+      "来源失效必须撤销，不能忽略全部布局通知",
+    );
   } finally {
     h.api.close();
   }

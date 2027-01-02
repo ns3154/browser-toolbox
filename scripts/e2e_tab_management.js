@@ -1873,7 +1873,7 @@ try {
       await action.waitForFunction(
         (language) =>
           globalThis.BrowserToolboxI18n?.locale() === language &&
-          document.querySelector("#browser-toolbox-universal") &&
+          Boolean(document.querySelector(".bt-popup-surface")) &&
           document.readyState === "complete",
         // 扩展页先以后台标签打开；后台页面不保证持续触发动画帧。
         { timeout: 20000, polling: 50 },
@@ -1882,23 +1882,16 @@ try {
         const detail = await action.evaluate(() => ({
           readyState: document.readyState,
           locale: globalThis.BrowserToolboxI18n?.locale(),
-          universal: Boolean(document.querySelector("#browser-toolbox-universal")),
-          preview: document.querySelector("#browser-toolbox-preview-link")?.textContent.trim(),
+          surface: Boolean(document.querySelector(".bt-popup-surface")),
         })).catch(() => null);
         throw new Error(`${locale} 弹窗语言或初始化未就绪：${JSON.stringify(detail)}`, {
           cause: error,
         });
       });
-      await action.waitForFunction(
-        (text) =>
-          document.querySelector("#browser-toolbox-preview-link")?.textContent.trim() === text,
-        { timeout: 15000 },
-        labels[locale],
-      );
       await action.bringToFront();
       for (const scheme of ["light", "dark"]) {
         await action.emulateMediaFeatures([{ name: "prefers-color-scheme", value: scheme }]);
-        for (const width of [316, 383, 400]) {
+        for (const width of [284, 383, 400]) {
           for (const height of [450, 700]) {
             await action.setViewport({ width, height, deviceScaleFactor: 1 });
             await action.waitForFunction((value) => innerWidth === value, { timeout: 5000 }, width);
@@ -1908,11 +1901,10 @@ try {
             const layout = await action.evaluate(() => {
               const html = document.documentElement, body = document.body;
               const controls = [
-                "#browser-toolbox-copy-page",
-                "#browser-toolbox-preview-link",
-                "#browser-toolbox-open-tab-management",
-                "#browser-toolbox-open-full-text-search",
-                "#browser-toolbox-settings-link",
+                '[data-block-id="action:tabs"] button',
+                '[data-block-id="action:fullText"] button',
+                "#bt-popup-settings",
+                "#bt-popup-customize",
               ];
               return {
                 overflow: html.scrollWidth > html.clientWidth + 1 ||
@@ -1925,20 +1917,10 @@ try {
                   bodyScroll: body.scrollWidth,
                 },
                 controls: controls.every((selector) => Boolean(document.querySelector(selector))),
-                formats: [...document.querySelectorAll("[data-link-format]")].map((node) =>
-                  node.dataset.linkFormat
-                ),
               };
             });
-            if (artifactDir && (layout.overflow || !layout.controls ||
-              layout.formats.join(",") !== "url,title,markdown")) {
-              await action.screenshot({
-                path: join(artifactDir, `layout-${locale}-${scheme}-${width}-${height}.png`),
-              });
-            }
             assert(
-              !layout.overflow && layout.controls &&
-                layout.formats.join(",") === "url,title,markdown",
+              !layout.overflow && layout.controls,
               `${locale}/${scheme}/${width}×${height} 弹窗结构或横向布局不符：${JSON.stringify(layout)}`,
             );
           }

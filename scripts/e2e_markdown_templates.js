@@ -70,19 +70,59 @@ try {
     await page.keyboard.press("Enter");
   };
   const click = (page, action) => activate(page, `[data-template-action="${action}"]`);
-  async function settingsPage() {
-    console.log("打开设置页。");
-    const page = await open(`${base}/pages/mouse_options.html#toolsOverview`);
+  async function openManager(page) {
     await page.waitForSelector('[data-settings-ready="true"]');
-    console.log("设置页就绪，打开模板管理。");
+    await page.waitForSelector(
+      '[data-tools-tabpanel="templates"]:not([hidden]) #markdown-template-manage',
+      { visible: true },
+    );
+    assert(
+      await page.evaluate(() =>
+        !location.search && location.hash === "#toolsOverview" &&
+        document.querySelector('[data-tools-tab="templates"]').getAttribute("aria-selected") ===
+          "true" &&
+        !document.querySelector("#markdown-template-settings .markdown-template-view")
+      ),
+      "模板入口须消费一次性参数、选中模板子页并按需加载",
+    );
+    // 初次挂载先画内置选项。等本地读取完成、选项被替换后再输入，避免迟到回填覆盖测试内容。
+    await page.evaluate(() => {
+      const observer = new MutationObserver((changes) => {
+        if (
+          changes.some(({ target, removedNodes }) =>
+            target.matches?.('select[data-template-field="select"]') && removedNodes.length
+          )
+        ) {
+          observer.disconnect();
+          globalThis.__templateListLoaded = true;
+        }
+      });
+      observer.observe(document.querySelector("#markdown-template-settings"), {
+        childList: true,
+        subtree: true,
+      });
+    });
     await activate(page, "#markdown-template-manage");
-    console.log("已点击模板管理。");
-    await page.waitForSelector('#markdown-template-settings [data-template-field="name"]');
-    console.log("模板管理已加载。");
+    await page.waitForFunction(() =>
+      globalThis.__templateListLoaded &&
+      !document.querySelector("#markdown-template-settings [role=status]").textContent
+    );
+    await page.waitForSelector('#markdown-template-settings [data-template-field="name"]', {
+      visible: true,
+    });
     return page;
   }
+  const settingsPage = async () =>
+    openManager(await open(`${base}/pages/mouse_options.html?toolsTab=templates#toolsOverview`));
+  const configuration = (page) =>
+    page.evaluate(async () => {
+      const state = await BrowserToolboxConfigurationClientInstance.read();
+      return JSON.stringify([state.revision, state.toolboxSource, state.keyboard]);
+    });
   console.log("检查本机模板设置。");
   const settings = await settingsPage();
+  await settings.setViewport({ width: 1440, height: 900 });
+  const before = await configuration(settings);
   await set(settings, "name", "合成模板甲");
   await set(settings, "host", "example.test");
   await set(settings, "path", "/docs");
@@ -98,16 +138,55 @@ try {
     "创建结果无效",
   );
   const savedId = stored.items[0].id;
+  assert(
+    await configuration(settings) === before &&
+      await settings.$eval("#save-settings", (button) => button.disabled),
+    "仅创建模板不应修改全局基线或制造全局草稿",
+  );
   await set(settings, "name", "合成模板乙");
   await set(settings, "rules", "+ article\n- .sidebar\n- nav");
+  await settings.click('[data-tools-tab="layout"]');
+  await settings.waitForSelector(
+    '#popup-layout-builder[data-layout-tier="wide"] [data-preset="geekCompact"]',
+    { visible: true },
+  );
+  await settings.click('[data-preset="geekCompact"]');
+  await settings.waitForSelector("#save-settings:enabled");
+  await settings.click('[data-tools-tab="templates"]');
+  assert(
+    await settings.$eval('[data-template-field="name"]', (input) => input.value) === "合成模板乙",
+    "切换布局与模板子页不得重载未保存模板",
+  );
   await click(settings, "markdownTemplateSave");
   await waitFor(async () => (await presets(settings)).revision === 2, "编辑模板失败");
   stored = await presets(settings);
   assert(
     stored.items.length === 1 && stored.items[0].id === savedId &&
+      stored.items[0].name === "合成模板乙" &&
       stored.items[0].rules.length === 3,
     "编辑产生重复模板",
   );
+  await waitFor(() => statusIs(settings, "markdownTemplateSaved"), "模板独立保存未完成");
+  assert(
+    await configuration(settings) === before &&
+      await settings.evaluate(() =>
+        !document.querySelector("#save-settings").disabled &&
+        document.querySelector('[data-preset="geekCompact"]').getAttribute("aria-pressed") ===
+          "true" &&
+        !document.querySelector('[data-builder-action="undo"]').disabled
+      ),
+    "模板独立保存不得提交、撤销或清空布局草稿",
+  );
+  await settings.click("#discard-changes");
+  await settings.waitForFunction(() =>
+    !document.querySelector("main").inert &&
+    document.querySelector("#save-settings").disabled
+  );
+  assert(
+    await configuration(settings) === before && (await presets(settings)).revision === 2,
+    "放弃全局草稿不得回滚独立保存的模板",
+  );
+  await settings.click('[data-tools-tab="templates"]');
   await click(settings, "markdownTemplateExport");
   const exportedFile = await waitFor(async () => {
     for await (const entry of Deno.readDir(directory)) {
@@ -278,6 +357,30 @@ try {
   await workspace.waitForSelector(
     '.markdown-template-view:not([hidden]) [data-template-field="trial-rules"]',
   );
+  const existing = new Set(browser.targets());
+  await workspace.click('.markdown-template-view a[target="_blank"]');
+  const reopenedTarget = await browser.waitForTarget(
+    (target) =>
+      target.type() === "page" && !existing.has(target) &&
+      target.url().split(/[?#]/)[0] === `${base}/pages/mouse_options.html`,
+    { timeout: 12000 },
+  );
+  const reopened = await reopenedTarget.page();
+  try {
+    await openManager(reopened);
+    await reopened.select('[data-template-field="select"]', savedId);
+    const expected = stored.items.find((item) => item.id === savedId);
+    assert(
+      await reopened.$eval('[data-template-field="name"]', (node) => node.value) ===
+          expected.name &&
+        await configuration(reopened) === before &&
+        await reopened.$eval("#save-settings", (node) => node.disabled),
+      "从工作台重开应正确回填已保存模板且全局设置不变",
+    );
+  } finally {
+    await reopened.close();
+    await workspace.bringToFront();
+  }
   await set(workspace, "trial-rules", "+ article\n- .sidebar");
   await workspace.waitForFunction(() =>
     !document.querySelector('[data-template-action="markdownTemplateTryRules"]')?.disabled

@@ -151,10 +151,29 @@
     return /^(pre|pre-wrap|break-spaces)$/.test(css.whiteSpace) ? text : text.trim();
   }
 
-  function readTable(table, win) {
+  function titleOf(table, win) {
+    const caption = table.caption;
+    if (caption) {
+      const css = win.getComputedStyle(caption);
+      if (visible(caption, css)) {
+        try {
+          return readText(caption, css, {
+            nodes: 512,
+            chars: 8192,
+            deadline: performance.now() + 100,
+          }).slice(0, 512);
+        } catch (_) {
+          // 超长标题不影响原表的读取。
+        }
+      }
+    }
+    return (table.getAttribute("aria-label") || "").trim().slice(0, 512);
+  }
+
+  function readTable(table, win, structured = false) {
     if (!readable(table, win)) return null;
     const budget = { nodes: MAX_NODES, chars: MAX_TEXT, deadline: performance.now() + 2000 };
-    const grid = [], rows = table.rows;
+    const grid = [], rows = table.rows, rowNumbers = [], shown = new Set();
     limit(rows.length > 10000);
     const mask = hiddenColumns(table, win, budget);
     let group, skipGroup, spans, width = 0, headers = 0, hidden = 0, merged = 0;
@@ -168,7 +187,8 @@
         spans = [];
       }
       // 跨行计数使用原始行号。隐藏行不生成输出行，rowspan=0 在当前行组末尾失效。
-      if (skipGroup || !visible(row, win.getComputedStyle(row))) {
+      const skipRow = skipGroup || !visible(row, win.getComputedStyle(row));
+      if (skipRow && !structured) {
         hidden++;
         continue;
       }
@@ -181,20 +201,22 @@
       for (const cell of row.cells) {
         visit(budget);
         const css = win.getComputedStyle(cell);
-        if (css.display === "none" || cell.hidden) continue;
+        if (!structured && (css.display === "none" || cell.hidden)) continue;
         while (line[column]) column++;
         const end = column + cell.colSpan;
         width = Math.max(width, end);
         limit(width > MAX_COLUMNS || width * (grid.length + 1) > MAX_CELLS);
         let first = column;
         while (first < end && mask[first]) first++;
-        const text = first < end && visible(cell, css) ? readText(cell, css, budget) : "";
+        const present = !skipRow && first < end && visible(cell, css);
+        const text = present ? readText(cell, css, budget) : "";
         if (text) hasText = true;
         if (cell.tagName !== "TH" || cell.scope === "row" || cell.scope === "rowgroup") {
           allHeaders = false;
         }
         const origin = {
           text,
+          present,
           row: grid.length,
           column: first,
           until: cell.rowSpan === 0 ? Infinity : i + cell.rowSpan,
@@ -202,15 +224,20 @@
         if (cell.colSpan > 1 || cell.rowSpan !== 1) merged++;
         for (; column < end; column++) {
           if (line[column]) throw new Error("pageTablesOverlap");
+          if (structured && present && !mask[column]) shown.add(column);
           line[column] = origin;
           if (origin.until > i + 1) spans[column] = origin;
         }
       }
+      if (skipRow) continue;
+      if (structured) rowNumbers.push(i + 1);
       if (grid.length === headers && (group.tagName === "THEAD" || allHeaders)) headers++;
       grid.push(line);
     }
     if (!hasText) return null;
-    const columns = Array.from({ length: width }, (_, x) => x).filter((x) => !mask[x]);
+    const columns = Array.from({ length: width }, (_, x) => x).filter((x) =>
+      !mask[x] && (!structured || shown.has(x))
+    );
     const values = grid.map((line, y) =>
       columns.map((x) => {
         const cell = line[x];
@@ -219,6 +246,17 @@
     );
     // 普通导出保留网格。需要字段名时才合并多层表头，同一个跨行标题只使用一次。
     if (headers === grid.length) headers = 0;
+    // 只有没有可读单元格的位置才缺失。跨行、跨列的覆盖位置已被占用，文本仍只取一次。
+    if (structured) {
+      return {
+        title: titleOf(table, win),
+        values,
+        headers,
+        rowNumbers,
+        columnNumbers: columns.map((x) => x + 1),
+        missing: grid.map((line) => columns.map((x) => !line[x]?.present)),
+      };
+    }
     const names = columns.map((x) => {
       const levels = [];
       let previous;
@@ -303,7 +341,7 @@
     }
   `;
 
-  function open({ root, host, signal, message, close }) {
+  function open({ root, host, signal, message, close, transfer }) {
     if (signal.aborted || root.querySelector("#bt-tables-source")) return;
     const doc = root.ownerDocument, win = doc.defaultView, pageUrl = doc.location.href;
     function node(tag, id, text) {
@@ -384,6 +422,51 @@
     root.append(style, panel, picker);
 
     let tables = [], data = null, snapshot = null, revision = 0;
+    let selected = null, sending = false;
+    const send = button("send", "pageTablesSendCompare");
+    if (transfer?.register("tables", { signal, button: send })) download.after(send);
+    send.addEventListener("click", async (event) => {
+      if (
+        !event.isTrusted || event.defaultPrevented || sending || send.disabled || !active() ||
+        !selected
+      ) return;
+      const original = data, version = ++revision, value = selected;
+      let expected, permit;
+      const valid = () => {
+        if (
+          signal.aborted || doc.hidden || revision !== version || data !== original ||
+          !validOutput()
+        ) {
+          return false;
+        }
+        const current = readTable(original.table, win, true);
+        return current !== null && JSON.stringify(current) === expected;
+      };
+      sending = send.disabled = true;
+      report("pageActionSending");
+      try {
+        permit = await transfer.prepare?.("tables", version);
+        expected = JSON.stringify(value);
+        if (!valid()) throw new Error("SOURCE_CHANGED");
+        const result = await transfer.send("tables", {
+          ...value,
+          headers: header.checked ? Math.max(1, value.headers) : 0,
+        }, { signal, version, valid, permit });
+        // 新标签获得焦点后原页会隐藏，仍须保留连接供目标领取。
+        if (!signal.aborted && revision === version) {
+          report(
+            result?.ok === true ? "pageActionStarted" : "pageActionSendFailed",
+            result?.ok !== true,
+          );
+        }
+      } catch (_) {
+        transfer.withdraw?.("tables", permit);
+        if (!signal.aborted && revision === version) report("pageActionSendFailed", true);
+      } finally {
+        sending = false;
+        send.disabled = !selected || !snapshot;
+      }
+    }, { signal });
     const urls = new Map();
     // 同文档改址到后台通知送达之间，不能让旧面板读取新页面或导出旧快照。
     function active() {
@@ -410,7 +493,7 @@
       text.value = "";
       note.textContent = "";
       note.hidden = output.hidden = true;
-      copy.disabled = download.disabled = true;
+      send.disabled = copy.disabled = download.disabled = true;
       report();
     }
 
@@ -437,6 +520,7 @@
           note.hidden = false;
         }
         copy.disabled = download.disabled = output.hidden = false;
+        send.disabled = sending || !selected;
       } catch (error) {
         report(
           error.messageKey === "toolTableNoDataRows" ? "pageTablesNoRows" : "pageTablesLimit",
@@ -446,7 +530,7 @@
     }
 
     function clearTable() {
-      data = null;
+      selected = data = null;
       resetOutput();
       results.hidden = true;
       preview.replaceChildren();
@@ -467,6 +551,13 @@
         );
       }
       if (!data) return report("pageTablesUnavailable", true);
+      if (send.isConnected) {
+        try {
+          selected = readTable(table, win, true);
+        } catch (_) {
+          selected = null;
+        }
+      }
       const { values, width, headers, merged, hidden } = data;
       const rows = Math.min(values.length, 20), columns = Math.min(width, 16);
       let clipped = rows < values.length || columns < width;
@@ -497,23 +588,14 @@
         : message("pageTablesHeader");
       results.hidden = false;
       updateOutput();
+      if (send.isConnected && !selected && snapshot) report("pageActionSendFailed", true);
     }
 
     function addSource(table) {
       const index = tables.push(table) - 1;
       let label = message("pageTablesNumber", { count: index + 1 });
-      const caption = table.caption;
-      if (caption) {
-        const css = win.getComputedStyle(caption);
-        if (visible(caption, css)) {
-          try {
-            const name = readText(caption, css, { nodes: 80, chars: 512, deadline: Infinity });
-            if (name) label += " · " + name.slice(0, 60);
-          } catch (_) {
-            // 异常长的标题只显示表格序号，不影响用户选择。
-          }
-        }
-      }
+      const name = titleOf(table, win);
+      if (name) label += " · " + name.slice(0, 60);
       const option = node("option", "", label);
       option.value = String(index);
       source.append(option);
@@ -664,7 +746,7 @@
       revision++;
       for (const url of urls.keys()) revoke(url);
       tables.length = 0;
-      data = snapshot = null;
+      selected = data = snapshot = null;
       text.value = "";
       source.replaceChildren();
       preview.replaceChildren();

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { action, node, segments, t } from "./workbench_view.js";
+import { mountReading, sendButton } from "./studio/01/reading.js";
 import { createMarkdownClient } from "./markdown/client.js";
 import { createMarkdownConverter } from "./markdown/worker_client.js";
 import { createMarkdownDrafts } from "./markdown/drafts.js";
@@ -89,7 +90,8 @@ const imageNetworkNotice = () => localizedText(
 const noAssetsLabel = () => t("markdownExportNoAssets");
 
 function filename(title, suffix) {
-  const safe = String(title || "selection").replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
+  // 以 UTF-16 码元处理，仅过滤 C0 和文件名保留字符，保留中文及代理对。
+  const safe = String(title || "selection").replace(/[\\/:*?"<>|]|[^\x20-\uFFFF]/g, " ")
     .replace(/[. ]+$/g, "").trim().slice(0, 100);
   const name = !safe || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(safe) ? "document" : safe;
   return `${name}.${suffix}`;
@@ -189,6 +191,7 @@ function enhancePreviewCodeBlocks(previewRoot, onCopyCode) {
 }
 
 export function mountMarkdown(ctx) {
+  if (ctx.incoming) return mountReading(ctx);
   const { board, toolbar, footer } = ctx;
   const page = board.closest("main");
   page.classList.add("markdown-page");
@@ -255,6 +258,7 @@ export function mountMarkdown(ctx) {
     }
   };
   const onDocumentKeyDown = (event) => {
+    if (ctx.isCurrent?.() === false) return;
     if (event.key === "Escape" && outputOptions.open) {
       outputOptions.open = false;
       summary.focus({ preventScroll: true });
@@ -428,6 +432,19 @@ export function mountMarkdown(ctx) {
   clear.id = "markdown-clear";
   clear.addEventListener("click", clearDraft);
   editorActions.append(restore, clear);
+  const send = sendButton(ctx, () => {
+    const doc = current();
+    if (send.disabled || doc?.composing || state.disposed || state.pending || state.editing ||
+      !source || source.value !== drafts.get(doc?.itemId)?.value) return "";
+    return source.value;
+  });
+  if (ctx.handoff && ctx.canHandoff?.("markdown.edit") !== false) {
+    send.className = "md-inline-action";
+    send.title = t("studio01Send");
+    send.setAttribute("aria-label", send.title);
+    send.textContent = "↗";
+    editorActions.append(send);
+  }
   const formatTag = node("span", "md-format-tag", "GFM");
   const sourceTabsSlot = node("div", "md-tabs-slot");
   sourceMeta.append(fileSlug, edited, editorActions, formatTag, sourceTabsSlot);
@@ -1096,7 +1113,8 @@ export function mountMarkdown(ctx) {
       if (first) setTemplateSource(doc);
       syncOptions();
       if (state.mode === "batch") await convertBatchDocument(doc);
-      else scheduleConversion();
+      // 保持快照领取有效直到转换结束，提前确认会让客户端丢弃同代来源失效通知。
+      else await scheduleConversion();
     },
     onProgress({ itemId, generation } = {}) {
       const doc = state.docs.find((entry) => entry.itemId === itemId);
@@ -1138,7 +1156,8 @@ export function mountMarkdown(ctx) {
           state.pending = false;
           doc.conversionRequest = null;
         }
-        if (state.mode === "batch" && doc.status === "received" && !doc.result) {
+        // 失效可能早于转换启动。撤下未产出结果的快照，防止等待确认的任务继续使用它。
+        if (doc.status === "received" && !doc.result) {
           doc.snapshot = doc.targets = doc.template = doc.capturedRules = null;
         }
         doc.status = "failed";
@@ -1281,7 +1300,12 @@ export function mountMarkdown(ctx) {
       for (const evt of ["click", "keyup", "focus"]) {
         editor.addEventListener(evt, () => updateActiveLine(editor));
       }
+      editor.addEventListener("selectionchange", () => {
+        if (current() === doc && !state.disposed) ctx.changed?.("selection");
+      });
       editor.addEventListener("compositionstart", () => {
+        ctx.changed?.();
+        send.disabled = true;
         cancelPreviewImages();
         doc.composing = true;
         doc.revision = (doc.revision || 0) + 1;
@@ -1316,6 +1340,7 @@ export function mountMarkdown(ctx) {
         });
       });
       editor.addEventListener("input", () => {
+        ctx.changed?.();
         ++state.copyGeneration;
         doc.revision = (doc.revision || 0) + 1;
         doc.editedSinceOriginal = true;
@@ -1750,6 +1775,8 @@ export function mountMarkdown(ctx) {
       docsWithResults().length > 0 && withinLimit &&
       !((state.scope === "section" || state.scope === "table") && state.selectedBlock === null);
     copy.disabled = download.disabled = archive.disabled = !hasOutput;
+    send.disabled = !hasOutput || !draft?.value || doc?.composing === true;
+    ctx.setDirty?.(!!summary.dirtyCount || state.docs.some((item) => item.composing));
     edited.textContent = draft?.dirty ? label("Edited") : "";
     edited.hidden = !draft?.dirty;
     restore.disabled = !draft?.dirty;
@@ -2578,6 +2605,8 @@ export function mountMarkdown(ctx) {
   }
 
   function dispose() {
+    if (state.disposed) return;
+    globalThis.removeEventListener("pagehide", dispose);
     state.disposed = true;
     ++state.generation;
     if (activeConfirmClose) activeConfirmClose(false);
@@ -2622,19 +2651,31 @@ export function mountMarkdown(ctx) {
   syncDrawerState();
   render();
   return {
-    async refresh() {
-      if (ctx.params.get("source") === "fullTextDraft") {
-        initializeBlankDraft();
-        fullTextDraftClient = connectTabFullTextDraft({
-          apply: acceptFullTextDraft,
-          onFailure: (code) => ctx.status(t(code === "DRAFT_REJECTED"
-            ? "tabFullTextDraftConflict" : "tabFullTextDraftUnavailable"), { warning: true }),
-        });
-        return;
-      }
-      state.started = true;
-      ctx.status(label("Loading"));
-      client.start();
+    dispose,
+    suspend() { cancelPreviewImages({ retryOnReturn: true }); },
+    resume() { if (!state.disposed) updateView(); },
+    get dirty() { return !!drafts.summary().dirtyCount || state.docs.some((doc) => doc.composing); },
+    inspectInput() {
+      return { dirty: this.dirty, occupied: !!source?.value, position: source?.selectionEnd ?? 0,
+        revision: state.generation + state.copyGeneration, selectionRevision: ctx.revision?.().selection ?? 0 };
+    },
+    refresh() {
+      // 原接口同步启动，成功返回已完成的 Promise，启动异常由调用方等待并捕获。
+      return new Promise((resolve) => {
+        if (ctx.params.get("source") === "fullTextDraft") {
+          initializeBlankDraft();
+          fullTextDraftClient = connectTabFullTextDraft({
+            apply: acceptFullTextDraft,
+            onFailure: (code) => ctx.status(t(code === "DRAFT_REJECTED"
+              ? "tabFullTextDraftConflict" : "tabFullTextDraftUnavailable"), { warning: true }),
+          });
+          return resolve();
+        }
+        state.started = true;
+        ctx.status(label("Loading"));
+        client.start();
+        resolve();
+      });
     },
   };
 }

@@ -9120,6 +9120,15 @@
   "pageImagesPickerDownloadPng": {
     "message": "下载单张 PNG"
   },
+  "pageImagesPickerDownloadOriginal": {
+    "message": "下载原图"
+  },
+  "pageImagesRemoteFetch": {
+    "message": "跨源原图（点击拉取）"
+  },
+  "pageImagesRemoteHighRes": {
+    "message": "可拉取高清原图"
+  },
   "pageImagesPickerPngRequested": {
     "message": "已请求下载单张 PNG。"
   },
@@ -9144,5 +9153,5774 @@
   "onboardingDragMac": {
     "message": "按 ? 查看键盘帮助。拖拽时按住 Option (⌥)，可临时保留浏览器的原生拖拽。",
     "description": "平台修饰键显示"
+  },
+  "popupShortCodec": {
+    "message": "编解码"
+  },
+  "popupShortTime": {
+    "message": "时间戳"
+  },
+  "popupShortDiff": {
+    "message": "Diff"
+  },
+  "popupShortConfig": {
+    "message": "YAML"
+  },
+  "popupShortId": {
+    "message": "UUID"
+  },
+  "popupShortQr": {
+    "message": "QR"
+  },
+  "popupShortTabs": {
+    "message": "标签"
+  },
+  "popupShortFullText": {
+    "message": "全文搜索"
+  },
+  "popupPresetDeveloper": {
+    "message": "开发者默认"
+  },
+  "popupPresetGeekCompact": {
+    "message": "极客短名三列"
+  },
+  "popupPresetMinimal": {
+    "message": "极简键盘"
+  },
+  "popupPresetClipper": {
+    "message": "文档剪藏"
+  },
+  "popupPresetRecommended": {
+    "message": "推荐"
+  },
+  "popupBlockHelp": {
+    "message": "快捷键帮助"
+  },
+  "popupBlockHelpDesc": {
+    "message": "显示键盘快捷键参考面板。"
+  },
+  "popupBlockTabsDesc": {
+    "message": "查看、搜索并批量整理当前窗口标签页。"
+  },
+  "popupBlockFullTextDesc": {
+    "message": "跨授权标签页搜索正文内容。"
+  },
+  "popupBlockCommandCenterDesc": {
+    "message": "快速检索并执行扩展命令与工具。"
+  },
+  "popupBlockPageTablesDesc": {
+    "message": "提取当前网页中的表格数据。"
+  },
+  "popupBlockPageImagesDesc": {
+    "message": "提取当前网页中的图片。"
+  },
+  "popupBlockPageHighlightDesc": {
+    "message": "在当前网页高亮关键词。"
+  },
+  "popupBlockModules": {
+    "message": "模块临时开关"
+  },
+  "popupBlockModulesDesc": {
+    "message": "仅本次会话临时调整四个输入模块。"
+  },
+  "popupBlockLinkCopy": {
+    "message": "链接复制与预览"
+  },
+  "popupBlockLinkCopyDesc": {
+    "message": "按指定格式复制或预览当前页面链接。"
+  },
+  "popupModulesTitle": {
+    "message": "临时调整"
+  },
+  "popupModuleKeyboard": {
+    "message": "键盘导航"
+  },
+  "popupLinkResetShort": {
+    "message": "重置偏好"
+  },
+  "popupLinkCopyShort": {
+    "message": "复制"
+  },
+  "popupSiteShortLabel": {
+    "message": "本站"
+  },
+  "popupSiteEnableAria": {
+    "message": "本站启用"
+  },
+  "popupSiteToggleHint": {
+    "message": "保存后持续生效，单独规则优先。"
+  },
+  "popupManageRules": {
+    "message": "管理规则"
+  },
+  "popupManageSiteRules": {
+    "message": "管理站点规则"
+  },
+  "popupCustomizeLayout": {
+    "message": "定制布局"
+  },
+  "popupRestrictedHostLabel": {
+    "message": "浏览器内部页面"
+  },
+  "popupPageRestricted": {
+    "message": "此页面不允许访问"
+  },
+  "popupAllSitesPaused": {
+    "message": "所有网站已暂停"
+  },
+  "popupGlobalDisabledBanner": {
+    "message": "全局已停用，请在设置中开启"
+  },
+  "popupConfirmRestoreRequired": {
+    "message": "请到站点规则确认恢复"
+  },
+  "popupSeparateRulesExist": {
+    "message": "存在单独规则"
+  },
+  "popupViewDetails": {
+    "message": "查看详情"
+  },
+  "popupRulesMatchedCurrent": {
+    "message": "本页命中规则："
+  },
+  "popupRulesOtherSameOrigin": {
+    "message": "同源其他规则："
+  },
+  "popupSiteDisabledBanner": {
+    "message": "本站已停用"
+  },
+  "popupPartialSessionBanner": {
+    "message": "部分模块已临时调整"
+  },
+  "popupViewAdjustments": {
+    "message": "查看调整"
+  },
+  "popupRestoreSessionHint": {
+    "message": "恢复将清除本次会话的全部临时调整"
+  },
+  "popupMoreCount": {
+    "message": "更多 ({count})"
+  },
+  "popupAddCommonActions": {
+    "message": "添加常用操作"
+  },
+  "popupSettingsShort": {
+    "message": "设置"
+  },
+  "popupToolsDisabledReason": {
+    "message": "工具已关闭"
+  },
+  "popupSyncQuotaFailed": {
+    "message": "同步空间不足，操作未保存"
+  },
+  "popupSiteConflictReload": {
+    "message": "规则已在其他位置更改，请重试"
+  },
+  "popupSiteSaveFailed": {
+    "message": "保存失败，已恢复上次状态"
+  },
+  "popupLivePreview": {
+    "message": "实时预览"
+  },
+  "popupSubtabLayout": {
+    "message": "弹窗布局"
+  },
+  "popupSubtabTools": {
+    "message": "工具与右键菜单"
+  },
+  "popupSubtabTemplates": {
+    "message": "Markdown 模板"
+  },
+  "popupEditorViewMode": {
+    "message": "编辑视图模式"
+  },
+  "popupModeSimple": {
+    "message": "简洁列表"
+  },
+  "popupModeTable": {
+    "message": "完整表格"
+  },
+  "popupToolSwitchesTitle": {
+    "message": "工具开关"
+  },
+  "popupSelectedCount": {
+    "message": "已选 {count} 项"
+  },
+  "popupSizeS": {
+    "message": "小"
+  },
+  "popupSizeM": {
+    "message": "中"
+  },
+  "popupSizeL": {
+    "message": "大"
+  },
+  "popupAlignLeft": {
+    "message": "左对齐"
+  },
+  "popupAlignCenter": {
+    "message": "居中对齐"
+  },
+  "popupAlignRight": {
+    "message": "右对齐"
+  },
+  "popupUndo": {
+    "message": "撤销"
+  },
+  "popupUndoDone": {
+    "message": "已撤销上一步布局修改"
+  },
+  "popupRestoreSaved": {
+    "message": "恢复上次保存"
+  },
+  "popupRestoredSaved": {
+    "message": "已恢复上次保存的布局"
+  },
+  "popupRestoreDefault": {
+    "message": "恢复默认"
+  },
+  "popupRestoredDefault": {
+    "message": "已切换为默认布局草稿，可撤销"
+  },
+  "popupZoneMain": {
+    "message": "主屏"
+  },
+  "popupZoneDrawer": {
+    "message": "抽屉"
+  },
+  "popupZoneLabel": {
+    "message": "位置"
+  },
+  "popupRowCount": {
+    "message": "共 {count} 行"
+  },
+  "popupUnifyAlign": {
+    "message": "统一对齐"
+  },
+  "popupDisplayNameLabel": {
+    "message": "弹窗显示名"
+  },
+  "popupUseOriginalName": {
+    "message": "使用原名"
+  },
+  "popupPreferredSize": {
+    "message": "首选宽度"
+  },
+  "popupActualColsPreferred": {
+    "message": "实际 {actual}/6 格，按首选宽度显示"
+  },
+  "popupActualColsExpanded": {
+    "message": "实际 {actual}/6 格，行尾自动补齐"
+  },
+  "popupTextAlign": {
+    "message": "文字对齐"
+  },
+  "popupCompositeFixedHint": {
+    "message": "复合块固定整行显示，仅可调整所在分区与顺序。"
+  },
+  "popupFixedStyle": {
+    "message": "固定样式"
+  },
+  "popupFullRowFixed": {
+    "message": "大 · 整行"
+  },
+  "popupFixed": {
+    "message": "固定"
+  },
+  "popupColName": {
+    "message": "名称"
+  },
+  "popupColAlign": {
+    "message": "对齐"
+  },
+  "popupColSortRemove": {
+    "message": "排序与移除"
+  },
+  "popupRemoveBlock": {
+    "message": "移除"
+  },
+  "popupLibraryTitle": {
+    "message": "未装配"
+  },
+  "popupLibraryAddHint": {
+    "message": "点加号放到主屏，下拉可放到抽屉"
+  },
+  "popupLibraryEmpty": {
+    "message": "全部积木已装配"
+  },
+  "popupLibraryTools": {
+    "message": "工具"
+  },
+  "popupLibraryOthers": {
+    "message": "工作区与复合块"
+  },
+  "popupAddToMain": {
+    "message": "放到主屏"
+  },
+  "popupAddToDrawer": {
+    "message": "放到抽屉"
+  },
+  "popupMainEmptyHint": {
+    "message": "主屏为空。从下方「未装配」添加常用操作。"
+  },
+  "popupDrawerEmpty": {
+    "message": "暂无抽屉项"
+  },
+  "popupExpandEdit": {
+    "message": "展开编辑"
+  },
+  "popupCollapseDrawer": {
+    "message": "收起抽屉"
+  },
+  "popupExpandDrawer": {
+    "message": "展开抽屉"
+  },
+  "popupBuilderFootnote": {
+    "message": "首选宽度决定排布，行尾不足 6 格时自动补齐。"
+  },
+  "popupPreviewCollapsed": {
+    "message": "已收起"
+  },
+  "popupPreviewClickHint": {
+    "message": "点选积木可定位到左侧，不会执行操作"
+  },
+  "popupPreviewLocated": {
+    "message": "焦点已定位至{zone}第 {index} 项"
+  },
+  "popupCustomBadge": {
+    "message": "自定义"
+  },
+  "popupCustomLayoutLabel": {
+    "message": "自定义布局"
+  },
+  "popupChoosePreset": {
+    "message": "选择预设"
+  },
+  "popupBasedOnModified": {
+    "message": "基于{preset}，已修改 {count} 项"
+  },
+  "popupSaveToTakeEffect": {
+    "message": "保存设置后，下次打开弹窗生效"
+  },
+  "popupPendingSaveTitle": {
+    "message": "即将保存"
+  },
+  "popupOnlyLayoutChanged": {
+    "message": "仅弹窗布局有改动"
+  },
+  "popupSyncUsageLabel": {
+    "message": "同步占用"
+  },
+  "popupSyncQuotaRemaining": {
+    "message": "同步空间剩余 {remaining} 字节"
+  },
+  "popupSyncQuotaOver": {
+    "message": "同步空间超出 {over} 字节"
+  },
+  "popupSyncQuotaHint": {
+    "message": "当前可以保存。继续添加长名称或站点规则可能超出单项限制。"
+  },
+  "popupSyncQuotaExceededTitle": {
+    "message": "同步空间不足"
+  },
+  "popupCheckDisplayNames": {
+    "message": "检查显示名"
+  },
+  "popupOpenSyncSettings": {
+    "message": "同步设置"
+  },
+  "popupLabelControlCharsError": {
+    "message": "名称不能包含控制字符"
+  },
+  "popupLabelComposingError": {
+    "message": "请先完成输入法选字，再保存。"
+  },
+  "popupLabelTooLongError": {
+    "message": "名称最多 {max} 个字符"
+  },
+  "popupMismatchTitle": {
+    "message": "布局与原固定工具不同"
+  },
+  "popupMismatchDesc": {
+    "message": "保留原值。选择要采用的布局，确认后再保存。"
+  },
+  "popupAdoptCurrentLayout": {
+    "message": "采用当前布局"
+  },
+  "popupRebuildFromPinned": {
+    "message": "从固定工具重建"
+  },
+  "popupCorruptTitle": {
+    "message": "无法识别此布局"
+  },
+  "popupCorruptDesc": {
+    "message": "已暂停布局编辑。原配置仍在，可以查看问题字段或进入恢复。"
+  },
+  "popupViewErrorFields": {
+    "message": "查看问题字段"
+  },
+  "popupOpenRecovery": {
+    "message": "配置恢复"
+  },
+  "popupConflictTitle": {
+    "message": "设置已在其他位置更改"
+  },
+  "popupConflictDesc": {
+    "message": "本次没有保存。重新载入前，可先查看当前草稿的改动。"
+  },
+  "popupViewChanges": {
+    "message": "查看改动"
+  },
+  "popupReloadSettings": {
+    "message": "重新载入"
+  },
+  "popupReviewMatchedSourceHint": {
+    "message": "已按来源页在内存中重新匹配规则（只读，未创建草稿）。"
+  },
+  "popupReviewOriginOnlyHint": {
+    "message": "无法核实来源页，仅显示适用于整个站点的规则。"
+  },
+  "popupReviewMatchedBadge": {
+    "message": "来源页当前命中"
+  },
+  "popupReviewSameOriginBadge": {
+    "message": "同源其他"
+  },
+  "popupDrawerCollapseShort": {
+    "message": "收起"
+  },
+  "toolMarkdownEdit": {
+    "message": "Markdown 编辑器"
+  },
+  "toolMarkdownEditDescription": {
+    "message": "从空白文档起稿，边写边预览，下载 .md 文件"
+  },
+  "toolMarkdownEditKeywords": {
+    "message": "Markdown MD 写作 笔记 编辑 预览 文档 清单"
+  },
+  "toolCodeFormat": {
+    "message": "代码美化"
+  },
+  "toolCodeFormatDescription": {
+    "message": "美化 JavaScript、CSS、Java、XML 和 SQL"
+  },
+  "toolCodeFormatKeywords": {
+    "message": "格式化 代码 美化 缩进 排版 JavaScript JS CSS Java XML MySQL SQL"
+  },
+  "studio01Untitled": {
+    "message": "未命名文档.md"
+  },
+  "studio01Name": {
+    "message": "文稿名"
+  },
+  "studio01Dirty": {
+    "message": "未保存"
+  },
+  "studio01Source": {
+    "message": "仅源码"
+  },
+  "studio01Preview": {
+    "message": "仅预览"
+  },
+  "studio01Split": {
+    "message": "双栏"
+  },
+  "studio01Mode": {
+    "message": "显示模式"
+  },
+  "studio01Sync": {
+    "message": "同步滚动"
+  },
+  "studio01Hint": {
+    "message": "开始编写 Markdown，粘贴内容，或拖入本地 .md 文件…"
+  },
+  "studio01Live": {
+    "message": "实时预览区"
+  },
+  "studio01Import": {
+    "message": "导入 .md"
+  },
+  "studio01ImportLocal": {
+    "message": "导入本地 .md"
+  },
+  "studio01Paste": {
+    "message": "粘贴内容"
+  },
+  "studio01PasteHint": {
+    "message": "请在源码区按 Ctrl+V 或 ⌘V 粘贴"
+  },
+  "studio01CopySource": {
+    "message": "复制源码"
+  },
+  "studio01Copy": {
+    "message": "复制"
+  },
+  "studio01Copied": {
+    "message": "✓ 已复制"
+  },
+  "studio01Download": {
+    "message": "下载 .md"
+  },
+  "studio01Undo": {
+    "message": "撤销"
+  },
+  "studio01Redo": {
+    "message": "重做"
+  },
+  "studio01Heading": {
+    "message": "标题"
+  },
+  "studio01Bold": {
+    "message": "粗体"
+  },
+  "studio01Italic": {
+    "message": "斜体"
+  },
+  "studio01Quote": {
+    "message": "引用"
+  },
+  "studio01List": {
+    "message": "无序列表"
+  },
+  "studio01Number": {
+    "message": "有序列表"
+  },
+  "studio01Task": {
+    "message": "任务清单"
+  },
+  "studio01Link": {
+    "message": "链接"
+  },
+  "studio01Image": {
+    "message": "图片"
+  },
+  "studio01Table": {
+    "message": "表格"
+  },
+  "studio01Rule": {
+    "message": "分隔线"
+  },
+  "studio01Code": {
+    "message": "代码块"
+  },
+  "studio01Clear": {
+    "message": "清空"
+  },
+  "studio01Position": {
+    "message": "行 {line}，列 {column}"
+  },
+  "studio01Totals": {
+    "message": "{lines} 行 · {chars} 字符（含空格与换行）"
+  },
+  "studio01Pending": {
+    "message": "预览待更新"
+  },
+  "studio01Updated": {
+    "message": "预览已更新"
+  },
+  "studio01Plain": {
+    "message": "代码过长，已按纯文本显示"
+  },
+  "studio01PreviewLimit": {
+    "message": "预览超出限制，已切换到仅源码。可继续编辑和下载"
+  },
+  "studio01Inserted": {
+    "message": "已插入第 {first}–{last} 行（来自 {origin} · {count} 字符）"
+  },
+  "studio01Moved": {
+    "message": "原第 {old} 行移至第 {next} 行。"
+  },
+  "studio01UndoInsert": {
+    "message": "撤销本次插入"
+  },
+  "studio01Limit": {
+    "message": "超过文稿或操作限制，请分段处理。已保留原稿"
+  },
+  "studio01Started": {
+    "message": "已发起下载，请核对本地文件"
+  },
+  "studio01Failed": {
+    "message": "下载失败，请重试或复制源码"
+  },
+  "studio01Invalid": {
+    "message": "请选择一个有效的 UTF-8 .md 文件"
+  },
+  "studio01ReplaceTitle": {
+    "message": "导入「{incoming}」将替换当前文稿"
+  },
+  "studio01ReplaceConfirm": {
+    "message": "确认替换"
+  },
+  "studio01ClearTitle": {
+    "message": "清空这 {lines} 行内容？"
+  },
+  "studio01ClearConfirm": {
+    "message": "确认清空"
+  },
+  "studio01LeaveTitle": {
+    "message": "离开编辑器并返回工具目录？"
+  },
+  "studio01LeaveConfirm": {
+    "message": "继续离开"
+  },
+  "studio01Guard": {
+    "message": "当前「{title}」有 {lines} 行 · {chars} 字符。可先下载原稿，核对后再继续。关闭标签页由浏览器提示。"
+  },
+  "studio01Incoming": {
+    "message": "新稿预览（{lines} 行 · {chars} 字符） {sample}"
+  },
+  "studio01Send": {
+    "message": "在 Markdown 编辑器中打开"
+  },
+  "studio01Reading": {
+    "message": "网页转 Markdown · 阅读范围"
+  },
+  "studio02Source": {
+    "message": "原始代码"
+  },
+  "studio02Compare": {
+    "message": "保留原文供对照"
+  },
+  "studio02Result": {
+    "message": "美化结果"
+  },
+  "studio02Placeholder": {
+    "message": "在这里输入或粘贴代码"
+  },
+  "studio02Local": {
+    "message": "仅本地处理 · 不执行代码"
+  },
+  "studio02Language": {
+    "message": "语言"
+  },
+  "studio02Auto": {
+    "message": "自动"
+  },
+  "studio02Indent": {
+    "message": "缩进"
+  },
+  "studio02Spaces": {
+    "message": "{n} 空格"
+  },
+  "studio02Case": {
+    "message": "关键字大小写"
+  },
+  "studio02Upper": {
+    "message": "大写"
+  },
+  "studio02Lower": {
+    "message": "小写"
+  },
+  "studio02Keep": {
+    "message": "原样"
+  },
+  "studio02Terminate": {
+    "message": "追加分号"
+  },
+  "studio02Automatic": {
+    "message": "自动美化"
+  },
+  "studio02Format": {
+    "message": "美化"
+  },
+  "studio02Stop": {
+    "message": "停止"
+  },
+  "studio02Wrap": {
+    "message": "自动换行"
+  },
+  "studio02Copy": {
+    "message": "复制结果"
+  },
+  "studio02CopyCount": {
+    "message": "复制结果（{n} 字符）"
+  },
+  "studio02CopyFailed": {
+    "message": "复制失败，已选中结果，请手动复制或下载。"
+  },
+  "studio02Download": {
+    "message": "下载"
+  },
+  "studio02DownloadFailed": {
+    "message": "下载未启动，请重试或手动复制。"
+  },
+  "studio02Replace": {
+    "message": "{name} 将更改左侧原稿。可先下载保留副本。"
+  },
+  "studio02Import": {
+    "message": "导入"
+  },
+  "studio02ReadFailed": {
+    "message": "读取失败，请检查文件大小和 UTF-8 编码。"
+  },
+  "studio02Paste": {
+    "message": "粘贴"
+  },
+  "studio02ManualPaste": {
+    "message": "请在原始代码区手动粘贴。"
+  },
+  "studio02Undo": {
+    "message": "撤销"
+  },
+  "studio02Redo": {
+    "message": "重做"
+  },
+  "studio02Clear": {
+    "message": "清空"
+  },
+  "studio02More": {
+    "message": "更多"
+  },
+  "studio02Draft": {
+    "message": "下载原稿"
+  },
+  "studio02Counts": {
+    "message": "{lines} 行 / {n} 字符"
+  },
+  "studio02Stale": {
+    "message": "上次结果已过期"
+  },
+  "studio02Again": {
+    "message": "立即重新美化"
+  },
+  "studio02Hint": {
+    "message": "可直接粘贴一个 Java 方法，保留原有注释。"
+  },
+  "studio02OnlyCode": {
+    "message": "复制结果仅含代码和注释"
+  },
+  "studio02Large": {
+    "message": "大文本已切换为手动美化"
+  },
+  "studio02Pending": {
+    "message": "待重新美化"
+  },
+  "studio02Locate": {
+    "message": "定位错误"
+  },
+  "studio02Python": {
+    "message": "Python 请求示例"
+  },
+  "studio02PythonOnly": {
+    "message": "仅支持由 cURL 转代码生成的未修改 Python 占位符示例，请回来源重新生成。"
+  },
+  "studio02Method": {
+    "message": "局部方法"
+  },
+  "studio02Detected": {
+    "message": "识别为 {lang}"
+  },
+  "studio02Comments": {
+    "message": "注释已保留"
+  },
+  "studio02Unsure": {
+    "message": "语言识别不确定，暂按 {lang} 解析。可手动指定语言。"
+  },
+  "studio02Choose": {
+    "message": "使用 {lang}"
+  },
+  "studio02Done": {
+    "message": "✓ 已美化（{lang}）"
+  },
+  "studio02Confirm": {
+    "message": "原稿超过 5 MiB，继续处理可能耗时。"
+  },
+  "studio02Busy": {
+    "message": "正在检查并美化…"
+  },
+  "studio02Timeout": {
+    "message": "美化超时，请缩短原稿后重试。"
+  },
+  "studio02Failed": {
+    "message": "美化线程不可用，请重试。"
+  },
+  "studio02Stopped": {
+    "message": "已停止，原稿保留。"
+  },
+  "studio02Missing": {
+    "message": "第 {line} 行第 {column} 列，请在 </{actual}> 前补上 </{expected}>。"
+  },
+  "studio02Unclosed": {
+    "message": "第 {line} 行第 {column} 列，缺少 </{expected}>。"
+  },
+  "studio02Limit": {
+    "message": "超出大小、深度或处理预算，请缩短输入。"
+  },
+  "studio02Invalid": {
+    "message": "无法安全排版，请检查语言、引号或括号。原稿已保留。"
+  },
+  "studio02Selection": {
+    "message": "来自网页选区"
+  },
+  "studio02Batch": {
+    "message": "来自文本批量处理 · SQL"
+  },
+  "studio02Restore": {
+    "message": "来自 SQL 日志还原"
+  },
+  "studio02Curl": {
+    "message": "来自 cURL 转代码 · 占位符示例"
+  },
+  "studio02Split": {
+    "message": "调整原稿与结果宽度"
+  },
+  "studio02Horizontal": {
+    "message": "长文本仅横滚"
+  },
+  "studio04pattern": {
+    "message": "表达式"
+  },
+  "studio04sample": {
+    "message": "测试文本（可直接粘贴）"
+  },
+  "studio04replacement": {
+    "message": "替换为"
+  },
+  "studio04Run": {
+    "message": "重新匹配"
+  },
+  "studio04Stop": {
+    "message": "停止匹配"
+  },
+  "studio04Undo": {
+    "message": "撤销"
+  },
+  "studio04Redo": {
+    "message": "重做"
+  },
+  "studio04Clear": {
+    "message": "清空"
+  },
+  "studio04ClearMessage": {
+    "message": "清空表达式、测试文本和替换内容？"
+  },
+  "studio04Import": {
+    "message": "导入文本"
+  },
+  "studio04ImportMessage": {
+    "message": "用 {name} 替换测试文本？"
+  },
+  "studio04Download": {
+    "message": "下载原稿"
+  },
+  "studio04Limit": {
+    "message": "超过 2 MiB 或表达式超过 2048 个 UTF-16 单元，请缩短输入"
+  },
+  "studio04ReadError": {
+    "message": "读取失败，请选用 UTF-8 文本"
+  },
+  "studio04Edit": {
+    "message": "编辑"
+  },
+  "studio04Local": {
+    "message": "仅本地处理 · 支持运行中停止"
+  },
+  "studio04Fix": {
+    "message": "补上 )"
+  },
+  "studio04Flagg": {
+    "message": "全局匹配"
+  },
+  "studio04Flagi": {
+    "message": "忽略大小写"
+  },
+  "studio04Flagm": {
+    "message": "多行模式"
+  },
+  "studio04Flags": {
+    "message": "点号匹配换行"
+  },
+  "studio04CopyFull": {
+    "message": "复制完整匹配"
+  },
+  "studio04Select": {
+    "message": "选择提取组"
+  },
+  "studio04CopyGroup": {
+    "message": "复制 {n} 条"
+  },
+  "studio04CopyResult": {
+    "message": "复制替换结果"
+  },
+  "studio04Send": {
+    "message": "送入文本批量处理 →"
+  },
+  "studio04Intervals": {
+    "message": "UTF-16 区间 [起始, 结束) 从 0 起算，不含结束位"
+  },
+  "studio04Extract": {
+    "message": "批量提取"
+  },
+  "studio04Preview": {
+    "message": "替换预览"
+  },
+  "studio04Line": {
+    "message": "表达式请用转义换行"
+  },
+  "studio04Literal": {
+    "message": "分隔符或标志不明确，已按原文保留，请核对"
+  },
+  "studio04Details": {
+    "message": "匹配明细（{n}）"
+  },
+  "studio04Full": {
+    "message": "完整匹配"
+  },
+  "studio04Group": {
+    "message": "捕获组 ${n}"
+  },
+  "studio04Range": {
+    "message": "位置区间"
+  },
+  "studio04More": {
+    "message": "下一页"
+  },
+  "studio04Empty": {
+    "message": "空串"
+  },
+  "studio04Missing": {
+    "message": "未参与"
+  },
+  "studio04Locate": {
+    "message": "定位原文"
+  },
+  "studio04Pending": {
+    "message": "等待匹配"
+  },
+  "studio04Idle": {
+    "message": "输入表达式开始匹配"
+  },
+  "studio04Manual": {
+    "message": "长文本，请手动运行"
+  },
+  "studio04Stopped": {
+    "message": "已手动停止，表达式和原文已保留"
+  },
+  "studio04Legend": {
+    "message": "紫底为捕获组 ${n}"
+  },
+  "studio04Heavy": {
+    "message": "大量内容已关闭行内高亮，点击明细定位"
+  },
+  "studio04Excerpt": {
+    "message": "仅预览开头，复制可取全文"
+  },
+  "studio04Stats": {
+    "message": "{n} 个完整匹配 · {groups} 个捕获组"
+  },
+  "studio04Partial": {
+    "message": "达到结果上限，仅显示部分明细，请缩小范围"
+  },
+  "studio04Zero": {
+    "message": "有效 · 0 命中"
+  },
+  "studio04Hits": {
+    "message": "命中 {n} 处 · {ms} ms"
+  },
+  "studio04Done": {
+    "message": "✓ 匹配完成（{n} 处命中）"
+  },
+  "studio04Running": {
+    "message": "正在匹配 · {ms} ms"
+  },
+  "studio04Risk": {
+    "message": "表达式可能回溯过多，可随时停止"
+  },
+  "studio04Syntax": {
+    "message": "表达式语法错误，请检查分组、字符类和量词"
+  },
+  "studio04Parenthesis": {
+    "message": "分组缺少右圆括号 )，请在末尾补上"
+  },
+  "studio04Timeout": {
+    "message": "超时停止，已达 2,000 ms，原文与表达式仍在"
+  },
+  "studio04Failure": {
+    "message": "匹配线程不可用，请重试"
+  },
+  "studio04Previous": {
+    "message": "上一页"
+  },
+  "studio04ManualCopy": {
+    "message": "复制失败，请手动复制选中文本"
+  },
+  "studio04SingleLine": {
+    "message": "替换内容仅支持单行输入"
+  },
+  "studioHandoffSourceChanged": {
+    "message": "来源已变化，请重新选择。"
+  },
+  "studioHandoffSelectionLost": {
+    "message": "选区已变化，请重新选择。"
+  },
+  "studioHandoffStaleResult": {
+    "message": "结果已过期，请重新计算。"
+  },
+  "studioHandoffTargetDirty": {
+    "message": "目标已有内容，请先确认写入方式。"
+  },
+  "studioHandoffTargetChanged": {
+    "message": "目标内容或位置已变化，请重新确认。"
+  },
+  "studioHandoffExpired": {
+    "message": "交接已过期，请重新选择。"
+  },
+  "studioHandoffLimit": {
+    "message": "内容超出大小限制，请缩小范围或分段导入。"
+  },
+  "studioHandoffUnsupported": {
+    "message": "不支持此输入，请检查格式和目标。"
+  },
+  "studioHandoffReview": {
+    "message": "请先检查敏感信息并替换为占位符。"
+  },
+  "studioHandoffCancelled": {
+    "message": "已取消交接。"
+  },
+  "studioHandoffTimeout": {
+    "message": "操作超时，请重新选择。"
+  },
+  "studioHandoffDenied": {
+    "message": "无法确认权限，请检查来源和设置。"
+  },
+  "studioHandoffDisconnected": {
+    "message": "连接中断，请重新选择目标。"
+  },
+  "studioHandoffUnknown": {
+    "message": "未收到写入回执，请先检查目标文稿，避免重复插入。"
+  },
+  "studioHandoffDisabled": {
+    "message": "工具或右键入口已关闭，请检查工具、站点和会话设置。"
+  },
+  "studioHandoffNewInstance": {
+    "message": "已选择新建文稿。"
+  },
+  "studioHandoffBlank": {
+    "message": "打开空白工具"
+  },
+  "studioHandoffManual": {
+    "message": "此工具未启用选区带入，请手工粘贴或导入。"
+  },
+  "studioHandoffStorage": {
+    "message": "无法暂存选区，请手工粘贴或导入。"
+  },
+  "studioDTarget": {
+    "message": "发送目标"
+  },
+  "studioDDiffA": {
+    "message": "JSON 对比 A"
+  },
+  "studioDDiffB": {
+    "message": "JSON 对比 B"
+  },
+  "studioDExtract": {
+    "message": "JSON 字段提取"
+  },
+  "studioDEntity": {
+    "message": "加入实体样例"
+  },
+  "studioDSend": {
+    "message": "发送选段或全文"
+  },
+  "studioDDuplicate": {
+    "message": "存在重复键，请修正后再发送。"
+  },
+  "studioDPreview": {
+    "message": "将转换为以下严格 JSON。确认发送？"
+  },
+  "studioDInvalid": {
+    "message": "请选中完整的 JSON 值，或取消选择并修正全文。"
+  },
+  "studioDRootInvalid": {
+    "message": "整份 JSON 无效，请先修正。"
+  },
+  "studioDConversion": {
+    "message": "无法无损转换为严格 JSON。"
+  },
+  "studioDConfirm": {
+    "message": "确认发送"
+  },
+  "studioDChanged": {
+    "message": "原稿或选段已变化，请重新发送。"
+  },
+  "studioDSendFailed": {
+    "message": "发送失败，请重试。"
+  },
+  "studioPageSourcePick": {
+    "message": "选择来源网页"
+  },
+  "studioPageSourceCancel": {
+    "message": "取消"
+  },
+  "studioPageSourceConfirm": {
+    "message": "允许本次操作"
+  },
+  "studioPageSourceStop": {
+    "message": "停止截图"
+  },
+  "studioPageSourceChanged": {
+    "message": "来源已变化，请重新选择网页。"
+  },
+  "studioPageSourceLost": {
+    "message": "原选区已失效，请回到网页重新选择。"
+  },
+  "studioPageSourceDenied": {
+    "message": "当前页面不支持此操作，请选择有访问权限的普通网页。"
+  },
+  "studioPageSourceDisabled": {
+    "message": "此站点或会话已停用工具。"
+  },
+  "studioPageSourceLimit": {
+    "message": "已达到处理上限，请缩小范围。"
+  },
+  "studioPageSourceExpired": {
+    "message": "授权已过期，请重新选择来源。"
+  },
+  "studioPageSourceEmpty": {
+    "message": "请先在同一窗口打开网页提取面板。"
+  },
+  "studioPageSourceImage": {
+    "message": "无法读取已加载图片。"
+  },
+  "studioPageSourceInvalid": {
+    "message": "无法使用此范围。"
+  },
+  "studioPageSourceOpen": {
+    "message": "打开网页工具"
+  },
+  "studioPageSourceTables": {
+    "message": "提取网页表格"
+  },
+  "studioPageSourceImages": {
+    "message": "提取网页图片"
+  },
+  "studioPageSourceHighlight": {
+    "message": "网页高亮"
+  },
+  "studioPageSourceLinks": {
+    "message": "提取链接"
+  },
+  "studioPageSourceUrl": {
+    "message": "页面网址"
+  },
+  "studioPageSourceReader": {
+    "message": "阅读文字和已加载图片"
+  },
+  "studioPageSourceOutline": {
+    "message": "打开目录并阅读所选章节"
+  },
+  "studioPageSourceCapture": {
+    "message": "网页截图"
+  },
+  "studioPageSourceColor": {
+    "message": "截图取色"
+  },
+  "studioPageSourcePullTable": {
+    "message": "将选中表格发往刚才的核对页"
+  },
+  "studioPageSourcePullImage": {
+    "message": "将选中图片发往刚才的压缩页"
+  },
+  "studioPageSourcePage": {
+    "message": "整页"
+  },
+  "studioPageSourceSelection": {
+    "message": "仅选区"
+  },
+  "studioPageSourceFull": {
+    "message": "滚动截取完整长页"
+  },
+  "studioPageSourceVisible": {
+    "message": "仅可见部分"
+  },
+  "studioPageSourceRegion": {
+    "message": "指定区域"
+  },
+  "studioPageSourceDrag": {
+    "message": "拖选区域，方向键移动，按住 Shift 调整大小"
+  },
+  "studioPageSourceAddress": {
+    "message": "仅读取地址"
+  },
+  "studioPageSourceSection": {
+    "message": "仅所选章节"
+  },
+  "catalogWriting": {
+    "message": "写作、代码与开发"
+  },
+  "catalogReading": {
+    "message": "网页内容与阅读"
+  },
+  "catalogData": {
+    "message": "JSON 与表格数据"
+  },
+  "catalogImage": {
+    "message": "截图、取色与图片"
+  },
+  "catalogLogs": {
+    "message": "接口与日志排查"
+  },
+  "catalogCodec": {
+    "message": "编码、配置与生成"
+  },
+  "catalogHint": {
+    "message": "搜索工具名、别名或用途（如 sql、ocr、去重）"
+  },
+  "catalogAll": {
+    "message": "全部"
+  },
+  "catalogNew": {
+    "message": "新工具"
+  },
+  "catalogActions": {
+    "message": "页面动作"
+  },
+  "catalogPage": {
+    "message": "页面动作"
+  },
+  "catalogBadge": {
+    "message": "新"
+  },
+  "catalogInMain": {
+    "message": "在主屏"
+  },
+  "catalogInDrawer": {
+    "message": "在抽屉"
+  },
+  "catalogAdd": {
+    "message": "加入弹窗"
+  },
+  "catalogConfigure": {
+    "message": "调整弹窗"
+  },
+  "catalogPending": {
+    "message": "未保存"
+  },
+  "catalogPageHint": {
+    "message": "提取表格、提取图片和关键词高亮需要选择可访问的网页。"
+  },
+  "catalogRelated": {
+    "message": "相关工具"
+  },
+  "catalogManual": {
+    "message": "打开空白工具，手工粘贴"
+  },
+  "catalogSelectionWarning": {
+    "message": "使用此右键入口会将选中文字暂存到本次浏览会话，可能包含凭证或个人信息。是否启用？取消后可打开空白工具手工粘贴。"
+  },
+  "catalogRows": {
+    "message": "当前主屏有 {rows} 行，添加后将排到第 {next} 行。"
+  },
+  "catalogLocate": {
+    "message": "定位到当前积木"
+  },
+  "catalogAfterPassword": {
+    "message": "放入抽屉，与密码生成并排"
+  },
+  "catalogAfter": {
+    "message": "追加到现有 {count} 项之后"
+  },
+  "catalogAdjust": {
+    "message": "调整现有位置"
+  },
+  "catalogDraft": {
+    "message": "仅加入草稿"
+  },
+  "catalogSave": {
+    "message": "保存布局"
+  },
+  "catalogSyncWarning": {
+    "message": "旧版设备可能丢失新工具设置。请先升级同步设备，或取消并关闭工具箱设置同步后保存到本地。继续同步？"
+  },
+  "catalogDraftLabel": {
+    "message": "当前草稿"
+  },
+  "catalogStoredLabel": {
+    "message": "已存布局"
+  },
+  "catalogToolCount": {
+    "message": "{count} 个工具匹配"
+  },
+  "toolTextBatch": {
+    "message": "文本批量与集合运算"
+  },
+  "toolTextBatchKeywords": {
+    "message": "文本批量与集合运算 文字批次與集合運算 Batch text and sets テキスト一括処理と集合演算 Texto por lotes y conjuntos"
+  },
+  "toolTextBatchDescription": {
+    "message": "名单去重、集合运算与 SQL IN 条件生成"
+  },
+  "toolRegexTest": {
+    "message": "正则表达式测试"
+  },
+  "toolRegexTestKeywords": {
+    "message": "正则表达式测试 正規表示式測試 Regex tester 正規表現テスト Prueba de expresiones regulares"
+  },
+  "toolRegexTestDescription": {
+    "message": "匹配测试文本并提取捕获组"
+  },
+  "toolCronExpression": {
+    "message": "Cron 表达式"
+  },
+  "toolCronExpressionKeywords": {
+    "message": "Cron 表达式 Cron 表達式 Cron expressions Cron 式 Expresiones Cron"
+  },
+  "toolCronExpressionDescription": {
+    "message": "生成表达式并预览运行时间"
+  },
+  "toolJsonDiff": {
+    "message": "JSON 结构对比"
+  },
+  "toolJsonDiffKeywords": {
+    "message": "JSON 结构对比 JSON 結構比較 JSON comparison JSON 構造比較 Comparación de JSON"
+  },
+  "toolJsonDiffDescription": {
+    "message": "按路径对比新旧值"
+  },
+  "toolJsonExtract": {
+    "message": "JSON 字段提取"
+  },
+  "toolJsonExtractKeywords": {
+    "message": "JSON 字段提取 JSON 欄位擷取 JSON field extraction JSON フィールド抽出 Extracción de campos JSON"
+  },
+  "toolJsonExtractDescription": {
+    "message": "选择字段并提取为表格列"
+  },
+  "toolJsonEntity": {
+    "message": "JSON 转实体类"
+  },
+  "toolJsonEntityKeywords": {
+    "message": "JSON 转实体类 JSON 轉實體類別 JSON to classes JSON からクラスへ JSON a clases"
+  },
+  "toolJsonEntityDescription": {
+    "message": "根据样例推断字段类型并生成代码"
+  },
+  "toolTableCompare": {
+    "message": "数据表格核对"
+  },
+  "toolTableCompareKeywords": {
+    "message": "数据表格核对 資料表格核對 Table comparison 表データの照合 Comparación de tablas"
+  },
+  "toolTableCompareDescription": {
+    "message": "按主键核对两份表格的差异"
+  },
+  "toolUrlParse": {
+    "message": "URL 解析"
+  },
+  "toolUrlParseKeywords": {
+    "message": "URL 解析 URL 解析 URL parser URL 解析 Análisis de URL"
+  },
+  "toolUrlParseDescription": {
+    "message": "拆分网址、查询参数和片段"
+  },
+  "toolCurlConvert": {
+    "message": "cURL 转代码"
+  },
+  "toolCurlConvertKeywords": {
+    "message": "cURL 转代码 cURL 轉程式碼 cURL to code cURL をコードに変換 cURL a código"
+  },
+  "toolCurlConvertDescription": {
+    "message": "将命令转换为请求代码，不发送请求"
+  },
+  "toolLogView": {
+    "message": "日志查看器"
+  },
+  "toolLogViewKeywords": {
+    "message": "日志查看器 記錄檔檢視器 Log viewer ログビューア Visor de registros"
+  },
+  "toolLogViewDescription": {
+    "message": "筛选日志行并检查上下文"
+  },
+  "toolSqlRestore": {
+    "message": "SQL 日志还原"
+  },
+  "toolSqlRestoreKeywords": {
+    "message": "SQL 日志还原 SQL 記錄檔還原 SQL log reconstruction SQL ログ復元 Restauración de SQL"
+  },
+  "toolSqlRestoreDescription": {
+    "message": "解析 MyBatis Preparing / Parameters 模板与参数"
+  },
+  "toolDataMask": {
+    "message": "数据脱敏"
+  },
+  "toolDataMaskKeywords": {
+    "message": "数据脱敏 資料遮罩 Data masking データのマスキング Enmascarado de datos"
+  },
+  "toolDataMaskDescription": {
+    "message": "检查并遮盖敏感字段"
+  },
+  "toolLinkExtract": {
+    "message": "网页链接提取"
+  },
+  "toolLinkExtractKeywords": {
+    "message": "网页链接提取 網頁連結擷取 Page link extraction ページリンク抽出 Extracción de enlaces"
+  },
+  "toolLinkExtractDescription": {
+    "message": "筛选并导出网页链接"
+  },
+  "toolPageRead": {
+    "message": "阅读模式"
+  },
+  "toolPageReadKeywords": {
+    "message": "阅读模式 閱讀模式 Reader mode リーダーモード Modo lectura"
+  },
+  "toolPageReadDescription": {
+    "message": "阅读正文或选定章节"
+  },
+  "toolPageOutline": {
+    "message": "网页目录"
+  },
+  "toolPageOutlineKeywords": {
+    "message": "网页目录 網頁目錄 Page outline ページ目次 Índice de página"
+  },
+  "toolPageOutlineDescription": {
+    "message": "按标题定位网页章节"
+  },
+  "toolPageCapture": {
+    "message": "网页截图"
+  },
+  "toolPageCaptureKeywords": {
+    "message": "网页截图 網頁截圖 Page screenshot ページ撮影 Captura de página"
+  },
+  "toolPageCaptureDescription": {
+    "message": "截取网页区域并遮盖隐私信息"
+  },
+  "toolColorPick": {
+    "message": "取色器"
+  },
+  "toolColorPickKeywords": {
+    "message": "取色器 取色器 Color picker スポイト Selector de color"
+  },
+  "toolColorPickDescription": {
+    "message": "从网页或图片取色"
+  },
+  "toolImageCompress": {
+    "message": "图片压缩与转换"
+  },
+  "toolImageCompressKeywords": {
+    "message": "图片压缩与转换 圖片壓縮與轉換 Image compression and conversion 画像圧縮と変換 Compresión y conversión de imágenes"
+  },
+  "toolImageCompressDescription": {
+    "message": "调整图片尺寸、质量与格式"
+  },
+  "toolImageOcr": {
+    "message": "图片文字识别 OCR"
+  },
+  "toolImageOcrKeywords": {
+    "message": "图片文字识别 OCR 圖片文字辨識 OCR Image OCR 画像文字認識 OCR OCR de imágenes"
+  },
+  "toolImageOcrDescription": {
+    "message": "在本地识别并校正图片文字"
+  },
+  "catalogPosition": {
+    "message": "{zone}第 {index} 项"
+  },
+  "catalogRemoveDrawer": {
+    "message": "从抽屉移走"
+  },
+  "catalogRemoveMain": {
+    "message": "从主屏移走"
+  },
+  "catalogRemoveHint": {
+    "message": "仅移走这个入口，其他项顺序不变。保存后仍可从工具目录打开或重新加入。"
+  },
+  "catalogResize": {
+    "message": "密码生成将从 L 改为 M，可撤销"
+  },
+  "catalogInsert": {
+    "message": "放在密码生成之后，保留原尺寸"
+  },
+  "catalogOtherDraft": {
+    "message": "已有未保存的修改。本次只更新布局草稿，请核对所有修改后再保存设置。"
+  },
+  "catalogDiscard": {
+    "message": "放弃本次未保存的修改"
+  },
+  "catalogQuota": {
+    "message": "请缩短自定义标题、移走少用入口，或关闭工具箱同步后在本地保存。草稿已保留。"
+  },
+  "catalogDraftPending": {
+    "message": "待保存"
+  },
+  "studioSharedCompress": {
+    "message": "图片压缩"
+  },
+  "studioSharedDownloadFirst": {
+    "message": "先下载原稿"
+  },
+  "studioSharedDownloadFailed": {
+    "message": "下载未能发起，原稿已保留"
+  },
+  "studioSharedDownloadStarted": {
+    "message": "已发起下载，请核对文件后再决定是否继续"
+  },
+  "studioSharedSample": {
+    "message": "测试文本或样例"
+  },
+  "studioSharedRange": {
+    "message": "原始行 {range}"
+  },
+  "studioSharedOffsets": {
+    "message": "范围 {range}"
+  },
+  "studioSharedItems": {
+    "message": "{count} 项"
+  },
+  "studioSharedLines": {
+    "message": "{count} 行"
+  },
+  "studioSharedBlocks": {
+    "message": "{count} 块"
+  },
+  "studioSharedImages": {
+    "message": "{count} 张图片"
+  },
+  "studioSharedChars": {
+    "message": "{count} 字符"
+  },
+  "studioSharedBelow": {
+    "message": "在当前行下方插入"
+  },
+  "studioSharedBelowRange": {
+    "message": "插入到第 {line} 行下方（第 {first}–{last} 行）"
+  },
+  "studioSharedAfterLine": {
+    "message": "接在第 {line} 行下方"
+  },
+  "studioSharedCursor": {
+    "message": "插入到光标精确位置"
+  },
+  "studioSharedAtColumn": {
+    "message": "第 {line} 行，第 {column} 列"
+  },
+  "studioSharedAtCursor": {
+    "message": "在第 {line} 行光标处插入"
+  },
+  "studioSharedAppend": {
+    "message": "追加到末尾"
+  },
+  "studioSharedAfterLast": {
+    "message": "接在最后一行（第 {lines} 行）之后"
+  },
+  "studioSharedAtEnd": {
+    "message": "保留已有内容，在末尾追加"
+  },
+  "studioSharedNew": {
+    "message": "新建文稿打开"
+  },
+  "studioSharedKeepOriginal": {
+    "message": "保留当前文稿及未保存的修改"
+  },
+  "studioSharedReplace": {
+    "message": "替换当前内容"
+  },
+  "studioSharedReplaceHint": {
+    "message": "「{title}」中未导出的修改可能丢失"
+  },
+  "studioSharedUnsaved": {
+    "message": "「{title}」有未保存修改"
+  },
+  "studioSharedOccupied": {
+    "message": "「{title}」已有内容"
+  },
+  "studioSharedReturn": {
+    "message": "返回{name}"
+  },
+  "studioSharedCancelReturn": {
+    "message": "取消并返回{name}"
+  },
+  "studioSharedLine": {
+    "message": "目标当前第 {line} 行为「{preview}」，不会直接覆盖原稿"
+  },
+  "studioSharedCreate": {
+    "message": "确认新建"
+  },
+  "studioSharedConfirmReplace": {
+    "message": "确认替换"
+  },
+  "studioSharedInsert": {
+    "message": "确认插入"
+  },
+  "studioSharedDraft": {
+    "message": "当前原稿 · {lines} 行 · {chars} 字符"
+  },
+  "studioSharedSessions": {
+    "message": "已打开的工具"
+  },
+  "studioSharedDirty": {
+    "message": "未保存"
+  },
+  "studioSharedClose": {
+    "message": "关闭此工具"
+  },
+  "studioSharedKeep": {
+    "message": "保留并返回"
+  },
+  "studioSharedCapacity": {
+    "message": "已保留四个来源。请先选择要关闭的工具，或取消后另开标签页。"
+  },
+  "studioSharedSent": {
+    "message": "已送入{name}"
+  },
+  "studioSharedDestination": {
+    "message": "选择接收位置"
+  },
+  "studioSharedThisTab": {
+    "message": "本页"
+  },
+  "studioSharedOtherTab": {
+    "message": "其他标签页"
+  },
+  "studioSharedChangeSide": {
+    "message": "改送到 {side} 侧"
+  },
+  "studioSharedUnavailable": {
+    "message": "无法打开此工具，请检查工具开关后重试。"
+  },
+  "studioSharedAppendPosition": {
+    "message": "从第 {line} 行追加，补 {count} 个换行符"
+  },
+  "studio18Scope": {
+    "message": "范围"
+  },
+  "studio18Region": {
+    "message": "区域"
+  },
+  "studio18Visible": {
+    "message": "可见部分"
+  },
+  "studio18Full": {
+    "message": "完整长页"
+  },
+  "studio18Mark": {
+    "message": "标注"
+  },
+  "studio18Crop": {
+    "message": "裁剪"
+  },
+  "studio18Arrow": {
+    "message": "箭头"
+  },
+  "studio18Box": {
+    "message": "矩形框"
+  },
+  "studio18Text": {
+    "message": "文字"
+  },
+  "studio18TextHint": {
+    "message": "先输入文字，再框选位置"
+  },
+  "studio18Mask": {
+    "message": "■ 不透明遮盖"
+  },
+  "studio18Blur": {
+    "message": "视觉模糊"
+  },
+  "studio18BlurHint": {
+    "message": "模糊不能保护隐私，请用不透明遮盖"
+  },
+  "studio18Undo": {
+    "message": "撤销"
+  },
+  "studio18Redo": {
+    "message": "重做"
+  },
+  "studio18Copy": {
+    "message": "复制图片"
+  },
+  "studio18Save": {
+    "message": "保存 PNG"
+  },
+  "studio18More": {
+    "message": "继续交给 ▾"
+  },
+  "studio18Capture": {
+    "message": "开始截图"
+  },
+  "studio18Retake": {
+    "message": "取消并重截"
+  },
+  "studio18Start": {
+    "message": "选择网页"
+  },
+  "studio18Instructions": {
+    "message": "选择范围，在原网页确认后截取。也可导入本地图片。"
+  },
+  "studio18Import": {
+    "message": "导入本地图片"
+  },
+  "studio18Select": {
+    "message": "输入选区"
+  },
+  "studio18Keyboard": {
+    "message": "拖动标注。回车选区或应用，方向键移动，Shift 调右下，Alt 调左上，Esc 取消。"
+  },
+  "studio18X": {
+    "message": "左"
+  },
+  "studio18Y": {
+    "message": "上"
+  },
+  "studio18Width": {
+    "message": "宽"
+  },
+  "studio18Height": {
+    "message": "高"
+  },
+  "studio18Apply": {
+    "message": "应用"
+  },
+  "studio18Cancel": {
+    "message": "取消"
+  },
+  "studio18Stop": {
+    "message": "停止"
+  },
+  "studio18Zoom": {
+    "message": "原尺寸 / 适应"
+  },
+  "studio18Review": {
+    "message": "检查合并图"
+  },
+  "studio18Back": {
+    "message": "返回修改"
+  },
+  "studio18Preview": {
+    "message": "预览按比例缩放显示，成图尺寸仍为 {size} · 本会话内仍可撤销/重做遮盖"
+  },
+  "studio18Result": {
+    "message": "✓ 成图 {size} · {count} 处不透明遮盖 · 复制、保存与下游工具均使用合并后的副本"
+  },
+  "studio18Reminder": {
+    "message": "请在分享前检查遮盖范围"
+  },
+  "studio18Merged": {
+    "message": "合并后的图片副本（{size}）"
+  },
+  "studio18Ocr": {
+    "message": "图片文字识别（OCR）"
+  },
+  "studio18OcrHint": {
+    "message": "不含未遮盖原图或可移除遮盖层"
+  },
+  "studio18Compress": {
+    "message": "图片压缩与格式转换"
+  },
+  "studio18CompressHint": {
+    "message": "转为 WebP / JPEG · 保持 {count} 处遮盖"
+  },
+  "studio18Color": {
+    "message": "从截图取色"
+  },
+  "studio18ColorHint": {
+    "message": "只从合并图读取像素"
+  },
+  "studio18Count": {
+    "message": "已合并 {count} 处不透明遮盖"
+  },
+  "studio18Safety": {
+    "message": "下游工具只能看到合并后的图片。请核对敏感信息是否已完全遮盖。"
+  },
+  "studio18History": {
+    "message": "返回截图工具可撤销和重做。本次编辑历史仅留在此页。"
+  },
+  "studio18Replace": {
+    "message": "替换当前图片？"
+  },
+  "studio18Protect": {
+    "message": "新图成功载入后会清除当前图片和编辑历史。要保留副本，请先下载。"
+  },
+  "studio18ReplaceConfirm": {
+    "message": "成功后替换"
+  },
+  "studio18Progress": {
+    "message": "目标总高 {total} px，已截至第 {end} 行（约 {percent}%）"
+  },
+  "studio18Range": {
+    "message": "本段第 {start}–{end} 像素行，剩余 {next}–{total}，共 {remaining} 行。"
+  },
+  "studio18Last": {
+    "message": "本段第 {start}–{end} 像素行，剩余 {remaining} 行。"
+  },
+  "studio18SavePart": {
+    "message": "保存当前部分"
+  },
+  "studio18Resume": {
+    "message": "继续分段截取剩余部分"
+  },
+  "studio18Switch": {
+    "message": "改用区域截图"
+  },
+  "studio18PartLimit": {
+    "message": "已达单次截图上限。续截前请保存当前部分。"
+  },
+  "studio18Restricted": {
+    "message": "当前工具无法在此页面完成所选截图。请切换到普通网页，或导入本地图片继续编辑。"
+  },
+  "studio18Access": {
+    "message": "可见部分与长页的访问条件不同，不会申请新权限。"
+  },
+  "studio18Working": {
+    "message": "正在处理…"
+  },
+  "studio18Copied": {
+    "message": "已复制合并图"
+  },
+  "studio18Cancelled": {
+    "message": "已取消"
+  },
+  "studio18Invalid": {
+    "message": "图片损坏或选区无效"
+  },
+  "studio18Unsupported": {
+    "message": "请选择静态 PNG、JPEG 或 WebP"
+  },
+  "studio18Animated": {
+    "message": "不支持动图，请导入静态图片"
+  },
+  "studio18Lock": {
+    "message": "无法取得图像任务锁，请稍后重试"
+  },
+  "studio18Image": {
+    "message": "当前环境无法处理该图像操作"
+  },
+  "studio18Alpha": {
+    "message": "图片含透明像素"
+  },
+  "studio18Stale": {
+    "message": "图片已变化，请重新检查"
+  },
+  "studio18Limit": {
+    "message": "超出图片或内存上限，请缩小范围或关闭其他图片"
+  },
+  "studio18CopyError": {
+    "message": "复制失败，请保存 PNG"
+  },
+  "studio18SaveError": {
+    "message": "未能开始下载，请重试"
+  },
+  "studio18Failed": {
+    "message": "操作失败，请重试"
+  },
+  "studio01Local": {
+    "message": "本地编辑"
+  },
+  "studio01Counts": {
+    "message": "{lines} 行 · {chars} 字符"
+  },
+  "studio01ReplaceWarning": {
+    "message": "当前文稿尚未保存。导入会替换这些修改，可先下载原稿。"
+  },
+  "studio01ClearWarning": {
+    "message": "当前文稿尚未保存。清空会移除全部内容，已下载的文件不受影响。"
+  },
+  "studio01ClearSaved": {
+    "message": "将清空编辑器中的全部内容，本地文件不受影响。"
+  },
+  "studio01LeaveWarning": {
+    "message": "当前文稿尚未保存。离开前可先下载原稿，以免丢失修改。"
+  },
+  "studio01BrowserNote": {
+    "message": "直接关闭或刷新标签页时，由浏览器决定是否提示。"
+  },
+  "studio01DownloadDraft": {
+    "message": "先下载原稿 (.md)"
+  },
+  "studio01ContinueReplace": {
+    "message": "继续导入"
+  },
+  "studio01ContinueClear": {
+    "message": "继续清空"
+  },
+  "studio02Alternatives": {
+    "message": "语言识别不确定。片段 {snippet} 可能为 {first} 或 {second}，已暂按 {first} 解析。"
+  },
+  "studio02SwitchTo": {
+    "message": "改选为 {lang}"
+  },
+  "studio02KeepLanguage": {
+    "message": "保持 {lang}"
+  },
+  "studio02OtherLanguage": {
+    "message": "选择其他语言"
+  },
+  "studio02ManualChoice": {
+    "message": "手动指定后将保留本次选择，继续输入时不会自动切换语言。"
+  },
+  "studio02Edited": {
+    "message": "原文已修改"
+  },
+  "studio02AddedParameter": {
+    "message": "新增参数 {name}"
+  },
+  "studio02Updated": {
+    "message": "已更新"
+  },
+  "studio02LargeDetail": {
+    "message": "{lines} 行 · {indent} 缩进"
+  },
+  "studio02Scroll": {
+    "message": "横向滚动"
+  },
+  "studio02CopyAll": {
+    "message": "复制全部代码"
+  },
+  "studio02Cleared": {
+    "message": "旧结果已清空"
+  },
+  "studio03ListA": {
+    "message": "名单 A"
+  },
+  "studio03ListB": {
+    "message": "名单 B"
+  },
+  "studio03Both": {
+    "message": "名单 A 与 B"
+  },
+  "studio03Scope": {
+    "message": "作用于"
+  },
+  "studio03Result": {
+    "message": "当前集合结果"
+  },
+  "studio03Intersection": {
+    "message": "交集"
+  },
+  "studio03Union": {
+    "message": "并集"
+  },
+  "studio03OnlyA": {
+    "message": "仅 A 有"
+  },
+  "studio03OnlyB": {
+    "message": "仅 B 有"
+  },
+  "studio03Difference": {
+    "message": "双方差异"
+  },
+  "studio03Split": {
+    "message": "拆分"
+  },
+  "studio03Mixed": {
+    "message": "逗号 / 换行"
+  },
+  "studio03Comma": {
+    "message": "逗号"
+  },
+  "studio03CommaSpace": {
+    "message": "逗号＋空格"
+  },
+  "studio03Tab": {
+    "message": "制表符"
+  },
+  "studio03Lines": {
+    "message": "换行"
+  },
+  "studio03Custom": {
+    "message": "自定义"
+  },
+  "studio03DelimiterLabel": {
+    "message": "分隔符"
+  },
+  "studio03Delimiter": {
+    "message": "请输入非空分隔符"
+  },
+  "studio03Trim": {
+    "message": "去首尾空白"
+  },
+  "studio03Drop": {
+    "message": "去空项"
+  },
+  "studio03Unique": {
+    "message": "保序去重"
+  },
+  "studio03Ignore": {
+    "message": "比较时忽略大小写"
+  },
+  "studio03More": {
+    "message": "替换 / 前后缀 / 引号"
+  },
+  "studio03Find": {
+    "message": "查找文本"
+  },
+  "studio03Replace": {
+    "message": "替换为"
+  },
+  "studio03Prefix": {
+    "message": "前缀"
+  },
+  "studio03Suffix": {
+    "message": "后缀"
+  },
+  "studio03Quote": {
+    "message": "引号"
+  },
+  "studio03None": {
+    "message": "无"
+  },
+  "studio03Single": {
+    "message": "单引号"
+  },
+  "studio03Double": {
+    "message": "双引号"
+  },
+  "studio03Decorate": {
+    "message": "前后缀与引号"
+  },
+  "studio03Case": {
+    "message": "大小写"
+  },
+  "studio03Keep": {
+    "message": "大小写不变"
+  },
+  "studio03Upper": {
+    "message": "转大写"
+  },
+  "studio03Lower": {
+    "message": "转小写"
+  },
+  "studio03Sort": {
+    "message": "排序"
+  },
+  "studio03Original": {
+    "message": "首次出现顺序"
+  },
+  "studio03Asc": {
+    "message": "升序"
+  },
+  "studio03Desc": {
+    "message": "降序"
+  },
+  "studio03Join": {
+    "message": "输出拼接符"
+  },
+  "studio03Filter": {
+    "message": "筛选"
+  },
+  "studio03Preview": {
+    "message": "预览筛选"
+  },
+  "studio03Unapplied": {
+    "message": "尚未应用"
+  },
+  "studio03Contains": {
+    "message": "包含"
+  },
+  "studio03Apply": {
+    "message": "应用筛选"
+  },
+  "studio03Cancel": {
+    "message": "取消"
+  },
+  "studio03PreviewHint": {
+    "message": "应用后更新列表和 SQL，原文保持不变。"
+  },
+  "studio03Steps": {
+    "message": "处理步骤"
+  },
+  "studio03Current": {
+    "message": "当前输出"
+  },
+  "studio03CopyList": {
+    "message": "复制编号列表"
+  },
+  "studio03CopyJoined": {
+    "message": "复制拼接文本"
+  },
+  "studio03Export": {
+    "message": "导出当前集合"
+  },
+  "studio03SQL": {
+    "message": "SQL IN 片段"
+  },
+  "studio03Number": {
+    "message": "数字"
+  },
+  "studio03String": {
+    "message": "字符串"
+  },
+  "studio03Escape": {
+    "message": "MySQL 转义方式"
+  },
+  "studio03Ask": {
+    "message": "选择转义方式"
+  },
+  "studio03Literal": {
+    "message": "反斜线原样（NO_BACKSLASH_ESCAPES）"
+  },
+  "studio03MySQL": {
+    "message": "MySQL 反斜线转义"
+  },
+  "studio03CopySQL": {
+    "message": "复制 SQL 片段"
+  },
+  "studio03Full": {
+    "message": "手动补全查询"
+  },
+  "studio03Fragment": {
+    "message": "仅片段"
+  },
+  "studio03Manual": {
+    "message": "请手动输入完整查询，名单变化不会改写此处。"
+  },
+  "studio03Send": {
+    "message": "送 SQL 片段至代码美化 →"
+  },
+  "studio03SendFull": {
+    "message": "送完整查询至代码美化 →"
+  },
+  "studio03Empty": {
+    "message": "没有可用项"
+  },
+  "studio03InvalidNumber": {
+    "message": "含非十进制项，请改用字符串。位置"
+  },
+  "studio03NonValue": {
+    "message": "含缺失值或 null，请先筛选"
+  },
+  "studio03Control": {
+    "message": "存在无法安全表示的控制字符"
+  },
+  "studio03Ambiguous": {
+    "message": "含反斜线或控制字符，请确认 MySQL 转义设置"
+  },
+  "studio03Leading": {
+    "message": "数字会丢失前导零，建议使用字符串"
+  },
+  "studio03Preserved": {
+    "message": "已保留前导零"
+  },
+  "studio03Escaped": {
+    "message": "单引号已成对转义"
+  },
+  "studio03Undo": {
+    "message": "撤销"
+  },
+  "studio03Redo": {
+    "message": "重做"
+  },
+  "studio03Run": {
+    "message": "运行"
+  },
+  "studio03Stop": {
+    "message": "停止"
+  },
+  "studio03Clear": {
+    "message": "清空"
+  },
+  "studio03Import": {
+    "message": "导入"
+  },
+  "studio03Save": {
+    "message": "下载原稿"
+  },
+  "studio03Flatten": {
+    "message": "转为可编辑文本"
+  },
+  "studio03Protect": {
+    "message": "此操作将替换名单 {slot}，列类型和行号会丢失。{name}"
+  },
+  "studio03Hint": {
+    "message": "粘贴名单，或导入本地文本"
+  },
+  "studio03Fallback": {
+    "message": "请手动复制"
+  },
+  "studio03Records": {
+    "message": "已按原列保留 {n} 项，预览前 100 项的行、列、类型和值"
+  },
+  "studio03Removed": {
+    "message": "移除 {n} 重复"
+  },
+  "studio03Count": {
+    "message": "{n} 项"
+  },
+  "studio03Special": {
+    "message": "缺失 {m} · null {n} · 空串 {e}"
+  },
+  "studio03Pending": {
+    "message": "待处理"
+  },
+  "studio03Stopped": {
+    "message": "已停止，可重新运行"
+  },
+  "studio03Failed": {
+    "message": "处理失败，原稿仍在，请重试"
+  },
+  "studio03Timeout": {
+    "message": "处理超时，请分段重试"
+  },
+  "studio03Limit": {
+    "message": "超过 10 MiB 或 10 万项，请分段处理"
+  },
+  "studio16Body": {
+    "message": "阅读模式"
+  },
+  "studio16Page": {
+    "message": "读取网页正文"
+  },
+  "studio16Selection": {
+    "message": "只读选区"
+  },
+  "studio16Stop": {
+    "message": "停止"
+  },
+  "studio16Undo": {
+    "message": "撤销替换"
+  },
+  "studio16Redo": {
+    "message": "重做替换"
+  },
+  "studio16Restore": {
+    "message": "恢复进入前位置"
+  },
+  "studio16Locate": {
+    "message": "返回原网页阅读位置"
+  },
+  "studio16Headings": {
+    "message": "跳转到章节"
+  },
+  "studio16Settings": {
+    "message": "章节、行距和网页来源"
+  },
+  "studio16Choose": {
+    "message": "选择来源网页，在原网页确认读取范围"
+  },
+  "studio16Smaller": {
+    "message": "缩小字号"
+  },
+  "studio16Larger": {
+    "message": "放大字号"
+  },
+  "studio16Theme": {
+    "message": "阅读主题"
+  },
+  "studio16Light": {
+    "message": "浅色"
+  },
+  "studio16Paper": {
+    "message": "护眼纸"
+  },
+  "studio16Dark": {
+    "message": "暗色"
+  },
+  "studio16Narrow": {
+    "message": "窄版"
+  },
+  "studio16Medium": {
+    "message": "适中宽度"
+  },
+  "studio16Wide": {
+    "message": "宽版"
+  },
+  "studio16Spacing": {
+    "message": "行距 {n}"
+  },
+  "studio16Find": {
+    "message": "文内查找"
+  },
+  "studio16Prev": {
+    "message": "上一处"
+  },
+  "studio16Next": {
+    "message": "下一处"
+  },
+  "studio16Close": {
+    "message": "关闭"
+  },
+  "studio16NoMatch": {
+    "message": "没有匹配"
+  },
+  "studio16Copy": {
+    "message": "复制选段 · {n} 字符"
+  },
+  "studio16Send": {
+    "message": "交给网页转 Markdown"
+  },
+  "studio16Chapter": {
+    "message": "仅「{title}」一节"
+  },
+  "studio16Keep": {
+    "message": "保留本节表格、代码与原文链接"
+  },
+  "studio16NoChapter": {
+    "message": "没有可用章节"
+  },
+  "studio16Full": {
+    "message": "全文（全部章节）"
+  },
+  "studio16Include": {
+    "message": "含作者、日期与正文图片"
+  },
+  "studio16Authorize": {
+    "message": "请先单独授权读取完整正文"
+  },
+  "studio16Selected": {
+    "message": "当前选中文字"
+  },
+  "studio16Chars": {
+    "message": "{n} 字符（可先复制选段）"
+  },
+  "studio16Progress": {
+    "message": "阅读进度 {n}%"
+  },
+  "studio16Source": {
+    "message": "来源："
+  },
+  "studio16Section": {
+    "message": "仅所选章节"
+  },
+  "studio16Failed": {
+    "message": "操作未完成，原文已保留"
+  },
+  "studio16Incomplete": {
+    "message": "正文可能不完整。可返回原网页、只读选区或重新选择。"
+  },
+  "studio16Loading": {
+    "message": "正在等待确认或读取网页…"
+  },
+  "studio16Filtered": {
+    "message": "已过滤导航与推荐 · 保留图片、引用、表格、代码与原文链接"
+  },
+  "studio16Fallback": {
+    "message": "无法定位当前段，已恢复进入前位置"
+  },
+  "studio16NoImage": {
+    "message": "没有可读的图片副本"
+  },
+  "studio16Figure": {
+    "message": "图 {n}"
+  },
+  "studio21Original": {
+    "message": "原图对照（只读）"
+  },
+  "studio21Result": {
+    "message": "识别结果（可编辑校正）"
+  },
+  "studio21Manual": {
+    "message": "手动输入"
+  },
+  "studio21Drop": {
+    "message": "拖入图片、粘贴截图，或选择本地文件"
+  },
+  "studio21Formats": {
+    "message": "支持静态 PNG、JPEG、WebP · 仅本机识别"
+  },
+  "studio21Import": {
+    "message": "导入本地图片"
+  },
+  "studio21Paste": {
+    "message": "粘贴剪贴板图片"
+  },
+  "studio21Scope": {
+    "message": "识别范围"
+  },
+  "studio21Full": {
+    "message": "整图"
+  },
+  "studio21Region": {
+    "message": "局部选区"
+  },
+  "studio21ClearBox": {
+    "message": "取消选区"
+  },
+  "studio21Clear": {
+    "message": "取消选择"
+  },
+  "studio21Language": {
+    "message": "识别语言"
+  },
+  "studio21mixed": {
+    "message": "中英数字混排"
+  },
+  "studio21zh": {
+    "message": "中文"
+  },
+  "studio21en": {
+    "message": "英文"
+  },
+  "studio21digits": {
+    "message": "数字"
+  },
+  "studio21Layout": {
+    "message": "输出换行"
+  },
+  "studio21Lines": {
+    "message": "保留原始换行"
+  },
+  "studio21Merge": {
+    "message": "合并段落"
+  },
+  "studio21Run": {
+    "message": "开始识别"
+  },
+  "studio21Again": {
+    "message": "重新识别"
+  },
+  "studio21Stop": {
+    "message": "停止识别"
+  },
+  "studio21UndoReplace": {
+    "message": "切换到上一稿"
+  },
+  "studio21Saved": {
+    "message": "切换保留稿"
+  },
+  "studio21Change": {
+    "message": "更换图片"
+  },
+  "studio21Reselect": {
+    "message": "重新框选"
+  },
+  "studio21Resize": {
+    "message": "调节两栏宽度"
+  },
+  "studio21Undo": {
+    "message": "撤销修正"
+  },
+  "studio21Redo": {
+    "message": "重做"
+  },
+  "studio21Preview": {
+    "message": "合并段落后的全文预览"
+  },
+  "studio21Continue": {
+    "message": "继续编辑"
+  },
+  "studio21Save": {
+    "message": "导出 .txt"
+  },
+  "studio21Copy": {
+    "message": "复制全文（{n} 字符）"
+  },
+  "studio21CopySelection": {
+    "message": "复制所选 {n} 字符"
+  },
+  "studio21All": {
+    "message": "复制全文"
+  },
+  "studio21Markdown": {
+    "message": "插入到 Markdown 编辑器"
+  },
+  "studio21Batch": {
+    "message": "送到文本批量处理"
+  },
+  "studio21Local": {
+    "message": "仅本地识别 · 不上传图片"
+  },
+  "studio21Merged": {
+    "message": "已从网页截图带入合并副本"
+  },
+  "studio21Imported": {
+    "message": "本机图片"
+  },
+  "studio21Count": {
+    "message": "{lines} 行 · {n} 字符"
+  },
+  "studio21Corrected": {
+    "message": "对照原图已手动修正"
+  },
+  "studio21Selected": {
+    "message": "已选中 {n} 字符，导出和发送仅使用所选文字"
+  },
+  "studio21Raw": {
+    "message": "原始识别 · 相似度 {n}%"
+  },
+  "studio21Review": {
+    "message": "部分字符把握较低，请核对"
+  },
+  "studio21Previous": {
+    "message": "显示上次校正稿，尚未按当前范围或语言重新识别"
+  },
+  "studio21Tip": {
+    "message": "原稿含 {n} 个换行。插入已有笔记前可选择位置并预览。"
+  },
+  "studio21Ready": {
+    "message": "可框选区域或识别整图"
+  },
+  "studio21GuardImage": {
+    "message": "更换图片前保护手动修订"
+  },
+  "studio21GuardRun": {
+    "message": "重新识别前保护手动修订"
+  },
+  "studio21Protect": {
+    "message": "新结果将替换当前稿。可先复制、下载，或在本页保留副本另开一稿。"
+  },
+  "studio21Keep": {
+    "message": "保留手改副本并继续"
+  },
+  "studio21Replace": {
+    "message": "确认替换"
+  },
+  "studio21Limit": {
+    "message": "超出容量限制。请缩小图片或选区至 400 万像素内，或减少文字。"
+  },
+  "studio21Timeout": {
+    "message": "识别超时，请缩小范围重试"
+  },
+  "studio21Stopped": {
+    "message": "已停止，原图、选区和已有校正稿已保留"
+  },
+  "studio21Unavailable": {
+    "message": "离线模型不可用，可手动输入"
+  },
+  "studio21Failed": {
+    "message": "操作失败，原稿已保留，请重试"
+  },
+  "studio21Lock": {
+    "message": "无法取得本地图像处理锁，请重试"
+  },
+  "studio21Invalid": {
+    "message": "无法解码图片，请更换文件"
+  },
+  "studio21Animated": {
+    "message": "不支持动图，请导入静态图片"
+  },
+  "studio21Empty": {
+    "message": "未识别到文字。请重新框选、更换清晰图片或手动输入，已有稿件保留。"
+  },
+  "studio21PasteHelp": {
+    "message": "请用系统粘贴快捷键或导入图片"
+  },
+  "studio21One": {
+    "message": "一次只可导入一张图片"
+  },
+  "studio21loading": {
+    "message": "正在加载离线模型"
+  },
+  "studio21preparing": {
+    "message": "正在准备图片"
+  },
+  "studio21recognizing": {
+    "message": "正在识别选区"
+  },
+  "studio21Width": {
+    "message": "宽"
+  },
+  "studio21Height": {
+    "message": "高"
+  },
+  "studio21Keys": {
+    "message": "方向键移动，Shift 调右下，Alt 调左上，Esc 取消，按住 Shift 拖动重选"
+  },
+  "studio21Apply": {
+    "message": "应用选区"
+  },
+  "studio21Adjust": {
+    "message": "拖动选框或输入像素范围"
+  },
+  "studio21Bounds": {
+    "message": "请输入图内整数坐标和正整数宽高"
+  },
+  "studio21UseDraft": {
+    "message": "继续使用上次校正稿"
+  },
+  "studio21Using": {
+    "message": "当前使用上次校正稿，未重新识别"
+  },
+  "studio21Close": {
+    "message": "关闭当前稿"
+  },
+  "studio21CloseHint": {
+    "message": "关闭后无法恢复这份稿件。其他稿件不变。"
+  },
+  "studio21Backup": {
+    "message": "下载原稿"
+  },
+  "studioSharedKeepDraft": {
+    "message": "保留当前文稿"
+  },
+  "studioSharedNoAutoDiscard": {
+    "message": "发起下载后不会自动替换、清空或离开当前文稿。"
+  },
+  "studioSharedContinueEditing": {
+    "message": "继续编辑"
+  },
+  "studioSharedStartingDownload": {
+    "message": "正在准备下载原稿…"
+  },
+  "pageTablesSendCompare": {
+    "message": "送核对"
+  },
+  "pageImagesSendCompress": {
+    "message": "送压缩"
+  },
+  "pageActionSending": {
+    "message": "正在发送，关闭面板可停止。"
+  },
+  "pageActionStarted": {
+    "message": "已发起发送，请保留此面板，在目标工具中核对。"
+  },
+  "pageActionSendFailed": {
+    "message": "无法发送，请重新打开提取面板并确认来源。"
+  },
+  "studio07Source": {
+    "message": "JSON 样例"
+  },
+  "studio07Paste": {
+    "message": "粘贴严格 JSON，点选字段或输入路径"
+  },
+  "studio07Resize": {
+    "message": "调整两栏宽度"
+  },
+  "studio07Root": {
+    "message": "记录根路径（自动）"
+  },
+  "studio07Placeholder": {
+    "message": "缺值占位符"
+  },
+  "studio07Separator": {
+    "message": "自定义分隔符"
+  },
+  "studio07Run": {
+    "message": "运行提取"
+  },
+  "studio07Stop": {
+    "message": "停止"
+  },
+  "studio07Copy": {
+    "message": "复制"
+  },
+  "studio07Csv": {
+    "message": "导出 CSV"
+  },
+  "studio07Missing": {
+    "message": "缺失值"
+  },
+  "studio07Blank": {
+    "message": "缺失值：留空"
+  },
+  "studio07Custom": {
+    "message": "指定占位符"
+  },
+  "studio07Skip": {
+    "message": "跳过缺失行"
+  },
+  "studio07Dedup": {
+    "message": "去重依据"
+  },
+  "studio07Keep": {
+    "message": "✓ 保留重复项"
+  },
+  "studio07Row": {
+    "message": "按整行完全相同"
+  },
+  "studio07Key": {
+    "message": "仅按当前列"
+  },
+  "studio07By": {
+    "message": "仅按 {key}"
+  },
+  "studio07All": {
+    "message": "不去重（{n} 行）"
+  },
+  "studio07Format": {
+    "message": "复制格式"
+  },
+  "studio07Lines": {
+    "message": "单列换行"
+  },
+  "studio07Join": {
+    "message": "分隔文本"
+  },
+  "studio07Table": {
+    "message": "多列对齐表"
+  },
+  "studio07Selected": {
+    "message": "当前复制、去重和发送列"
+  },
+  "studio07Target": {
+    "message": "目标名单"
+  },
+  "studio07Settings": {
+    "message": "设置"
+  },
+  "studio07Undo": {
+    "message": "撤销"
+  },
+  "studio07Redo": {
+    "message": "重做"
+  },
+  "studio07Edit": {
+    "message": "编辑"
+  },
+  "studio07Preview": {
+    "message": "点选字段"
+  },
+  "studio07Add": {
+    "message": "添加列"
+  },
+  "studio07Remove": {
+    "message": "移除当前列"
+  },
+  "studio07Null": {
+    "message": "文本和表格中 null 留空"
+  },
+  "studio07Raw": {
+    "message": "导出原值"
+  },
+  "studio07Risk": {
+    "message": "原值可能被电子表格作为公式执行。仍要关闭防护吗？"
+  },
+  "studio07Import": {
+    "message": "导入"
+  },
+  "studio07Clear": {
+    "message": "清空"
+  },
+  "studio07Download": {
+    "message": "下载原稿"
+  },
+  "studio07Send": {
+    "message": "发送至批处理"
+  },
+  "studio07Pending": {
+    "message": "等待提取，可停止"
+  },
+  "studio07Stopped": {
+    "message": "已停止，原稿保留"
+  },
+  "studio07Manual": {
+    "message": "大稿请手动运行提取"
+  },
+  "studio07Large": {
+    "message": "超过 5 MiB，是否继续提取？"
+  },
+  "studio07Invalid": {
+    "message": "JSON 格式错误"
+  },
+  "studio07DuplicateKey": {
+    "message": "同一对象存在重复键，请先修正"
+  },
+  "studio07InvalidPath": {
+    "message": "路径语法错误"
+  },
+  "studio07Unsupported": {
+    "message": "暂不支持此路径表达式"
+  },
+  "studio07Expand": {
+    "message": "多层数组，请在设置中指定记录根路径"
+  },
+  "studio07Unaligned": {
+    "message": "请为每列选择同一记录根下的不同路径"
+  },
+  "studio07Limit": {
+    "message": "超出处理上限，请缩小范围"
+  },
+  "studio07Timeout": {
+    "message": "提取超时，请缩小范围"
+  },
+  "studio07Failed": {
+    "message": "操作失败，原稿仍保留"
+  },
+  "studio07Position": {
+    "message": "第 {line} 行第 {column} 列"
+  },
+  "studio07Column": {
+    "message": "第 {n} 列"
+  },
+  "studio07Choose": {
+    "message": "保留哪一条"
+  },
+  "studio07Apply": {
+    "message": "应用去重"
+  },
+  "studio07Cancel": {
+    "message": "取消"
+  },
+  "studio07Prev": {
+    "message": "上一组"
+  },
+  "studio07Next": {
+    "message": "将 {key} 列的 {n} 条交给下一步"
+  },
+  "studio07Forward": {
+    "message": "下一组"
+  },
+  "studio07After": {
+    "message": "保留所选记录后剩 {n} 行"
+  },
+  "studio07Conflict": {
+    "message": "按 {key} 去重 · 冲突预览 · 尚未应用"
+  },
+  "studio07Warning": {
+    "message": "仅按 {key} 去重时，{value} 有不同记录。当前仍保留全部 {n} 行。"
+  },
+  "studio07Hits": {
+    "message": "命中 {n} 条"
+  },
+  "studio07Count": {
+    "message": "{n} 条"
+  },
+  "studio07Duplicates": {
+    "message": "含 {n} 处重复（{value}）"
+  },
+  "studio07Stats": {
+    "message": "命中 {n} · 对齐 {rows} 行 · 缺失 {missing} · 导出 {out} 行"
+  },
+  "studio07Zero": {
+    "message": "路径有效，{n} 条记录中命中 0 条"
+  },
+  "studio07Valid": {
+    "message": "路径有效 · 命中 {n} 条"
+  },
+  "studio07Aligned": {
+    "message": "多列对齐预览（共 {n} 行）"
+  },
+  "studio07Result": {
+    "message": "提取结果（与原数组顺序一致）"
+  },
+  "studio07Distinct": {
+    "message": "保留缺值/null/0 区别"
+  },
+  "studio07CsvPreview": {
+    "message": "CSV 导出预览"
+  },
+  "studio07Protected": {
+    "message": "公式防护 {n} 处"
+  },
+  "studio07Unprotected": {
+    "message": "未防护 {n} 处"
+  },
+  "studio07Advice": {
+    "message": "在「文本批量处理」中可选择 A 保序去重并生成 SQL IN 条件。"
+  },
+  "studio07ToBatch": {
+    "message": "发送 {n} 条至批处理 →"
+  },
+  "studio07Example": {
+    "message": "逗号分隔预览"
+  },
+  "studio07Export": {
+    "message": "导出 CSV（{n} 行）"
+  },
+  "studio07CopyTable": {
+    "message": "复制对齐表"
+  },
+  "studio07CopyColumn": {
+    "message": "复制单列（{n} 条）"
+  },
+  "studio07Replace": {
+    "message": "将替换整个 JSON 输入，是否继续？"
+  },
+  "studio07Continue": {
+    "message": "继续"
+  },
+  "studio07Order": {
+    "message": "原序号"
+  },
+  "studio07Absent": {
+    "message": "缺失字段"
+  },
+  "studio11Local": {
+    "message": "仅生成示例 · 不执行命令或发送请求"
+  },
+  "studio11Reveal": {
+    "message": "临时查看原凭证"
+  },
+  "studio11Hide": {
+    "message": "隐藏原文"
+  },
+  "studio11Undo": {
+    "message": "撤销"
+  },
+  "studio11Redo": {
+    "message": "重做"
+  },
+  "studio11Language": {
+    "message": "目标语言"
+  },
+  "studio11Safe": {
+    "message": "凭证默认占位符"
+  },
+  "studio11Wrap": {
+    "message": "结果换行"
+  },
+  "studio11Source": {
+    "message": "cURL 命令（敏感值默认遮盖）"
+  },
+  "studio11Clear": {
+    "message": "清空"
+  },
+  "studio11Paste": {
+    "message": "粘贴单条 cURL 命令，未解析时隐藏原文"
+  },
+  "studio11Parsed": {
+    "message": "解析结果（可手动修订）"
+  },
+  "studio11Restore": {
+    "message": "恢复解析值"
+  },
+  "studio11Generate": {
+    "message": "重新生成"
+  },
+  "studio11Copy": {
+    "message": "复制示例"
+  },
+  "studio11Send": {
+    "message": "送占位符版至代码美化"
+  },
+  "studio11Example": {
+    "message": "占位符示例"
+  },
+  "studio11Title": {
+    "message": "{name} 示例（占位符版本）"
+  },
+  "studio11CopyName": {
+    "message": "复制 {name} 示例"
+  },
+  "studio11Detected": {
+    "message": "{method} 请求已识别"
+  },
+  "studio11Pending": {
+    "message": "{count} 处修改 · 待重新生成"
+  },
+  "studio11Applied": {
+    "message": "已保留 {count} 处修改"
+  },
+  "studio11Hint": {
+    "message": "改动后请重新生成代码。"
+  },
+  "studio11Queries": {
+    "message": "{count} 个查询参数"
+  },
+  "studio11Headers": {
+    "message": "请求头"
+  },
+  "studio11HeaderCount": {
+    "message": "{count} 个请求头"
+  },
+  "studio11Conflict": {
+    "message": "原命令与手动修订冲突，请逐项选择"
+  },
+  "studio11Stale": {
+    "message": "待重新生成"
+  },
+  "studio11Shared": {
+    "message": "✓ 复制与美化交接均使用同一份占位符版本"
+  },
+  "studio11Proceed": {
+    "message": "确认差异并生成"
+  },
+  "studio11Copied": {
+    "message": "已复制占位符示例"
+  },
+  "studio11Failed": {
+    "message": "操作失败，请重试"
+  },
+  "studio11Original": {
+    "message": "原值 {value}"
+  },
+  "studio11Part": {
+    "message": "部分"
+  },
+  "studio11Field": {
+    "message": "字段"
+  },
+  "studio11Value": {
+    "message": "值"
+  },
+  "studio11Load": {
+    "message": "显示更多字段"
+  },
+  "studio11Method": {
+    "message": "请求方法（当前语言可能不支持）"
+  },
+  "studio11Url": {
+    "message": "地址"
+  },
+  "studio11Params": {
+    "message": "查询参数"
+  },
+  "studio11Cookies": {
+    "message": "Cookie"
+  },
+  "studio11Json": {
+    "message": "JSON 请求体"
+  },
+  "studio11Body": {
+    "message": "正文"
+  },
+  "studio11Data": {
+    "message": "表单"
+  },
+  "studio11Edit": {
+    "message": "编辑"
+  },
+  "studio11Discard": {
+    "message": "清空当前命令与字段修订？"
+  },
+  "studio11Cancel": {
+    "message": "取消"
+  },
+  "studio11Use": {
+    "message": "使用新命令的 {value}"
+  },
+  "studio11Deleted": {
+    "message": "已删除"
+  },
+  "studio11Keep": {
+    "message": "保留手动修改的 {value}"
+  },
+  "studio11Compare": {
+    "message": "第 {index} 项 {key} 原值 {old}，新命令为 {fresh}，手动修改为 {value}。"
+  },
+  "studio11Shell": {
+    "message": "只接受单条静态命令。检查引号、变量、文件或重定向。"
+  },
+  "studio11Invalid": {
+    "message": "无法识别命令或字段，请核对后重试。"
+  },
+  "studio11Loss": {
+    "message": "JSON 含重名键、无法无损转换的数字或根 null，已停止生成。"
+  },
+  "studio11JsonError": {
+    "message": "JSON 无效或超限，请修正原文。"
+  },
+  "studio11Ambiguous": {
+    "message": "正文格式混用或不明确，请分开处理。"
+  },
+  "studio11Encoding": {
+    "message": "检查表单或查询的名称、等号及百分号编码。"
+  },
+  "studio11Confirm": {
+    "message": "请先确认未转换选项及正文差异。"
+  },
+  "studio11Address": {
+    "message": "地址栏仅填网址，查询参数单独编辑。"
+  },
+  "studio11Limit": {
+    "message": "超出大小或字段限制，请缩小输入。"
+  },
+  "studio11Blocked": {
+    "message": "未通过安全检查或工具未就绪，已停止输出。"
+  },
+  "studio11CompressedFetch": {
+    "message": "--compressed 由浏览器自动解压响应，无需设置 Accept-Encoding。"
+  },
+  "studio11CompressedPython": {
+    "message": "--compressed 由 requests 处理支持的压缩格式。"
+  },
+  "studio11CompressedJava": {
+    "message": "--compressed 未转换，Java 需单独处理解压。"
+  },
+  "studio11Ignored": {
+    "message": "{arg} 未转换，请核对目标运行库的默认行为。"
+  },
+  "studio11Unknown": {
+    "message": "第 {arg} 个字符处选项未知，将忽略该项及其值，可能改变方法或正文。"
+  },
+  "studio11Removed": {
+    "message": "已移除网址凭证、片段或敏感路径。"
+  },
+  "studio11JsonType": {
+    "message": "已按 JSON 生成并补充 Content-Type，与默认表单类型不同。"
+  },
+  "studio11Opaque": {
+    "message": "无法可靠识别正文，整块使用占位符。"
+  },
+  "studio11Multipart": {
+    "message": "仅转换文本字段。示例使用网址编码表单，不保留 multipart 分段和边界。"
+  },
+  "studio11Dict": {
+    "message": "{arg} 重复。下方保留全部占位有序对，Python dict 仅保留最后值。"
+  },
+  "studio11Restricted": {
+    "message": "{arg} 由运行环境控制，未写入示例。"
+  },
+  "studio11NoBody": {
+    "message": "Fetch 不允许 GET 或 HEAD 正文，示例已省略正文。"
+  },
+  "studio11More": {
+    "message": "另有 {count} 项差异，请减少选项。"
+  },
+  "studio12Local": {
+    "message": "仅本地解析 · 不上传日志"
+  },
+  "studio12Empty": {
+    "message": "粘贴日志或导入本地 UTF-8 文件（最大 100 MiB）"
+  },
+  "studio12Content": {
+    "message": "日志内容"
+  },
+  "studio12Line": {
+    "message": "原行号"
+  },
+  "studio12Entry": {
+    "message": "条目#"
+  },
+  "studio12Time": {
+    "message": "时间"
+  },
+  "studio12Level": {
+    "message": "级别"
+  },
+  "studio12Thread": {
+    "message": "线程"
+  },
+  "studio12Request": {
+    "message": "请求 ID"
+  },
+  "studio12Pick": {
+    "message": "切换原行 {n} 的选择"
+  },
+  "studio12Around": {
+    "message": "[上下文]"
+  },
+  "studio12Picked": {
+    "message": "[已选]"
+  },
+  "studio12Stack": {
+    "message": "关联 {n} 行堆栈（原行 {range}）"
+  },
+  "studio12Include": {
+    "message": "包含堆栈"
+  },
+  "studio12Undo": {
+    "message": "撤销"
+  },
+  "studio12Redo": {
+    "message": "重做"
+  },
+  "studio12Clear": {
+    "message": "清空"
+  },
+  "studio12Stop": {
+    "message": "停止"
+  },
+  "studio12Retry": {
+    "message": "重新筛选"
+  },
+  "studio12Paste": {
+    "message": "粘贴日志"
+  },
+  "studio12Import": {
+    "message": "导入文件"
+  },
+  "studio12All": {
+    "message": "全部"
+  },
+  "studio12From": {
+    "message": "起始时间"
+  },
+  "studio12To": {
+    "message": "结束时间"
+  },
+  "studio12Prev": {
+    "message": "上一个匹配"
+  },
+  "studio12Next": {
+    "message": "下一个匹配"
+  },
+  "studio12ContextSize": {
+    "message": "前后各几行"
+  },
+  "studio12Search": {
+    "message": "关键词 / 正则"
+  },
+  "studio12Regex": {
+    "message": "正则"
+  },
+  "studio12Only": {
+    "message": "只看命中"
+  },
+  "studio12Plain": {
+    "message": "纯文本"
+  },
+  "studio12Wrap": {
+    "message": "换行"
+  },
+  "studio12Context": {
+    "message": "展开前后文"
+  },
+  "studio12Collapse": {
+    "message": "收起前后文"
+  },
+  "studio12Reset": {
+    "message": "清除选择"
+  },
+  "studio12Export": {
+    "message": "导出选中片段"
+  },
+  "studio12None": {
+    "message": "没有符合条件的日志，试试调整筛选"
+  },
+  "studio12Waiting": {
+    "message": "等待输入完成"
+  },
+  "studio12Syntax": {
+    "message": "正则有误，请修改后重试"
+  },
+  "studio12Timeout": {
+    "message": "正则超时，请缩小筛选范围"
+  },
+  "studio12Stopped": {
+    "message": "已停止，请重新筛选"
+  },
+  "studio12Limit": {
+    "message": "超过处理上限，请缩小范围或拆分文件"
+  },
+  "studio12BadTime": {
+    "message": "请按 HH:mm:ss 输入有效的起止时间"
+  },
+  "studio12Blank": {
+    "message": "内容为空，请选择有正文的原行"
+  },
+  "studio12Multiline": {
+    "message": "仅支持行内匹配，请修改正则"
+  },
+  "studio12ReadError": {
+    "message": "读取失败，请检查文件或 UTF-8 编码"
+  },
+  "studio12Failed": {
+    "message": "操作失败，原稿已保留"
+  },
+  "studio12Working": {
+    "message": "正在索引或筛选日志…"
+  },
+  "studio12Window": {
+    "message": "正在查找候选原行 {a}–{b}"
+  },
+  "studio12Range": {
+    "message": "当前选区：原行 {range}（{n} 行）"
+  },
+  "studio12Hint": {
+    "message": "点击原行号选择，查找和展开不会扩大选区"
+  },
+  "studio12Hidden": {
+    "message": "已选的 {n} 行被隐藏"
+  },
+  "studio12Copy": {
+    "message": "复制选中 {n} 行"
+  },
+  "studio12Sql": {
+    "message": "送入 SQL 日志还原（{n} 行） →"
+  },
+  "studio12Mask": {
+    "message": "送入数据脱敏（{n} 行） →"
+  },
+  "studio12Omitted": {
+    "message": "筛选排除原行 {lines}"
+  },
+  "studio12Stats": {
+    "message": "筛选后 {entries} 条日志（共 {lines} 个原文件行，含 {stack} 行堆栈）"
+  },
+  "studio12Unknown": {
+    "message": "未识别时间与级别，按原文查看"
+  },
+  "studio12Hits": {
+    "message": "候选中命中 {n} 处 · 当前原行 {line}"
+  },
+  "studio12Return": {
+    "message": "返回时恢复筛选与选区"
+  },
+  "studio12Progress": {
+    "message": "正在建立索引 {n}%"
+  },
+  "studio12Replace": {
+    "message": "替换日志"
+  },
+  "studio12Guard": {
+    "message": "将移除当前日志 {name} 的全部 {n} 行和选区。"
+  },
+  "studio12Load": {
+    "message": "查看日志"
+  },
+  "studio12Continue": {
+    "message": "包含隐藏行继续"
+  },
+  "studio12CopyError": {
+    "message": "复制失败，请导出选中片段"
+  },
+  "studio12Part": {
+    "message": "长行分段 {a}–{b} / {n}"
+  },
+  "studio21Preserved": {
+    "message": "编辑内容已保留"
+  },
+  "studio21Finished": {
+    "message": "识别与校正完成"
+  },
+  "studio21Recognized": {
+    "message": "识别完成，请核对"
+  },
+  "studio21RegionLines": {
+    "message": "局部选区 · {n} 行"
+  },
+  "studio21Editable": {
+    "message": "可编辑的识别结果"
+  },
+  "studio21LayoutTitle": {
+    "message": "识别结果（{layout} · 可编辑校正）"
+  },
+  "studio21SelectionCount": {
+    "message": "已选中 {n} 字符"
+  },
+  "studio21SelectionScope": {
+    "message": "导出和发送仅使用所选文字"
+  },
+  "studio21Sync": {
+    "message": "复制与插入预览随编辑同步更新"
+  },
+  "studio21LimitedDiff": {
+    "message": "改动较多或文稿过长，部分差异未标注。请核对原始识别和当前稿。"
+  },
+  "studio21Letter": {
+    "message": "字母 {c}"
+  },
+  "studio21Digit": {
+    "message": "数字 {c}"
+  },
+  "studio21StoppedImage": {
+    "message": "原图和选区已保留"
+  },
+  "studio21SourceTitle": {
+    "message": "图片文字识别（OCR）"
+  },
+  "studio21CompactTitle": {
+    "message": "图片文字识别"
+  },
+  "studio13Source": {
+    "message": "日志片段"
+  },
+  "studio13Hint": {
+    "message": "粘贴一组或多组 MyBatis Preparing 和 Parameters 日志。无法唯一配对的记录会单独列出。"
+  },
+  "studio13Undo": {
+    "message": "撤销"
+  },
+  "studio13Redo": {
+    "message": "重做"
+  },
+  "studio13Clear": {
+    "message": "清空"
+  },
+  "studio13Download": {
+    "message": "下载原稿"
+  },
+  "studio13Paste": {
+    "message": "粘贴混合日志"
+  },
+  "studio13PasteHint": {
+    "message": "请在日志区按 Ctrl+V 或 ⌘V 粘贴"
+  },
+  "studio13Import": {
+    "message": "导入 .log 文件"
+  },
+  "studio13Stop": {
+    "message": "停止"
+  },
+  "studio13Retry": {
+    "message": "重新还原"
+  },
+  "studio13Other": {
+    "message": "从其他日志开始"
+  },
+  "studio13CopyAll": {
+    "message": "复制已还原 {n} 条"
+  },
+  "studio13Export": {
+    "message": "导出已还原 {n} 条"
+  },
+  "studio13ExportBoth": {
+    "message": "含待核对导出 {n} 条"
+  },
+  "studio13Local": {
+    "message": "仅供核对 · 不连接数据库"
+  },
+  "studio13Scope": {
+    "message": "导出范围含待核对 {pending} 条（单独标注），已还原 {n} 条始终包含"
+  },
+  "studio13Review": {
+    "message": "待核对"
+  },
+  "studio13Copied": {
+    "message": "已复制"
+  },
+  "studio13CopyError": {
+    "message": "复制失败，请手动复制选中文本"
+  },
+  "studio13Working": {
+    "message": "正在识别日志…"
+  },
+  "studio13Empty": {
+    "message": "请粘贴或导入日志"
+  },
+  "studio13Stopped": {
+    "message": "已停止，保留原稿"
+  },
+  "studio13Timeout": {
+    "message": "解析超时，请分段处理"
+  },
+  "studio13Limit": {
+    "message": "超出处理上限，请分段处理"
+  },
+  "studio13Status": {
+    "message": "{n} 组完整还原 · {pending} 组待核对"
+  },
+  "studio13Origin": {
+    "message": "来自日志查看器 · 原行 {range}（共 {n} 行）"
+  },
+  "studio13Replace": {
+    "message": "“{name}”操作将替换日志区全部 {n} 行，可先下载原稿。"
+  },
+  "studio13Read": {
+    "message": "请检查 .log 文件是否为非空 UTF-8 文本"
+  },
+  "studio13Failed": {
+    "message": "操作未完成，请重试"
+  },
+  "studio13Line": {
+    "message": "原行 {n}"
+  },
+  "studio13Filter": {
+    "message": "仅同线程"
+  },
+  "studio13Need": {
+    "message": "需要 {n} 个参数"
+  },
+  "studio13Confirm": {
+    "message": "确认手动配对"
+  },
+  "studio13Cancel": {
+    "message": "取消配对（保持未确认）"
+  },
+  "studio13None": {
+    "message": "没有匹配记录"
+  },
+  "studio13More": {
+    "message": "显示更多"
+  },
+  "studio13Conflict": {
+    "message": "请求、线程或语句不一致"
+  },
+  "studio13Recommended": {
+    "message": "同线程候选"
+  },
+  "studio13Candidate": {
+    "message": "候选"
+  },
+  "studio13Count": {
+    "message": "{n} 个参数"
+  },
+  "studio13Caution": {
+    "message": "请核对原行、请求与线程，证据不足时取消配对。"
+  },
+  "studio13Manual": {
+    "message": "已手动配对"
+  },
+  "studio13Success": {
+    "message": "配对成功"
+  },
+  "studio13Ratio": {
+    "message": "{n} / {total} 参数已替换"
+  },
+  "studio13CopyReview": {
+    "message": "单独复制待核对"
+  },
+  "studio13CopyOne": {
+    "message": "复制这条 SQL"
+  },
+  "studio13Send": {
+    "message": "送入代码美化 →"
+  },
+  "studio13Locate": {
+    "message": "定位原行"
+  },
+  "studio13Unlink": {
+    "message": "取消已确认配对"
+  },
+  "studio13Unused": {
+    "message": "未使用参数"
+  },
+  "studio13Position": {
+    "message": "第 {n} 个 ? → "
+  },
+  "studio13Offset": {
+    "message": "模板第 {n} 列（UTF-16）"
+  },
+  "studio13Syntax": {
+    "message": "SQL 为空或引号、注释未闭合"
+  },
+  "studio13Unpaired": {
+    "message": "模板待配对"
+  },
+  "studio13Unsafe": {
+    "message": "类型、转义或分隔符不明确"
+  },
+  "studio13Ambiguous": {
+    "message": "参数边界不明，请校正"
+  },
+  "studio13Missing": {
+    "message": "缺少 {n} 个参数"
+  },
+  "studio13Extra": {
+    "message": "多出 {n} 个参数，请核对分隔"
+  },
+  "studio13Orphan": {
+    "message": "参数待配对"
+  },
+  "studio13Corrected": {
+    "message": "查看已校正参数"
+  },
+  "studio13Correct": {
+    "message": "校正参数"
+  },
+  "studio13Explain": {
+    "message": "每行一个值，保留类型尾标或裸 null。行内逗号视为值的一部分，原稿不变。"
+  },
+  "studio13Apply": {
+    "message": "确认校正"
+  },
+  "studio13Discard": {
+    "message": "取消校正"
+  },
+  "studio13Revert": {
+    "message": "恢复原始参数"
+  },
+  "studio14Show": {
+    "message": "临时显示原文"
+  },
+  "studio14Hide": {
+    "message": "隐藏敏感原文"
+  },
+  "studio14Local": {
+    "message": "仅本地处理 · 导出与复制共用同一复核状态"
+  },
+  "studio14Source": {
+    "message": "原始文本"
+  },
+  "studio14Result": {
+    "message": "脱敏结果"
+  },
+  "studio14Hits": {
+    "message": "命中项"
+  },
+  "studio14Panels": {
+    "message": "查看区域"
+  },
+  "studio14Rules": {
+    "message": "规则"
+  },
+  "studio14Format": {
+    "message": "内容格式"
+  },
+  "studio14Text": {
+    "message": "纯文本"
+  },
+  "studio14Log": {
+    "message": "日志"
+  },
+  "studio14Json": {
+    "message": "JSON"
+  },
+  "studio14Csv": {
+    "message": "CSV"
+  },
+  "studio14Tsv": {
+    "message": "TSV"
+  },
+  "studio14Request": {
+    "message": "请求头与正文"
+  },
+  "studio14Email": {
+    "message": "邮箱"
+  },
+  "studio14Phone": {
+    "message": "手机号"
+  },
+  "studio14Cookie": {
+    "message": "Cookie"
+  },
+  "studio14Token": {
+    "message": "访问令牌"
+  },
+  "studio14Card": {
+    "message": "证件 / 银行卡"
+  },
+  "studio14Custom": {
+    "message": "字段名 / 自定义"
+  },
+  "studio14Field": {
+    "message": "字段"
+  },
+  "studio14Fields": {
+    "message": "字段名或 JSON 路径（逗号分隔）"
+  },
+  "studio14Pattern": {
+    "message": "自定义正则"
+  },
+  "studio14Substitute": {
+    "message": "字段和正则替代值"
+  },
+  "studio14Strategy": {
+    "message": "策略"
+  },
+  "studio14Partial": {
+    "message": "遮盖部分字符"
+  },
+  "studio14Alias": {
+    "message": "一致代号"
+  },
+  "studio14Whole": {
+    "message": "整值替换"
+  },
+  "studio14AliasHint": {
+    "message": "邮箱和证件用一致代号，手机号部分遮盖，凭证整值替换。"
+  },
+  "studio14Protect": {
+    "message": "防表格公式"
+  },
+  "studio14Protected": {
+    "message": "已保护 {n} 个公式风险单元格"
+  },
+  "studio14Unsafe": {
+    "message": "未保护 {n} 处公式风险，表格软件可能执行公式"
+  },
+  "studio14Edit": {
+    "message": "临时编辑原文"
+  },
+  "studio14Undo": {
+    "message": "撤销"
+  },
+  "studio14Redo": {
+    "message": "重做"
+  },
+  "studio14Clear": {
+    "message": "清空"
+  },
+  "studio14ClearHint": {
+    "message": "将清空当前原文和例外。只能下载已复核的结果。"
+  },
+  "studio14Paste": {
+    "message": "在此粘贴，或选择临时编辑原文"
+  },
+  "studio14Run": {
+    "message": "重新处理"
+  },
+  "studio14Stop": {
+    "message": "停止"
+  },
+  "studio14View": {
+    "message": "查看脱敏结果"
+  },
+  "studio14Review": {
+    "message": "我已核对 {lines} 行、{hits} 处命中和 {count} 项例外"
+  },
+  "studio14Download": {
+    "message": "下载脱敏版本 (.{ext})"
+  },
+  "studio14Copy": {
+    "message": "复制脱敏结果（{lines} 行）"
+  },
+  "studio14Risk": {
+    "message": "第 {rows} 行有 {count} 处保留原值，输出会包含明文，请重新核对。"
+  },
+  "studio14Warning": {
+    "message": "分享前请复核遗漏。修改规则或例外后需重新确认。"
+  },
+  "studio14None": {
+    "message": "未命中，仍可能有敏感信息，请人工核对。"
+  },
+  "studio14Conflict": {
+    "message": "重叠规则已合并，请核对范围"
+  },
+  "studio14Type": {
+    "message": "部分 JSON 值将改为字符串"
+  },
+  "studio14Locked": {
+    "message": "请先完成复核，再复制或下载。"
+  },
+  "studio14Saved": {
+    "message": "已开始下载 {lines} 行，保留 {count} 处原值。"
+  },
+  "studio14Copied": {
+    "message": "已复制 {lines} 行，包含 {count} 处原值例外。"
+  },
+  "studio14Failed": {
+    "message": "操作失败，请重试。"
+  },
+  "studio14Visible": {
+    "message": "临时可见"
+  },
+  "studio14Hidden": {
+    "message": "敏感原文已隐藏"
+  },
+  "studio14Kept": {
+    "message": "保留原值"
+  },
+  "studio14Counts": {
+    "message": "{hits} 处 · {count} 项例外"
+  },
+  "studio14Line": {
+    "message": "原行 {n}"
+  },
+  "studio14Cancel": {
+    "message": "取消例外"
+  },
+  "studio14Keep": {
+    "message": "仅保留第 {n} 行此处"
+  },
+  "studio14All": {
+    "message": "保留全部 {n} 处"
+  },
+  "studio14Reset": {
+    "message": "清除例外"
+  },
+  "studio14Trace": {
+    "message": "保留请求关联 {id}"
+  },
+  "studio14More": {
+    "message": "显示更多行"
+  },
+  "studio14Limit": {
+    "message": "超过处理限制，请缩小范围。"
+  },
+  "studio14RegexError": {
+    "message": "检查正则、空匹配或替代值"
+  },
+  "studio14Timeout": {
+    "message": "处理超时，请缩小范围。"
+  },
+  "studio14Stopped": {
+    "message": "已停止，可重新处理。"
+  },
+  "studio14Invalid": {
+    "message": "格式错误，请检查原文与所选格式。"
+  },
+  "studio14Summary": {
+    "message": "{lines} 行 · {count} 项例外"
+  },
+  "studio14Origin": {
+    "message": "已从日志查看器带入原行 {range}（共 {lines} 行）"
+  },
+  "studio14Working": {
+    "message": "正在本机处理…"
+  },
+  "studio14Position": {
+    "message": "原行"
+  },
+  "studio14Original": {
+    "message": "原值"
+  },
+  "studio14Expected": {
+    "message": "预计输出"
+  },
+  "studio14Action": {
+    "message": "操作"
+  },
+  "studio14ValidJson": {
+    "message": "JSON 结构校验通过"
+  },
+  "studio17Title": {
+    "message": "网页目录"
+  },
+  "studio17Open": {
+    "message": "选择来源网页"
+  },
+  "studio17Intro": {
+    "message": "在原网页确认后打开目录。查找和跳转不改变网页内容，只有点击阅读才会提取对应章节。"
+  },
+  "studio17Waiting": {
+    "message": "请在原网页操作"
+  },
+  "studio17Unavailable": {
+    "message": "阅读模式暂不可用"
+  },
+  "studio17Cancel": {
+    "message": "取消"
+  },
+  "studio17Refresh": {
+    "message": "重新识别"
+  },
+  "studio17Back": {
+    "message": "返回上次"
+  },
+  "studio17Close": {
+    "message": "关闭"
+  },
+  "studio17Hide": {
+    "message": "收起目录"
+  },
+  "studio17Search": {
+    "message": "查找章节"
+  },
+  "studio17Clear": {
+    "message": "清除搜索"
+  },
+  "studio17Hint": {
+    "message": "关闭目录后恢复原网页宽度与阅读位置"
+  },
+  "studio17Matches": {
+    "message": "匹配"
+  },
+  "studio17Hit": {
+    "message": "搜索命中"
+  },
+  "studio17Current": {
+    "message": "阅读中"
+  },
+  "studio17Selected": {
+    "message": "已选择"
+  },
+  "studio17CopyLink": {
+    "message": "复制链接"
+  },
+  "studio17NoAnchor": {
+    "message": "无锚点"
+  },
+  "studio17Local": {
+    "message": "「{name}」可在本页正常跳转，但没有可复制的直达链接。"
+  },
+  "studio17Read": {
+    "message": "阅读「{name}」（所选章节）"
+  },
+  "studio17Continue": {
+    "message": "从当前阅读位置开始"
+  },
+  "studio17Copy": {
+    "message": "复制目录文本"
+  },
+  "studio17Copied": {
+    "message": "已复制"
+  },
+  "studio17Failed": {
+    "message": "复制失败，请检查剪贴板权限"
+  },
+  "studio17Empty": {
+    "message": "没有识别到可用标题"
+  },
+  "studio17Changed": {
+    "message": "网页已更新，请重新识别"
+  },
+  "studio17Limit": {
+    "message": "扫描达到上限，仅列出前 {name} 个可用标题"
+  },
+  "studio17Fallback": {
+    "message": "原位置已变化，已尝试返回最近可用位置"
+  },
+  "studio17Toggle": {
+    "message": "展开或收起「{name}」"
+  },
+  "studio20Import": {
+    "message": "导入 / 粘贴图片"
+  },
+  "studio20Privacy": {
+    "message": "仅本地处理 · 不上传图片"
+  },
+  "studio20Drop": {
+    "message": "拖入图片或粘贴 PNG、JPEG、WebP"
+  },
+  "studio20Queue": {
+    "message": "处理队列"
+  },
+  "studio20Original": {
+    "message": "原图"
+  },
+  "studio20Preview": {
+    "message": "预览"
+  },
+  "studio20Compare": {
+    "message": "拖动分隔线对比 · Shift + 方向键平移"
+  },
+  "studio20Reset": {
+    "message": "复位"
+  },
+  "studio20Page": {
+    "message": "网页图片提取"
+  },
+  "studio20Capture": {
+    "message": "网页截图"
+  },
+  "studio20Local": {
+    "message": "本地图片"
+  },
+  "studio20Undo": {
+    "message": "撤销"
+  },
+  "studio20Redo": {
+    "message": "重做"
+  },
+  "studio20Include": {
+    "message": "加入批量下载"
+  },
+  "studio20Clear": {
+    "message": "清空"
+  },
+  "studio20Remove": {
+    "message": "移除"
+  },
+  "studio20Discard": {
+    "message": "清空所有图片及处理结果？"
+  },
+  "studio20Params": {
+    "message": "第 {n} 张参数"
+  },
+  "studio20Only": {
+    "message": "仅当前图片"
+  },
+  "studio20Batch": {
+    "message": "应用整批"
+  },
+  "studio20Format": {
+    "message": "输出格式"
+  },
+  "studio20Quality": {
+    "message": "压缩质量"
+  },
+  "studio20Locked": {
+    "message": "已锁定比例"
+  },
+  "studio20Unlocked": {
+    "message": "未锁定比例"
+  },
+  "studio20width": {
+    "message": "宽度"
+  },
+  "studio20height": {
+    "message": "高度"
+  },
+  "studio20Size": {
+    "message": "尺寸调整"
+  },
+  "studio20Expand": {
+    "message": "展开参数"
+  },
+  "studio20Collapse": {
+    "message": "收起参数"
+  },
+  "studio20Fill": {
+    "message": "透明区域填充"
+  },
+  "studio20white": {
+    "message": "白色背景"
+  },
+  "studio20black": {
+    "message": "黑色背景"
+  },
+  "studio20Custom": {
+    "message": "自定义颜色"
+  },
+  "studio20AlphaNote": {
+    "message": "JPEG 不支持透明通道。确认后仅此图填充 {color}。"
+  },
+  "studio20Transparent": {
+    "message": "改用 WebP 保留透明"
+  },
+  "studio20Cancel": {
+    "message": "取消"
+  },
+  "studio20Confirm": {
+    "message": "确认填充 {color}"
+  },
+  "studio20Increase": {
+    "message": "体积增加"
+  },
+  "studio20Keep": {
+    "message": "保留原图"
+  },
+  "studio20Stop": {
+    "message": "停止"
+  },
+  "studio20Retry": {
+    "message": "重试"
+  },
+  "studio20Pending": {
+    "message": "第 {n} 张待确认"
+  },
+  "studio20Download": {
+    "message": "下载当前"
+  },
+  "studio20All": {
+    "message": "下载全部 {n} 张"
+  },
+  "studio20ReadyCount": {
+    "message": "下载已就绪的 {n} 张"
+  },
+  "studio20Receiving": {
+    "message": "等待网页授权"
+  },
+  "studio20Append": {
+    "message": "添加到当前队列"
+  },
+  "studio20Saved": {
+    "message": "当前节省"
+  },
+  "studio20Check": {
+    "message": "分享前请检查遮盖效果"
+  },
+  "studio20Limit": {
+    "message": "超出尺寸或批次限制，请缩小图片或分批处理"
+  },
+  "studio20Invalid": {
+    "message": "图片损坏或无法处理，请重试或移除"
+  },
+  "studio20Waiting": {
+    "message": "等待"
+  },
+  "studio20Decoding": {
+    "message": "解码中"
+  },
+  "studio20Encoding": {
+    "message": "编码中"
+  },
+  "studio20Alpha": {
+    "message": "待确认底色"
+  },
+  "studio20Failed": {
+    "message": "处理失败"
+  },
+  "studio20Stopped": {
+    "message": "已停止"
+  },
+  "studio20Unsupported": {
+    "message": "不支持该格式，请改用静态 PNG、JPEG 或 WebP"
+  },
+  "studio20Animated": {
+    "message": "不支持动画图片"
+  },
+  "studio20Unavailable": {
+    "message": "当前无法处理图片，请重试"
+  },
+  "studio20larger": {
+    "message": "体积变大"
+  },
+  "studio20ready": {
+    "message": "就绪"
+  },
+  "studio20List": {
+    "message": "核对 ZIP 文件清单"
+  },
+  "studio20Zip": {
+    "message": "下载 ZIP"
+  },
+  "studio20Expired": {
+    "message": "网页图片未领取或已失效，请从原页重新发送或手工导入"
+  },
+  "studio03Clean": {
+    "message": "去空白/空项"
+  },
+  "studio03Affix": {
+    "message": "前后缀 / 引号"
+  },
+  "studio03Substitute": {
+    "message": "替换"
+  },
+  "studio03Options": {
+    "message": "更多选项"
+  },
+  "studio03AfterUnique": {
+    "message": "去重后 {n} 项"
+  },
+  "studio03UniqueA": {
+    "message": "A 去重"
+  },
+  "studio03CopyCount": {
+    "message": "复制编号列表（{n} 条）"
+  },
+  "studio03CopyItems": {
+    "message": "复制编号列表（{n} 项）"
+  },
+  "studio03CopyIN": {
+    "message": "复制 SQL IN 片段"
+  },
+  "studio03Based": {
+    "message": "SQL IN 片段（基于「{op}」{n} 项）"
+  },
+  "studio03Output": {
+    "message": "当前输出：{op}（{n} 条）"
+  },
+  "studio03CurrentResult": {
+    "message": "当前结果：{op} {n} 条"
+  },
+  "studio03CustomTitle": {
+    "message": "文本批处理 · 自定义分隔符、筛选与字符串 SQL 转义"
+  },
+  "studio03OriginalA": {
+    "message": "原始输入（名单 A）"
+  },
+  "studio03SplitBy": {
+    "message": "按 {sep} 拆分"
+  },
+  "studio03EmptyCount": {
+    "message": "含 {n} 个空项"
+  },
+  "studio03DropCount": {
+    "message": "移除空项 {n} 项"
+  },
+  "studio03RepeatExample": {
+    "message": "移除重复的 {value}（保留第 {i} 个）"
+  },
+  "studio03Step": {
+    "message": "步骤"
+  },
+  "studio03Total": {
+    "message": "结果项数"
+  },
+  "studio03Change": {
+    "message": "变化说明"
+  },
+  "studio03Remaining": {
+    "message": "剩 {n} 项"
+  },
+  "studio03PreviewSQL": {
+    "message": "SQL IN 条件预览"
+  },
+  "studio03Numeric": {
+    "message": "数字（会丢前导零）"
+  },
+  "studio03Strings": {
+    "message": "字符串（保前导零与转义）"
+  },
+  "studio03ZeroExample": {
+    "message": "{value} 保留前导零 {zeros}。"
+  },
+  "studio03QuoteExample": {
+    "message": "{value} 内的单引号按 SQL 标准转义为 ''（{escaped}）。"
+  },
+  "studio03Identifiers": {
+    "message": "当前编号列表"
+  },
+  "studio03CopyHint": {
+    "message": "区分「复制编号列表」与「复制 SQL IN 片段」"
+  },
+  "studio03Blank": {
+    "message": "留空（不过滤）"
+  },
+  "studio03Wrap": {
+    "message": "自动换行"
+  },
+  "studio11NoteSummary": {
+    "message": "{count} 项参数说明（针对 {name}）："
+  },
+  "studio11EditMethod": {
+    "message": "编辑请求方法"
+  },
+  "studio18Recapture": {
+    "message": "重新截图"
+  },
+  "studio18Return": {
+    "message": "返回上一页"
+  },
+  "studio18ReviewCopy": {
+    "message": "将传递一张图片副本"
+  },
+  "studio18SaveRows": {
+    "message": "保存第 {start}–{end} 行"
+  },
+  "studio18SavedRows": {
+    "message": "已发起下载，第 {start}–{end} 行"
+  },
+  "studio18Finished": {
+    "message": "已截到页尾，共 {total} 像素行。当前图片仅含最后一段。"
+  },
+  "studio18Limited": {
+    "message": "页面限制了连续截图，已停止拼接。"
+  },
+  "studio18Changed": {
+    "message": "无法确认来源或画面连续，已停止拼接。"
+  },
+  "studio18Interrupted": {
+    "message": "长页截图已中断。"
+  },
+  "studio18SegmentLimit": {
+    "message": "已达单次截图上限。"
+  },
+  "studio18Local": {
+    "message": "本地图片"
+  },
+  "studio18SendOcr": {
+    "message": "交给文字识别"
+  },
+  "studio18SendCompress": {
+    "message": "交给图片压缩"
+  },
+  "studio18Segment": {
+    "message": "长页第 {start}–{end} 行"
+  },
+  "studio12ClearField": {
+    "message": "清除{field}筛选"
+  },
+  "studio12Excluded": {
+    "message": "{filters}不符，已排除 {id} 共 {n} 行"
+  },
+  "studio12FixedRange": {
+    "message": "展开前后文不会扩大选区"
+  },
+  "studio12PairOnly": {
+    "message": "仅 SQL 模板与参数，不含邮箱和堆栈"
+  },
+  "studio12SqlPreview": {
+    "message": "将发送至「SQL 日志还原」"
+  },
+  "studio12MaskPreview": {
+    "message": "数据脱敏 · 发送原行"
+  },
+  "studio12Emails": {
+    "message": "{n} 处疑似邮箱"
+  },
+  "studio12PairTarget": {
+    "message": "目标仅接收这一组 SQL 模板和参数"
+  },
+  "studio12RawTarget": {
+    "message": "保留原行中的时间、级别、线程、请求 ID 和类名"
+  },
+  "studio12LineCount": {
+    "message": "共 {n} 行"
+  },
+  "studio06Import": {
+    "message": "导入到 {s}"
+  },
+  "studio06Copy": {
+    "message": "复制差异报告（{n} 处）"
+  },
+  "studio06Export": {
+    "message": "导出报告"
+  },
+  "studio06Match": {
+    "message": "数组匹配"
+  },
+  "studio06Position": {
+    "message": "按位置"
+  },
+  "studio06Field": {
+    "message": "按字段"
+  },
+  "studio06Key": {
+    "message": "匹配字段"
+  },
+  "studio06Order": {
+    "message": "忽略键序与排版"
+  },
+  "studio06Only": {
+    "message": "仅看差异"
+  },
+  "studio06Ignore": {
+    "message": "忽略路径"
+  },
+  "studio06Paths": {
+    "message": "每行一条 JSONPath"
+  },
+  "studio06Run": {
+    "message": "对比"
+  },
+  "studio06Stop": {
+    "message": "停止"
+  },
+  "studio06A": {
+    "message": "旧版响应（A）"
+  },
+  "studio06B": {
+    "message": "新版响应（B）"
+  },
+  "studio06Clear": {
+    "message": "清空"
+  },
+  "studio06Save": {
+    "message": "下载原稿"
+  },
+  "studio06Undo": {
+    "message": "撤销"
+  },
+  "studio06Redo": {
+    "message": "重做"
+  },
+  "studio06Title": {
+    "message": "结构差异结果"
+  },
+  "studio06Distinguish": {
+    "message": "字段缺失 ≠ null ≠ \"\"（类型变化与值变化分开统计）"
+  },
+  "studio06Kind": {
+    "message": "变更类型"
+  },
+  "studio06Path": {
+    "message": "业务路径"
+  },
+  "studio06Old": {
+    "message": "旧值 A"
+  },
+  "studio06New": {
+    "message": "新值 B"
+  },
+  "studio06Value": {
+    "message": "值变化"
+  },
+  "studio06Type": {
+    "message": "类型变化"
+  },
+  "studio06Added": {
+    "message": "新增"
+  },
+  "studio06Removed": {
+    "message": "删除"
+  },
+  "studio06Same": {
+    "message": "一致"
+  },
+  "studio06Empty": {
+    "message": "字符串（空串）"
+  },
+  "studio06Absent": {
+    "message": "字段缺失"
+  },
+  "studio06Fold": {
+    "message": "已折叠 {n} 条未变化记录"
+  },
+  "studio06Expand": {
+    "message": "展开全部字段"
+  },
+  "studio06Moved": {
+    "message": "顺序变化"
+  },
+  "studio06Review": {
+    "message": "待核对 · {g} 组，{n} 条原记录"
+  },
+  "studio06Duplicate": {
+    "message": "匹配键重复"
+  },
+  "studio06Missing": {
+    "message": "缺少匹配键"
+  },
+  "studio06Invalid": {
+    "message": "匹配键不是标量"
+  },
+  "studio06Reference": {
+    "message": "仅供参照"
+  },
+  "studio06Ready": {
+    "message": "对比完成"
+  },
+  "studio06Waiting": {
+    "message": "请在两侧输入 JSON"
+  },
+  "studio06Running": {
+    "message": "对比中…"
+  },
+  "studio06Manual": {
+    "message": "请手动开始对比"
+  },
+  "studio06Large": {
+    "message": "两侧合计超过 5 MiB，继续对比？"
+  },
+  "studio06Stopped": {
+    "message": "已停止，可重新对比"
+  },
+  "studio06Timeout": {
+    "message": "对比超时，请缩小范围"
+  },
+  "studio06Limit": {
+    "message": "超出大小或复杂度限制，请分段处理"
+  },
+  "studio06BadPath": {
+    "message": "请检查忽略路径"
+  },
+  "studio06BadKey": {
+    "message": "请填写匹配字段，且不能忽略该字段"
+  },
+  "studio06Stale": {
+    "message": "旧报告已失效"
+  },
+  "studio06Error": {
+    "message": "第 {line} 行第 {column} 列，JSON 无效"
+  },
+  "studio06Comma": {
+    "message": "遇到下一个对象，请在第 {n} 行末尾的 } 后补上逗号"
+  },
+  "studio06Locate": {
+    "message": "定位到第 {n} 行"
+  },
+  "studio06Repeated": {
+    "message": "对象键重复"
+  },
+  "studio06Replace": {
+    "message": "替换 {s} 的全部内容？{file}"
+  },
+  "studio06Failed": {
+    "message": "操作失败，原稿已保留"
+  },
+  "studio06Changed": {
+    "message": "内容已变化，请重试"
+  },
+  "studio06Copied": {
+    "message": "已复制"
+  },
+  "studio06CopyFailed": {
+    "message": "复制失败，请导出报告"
+  },
+  "studio06More": {
+    "message": "显示更多"
+  },
+  "studio06Csv": {
+    "message": "已确认差异 CSV"
+  },
+  "studio06Protected": {
+    "message": "CSV 已防护 {n} 个单元格"
+  },
+  "studio06String": {
+    "message": "字符串"
+  },
+  "studio06Number": {
+    "message": "数字"
+  },
+  "studio06Boolean": {
+    "message": "布尔值"
+  },
+  "studio06Object": {
+    "message": "对象"
+  },
+  "studio06Array": {
+    "message": "数组"
+  },
+  "studio05Linux": {
+    "message": "Linux 五段式"
+  },
+  "studio05Quartz": {
+    "message": "Quartz 六/七段式"
+  },
+  "studio05Dialect": {
+    "message": "Cron 方言"
+  },
+  "studio05Note": {
+    "message": "仅推算执行时间，不创建定时任务"
+  },
+  "studio05Expression": {
+    "message": "Cron 表达式"
+  },
+  "studio05Copy": {
+    "message": "复制表达式"
+  },
+  "studio05Clear": {
+    "message": "清空"
+  },
+  "studio05Confirm": {
+    "message": "清空当前表达式？模拟条件将保留。"
+  },
+  "studio05Undo": {
+    "message": "撤销"
+  },
+  "studio05Redo": {
+    "message": "重做"
+  },
+  "studio05Second": {
+    "message": "秒"
+  },
+  "studio05Minute": {
+    "message": "分钟"
+  },
+  "studio05Hour": {
+    "message": "小时"
+  },
+  "studio05Day": {
+    "message": "日期"
+  },
+  "studio05Month": {
+    "message": "月份"
+  },
+  "studio05Week": {
+    "message": "星期"
+  },
+  "studio05Year": {
+    "message": "年份"
+  },
+  "studio05Every": {
+    "message": "每{field}"
+  },
+  "studio05Daily": {
+    "message": "每天"
+  },
+  "studio05Monthly": {
+    "message": "每月"
+  },
+  "studio05Ignore": {
+    "message": "未指定"
+  },
+  "studio05Workdays": {
+    "message": "周一至周五"
+  },
+  "studio05Run": {
+    "message": "{days}，每天 {time} 执行（{zone}）"
+  },
+  "studio05Value": {
+    "message": "{field}为 {value}"
+  },
+  "studio05Or": {
+    "message": "或"
+  },
+  "studio05AtMinute": {
+    "message": "整点第 {value} 分"
+  },
+  "studio05AtHour": {
+    "message": "{value} 时"
+  },
+  "studio05Last": {
+    "message": "月末往前 {n} 天"
+  },
+  "studio05End": {
+    "message": "月末最后一天"
+  },
+  "studio05LastWork": {
+    "message": "月末往前 {n} 天的最近工作日"
+  },
+  "studio05Near": {
+    "message": "距 {n} 日最近的工作日"
+  },
+  "studio05Final": {
+    "message": "每月最后一个{day}"
+  },
+  "studio05Nth": {
+    "message": "每月第 {n} 个{day}"
+  },
+  "studio05Settings": {
+    "message": "条件生成与模拟设置"
+  },
+  "studio05Days": {
+    "message": "执行星期"
+  },
+  "studio05Time": {
+    "message": "执行时间"
+  },
+  "studio05Zone": {
+    "message": "时区"
+  },
+  "studio05Start": {
+    "message": "模拟起算时间"
+  },
+  "studio05Offset": {
+    "message": "选择起点偏移"
+  },
+  "studio05Count": {
+    "message": "预测次数"
+  },
+  "studio05Next": {
+    "message": "接下来 {count} 次执行时间"
+  },
+  "studio05After": {
+    "message": "约 {n} 天后"
+  },
+  "studio05First": {
+    "message": "下一次"
+  },
+  "studio05Past": {
+    "message": "已过{day} {time}，因此自动顺延至{next}（{date}）。"
+  },
+  "studio05Policy": {
+    "message": "仅列起点之后的时间。跳过缺失时刻，回拨时按偏移分别列出。实际执行以调度器为准。"
+  },
+  "studio05Valid": {
+    "message": "✓ 表达式有效（{dialect}）"
+  },
+  "studio05Empty": {
+    "message": "输入表达式或设置条件"
+  },
+  "studio05Invalid": {
+    "message": "{field}无效，请核对语法和范围 {range}。"
+  },
+  "studio05NeedLinux": {
+    "message": "检测到 {count} 段，Linux 需要 5 段。Quartz 首段为秒，第七段才是年份。"
+  },
+  "studio05NeedQuartz": {
+    "message": "检测到 {count} 段，Quartz 需要 6 或 7 段，首段为秒，年份可选。"
+  },
+  "studio05Question": {
+    "message": "日期和星期必须且只能有一项填 ?"
+  },
+  "studio05Loss": {
+    "message": "秒、年份、特殊规则或日期与星期的或关系无法无损转换。已保留原文。"
+  },
+  "studio05Keep": {
+    "message": "保留原文继续编辑"
+  },
+  "studio05Switch": {
+    "message": "切换为 {dialect}"
+  },
+  "studio05Special": {
+    "message": "已保留复杂条件，请在上方对应字段编辑。"
+  },
+  "studio05Gap": {
+    "message": "此时区没有这个起算时刻，请另选时间。"
+  },
+  "studio05Fold": {
+    "message": "起算时刻重复，请选择偏移。"
+  },
+  "studio05Impossible": {
+    "message": "日历中没有符合条件的日期，请检查月份与日期。"
+  },
+  "studio05February": {
+    "message": "2 月没有 {day} 日。"
+  },
+  "studio05Expired": {
+    "message": "指定年份内的执行时间已过。"
+  },
+  "studio05Exhausted": {
+    "message": "指定年份内仅有以上结果。"
+  },
+  "studio05Budget": {
+    "message": "已达搜索范围或预算，未找到更多结果。"
+  },
+  "studio05CountError": {
+    "message": "请输入 1 至 100 的整数。"
+  },
+  "studio05StartError": {
+    "message": "请填写有效起点，如 YYYY-MM-DD HH:mm，秒可选。"
+  },
+  "studio05ZoneError": {
+    "message": "请选择有效时区。"
+  },
+  "studio05Limit": {
+    "message": "表达式最多 4 KiB，请缩短输入。原文已保留。"
+  },
+  "studio05Stop": {
+    "message": "停止"
+  },
+  "studio05Stopped": {
+    "message": "已停止推算，原文保留。"
+  },
+  "studio05Waiting": {
+    "message": "正在推算…"
+  },
+  "studio05Missing": {
+    "message": "指定年份内余下的计划时刻在该时区均不存在，已跳过。"
+  },
+  "studio05Example": {
+    "message": "加载工作日示例"
+  },
+  "studio05Converted": {
+    "message": "已调整秒、日期与星期字段，未添加年份。"
+  },
+  "studio08Paste": {
+    "message": "粘贴 JSON，可分行粘贴多条样例"
+  },
+  "studio08Samples": {
+    "message": "JSON 样例"
+  },
+  "studio08Preview": {
+    "message": "结果预览"
+  },
+  "studio08Run": {
+    "message": "重新生成"
+  },
+  "studio08Stop": {
+    "message": "停止"
+  },
+  "studio08Stopped": {
+    "message": "已停止，样例已保留"
+  },
+  "studio08Undo": {
+    "message": "撤销"
+  },
+  "studio08Redo": {
+    "message": "重做"
+  },
+  "studio08Clear": {
+    "message": "清空"
+  },
+  "studio08Replace": {
+    "message": "清空当前样例？可先下载原稿。"
+  },
+  "studio08Source": {
+    "message": "下载原稿"
+  },
+  "studio08Review": {
+    "message": "调整类型"
+  },
+  "studio08Back": {
+    "message": "返回样例"
+  },
+  "studio08Download": {
+    "message": "下载 {file}"
+  },
+  "studio08Zip": {
+    "message": "打包下载 ZIP（{n} 个 .{ext}）"
+  },
+  "studio08Copy": {
+    "message": "复制 {file}"
+  },
+  "studio08All": {
+    "message": "复制全部 {n} 个文件"
+  },
+  "studio08Language": {
+    "message": "目标语言"
+  },
+  "studio08Java": {
+    "message": "Java 实体类"
+  },
+  "studio08Ts": {
+    "message": "TypeScript 接口"
+  },
+  "studio08Kt": {
+    "message": "Kotlin 数据类"
+  },
+  "studio08Root": {
+    "message": "根类名"
+  },
+  "studio08Path": {
+    "message": "样例路径"
+  },
+  "studio08Layout": {
+    "message": "组织方式"
+  },
+  "studio08Multi": {
+    "message": "独立顶层文件"
+  },
+  "studio08Single": {
+    "message": "单文件"
+  },
+  "studio08Naming": {
+    "message": "属性命名"
+  },
+  "studio08Camel": {
+    "message": "驼峰命名"
+  },
+  "studio08Raw": {
+    "message": "保留原名"
+  },
+  "studio08Annotation": {
+    "message": "注解"
+  },
+  "studio08NoAnnotation": {
+    "message": "无注解"
+  },
+  "studio08Methods": {
+    "message": "生成读写方法"
+  },
+  "studio08Fields": {
+    "message": "仅字段"
+  },
+  "studio08Duplicate": {
+    "message": "键名重复，请修正后重试"
+  },
+  "studio08BadPath": {
+    "message": "检查样例路径，例如 $.orders"
+  },
+  "studio08Object": {
+    "message": "请选择对象或非空对象数组"
+  },
+  "studio08Limit": {
+    "message": "超出处理上限，请分段重试"
+  },
+  "studio08Decimal": {
+    "message": "数字位数或指数过大"
+  },
+  "studio08Name": {
+    "message": "名称冲突、保留字或非法标识符，请改名"
+  },
+  "studio08Timeout": {
+    "message": "推断超时，请减少样例"
+  },
+  "studio08Worker": {
+    "message": "无法推断，请重新生成"
+  },
+  "studio08Invalid": {
+    "message": "JSON 无效，请修正后重新生成"
+  },
+  "studio08Position": {
+    "message": "第 {line} 行，第 {col} 列"
+  },
+  "studio08Locate": {
+    "message": "定位"
+  },
+  "studio08Manual": {
+    "message": "大样例，请手动生成"
+  },
+  "studio08Stale": {
+    "message": "样例已变更，结果待更新"
+  },
+  "studio08Large": {
+    "message": "样例超过 5 MiB，继续推断？"
+  },
+  "studio08Busy": {
+    "message": "正在推断类型…"
+  },
+  "studio08Pending": {
+    "message": "临时推断，待确认"
+  },
+  "studio08Files": {
+    "message": "源文件"
+  },
+  "studio08Manifest": {
+    "message": "重新生成结果预览与 ZIP 文件清单（{n}）"
+  },
+  "studio08One": {
+    "message": "单独下载"
+  },
+  "studio08Count": {
+    "message": "{n} 项推断待确认"
+  },
+  "studio08Unsafe": {
+    "message": "number 可能丢失精度，请在解析前保留原始数字"
+  },
+  "studio08Mapping": {
+    "message": "改名不会自动转换运行时数据"
+  },
+  "studio08ReviewTitle": {
+    "message": "类型与可空性人工确认表（综合 {n} 条样例）"
+  },
+  "studio08Original": {
+    "message": "原待确认 {n} → {left}"
+  },
+  "studio08Issues": {
+    "message": "仅待核对项"
+  },
+  "studio08Every": {
+    "message": "全部字段"
+  },
+  "studio08References": {
+    "message": "Java 引用类型不额外生成可空注解。允许为空的字段"
+  },
+  "studio08Structure": {
+    "message": "字段映射与类型声明"
+  },
+  "studio08Ready": {
+    "message": "已确认并重新生成，可以导出"
+  },
+  "studio08Viewing": {
+    "message": "当前查看 {file} · 共 {n} 个文件"
+  },
+  "studio08Jackson": {
+    "message": "字段映射需引入 jackson-annotations"
+  },
+  "studio08Shared": {
+    "message": "切换语言时沿用人工调整"
+  },
+  "studio08Hint": {
+    "message": "可切换为单文件，Java 使用嵌套静态类"
+  },
+  "studio08Temporary": {
+    "message": "含临时推断，确认后将带标记复制或下载。"
+  },
+  "studio08Proceed": {
+    "message": "确认导出临时结果"
+  },
+  "studio08Failed": {
+    "message": "操作失败，请重试"
+  },
+  "studio08Field": {
+    "message": "字段名"
+  },
+  "studio08Observed": {
+    "message": "多条样例观察结果"
+  },
+  "studio08Type": {
+    "message": "调整后类型"
+  },
+  "studio08Nullability": {
+    "message": "可空"
+  },
+  "studio08More": {
+    "message": "显示更多"
+  },
+  "studio08Missing": {
+    "message": "缺失"
+  },
+  "studio08Null": {
+    "message": "仅出现 null"
+  },
+  "studio08Empty": {
+    "message": "空数组"
+  },
+  "studio08Conflict": {
+    "message": "类型冲突"
+  },
+  "studio08Rename": {
+    "message": "命名冲突，请确认新名称"
+  },
+  "studio08Counts": {
+    "message": "出现 {n}/{total} · 缺失 {missing} · 空值 {nulls}"
+  },
+  "studio08Precision": {
+    "message": "精度 {p} · 小数位 {s}"
+  },
+  "studio08Required": {
+    "message": "非空"
+  },
+  "studio08Nullable": {
+    "message": "允许为空"
+  },
+  "studio08Element": {
+    "message": "数组元素"
+  },
+  "studio08Property": {
+    "message": "属性名"
+  },
+  "studio08Class": {
+    "message": "类名"
+  },
+  "studio08ConfirmName": {
+    "message": "确认改名"
+  },
+  "studio20QueueActions": {
+    "message": "队列操作"
+  },
+  "studio20ChooseFill": {
+    "message": "选择填充方式"
+  },
+  "studio20AlphaSource": {
+    "message": "原图 · 透明 {format}"
+  },
+  "studio20AlphaPreview": {
+    "message": "预览 · {color} JPEG"
+  },
+  "studio20Unchanged": {
+    "message": "另 {n} 张图片保持原设置。"
+  },
+  "studio20OriginalSize": {
+    "message": "保留原尺寸"
+  },
+  "studio20AlphaHint": {
+    "message": "第 {n} 张「{name}」需确认透明背景。选择该图片设置填充色。"
+  },
+  "studio20PendingTotal": {
+    "message": "{n} 张待确认（批量下载仅含已选的 {count} 张）"
+  },
+  "studio20FillAction": {
+    "message": "点击确认透明背景色"
+  },
+  "studio20PendingPage": {
+    "message": "确认将网页图片添加到队列？"
+  },
+  "studio20LargerSkip": {
+    "message": "已默认取消勾选体积变大的结果。"
+  },
+  "studio20StillReady": {
+    "message": "其余已选的 {n} 张仍可下载。"
+  },
+  "studio09Table": {
+    "message": "表 {s}"
+  },
+  "studio09Pull": {
+    "message": "从网页表格提取带入"
+  },
+  "studio09Export": {
+    "message": "导出已确认差异 {format}（{n} 行）"
+  },
+  "studio09ExportReview": {
+    "message": "单独导出待核对 {format}（{n} 行）"
+  },
+  "studio09Run": {
+    "message": "核对"
+  },
+  "studio09Stop": {
+    "message": "停止"
+  },
+  "studio09Cancelled": {
+    "message": "已取消"
+  },
+  "studio09Undo": {
+    "message": "撤销"
+  },
+  "studio09Redo": {
+    "message": "重做"
+  },
+  "studio09Map": {
+    "message": "设置列映射"
+  },
+  "studio09Trim": {
+    "message": "忽略首尾空白"
+  },
+  "studio09Fold": {
+    "message": "忽略大小写"
+  },
+  "studio09Limit": {
+    "message": "超出行数、单元格或字节限制，请缩小范围"
+  },
+  "studio09BadTolerance": {
+    "message": "金额容差必须是非负十进制数"
+  },
+  "studio09BadMap": {
+    "message": "请设置匹配键，检查重复或失效列"
+  },
+  "studio09BadCsv": {
+    "message": "表 {s} 为空或引号格式错误"
+  },
+  "studio09Width": {
+    "message": "表 {s} 第 {n} 行有 {a} 列，应有 {b} 列"
+  },
+  "studio09BadFile": {
+    "message": "无法读取，请选择 UTF-8 文件"
+  },
+  "studio09Expired": {
+    "message": "网页表格交接已失效，请重新提取"
+  },
+  "studio09Failure": {
+    "message": "操作失败，请检查输入后重试"
+  },
+  "studio09Cancel": {
+    "message": "取消"
+  },
+  "studio09Web": {
+    "message": "网页表格提取"
+  },
+  "studio09Pending": {
+    "message": "输入或规则已变更，请重新核对"
+  },
+  "studio09Working": {
+    "message": "正在处理…"
+  },
+  "studio09Replace": {
+    "message": "确认替换"
+  },
+  "studio09Clear": {
+    "message": "清空"
+  },
+  "studio09Guard": {
+    "message": "将更改表 {s}（{name}），另一侧保持原样。{file}"
+  },
+  "studio09Edit": {
+    "message": "更换 / 粘贴"
+  },
+  "studio09Import": {
+    "message": "导入文件"
+  },
+  "studio09Delimiter": {
+    "message": "分隔符"
+  },
+  "studio09Header": {
+    "message": "首行为表头"
+  },
+  "studio09Save": {
+    "message": "下载原稿"
+  },
+  "studio09Paste": {
+    "message": "粘贴表格、导入 CSV / TSV 或带入已提取的网页表格"
+  },
+  "studio09Key": {
+    "message": "匹配键"
+  },
+  "studio09Fields": {
+    "message": "对比列"
+  },
+  "studio09Tolerance": {
+    "message": "允许误差"
+  },
+  "studio09Money": {
+    "message": "金额"
+  },
+  "studio09Text": {
+    "message": "文本"
+  },
+  "studio09Remove": {
+    "message": "移除此映射"
+  },
+  "studio09Add": {
+    "message": "添加映射"
+  },
+  "studio09Both": {
+    "message": "请填写 A、B 两表"
+  },
+  "studio09Rows": {
+    "message": "{n} 行"
+  },
+  "studio09Dimensions": {
+    "message": "{r} 行 · {c} 列"
+  },
+  "studio09Target": {
+    "message": "导入到"
+  },
+  "studio09Continue": {
+    "message": "继续"
+  },
+  "studio09Unsaved": {
+    "message": "表 {s} 有未保存内容"
+  },
+  "studio09Only": {
+    "message": "仅替换表 {s}（{name}），表 {other} 保持原样。"
+  },
+  "studio09Before": {
+    "message": "先下载旧表"
+  },
+  "studio09Applied": {
+    "message": "已导入表 {s}，可撤销"
+  },
+  "studio09State": {
+    "message": "核对状态"
+  },
+  "studio09Same": {
+    "message": "相同"
+  },
+  "studio09Changed": {
+    "message": "值不同"
+  },
+  "studio09OnlyA": {
+    "message": "仅 A 有"
+  },
+  "studio09OnlyB": {
+    "message": "仅 B 有"
+  },
+  "studio09Review": {
+    "message": "待核对"
+  },
+  "studio09All": {
+    "message": "全部"
+  },
+  "studio09Diff": {
+    "message": "已确认差异"
+  },
+  "studio09SameNote": {
+    "message": "按当前规则一致"
+  },
+  "studio09ChangedNote": {
+    "message": "两表数值不同（未预设哪方为准）"
+  },
+  "studio09OnlyANote": {
+    "message": "B 表未找到匹配记录"
+  },
+  "studio09OnlyBNote": {
+    "message": "A 表未找到匹配记录"
+  },
+  "studio09Duplicate": {
+    "message": "主键重复（{i}/{n}）"
+  },
+  "studio09Candidate": {
+    "message": "另一侧主键重复，保留候选"
+  },
+  "studio09Missing": {
+    "message": "主键缺失"
+  },
+  "studio09Invalid": {
+    "message": "金额无效，无法配对核算"
+  },
+  "studio09Reason": {
+    "message": "异常原因或说明"
+  },
+  "studio09Line": {
+    "message": "表 {s} 原行"
+  },
+  "studio09Absent": {
+    "message": "表 {s} 缺失列号"
+  },
+  "studio09Delta": {
+    "message": "差额（B − A）"
+  },
+  "studio09Format": {
+    "message": "导出格式"
+  },
+  "studio09Safe": {
+    "message": "CSV 防护"
+  },
+  "studio09Raw": {
+    "message": "原值 CSV"
+  },
+  "studio09Wrap": {
+    "message": "自动换行"
+  },
+  "studio09AbsentValue": {
+    "message": "（缺失）"
+  },
+  "studio09SourceLine": {
+    "message": "{s} 表第 {n} 行"
+  },
+  "studio09Detail": {
+    "message": "查看原值与差额"
+  },
+  "studio09Copy": {
+    "message": "复制差异 {n} 行"
+  },
+  "studio09CopyReview": {
+    "message": "复制待核对 {n} 行"
+  },
+  "studio09Selected": {
+    "message": "复制选中行"
+  },
+  "studio09Protected": {
+    "message": "已防护 {n} 格"
+  },
+  "studio09RiskCount": {
+    "message": "风险单元格 {n} 个"
+  },
+  "studio09Risk": {
+    "message": "原值中有 {n} 个风险单元格。电子表格可能执行公式，请仅在可信环境中打开。"
+  },
+  "studio09Source": {
+    "message": "来源与原行号"
+  },
+  "studio09Note": {
+    "message": "说明"
+  },
+  "studio09Unique": {
+    "message": "已确认的多列差异 · 唯一匹配"
+  },
+  "studio09Scope": {
+    "message": "差异导出包含仅 A 有和仅 B 有的记录"
+  },
+  "studio09Done": {
+    "message": "核对完成"
+  },
+  "studio10Local": {
+    "message": "仅本地解析 · 不访问目标网址"
+  },
+  "studio10Paste": {
+    "message": "粘贴完整网址，或主动带入网页地址"
+  },
+  "studio10EditUrl": {
+    "message": "编辑重组后的网址"
+  },
+  "studio10Undo": {
+    "message": "↶ 撤销上次修改"
+  },
+  "studio10Redo": {
+    "message": "↷ 重做"
+  },
+  "studio10Take": {
+    "message": "带入当前页网址"
+  },
+  "studio10Clear": {
+    "message": "清空"
+  },
+  "studio10Show": {
+    "message": "显示网址详情"
+  },
+  "studio10CopyUrl": {
+    "message": "复制重组后完整网址"
+  },
+  "studio10Draft": {
+    "message": "草稿"
+  },
+  "studio10Manual": {
+    "message": "复制失败，请手动复制"
+  },
+  "studio10Limit": {
+    "message": "网址超过 256 KiB 或编辑记录过大，请分段处理。已保留原稿。"
+  },
+  "studio10Protect": {
+    "message": "此操作会更改当前网址及其参数。可先下载当前内容。"
+  },
+  "studio10New": {
+    "message": "另开草稿"
+  },
+  "studio10Replace": {
+    "message": "确认替换"
+  },
+  "studio10Stop": {
+    "message": "停止带入"
+  },
+  "studio10Invalid": {
+    "message": "请输入有效的完整网址或非空参数，检查协议、端口及换行。"
+  },
+  "studio10Edit": {
+    "message": "编辑"
+  },
+  "studio10Add": {
+    "message": "＋ 新增参数"
+  },
+  "studio10Signed": {
+    "message": "⚠ 可能含签名，改动网址可能使签名失效。"
+  },
+  "studio10Form": {
+    "message": "表单 · + 为空格，%2B 为 +"
+  },
+  "studio10Literal": {
+    "message": "网址 · + 和 %2B 均为 +"
+  },
+  "studio10Name": {
+    "message": "参数名"
+  },
+  "studio10Value": {
+    "message": "解码后值"
+  },
+  "studio10Equals": {
+    "message": "保留等号 ="
+  },
+  "studio10Save": {
+    "message": "应用修改"
+  },
+  "studio10NeedEquals": {
+    "message": "有值时必须保留等号"
+  },
+  "studio10Clean": {
+    "message": "清理跟踪参数 ▾"
+  },
+  "studio10Check": {
+    "message": "仅移除以下 {count} 项，其他参数顺序不变。"
+  },
+  "studio10Remove": {
+    "message": "确认移除"
+  },
+  "studio10Empty": {
+    "message": "（空值）"
+  },
+  "studio10Bare": {
+    "message": "裸键"
+  },
+  "studio10Keep": {
+    "message": "（保留 =）"
+  },
+  "studio10Segment": {
+    "message": "空段"
+  },
+  "studio10BadName": {
+    "message": "名称编码错误"
+  },
+  "studio10BadValue": {
+    "message": "值编码错误"
+  },
+  "studio10Duplicate": {
+    "message": "同名 #{n}"
+  },
+  "studio10Removed": {
+    "message": "已移除"
+  },
+  "studio10Deleted": {
+    "message": "已删除"
+  },
+  "studio10UndoClean": {
+    "message": "撤销移除"
+  },
+  "studio10Undelete": {
+    "message": "撤销删除"
+  },
+  "studio10Added": {
+    "message": "已新增"
+  },
+  "studio10Renamed": {
+    "message": "已改名（原 {old}）"
+  },
+  "studio10Changed": {
+    "message": "已改值（原 {old}）"
+  },
+  "studio10Kept": {
+    "message": "空参数保留"
+  },
+  "studio10Decoded": {
+    "message": "已解码"
+  },
+  "studio10Same": {
+    "message": "未修改"
+  },
+  "studio10Reset": {
+    "message": "还原此项"
+  },
+  "studio10CopyRaw": {
+    "message": "复制原始值"
+  },
+  "studio10CopyValue": {
+    "message": "复制解码值"
+  },
+  "studio10Delete": {
+    "message": "删除"
+  },
+  "studio10Count": {
+    "message": "查询参数（原 {total} 项，保留 {kept} 项）"
+  },
+  "studio10Number": {
+    "message": "#"
+  },
+  "studio10Raw": {
+    "message": "原始编码值"
+  },
+  "studio10State": {
+    "message": "状态"
+  },
+  "studio10Actions": {
+    "message": "行操作"
+  },
+  "studio10Prev": {
+    "message": "上一页"
+  },
+  "studio10Next": {
+    "message": "下一页"
+  },
+  "studio10Pending": {
+    "message": "等待解析…"
+  },
+  "studio10Cleaned": {
+    "message": "✓ 已移除 {n} 个跟踪参数"
+  },
+  "studio10Malformed": {
+    "message": "⚠ 百分号解码失败，错误字段保留原串。"
+  },
+  "studio10Scheme": {
+    "message": "协议"
+  },
+  "studio10Host": {
+    "message": "主机名"
+  },
+  "studio10Port": {
+    "message": "端口"
+  },
+  "studio10Path": {
+    "message": "路径"
+  },
+  "studio10Hash": {
+    "message": "片段（Hash）"
+  },
+  "studio10Live": {
+    "message": "实时重组结果（按编辑后参数重建）"
+  },
+  "studio10Built": {
+    "message": "重组后的完整网址"
+  },
+  "studio10Download": {
+    "message": "下载网址"
+  },
+  "studio10CopyJson": {
+    "message": "复制有序键值对 JSON"
+  },
+  "studio10Ordered": {
+    "message": "有序键值对 JSON"
+  },
+  "studio10Summary": {
+    "message": "✓ 已修改 {changed} 项、删除 {deleted} 项，可逐项还原或撤销"
+  },
+  "studio10Order": {
+    "message": "保留同名参数及原始顺序"
+  },
+  "studio07Fields": {
+    "message": "已选字段"
+  },
+  "studio07Retain": {
+    "message": "保留重复项"
+  },
+  "studio07Review": {
+    "message": "按 {key} 去重 · 冲突预览"
+  },
+  "studio07NotApplied": {
+    "message": "尚未应用"
+  },
+  "studio07Original": {
+    "message": "原第 {n} 条"
+  },
+  "studio07Variants": {
+    "message": "按 {key} 去重有 {groups} 组冲突，{value} 对应 {variants} 条不同记录。当前保留 {n} 行。"
+  },
+  "studio07WholeHint": {
+    "message": "按整行去重只合并完全相同的行，这些不同记录都会保留。"
+  },
+  "studio07NullLiteral": {
+    "message": "null 输出字面量 null"
+  },
+  "studio07NullEmpty": {
+    "message": "null 留空"
+  },
+  "studio07RowsMissing": {
+    "message": "缺失 {n} 条 · 导出 {out} 行"
+  },
+  "studio07BatchCount": {
+    "message": "在「文本批量处理」中按原序去重后可得 {n} 条。"
+  },
+  "studio07SqlHint": {
+    "message": "可生成 SQL IN 条件。"
+  },
+  "studio15Local": {
+    "message": "仅解析当前页 DOM · 不自动访问目标地址"
+  },
+  "studio15Choose": {
+    "message": "选择来源网页"
+  },
+  "studio15Again": {
+    "message": "重新提取"
+  },
+  "studio15Stop": {
+    "message": "停止"
+  },
+  "studio15Stopped": {
+    "message": "已停止，之前的结果仍保留"
+  },
+  "studio15Working": {
+    "message": "等待来源确认…"
+  },
+  "studio15Undo": {
+    "message": "撤销重新提取"
+  },
+  "studio15Redo": {
+    "message": "重做提取"
+  },
+  "studio15From": {
+    "message": "来源："
+  },
+  "studio15Scope": {
+    "message": "提取范围"
+  },
+  "studio15Page": {
+    "message": "整页"
+  },
+  "studio15PageCount": {
+    "message": "整页（{count} 处 → 去重 {unique}）"
+  },
+  "studio15Selection": {
+    "message": "仅当前选区"
+  },
+  "studio15SelectFirst": {
+    "message": "如只需选区，请先在原网页框选，再回来选择来源并确认。"
+  },
+  "studio15Boundary": {
+    "message": "仅主机名完全相同算站内，子域名另列"
+  },
+  "studio15All": {
+    "message": "全部"
+  },
+  "studio15Internal": {
+    "message": "站内"
+  },
+  "studio15External": {
+    "message": "站外"
+  },
+  "studio15Dedupe": {
+    "message": "按完整地址去重"
+  },
+  "studio15Anchors": {
+    "message": "排除页内锚点"
+  },
+  "studio15Domains": {
+    "message": "域名：全部"
+  },
+  "studio15Types": {
+    "message": "文件类型：全部"
+  },
+  "studio15Search": {
+    "message": "按标题或网址筛选…"
+  },
+  "studio15Include": {
+    "message": "包含其他筛选中已选项"
+  },
+  "studio15AllVisible": {
+    "message": "全选筛选结果（含其他分页）"
+  },
+  "studio15Prev": {
+    "message": "上一页"
+  },
+  "studio15Next": {
+    "message": "下一页"
+  },
+  "studio15Title": {
+    "message": "链接文字"
+  },
+  "studio15Href": {
+    "message": "DOM 原始 href"
+  },
+  "studio15Resolved": {
+    "message": "补全后完整地址"
+  },
+  "studio15Class": {
+    "message": "归类"
+  },
+  "studio15Url": {
+    "message": "完整目标地址"
+  },
+  "studio15Domain": {
+    "message": "域名"
+  },
+  "studio15Times": {
+    "message": "出现次数"
+  },
+  "studio15Count": {
+    "message": "{count} 次"
+  },
+  "studio15Location": {
+    "message": "来源位置 {position}"
+  },
+  "studio15Empty": {
+    "message": "当前范围没有符合条件的链接"
+  },
+  "studio15Untitled": {
+    "message": "无标题"
+  },
+  "studio15Summary": {
+    "message": "筛选后可见 {visible} 条（{site}），其中已勾选 {selected} 条，其他筛选中已选 {hidden} 条"
+  },
+  "studio15Total": {
+    "message": "原出现 {count} 处 · 合并重复后 {unique} 个"
+  },
+  "studio15Range": {
+    "message": "范围：当前筛选后已勾选 {count} 条（{site}）"
+  },
+  "studio15Included": {
+    "message": "范围：{site}已选 {count} 条（含隐藏项）"
+  },
+  "studio15Preview": {
+    "message": "导出预览（Markdown 链接 · 已选 {count} 条 · {site}）"
+  },
+  "studio15First": {
+    "message": "仅预览前 {count} 条，输出包含整个已选范围"
+  },
+  "studio15Compare": {
+    "message": "相对地址补全对照"
+  },
+  "studio15Base": {
+    "message": "基于页面地址 {url}"
+  },
+  "studio15Protection": {
+    "message": "仅当前选区 · 选区失效保护"
+  },
+  "studio15Lost": {
+    "message": "选区已失效"
+  },
+  "studio15Retained": {
+    "message": "原选区已失效。保留上次提取的 {count} 条链接，不会自动扩大到整页。"
+  },
+  "studio15NoSelection": {
+    "message": "未取得有效选区，不会自动读取整页。"
+  },
+  "studio15Reselect": {
+    "message": "返回原网页重新框选"
+  },
+  "studio15PickAgain": {
+    "message": "重新选择来源并框选"
+  },
+  "studio15Whole": {
+    "message": "改按整页重新提取"
+  },
+  "studio15Keep": {
+    "message": "保留上次 {count} 条结果"
+  },
+  "studio15Dismiss": {
+    "message": "返回工具"
+  },
+  "studio15Waiting": {
+    "message": "等待重新框选、整页提取或保留上次结果"
+  },
+  "studio15Hint": {
+    "message": "更改筛选条件后，底部操作会显示当前勾选条数与范围。"
+  },
+  "studio15Partial": {
+    "message": "部分结果，仅扫描了前 {count} 处链接。"
+  },
+  "studio15Excluded": {
+    "message": "已排除 {count} 处空白、无效、含凭据或非 HTTP(S) 的地址"
+  },
+  "studio15Open": {
+    "message": "打开已选 ({count})"
+  },
+  "studio15Urls": {
+    "message": "仅复制网址 ({count})"
+  },
+  "studio15Csv": {
+    "message": "导出 CSV ({count})"
+  },
+  "studio15Send": {
+    "message": "插入到 Markdown 编辑器"
+  },
+  "studio15Md": {
+    "message": "复制为 Markdown ({count})"
+  },
+  "studio15Confirm": {
+    "message": "将在新标签中打开以下 {count} 个地址并访问这些网站。请核对域名。"
+  },
+  "studio15Opened": {
+    "message": "已请求打开 {opened} / {count} 个地址"
+  },
+  "studio15Risk": {
+    "message": "已保护 {count} 个可能作为公式执行的单元格。"
+  },
+  "studio15Raw": {
+    "message": "导出 CSV 原值"
+  },
+  "studio15Unsafe": {
+    "message": "{count} 个单元格可能在表格软件中执行公式，仍要导出原值吗？"
+  },
+  "studio15Error": {
+    "message": "操作失败，请检查已选范围后重试。"
+  },
+  "studio15CopyFailed": {
+    "message": "复制失败，请手动复制预览中已选中的内容。"
+  },
+  "studio19Page": {
+    "message": "当前网页"
+  },
+  "studio19Shot": {
+    "message": "已有截图"
+  },
+  "studio19Local": {
+    "message": "本地图片"
+  },
+  "studio19System": {
+    "message": "系统取色"
+  },
+  "studio19Next": {
+    "message": "继续取色"
+  },
+  "studio19Stop": {
+    "message": "停止"
+  },
+  "studio19Undo": {
+    "message": "撤销换图"
+  },
+  "studio19Hint": {
+    "message": "选择网页、截图或本地图片，单击像素锁定颜色。"
+  },
+  "studio19Base": {
+    "message": "合成底色"
+  },
+  "studio19Copy": {
+    "message": "复制"
+  },
+  "studio19Clear": {
+    "message": "清空"
+  },
+  "studio19CheckClear": {
+    "message": "清空本次采样记录？再次取色前可以撤销。"
+  },
+  "studio19Restore": {
+    "message": "撤销清空"
+  },
+  "studio19History": {
+    "message": "本次采样记录（可重选与单独复制）"
+  },
+  "studio19Copied": {
+    "message": "已复制"
+  },
+  "studio19CopyError": {
+    "message": "复制失败，请手动复制色值。"
+  },
+  "studio19Contrast": {
+    "message": "白字对比度 {ratio}（{grade}）"
+  },
+  "studio19Raw": {
+    "message": "未取整原值约 {ratio} : 1（按原值判定普通文本等级：{grade}）"
+  },
+  "studio19AA": {
+    "message": "AA"
+  },
+  "studio19AAA": {
+    "message": "AAA"
+  },
+  "studio19Fail": {
+    "message": "未达 AA"
+  },
+  "studio19SelectCopy": {
+    "message": "选中并复制"
+  },
+  "studio19Selected": {
+    "message": "当前选中"
+  },
+  "studio19Keep": {
+    "message": "按 Esc 取消取色后，仍保留 {count} 条采样记录。"
+  },
+  "studio19Fallback": {
+    "message": "实时取色不可用，已切换为图片取色。保留 {count} 条历史。"
+  },
+  "studio19Keys": {
+    "message": "方向键微调，回车锁定，Esc 退出"
+  },
+  "studio19Locked": {
+    "message": "单击或继续取色"
+  },
+  "studio19Bad": {
+    "message": "无法读取图片，请选择有效的静态 PNG、JPEG 或 WebP。"
+  },
+  "studio19Loading": {
+    "message": "正在取色…"
+  },
+  "studio19Cancelled": {
+    "message": "取色已取消，已有结果保留。"
+  },
+  "studio19Replace": {
+    "message": "替换图片"
+  },
+  "studio19CheckReplace": {
+    "message": "替换当前图片？采样记录保留，可撤销最近一次换图。"
+  },
+  "studio19Limit": {
+    "message": "图片或内存超限，请选择较小图片。"
+  },
+  "studio19Lock": {
+    "message": "无法独占处理图片，请重试。"
+  },
+  "studio19Animated": {
+    "message": "不支持动画，请先保存为静态图片。"
+  },
+  "studioPageSourceConfirmRegion": {
+    "message": "确认截取"
   }
 }

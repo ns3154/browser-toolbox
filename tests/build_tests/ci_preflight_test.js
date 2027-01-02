@@ -1075,6 +1075,48 @@ async function rejectCut(host, file, data) {
   }
 }
 
+const studioCheck = "工作台与跨工具联动 E2E";
+
+function assertVerifyStages(stages) {
+  assert.equal(stages.length, 106);
+  assert.deepEqual(new Set(stages.map((s) => s.name)), new Set(requiredChecks));
+  assert.deepEqual(stages.filter((s) => s.name === studioCheck).map((s) => s.status), ["passed"]);
+  const skipped = stages.filter((s) => s.status === "skipped");
+  assert.equal(skipped.length, 14);
+  assert.deepEqual(new Set(skipped.map((s) => s.name)), new Set(headed.keys()));
+  assert.equal(stages.filter((s) => s.status === "passed").length, 92);
+}
+
+test("工作台 E2E 唯一登记并保留原有预检身份", () => {
+  assert.equal(requiredChecks.length, 106);
+  assert.equal(new Set(requiredChecks).size, 106);
+  assert.equal(requiredChecks.filter((name) => name === studioCheck).length, 1);
+  assert(!headed.has(studioCheck));
+  // 固定 6cd6f85f 的 105 个名称和 14 对有头名称与脚本标识，排序后比较以允许调序。
+  const original = requiredChecks.filter((name) => name !== studioCheck).sort();
+  assert.equal(original.length, 105);
+  assert.equal(
+    digest(JSON.stringify(original)),
+    "8d6fe815f3665dfa218ef5feb5f172388701712e84d0c5ea891ed81c9e01a2ae",
+  );
+  assert.equal(
+    digest(JSON.stringify([...headed].sort())),
+    "990e315079d7d69ab7c443d9b3e60258b85dc6f47165665875ea943a67033a9d",
+  );
+  const scripts = new URL("../../scripts/", import.meta.url);
+  const source = Deno.readTextFileSync(new URL("verify.js", scripts));
+  const entries = Array.from(
+    source.matchAll(/\[\s*"([^"]+)"\s*,\s*"(scripts\/[^"]+\.js)"\s*,?\s*\]/g),
+    ([, name, path]) => [name, path],
+  );
+  const path = "scripts/e2e_studio.js";
+  assert.deepEqual(entries.filter(([n, p]) => n === studioCheck || p === path), [[
+    studioCheck,
+    path,
+  ]]);
+  assert(Deno.statSync(new URL("e2e_studio.js", scripts)).isFile);
+});
+
 test("人工验收只串行执行两段，复核绑定原模式、来源与完整证据", () =>
   fixture(async ({ repo, work, report, scenario, host, order, head }) => {
     scenario("partial");
@@ -1130,11 +1172,7 @@ test("人工验收只串行执行两段，复核绑定原模式、来源与完�
       return lines;
     });
     const verify = read(join(dir, "verify/verify.json"));
-    const skipped = verify.stages.filter((s) => s.status === "skipped");
-    assert.equal(verify.stages.length, 105);
-    assert.deepEqual(new Set(verify.stages.map((s) => s.name)), new Set(requiredChecks));
-    assert.equal(skipped.length, 14);
-    assert.deepEqual(new Set(skipped.map((s) => s.name)), new Set(headed.keys()));
+    assertVerifyStages(verify.stages);
     assert.equal(read(join(dir, "stability/stability.json")).rounds, 3);
     const review = ["--review", file, acceptance];
     const checked = await host(review);
@@ -1187,7 +1225,7 @@ test("人工验收只串行执行两段，复核绑定原模式、来源与完�
         ],
       ]
     ) await rejectStageEdits(host, file, edits, wrongLog);
-    // 旧入口允许最小清单之外的合法成功项，人工验收只接受原 105 项。
+    // 旧入口允许最小清单之外的合法成功项，人工验收只接受完整 106 项。
     verify.stages.push({ name: "额外成功项", status: "passed", durationMs: 1 });
     assert.equal(checkVerify(join(dir, "verify"), verify, start.source).browser, browser);
     const extra = [[first.report, JSON.stringify(verify)]];
@@ -1273,8 +1311,8 @@ test("三阶段反向混拼时，默认复核拒绝带人工验收标记的主�
 
 test("统一预检串行核对三组原始证据并脱敏，精确保留 14 项有头跳过", () =>
   fixture(async ({ repo, report, run, scenario, order, head, host }) => {
-    assert.equal(requiredChecks.length, 105);
-    assert.equal(new Set(requiredChecks).size, 105);
+    assert.equal(requiredChecks.length, 106);
+    assert.equal(new Set(requiredChecks).size, 106);
     assert.equal(new Set(requiredReports).size, 37);
     assert.equal(headed.size, 14);
     scenario("partial");
@@ -1302,6 +1340,7 @@ test("统一预检串行核对三组原始证据并脱敏，精确保留 14 项�
     }
     const verify = join(dir, "verify");
     const summary = read(join(verify, "verify.json"));
+    assertVerifyStages(summary.stages);
     const profiles = new Set(), builds = new Set();
     const groups = summary.runtimeBaselineGroups;
     const plans = summary.stages.filter((stage) => stage.runtimeReport);

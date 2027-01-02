@@ -21,6 +21,10 @@
 .browser-toolbox-settings-page [data-panel="toolsOverview"] .browser-toolbox-page-header {
   margin-bottom: 6px;
 }
+.browser-toolbox-settings-page [data-panel="toolsOverview"] .browser-toolbox-page-heading h2 {
+  margin: 0;
+  font-size: 20px;
+}
 .browser-toolbox-settings-page [data-panel="toolsOverview"] > .browser-toolbox-note {
   margin-top: 0;
 }
@@ -91,7 +95,6 @@
   display: none;
 }
 
-.browser-toolbox-settings-page .browser-toolbox-tool-directory-item .browser-toolbox-tool-icon,
 .browser-toolbox-settings-page .browser-toolbox-capability-card .browser-toolbox-tool-icon {
   width: 26px;
   height: 26px;
@@ -166,22 +169,6 @@
 
 .browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles .browser-toolbox-tool-toggle:hover strong {
   color: var(--bt-accent-strong);
-}
-
-.browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles .browser-toolbox-tool-toggle-sub {
-  position: relative;
-  padding-left: 20px;
-}
-
-.browser-toolbox-settings-page .browser-toolbox-tool-overview-toggles .browser-toolbox-tool-toggle-sub::before {
-  content: "";
-  position: absolute;
-  left: 4px;
-  top: 12px;
-  bottom: 12px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--bt-border);
 }
 
 .browser-toolbox-settings-page .browser-toolbox-tool-toggle {
@@ -331,12 +318,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  margin-top: 0;
+  gap: 12px;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-directory-heading h3 {
-  margin-bottom: 4px;
+  margin: 0;
+  font-size: 14px;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-directory-heading .browser-toolbox-note {
@@ -344,7 +331,8 @@
 }
 
 .browser-toolbox-settings-page .browser-toolbox-directory-search {
-  flex: 0 1 260px;
+  position: relative;
+  flex: 0 1 240px;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-directory-search > span {
@@ -352,9 +340,7 @@
 }
 
 .browser-toolbox-settings-page .browser-toolbox-tool-directory {
-  display: grid;
-  gap: 16px;
-  margin-top: 14px;
+  margin-top: 8px;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-tool-directory-group h4 {
@@ -367,12 +353,10 @@
 }
 
 .browser-toolbox-settings-page .browser-toolbox-tool-directory-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  column-count: 2;
+  column-gap: 24px;
 }
 
-.browser-toolbox-settings-page .browser-toolbox-tool-directory-item,
 .browser-toolbox-settings-page .browser-toolbox-capability-card {
   display: grid;
   grid-template-columns: 26px minmax(0, 1fr) auto;
@@ -417,8 +401,8 @@
 
 .browser-toolbox-settings-page .browser-toolbox-settings-subcard {
   max-width: 100%;
-  margin: 0 0 16px;
-  padding: 20px 22px;
+  margin: 0 0 12px;
+  padding: 14px 18px;
   border: 1px solid var(--toolbox-line);
   border-radius: var(--toolbox-radius-md);
   background: var(--toolbox-surface);
@@ -507,16 +491,18 @@
     background: var(--bt-surface);
   }
 
-  .browser-toolbox-settings-page .browser-toolbox-tool-directory-item,
   .browser-toolbox-settings-page .browser-toolbox-capability-card {
     background: color-mix(in srgb, var(--bt-surface-card) 92%, #ffffff 8%);
   }
 }
 
 @media (max-width: 820px) {
-  .browser-toolbox-settings-page .browser-toolbox-tool-list,
-  .browser-toolbox-settings-page .browser-toolbox-tool-directory-list {
+  .browser-toolbox-settings-page .browser-toolbox-tool-list {
     grid-template-columns: 1fr;
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-tool-directory-list {
+    column-count: 1;
   }
 }
 
@@ -540,13 +526,1855 @@
     grid-template-columns: 1fr;
   }
 
-  .browser-toolbox-settings-page .browser-toolbox-tool-directory-item,
   .browser-toolbox-settings-page .browser-toolbox-capability-card {
     grid-template-columns: 31px minmax(0, 1fr);
   }
 
-  .browser-toolbox-settings-page .browser-toolbox-tool-directory-item a,
   .browser-toolbox-settings-page .browser-toolbox-capability-card a {
     grid-column: 2;
   }
+}
+
+/* ==================== V6 三子页与 B1 乐高拼装台 ==================== */
+
+.browser-toolbox-settings-page .bt-tools-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.browser-toolbox-settings-page .bt-tools-subtabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 18px;
+  border-bottom: 1px solid var(--bt-border-subtle);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.browser-toolbox-settings-page .bt-tools-subtabs > button {
+  position: relative;
+  padding: 8px 2px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--bt-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 560;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.browser-toolbox-settings-page .bt-tools-subtabs > button:hover {
+  color: var(--bt-text);
+}
+
+.browser-toolbox-settings-page .bt-tools-subtabs > button[aria-selected="true"] {
+  color: var(--bt-accent-strong);
+  font-weight: 650;
+}
+
+.browser-toolbox-settings-page .bt-tools-subtabs > button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--bt-accent);
+}
+
+.browser-toolbox-settings-page .bt-tools-subtabs > button:focus-visible {
+  outline: 2px solid var(--bt-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.browser-toolbox-settings-page .bt-builder-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 6px;
+  padding: 2px;
+  border: 1px solid var(--bt-border);
+  border-radius: 7px;
+  background: var(--bt-surface-subtle);
+}
+
+.browser-toolbox-settings-page .bt-builder-mode-switch[hidden] {
+  display: none;
+}
+
+.browser-toolbox-settings-page .bt-builder-mode-switch > button {
+  min-width: 80px;
+  min-height: 24px;
+  height: 26px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--bt-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 560;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.browser-toolbox-settings-page .bt-builder-mode-switch > button[aria-pressed="true"] {
+  background: var(--bt-surface-card);
+  color: var(--bt-accent-strong);
+  font-weight: 620;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+}
+
+/* 工具开关和右键菜单。说明单独对齐，整行标签仍可操作开关。 */
+.browser-toolbox-settings-page [data-tools-tabpanel] .browser-toolbox-settings-subcard {
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border-color: var(--bt-border);
+  background: var(--bt-surface-card);
+  overflow-wrap: anywhere;
+}
+
+.browser-toolbox-settings-page .bt-tools-switch-card.browser-toolbox-settings-subcard {
+  padding-bottom: 6px;
+}
+
+.browser-toolbox-settings-page .bt-tools-switch-card h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-overview-toggles {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-toggle {
+  grid-template-columns: minmax(0, 1fr) 28px;
+  min-height: 40px;
+  padding: 6px 0;
+}
+
+.browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-toggle > span {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+  align-items: center;
+}
+
+.browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-toggle strong {
+  font-size: 13px;
+}
+
+.browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-toggle-sub strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline-start: 4px;
+}
+
+.browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-toggle-sub strong::before {
+  content: "";
+  flex: 0 0 11px;
+  height: 9px;
+  margin-bottom: 4px;
+  border: solid var(--bt-muted);
+  border-width: 0 0 1.5px 1.5px;
+  border-bottom-left-radius: 3px;
+}
+
+.browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-toggle > i {
+  width: 28px;
+  height: 16px;
+}
+
+.browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-toggle > input:not(:checked) + span + i {
+  background: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-toggle > i::after {
+  width: 12px;
+  height: 12px;
+  left: 2px;
+  top: 2px;
+}
+
+.browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-toggle > input:checked + span + i::after {
+  transform: translateX(12px);
+}
+
+.browser-toolbox-settings-page .bt-tools-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.browser-toolbox-settings-page .bt-tools-card-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.browser-toolbox-settings-page [data-tools-tabpanel="tools"] .browser-toolbox-tool-list {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 12px;
+  margin-top: 8px;
+}
+
+.browser-toolbox-settings-page [data-tools-tabpanel="tools"] .browser-toolbox-tool-option {
+  grid-template-columns: 15px minmax(0, 1fr);
+  gap: 8px;
+  min-height: 32px;
+  padding: 3px 0;
+  align-items: center;
+}
+
+.browser-toolbox-settings-page [data-tools-tabpanel="tools"] .browser-toolbox-tool-option > input {
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+}
+
+.browser-toolbox-settings-page [data-tools-tabpanel="tools"] .browser-toolbox-tool-option > input:not(:checked) {
+  border-color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page [data-tools-tabpanel="tools"] .browser-toolbox-tool-option > input:checked::after {
+  top: 1px;
+  left: 4px;
+  width: 4px;
+  height: 7px;
+}
+
+.browser-toolbox-settings-page #context-menu-tool-list-status:empty {
+  display: none;
+}
+
+.browser-toolbox-settings-page [data-tools-tabpanel="tools"] .browser-toolbox-tool-option-copy small {
+  display: none;
+}
+
+.browser-toolbox-settings-page [data-tools-tabpanel="tools"] .browser-toolbox-tool-option-copy strong {
+  font-size: 12.5px;
+  font-weight: 560;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-directory-search input {
+  min-height: 30px;
+  height: 30px;
+  border-color: var(--bt-border);
+  border-radius: 6px;
+  padding: 0 32px 0 10px;
+  font-size: 12.5px;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-directory-search-icon {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: var(--bt-muted);
+  pointer-events: none;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-tool-directory-item {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto 24px;
+  align-items: center;
+  min-width: 0;
+  min-height: 28px;
+  gap: 8px;
+  break-inside: avoid;
+  border-top: 1px solid var(--bt-border-subtle);
+  border-radius: 0;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-tool-directory-item .browser-toolbox-tool-icon {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .browser-toolbox-tool-directory-copy strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-tool-directory-item a {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  border-radius: 4px;
+  color: var(--bt-accent-strong);
+}
+
+.browser-toolbox-settings-page .browser-toolbox-tool-directory-item a:is(:hover, :focus-visible) {
+  background: var(--bt-accent-soft);
+}
+
+.browser-toolbox-settings-page .browser-toolbox-tool-directory-cat {
+  color: var(--bt-muted);
+  font-size: 12px;
+  margin-right: 10px;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-tool-directory-ext {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.browser-toolbox-settings-page #browser-tool-directory-status {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-toggle > span,
+  .browser-toolbox-settings-page [data-tools-tabpanel="tools"] .browser-toolbox-tool-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-toggle > span,
+  .browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-toggle-sub strong {
+    min-width: 0;
+  }
+
+  .browser-toolbox-settings-page .bt-tools-switch-card .browser-toolbox-tool-toggle-sub small {
+    padding-inline-start: 26px;
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-directory-heading {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-directory-search {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  /* 置于 V6 基础规则之后，确保窄屏下覆盖 white-space: nowrap 与卡片头 gap */
+  .browser-toolbox-settings-page .bt-tools-subtabs > button {
+    max-width: 100%;
+    white-space: normal;
+    text-align: start;
+  }
+
+  .browser-toolbox-settings-page .bt-tools-card-head {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .browser-toolbox-settings-page .bt-tools-card-head > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* 模板的工作台弹层继续使用共享样式，仅在设置子页压缩表单。 */
+.browser-toolbox-settings-page .browser-toolbox-template-card-head h3 {
+  margin: 0;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-template-card-head + .browser-toolbox-note {
+  margin: 10px 0 2px;
+  font-size: 12.5px;
+}
+
+#markdown-template-settings .markdown-template-view {
+  margin: 0;
+  padding: 14px 16px 16px;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--bt-border);
+  border-radius: 8px;
+  background: var(--bt-surface-card);
+}
+
+#markdown-template-settings .markdown-template-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+#markdown-template-settings .markdown-template-header h3 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+}
+
+#markdown-template-settings .markdown-template-header span {
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--bt-surface-subtle);
+  color: var(--bt-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+#markdown-template-settings .markdown-template-toolbar {
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+#markdown-template-settings .markdown-template-toolbar > label {
+  flex: 1 1 220px;
+  max-width: 280px;
+}
+
+#markdown-template-settings .markdown-template-actions {
+  min-width: 0;
+  padding: 0;
+  gap: 8px;
+}
+
+#markdown-template-settings .markdown-template-editor {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+#markdown-template-settings .markdown-template-editor label {
+  gap: 5px;
+  color: var(--bt-muted);
+  font-size: 12px;
+}
+
+#markdown-template-settings :is(input[type="text"], select, textarea) {
+  min-height: 32px;
+  padding: 5px 9px;
+  border-radius: 5px;
+  font: 400 13px/20px var(--toolbox-font-sans);
+}
+
+#markdown-template-settings textarea {
+  field-sizing: content;
+  max-height: 12em;
+  resize: vertical;
+}
+
+#markdown-template-settings textarea[data-template-field="rules"] {
+  font-family: var(--toolbox-font-mono);
+}
+
+#markdown-template-settings .markdown-template-editor > p {
+  margin-top: -8px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+#markdown-template-settings fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  gap: 4px 18px;
+}
+
+#markdown-template-settings fieldset legend {
+  float: left;
+  padding: 0;
+  min-width: 78px;
+  min-height: 24px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+#markdown-template-settings fieldset label {
+  min-height: 24px;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--bt-text);
+  cursor: pointer;
+}
+
+#markdown-template-settings input[type="checkbox"]:not(:checked) {
+  border-color: var(--bt-muted);
+}
+
+#markdown-template-settings .markdown-template-import,
+#markdown-template-settings button,
+.browser-toolbox-settings-page #markdown-template-manage {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 4px 13px;
+  border: 1px solid var(--bt-border);
+  border-radius: 6px;
+  background: var(--bt-surface-card);
+  color: var(--bt-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+#markdown-template-settings button[hidden] {
+  display: none;
+}
+
+#markdown-template-settings button svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+#markdown-template-settings .markdown-template-import {
+  position: relative;
+}
+
+/* 真实文件选择器占满标签，保留键盘焦点、可访问名称及原生文件对话框。 */
+#markdown-template-settings .markdown-template-import input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+#markdown-template-settings .markdown-template-import:focus-within,
+#markdown-template-settings :is(input, select, textarea, button):focus-visible {
+  outline: 2px solid var(--bt-accent);
+  outline-offset: 2px;
+}
+
+#markdown-template-settings .markdown-template-import:hover,
+#markdown-template-settings button:hover:not(:disabled),
+.browser-toolbox-settings-page #markdown-template-manage:hover {
+  border-color: var(--bt-accent);
+  color: var(--bt-accent-strong);
+  background: var(--bt-accent-soft);
+}
+
+#markdown-template-settings button[data-template-action="markdownTemplateDelete"] {
+  color: var(--bt-danger);
+}
+
+#markdown-template-settings button[data-template-action="markdownTemplateDelete"]:hover {
+  border-color: var(--bt-danger);
+  background: var(--bt-danger-soft);
+}
+
+#markdown-template-settings button[data-template-action="markdownTemplateSave"] {
+  min-width: 100px;
+  margin-inline-start: auto;
+  background: var(--bt-accent);
+  color: var(--bt-accent-contrast);
+  border-color: var(--bt-accent);
+}
+
+#markdown-template-settings button[data-template-action="markdownTemplateSave"]:hover {
+  background: var(--bt-accent-strong);
+  border-color: var(--bt-accent-strong);
+  color: var(--bt-accent-contrast);
+}
+
+/* 拼装台根容器 */
+.browser-toolbox-settings-page .bt-builder-host {
+  min-width: 0;
+  width: 100%;
+}
+
+.browser-toolbox-settings-page .bt-builder-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 设置页常规按钮的 36px 下限会撑开编辑行。弹窗预览始终用自身尺寸。 */
+.browser-toolbox-settings-page .bt-builder-root button:where(:not(.bt-popup-surface *)) {
+  min-height: 24px;
+  min-width: 24px;
+}
+
+.browser-toolbox-settings-page .bt-builder-root :is(button, select, .bt-builder-simple-row):focus-visible {
+  outline: 2px solid var(--bt-accent);
+  outline-offset: -2px;
+}
+
+.browser-toolbox-settings-page .bt-builder-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.browser-toolbox-settings-page .bt-builder-presets {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.browser-toolbox-settings-page .bt-builder-preset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--bt-border);
+  border-radius: 7px;
+  background: var(--bt-surface-card);
+  color: var(--bt-text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.browser-toolbox-settings-page .bt-builder-preset-btn:hover {
+  border-color: var(--bt-border-strong);
+}
+
+.browser-toolbox-settings-page .bt-builder-preset-btn[aria-pressed="true"] {
+  border-color: var(--bt-accent);
+  background: var(--bt-accent-soft);
+  color: var(--bt-accent-strong);
+  font-weight: 640;
+}
+
+.browser-toolbox-settings-page .bt-builder-preset-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.browser-toolbox-settings-page .bt-builder-ops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.browser-toolbox-settings-page .bt-builder-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--bt-border);
+  border-radius: 7px;
+  background: var(--bt-surface-card);
+  color: var(--bt-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.browser-toolbox-settings-page .bt-builder-btn:hover:not(:disabled) {
+  background: var(--bt-surface-subtle);
+}
+
+.browser-toolbox-settings-page .bt-builder-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.browser-toolbox-settings-page .bt-builder-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.browser-toolbox-settings-page .bt-builder-btn-sm {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+
+.browser-toolbox-settings-page .bt-builder-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 24px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--bt-accent-strong);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.browser-toolbox-settings-page .bt-builder-text-link:hover:not(:disabled) {
+  background: var(--bt-accent-soft);
+}
+
+.browser-toolbox-settings-page .bt-builder-text-link:disabled {
+  color: var(--bt-muted);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.browser-toolbox-settings-page .bt-builder-text-link svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* 修改状态提示条 */
+.browser-toolbox-settings-page .bt-builder-modified-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-modified-banner[hidden] {
+  display: none;
+}
+
+.browser-toolbox-settings-page .bt-builder-badge {
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--bt-accent-soft);
+  color: var(--bt-accent-strong);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.browser-toolbox-settings-page .bt-builder-apply-hint {
+  margin-left: auto;
+  color: var(--bt-muted);
+  font-size: 11.5px;
+}
+
+/* 诊断与异常提示卡片（图 06 下排） */
+.browser-toolbox-settings-page .bt-builder-diag-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--bt-border);
+  border-radius: 9px;
+  background: var(--bt-surface-card);
+  font-size: 12.5px;
+}
+
+.browser-toolbox-settings-page .bt-builder-diag-card strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--bt-text);
+}
+
+.browser-toolbox-settings-page .bt-builder-diag-card strong svg {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 7px;
+  color: var(--bt-accent-strong);
+  background: var(--bt-accent-soft);
+}
+
+.browser-toolbox-settings-page .bt-builder-diag-card.is-warning strong svg {
+  color: var(--bt-warning-text);
+  background: var(--bt-warning-bg);
+}
+
+.browser-toolbox-settings-page .bt-builder-diag-card.is-warning strong svg[data-bt-icon="warning"] {
+  color: var(--bt-danger);
+  background: var(--bt-danger-soft);
+}
+
+.browser-toolbox-settings-page .bt-builder-diag-card p {
+  margin: 0;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-diag-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.browser-toolbox-settings-page .bt-builder-diag-actions .bt-builder-btn {
+  height: auto;
+  min-height: 30px;
+  white-space: normal;
+}
+
+.browser-toolbox-settings-page .bt-builder-diag-actions .bt-builder-btn:first-child {
+  color: var(--bt-accent-strong);
+  border-color: var(--bt-accent);
+  background: var(--bt-accent-soft);
+}
+
+.browser-toolbox-settings-page .bt-builder-diag-pre {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bt-surface-subtle);
+  font-size: 11.5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 主体双栏 / 折叠 / 单列响应式工作区 */
+.browser-toolbox-settings-page .bt-builder-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 284px;
+  align-items: start;
+  gap: 30px;
+  min-width: 0;
+}
+
+.browser-toolbox-settings-page .bt-builder-root.is-tier-compact .bt-builder-workspace,
+.browser-toolbox-settings-page .bt-builder-root.is-tier-narrow .bt-builder-workspace {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.browser-toolbox-settings-page .bt-builder-editor-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 编辑卡片 */
+.browser-toolbox-settings-page .bt-builder-card {
+  border: 1px solid var(--bt-border);
+  border-radius: 10px;
+  background: var(--bt-surface-card);
+  overflow: hidden;
+}
+
+.browser-toolbox-settings-page .bt-builder-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-height: 47px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--bt-border-subtle);
+}
+
+.browser-toolbox-settings-page .bt-builder-card-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.browser-toolbox-settings-page .bt-builder-card-title strong {
+  font-size: 14px;
+  flex-shrink: 0;
+  color: var(--bt-text);
+}
+
+.browser-toolbox-settings-page .bt-builder-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bt-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.browser-toolbox-settings-page .bt-builder-hint {
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-drawer-summary {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 340px;
+}
+
+.browser-toolbox-settings-page .bt-builder-unify {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+/* 分段按钮组 */
+.browser-toolbox-settings-page .bt-builder-seg-group {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--bt-surface-subtle);
+  padding: 2px;
+  gap: 1px;
+}
+
+.browser-toolbox-settings-page .bt-builder-seg-btn,
+.browser-toolbox-settings-page .bt-builder-seg-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--bt-muted);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.browser-toolbox-settings-page .bt-builder-seg-icon-btn {
+  width: 28px;
+  padding: 0;
+}
+
+.browser-toolbox-settings-page .bt-builder-seg-icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.browser-toolbox-settings-page .bt-builder-seg-btn[aria-pressed="true"],
+.browser-toolbox-settings-page .bt-builder-seg-icon-btn[aria-pressed="true"] {
+  background: var(--bt-surface-card);
+  color: var(--bt-accent-strong);
+  font-weight: 650;
+  box-shadow: 0 0 0 1px var(--bt-border), 0 1px 2px rgb(0 0 0 / 8%);
+}
+
+/* 简洁列表 */
+.browser-toolbox-settings-page .bt-builder-simple-head,
+.browser-toolbox-settings-page .bt-builder-simple-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 102px 94px 84px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+}
+
+.browser-toolbox-settings-page .bt-builder-simple-head {
+  min-height: 30px;
+  padding-block: 4px;
+  background: var(--bt-surface);
+  border-bottom: 1px solid var(--bt-border-subtle);
+  color: var(--bt-muted);
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.browser-toolbox-settings-page .bt-builder-simple-row-wrap {
+  border-bottom: 1px solid var(--bt-border-subtle);
+}
+
+.browser-toolbox-settings-page .bt-builder-simple-row-wrap:last-child {
+  border-bottom: 0;
+}
+
+.browser-toolbox-settings-page .bt-builder-simple-row {
+  min-height: 33px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  cursor: pointer;
+}
+
+.browser-toolbox-settings-page .bt-builder-simple-row:hover {
+  background: var(--bt-surface-subtle);
+}
+
+.browser-toolbox-settings-page .bt-builder-simple-row-wrap.is-selected > .bt-builder-simple-row {
+  background: var(--bt-accent-soft);
+  box-shadow: inset 3px 0 0 var(--bt-accent);
+}
+
+.browser-toolbox-settings-page .is-selected > .bt-builder-simple-row :is(.bt-builder-idx, strong),
+.browser-toolbox-settings-page .bt-builder-table-row.is-selected .bt-builder-table-name :is(.bt-builder-idx, strong) {
+  color: var(--bt-accent-strong);
+}
+
+.browser-toolbox-settings-page .bt-builder-idx {
+  font-family: var(--toolbox-font-mono);
+  font-size: 11.5px;
+  color: var(--bt-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.browser-toolbox-settings-page .bt-builder-name-col {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.browser-toolbox-settings-page .bt-builder-name-col strong {
+  min-width: 0;
+  flex: 0 1 auto;
+  font-size: 12.5px;
+  color: var(--bt-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.browser-toolbox-settings-page .bt-builder-name-col small {
+  min-width: 0;
+  margin-left: 6px;
+  font-size: 11.5px;
+  color: var(--bt-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.browser-toolbox-settings-page .bt-builder-size-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-meter-track {
+  position: relative;
+  display: inline-block;
+  width: 30px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bt-border-subtle);
+  overflow: hidden;
+}
+
+.browser-toolbox-settings-page .bt-builder-meter-track > i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-meter-track > i[data-size="s"] { width: 34%; }
+.browser-toolbox-settings-page .bt-builder-meter-track > i[data-size="m"] { width: 50%; }
+.browser-toolbox-settings-page .bt-builder-meter-track > i[data-size="l"] { width: 100%; }
+.browser-toolbox-settings-page .is-selected .bt-builder-meter-track > i { background: var(--bt-accent); }
+
+.browser-toolbox-settings-page .bt-builder-zone-select {
+  width: fit-content;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--bt-text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.browser-toolbox-settings-page .bt-builder-zone-select:hover,
+.browser-toolbox-settings-page .bt-builder-zone-select:focus-visible {
+  border-color: var(--bt-border);
+  background: var(--bt-surface-card);
+}
+
+.browser-toolbox-settings-page .bt-builder-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.browser-toolbox-settings-page .bt-builder-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--bt-muted);
+  cursor: pointer;
+}
+
+.browser-toolbox-settings-page .bt-builder-icon-btn:hover:not(:disabled) {
+  background: var(--bt-surface-card);
+  color: var(--bt-text);
+}
+
+.browser-toolbox-settings-page .bt-builder-icon-btn.is-danger:hover:not(:disabled) {
+  color: var(--bt-danger);
+}
+
+.browser-toolbox-settings-page .bt-builder-icon-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.browser-toolbox-settings-page .bt-builder-icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* 完整表格视图（图 03）：表头与数据行共用严格一致的固定列宽，消除第 3～6 列错位 */
+.browser-toolbox-settings-page .bt-builder-table-head,
+.browser-toolbox-settings-page .bt-builder-table-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) 108px 96px 108px 84px;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 4px 14px;
+  border-bottom: 1px solid var(--bt-border-subtle);
+}
+
+.browser-toolbox-settings-page .bt-builder-table-head > span:first-child {
+  padding-inline-start: 28px;
+}
+
+.browser-toolbox-settings-page .bt-builder-table-row {
+  min-height: 40px;
+}
+
+.browser-toolbox-settings-page .bt-builder-table-row .bt-builder-seg-group {
+  width: 100%;
+}
+
+.browser-toolbox-settings-page .bt-builder-table-row .bt-builder-seg-group > button {
+  flex: 1 1 0;
+  padding-inline: 2px;
+}
+
+.browser-toolbox-settings-page .bt-builder-table-row > :nth-child(5) .bt-builder-seg-btn {
+  min-width: max-content;
+}
+
+.browser-toolbox-settings-page .bt-builder-table-head {
+  min-height: 30px;
+  font-size: 11px;
+  font-weight: 560;
+  color: var(--bt-muted);
+  background: var(--bt-surface);
+}
+
+.browser-toolbox-settings-page .bt-builder-table-row:last-child {
+  border-bottom: 0;
+}
+
+.browser-toolbox-settings-page .bt-builder-table-row.is-selected {
+  background: var(--bt-accent-soft);
+  box-shadow: inset 3px 0 0 var(--bt-accent);
+}
+
+.browser-toolbox-settings-page .bt-builder-table-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.browser-toolbox-settings-page .bt-builder-table-name strong {
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.browser-toolbox-settings-page .bt-builder-table-name .bt-builder-idx {
+  flex: 0 0 22px;
+}
+
+.browser-toolbox-settings-page .bt-builder-table-input-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.browser-toolbox-settings-page .bt-builder-input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--bt-border);
+  border-radius: 6px;
+  background: var(--bt-surface-card);
+  color: var(--bt-text);
+  font: inherit;
+  font-size: 12px;
+}
+
+.browser-toolbox-settings-page .bt-builder-input:focus {
+  border-color: var(--bt-accent);
+  outline: 1px solid var(--bt-accent);
+}
+
+.browser-toolbox-settings-page .bt-builder-input[aria-invalid="true"] {
+  border-color: var(--bt-danger);
+  outline-color: var(--bt-danger);
+}
+
+.browser-toolbox-settings-page .bt-builder-fixed-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--bt-muted);
+  max-width: 100%;
+}
+
+.browser-toolbox-settings-page .bt-builder-fixed-tag svg {
+  width: 12px;
+  height: 12px;
+}
+
+.browser-toolbox-settings-page .bt-builder-root.is-tier-compact .bt-builder-table-row,
+.browser-toolbox-settings-page .bt-builder-root.is-tier-narrow .bt-builder-table-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 8px 10px;
+  gap: 6px 10px;
+}
+
+.browser-toolbox-settings-page :is(.is-tier-compact, .is-tier-narrow) .bt-builder-table-row .bt-builder-seg-group {
+  max-width: 196px;
+}
+
+.browser-toolbox-settings-page .bt-builder-root.is-tier-compact .bt-builder-table-head,
+.browser-toolbox-settings-page .bt-builder-root.is-tier-narrow .bt-builder-table-head {
+  display: none;
+}
+
+.browser-toolbox-settings-page .bt-builder-root.is-tier-medium .bt-builder-table-head,
+.browser-toolbox-settings-page .bt-builder-root.is-tier-medium .bt-builder-table-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 84px 84px 108px 80px;
+  gap: 4px 6px;
+  padding: 4px 8px;
+}
+
+.browser-toolbox-settings-page .bt-builder-root.is-tier-medium .bt-builder-table-row .bt-builder-seg-btn {
+  font-size: 11px;
+}
+
+.browser-toolbox-settings-page .bt-builder-table {
+  overflow-x: auto;
+}
+
+/* 窄屏简洁列表调整 */
+.browser-toolbox-settings-page .bt-builder-root.is-tier-narrow .bt-builder-simple-head {
+  display: none;
+}
+
+.browser-toolbox-settings-page .bt-builder-root.is-tier-narrow .bt-builder-simple-row {
+  grid-template-columns: 18px minmax(0, 1fr) 30px auto 80px;
+  gap: 4px;
+  min-height: 42px;
+  padding: 6px 10px;
+}
+
+.browser-toolbox-settings-page .is-tier-narrow .bt-builder-meter-track {
+  display: none;
+}
+
+.browser-toolbox-settings-page .is-tier-narrow .bt-builder-name-col {
+  flex-direction: column;
+  gap: 0;
+}
+
+.browser-toolbox-settings-page .is-tier-narrow .bt-builder-name-col > * {
+  max-width: 100%;
+  margin-left: 0;
+}
+
+.browser-toolbox-settings-page .is-tier-narrow .bt-builder-presets {
+  flex: 1 1 100%;
+  justify-content: space-between;
+}
+
+/* 未装配库 */
+.browser-toolbox-settings-page .bt-builder-library {
+  overflow: visible;
+  padding-bottom: 8px;
+}
+
+.browser-toolbox-settings-page .bt-builder-library .bt-builder-card-head {
+  border-bottom: 0;
+  min-height: 40px;
+}
+
+.browser-toolbox-settings-page .bt-builder-lib-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 4px 14px;
+}
+
+.browser-toolbox-settings-page .bt-builder-lib-label {
+  flex: 0 0 96px;
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-lib-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.browser-toolbox-settings-page .bt-builder-lib-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--bt-border);
+  border-radius: 6px;
+  max-width: 100%;
+  background: var(--bt-surface);
+}
+
+.browser-toolbox-settings-page .bt-builder-chip-add,
+.browser-toolbox-settings-page .bt-builder-chip-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  border: 0;
+  background: transparent;
+  color: var(--bt-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.browser-toolbox-settings-page .bt-builder-chip-add {
+  padding: 3px 8px;
+}
+
+.browser-toolbox-settings-page .bt-builder-chip-add:hover,
+.browser-toolbox-settings-page .bt-builder-chip-menu:hover {
+  background: var(--bt-accent-soft);
+}
+
+.browser-toolbox-settings-page .bt-builder-chip-menu {
+  padding: 0 6px;
+  border-left: 1px solid var(--bt-border-subtle);
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-chip-add svg,
+.browser-toolbox-settings-page .bt-builder-chip-menu svg {
+  width: 12px;
+  height: 12px;
+}
+
+.browser-toolbox-settings-page .bt-builder-chip-popover {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 112px;
+  padding: 4px;
+  border: 1px solid var(--bt-border);
+  border-radius: 7px;
+  background: var(--bt-surface-card);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 12%);
+}
+
+.browser-toolbox-settings-page .bt-builder-chip-popover button {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--bt-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.browser-toolbox-settings-page .bt-builder-chip-popover button:hover {
+  background: var(--bt-accent-soft);
+  color: var(--bt-accent-strong);
+}
+
+.browser-toolbox-settings-page .bt-builder-empty {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-footnote {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+/* 右侧实时预览与选中属性栏 */
+.browser-toolbox-settings-page .bt-builder-preview-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  width: 284px;
+}
+
+.browser-toolbox-settings-page .bt-builder-root.is-tier-compact .bt-builder-preview-pane,
+.browser-toolbox-settings-page .bt-builder-root.is-tier-narrow .bt-builder-preview-pane {
+  width: 100%;
+}
+
+.browser-toolbox-settings-page :is(.is-tier-compact, .is-tier-narrow) .bt-builder-preview-pane:has(.bt-builder-preview-mount) {
+  padding: 12px;
+  border: 1px solid var(--bt-border);
+  border-radius: 10px;
+  background: var(--bt-surface-card);
+}
+
+.browser-toolbox-settings-page :is(.is-tier-compact, .is-tier-narrow) .bt-builder-locate-note {
+  justify-content: center;
+}
+
+.browser-toolbox-settings-page .bt-builder-preview-foldbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px 14px;
+  border: 1px solid var(--bt-border-subtle);
+  border-radius: 9px;
+  background: var(--bt-surface-card);
+  color: var(--bt-text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 560;
+  cursor: pointer;
+}
+
+.browser-toolbox-settings-page .bt-builder-foldbar-left,
+.browser-toolbox-settings-page .bt-builder-foldbar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.browser-toolbox-settings-page .bt-builder-foldbar-right {
+  color: var(--bt-accent-strong);
+  font-weight: 600;
+}
+
+.browser-toolbox-settings-page .bt-builder-foldbar-left svg,
+.browser-toolbox-settings-page .bt-builder-foldbar-right svg {
+  width: 14px;
+  height: 14px;
+}
+
+.browser-toolbox-settings-page .bt-builder-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.browser-toolbox-settings-page .bt-builder-preview-title {
+  font-size: 14px;
+  font-weight: 640;
+  color: var(--bt-text);
+}
+
+.browser-toolbox-settings-page .bt-builder-preview-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.browser-toolbox-settings-page .bt-builder-preview-mount {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.browser-toolbox-settings-page .bt-builder-preview-mount > .bt-popup-surface {
+  min-width: 284px;
+  margin: 0 auto;
+  box-shadow: 0 4px 16px rgb(15 30 22 / 6%);
+}
+
+/* 拼装台的合成站点只用来预览，不改变原生受限页面的禁用状态。 */
+.browser-toolbox-settings-page .bt-builder-preview-mount .bt-popup-site-toggle-wrap .is-visually-disabled:checked + .bt-popup-switch-track {
+  opacity: 1;
+}
+
+.browser-toolbox-settings-page .bt-builder-locate-note {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-locate-note svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+}
+
+/* 选中项属性卡片 */
+.browser-toolbox-settings-page .bt-builder-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 15px 18px;
+  border: 1px solid var(--bt-border);
+  border-radius: 10px;
+  background: var(--bt-surface-card);
+  font-size: 12px;
+}
+
+.browser-toolbox-settings-page .bt-builder-inspector.is-inline {
+  max-width: 284px;
+  margin: 14px auto;
+}
+
+.browser-toolbox-settings-page .bt-builder-inspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--bt-border-subtle);
+  padding-bottom: 10px;
+}
+
+.browser-toolbox-settings-page .bt-builder-inspector-head strong {
+  font-size: 14px;
+}
+
+.browser-toolbox-settings-page .bt-builder-inspector-pos {
+  flex-shrink: 0;
+  max-width: 45%;
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-inspector-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.browser-toolbox-settings-page .bt-builder-inspector-field .bt-builder-input {
+  height: 32px;
+  font-size: 13px;
+}
+
+.browser-toolbox-settings-page .bt-builder-inspector-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-inspector-inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-inspector-inline > span {
+  flex: 0 1 72px;
+}
+
+.browser-toolbox-settings-page .bt-builder-inspector-inline .bt-builder-seg-group {
+  flex: 1 0 120px;
+}
+
+.browser-toolbox-settings-page .bt-builder-inspector-inline .bt-builder-seg-group > button {
+  flex: 1 1 0;
+  height: 26px;
+  padding-inline: 2px;
+  font-size: 12px;
+}
+
+.browser-toolbox-settings-page .bt-builder-inspector-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-inspector-inline + .bt-builder-inspector-hint {
+  margin-top: -4px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--bt-border-subtle);
+}
+
+.browser-toolbox-settings-page .bt-builder-field-error {
+  margin: 0;
+  font-size: 11px;
+  color: var(--bt-danger);
+}
+
+/* 即将保存 & 同步占用 */
+.browser-toolbox-settings-page .bt-builder-changes-card {
+  padding: 14px 15px;
+  border: 1px solid var(--bt-border);
+  border-radius: 9px;
+  background: var(--bt-surface-card);
+  font-size: 12px;
+}
+
+.browser-toolbox-settings-page .bt-builder-changes-card strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.browser-toolbox-settings-page .bt-builder-changes-sub,
+.browser-toolbox-settings-page .bt-builder-changes-line {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-quota-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.browser-toolbox-settings-page .bt-builder-quota-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--bt-muted);
+}
+
+.browser-toolbox-settings-page .bt-builder-quota-val {
+  font-variant-numeric: tabular-nums;
+}
+
+.browser-toolbox-settings-page .bt-builder-quota-val.is-warn {
+  color: var(--bt-warning-text);
+  font-weight: 600;
+}
+
+.browser-toolbox-settings-page .bt-builder-quota-bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bt-border-subtle);
+  overflow: hidden;
+}
+
+.browser-toolbox-settings-page .bt-builder-quota-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--bt-accent);
+}
+
+.browser-toolbox-settings-page .bt-builder-quota-fill.is-warn {
+  background: var(--bt-warning-text);
+}
+
+.browser-toolbox-settings-page .bt-builder-quota-alert {
+  padding: 9px 11px;
+  border: 1px solid var(--bt-warning-border);
+  border-radius: 8px;
+  background: var(--bt-warning-bg);
+  color: var(--bt-warning-text);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.browser-toolbox-settings-page .bt-builder-quota-alert strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+
+.browser-toolbox-settings-page .bt-builder-quota-alert strong svg {
+  width: 13px;
+  height: 13px;
+}
+
+.browser-toolbox-settings-page .bt-builder-quota-alert p {
+  margin: 0;
+}
+
+/* 窄屏预设菜单 */
+.browser-toolbox-settings-page .bt-builder-narrow-preset-name {
+  font-size: 13px;
+  font-weight: 620;
+}
+
+.browser-toolbox-settings-page .bt-builder-preset-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--bt-border);
+  border-radius: 8px;
+  background: var(--bt-surface-card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+
+.browser-toolbox-settings-page .bt-builder-preset-menu button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--bt-text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.browser-toolbox-settings-page .bt-builder-preset-menu button[aria-pressed="true"] {
+  background: var(--bt-accent-soft);
+  color: var(--bt-accent-strong);
+  font-weight: 620;
+}
+
+/* 目录标题整段可点击，保留旧图标、行分隔及键盘焦点。 */
+.browser-toolbox-settings-page .bt-catalog .browser-toolbox-tool-directory-item {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  border-top: none;
+  border-radius: 0;
+}
+.browser-toolbox-settings-page .bt-catalog .browser-toolbox-tool-directory-item .browser-toolbox-tool-icon {
+  flex: 0 0 16px;
+}
+.browser-toolbox-settings-page .bt-catalog .browser-toolbox-tool-directory-item a {
+  display: block;
+  min-width: 0;
+  min-height: 30px;
+  color: var(--bt-text);
+  /* 覆盖旧目录链接的 nowrap，避免长标题（如西语）撑出容器并导致整页横向滚动 */
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.bt-sensitive-option {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.bt-manual-input {
+  color: var(--bt-accent-strong);
+  padding: 4px;
+  font-size: 13px;
+}
+.bt-catalog-dialog {
+  width: min(390px, 85vw);
+  max-height: 85vh;
+  overflow: auto;
+  color: var(--bt-text);
+  background: var(--bt-surface-card);
+  border: 1px solid var(--bt-border);
+  border-radius: 10px;
+  padding: 18px;
+}
+.bt-catalog-dialog::backdrop {
+  background: rgb(0 15 8 / 28%);
+}
+.bt-catalog-dialog p,
+.bt-catalog-dialog label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.bt-catalog-dialog label:has(:checked),
+.bt-catalog-dialog p {
+  background: var(--bt-surface);
+}
+.bt-catalog-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bt-border);
+}
+.bt-catalog-dialog [data-catalog-action=save] {
+  background: var(--bt-accent);
+  color: var(--bt-accent-contrast);
+}
+.bt-catalog-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bt-catalog-dialog .bt-catalog-unsaved {
+  padding: 4px 8px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: var(--bt-warning, var(--bt-danger));
+  white-space: nowrap;
+}
+.bt-catalog-dialog [hidden] {
+  display: none !important;
+}
+.bt-catalog-dialog [data-catalog-action=discard] {
+  margin-inline-end: auto;
+  border-color: transparent;
+  color: var(--bt-muted);
+}
+.bt-catalog-dialog .bt-catalog-impact {
+  background: transparent;
+  color: var(--bt-muted);
 }

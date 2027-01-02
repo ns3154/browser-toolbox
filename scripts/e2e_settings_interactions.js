@@ -252,25 +252,47 @@ try {
   const search = "#settings-section-search";
   const expanded = () => page.$eval(toggle, (node) => node.getAttribute("aria-expanded") === "true");
   const preference = () => page.evaluate(() => localStorage.getItem("browserToolboxSidebarExpanded"));
-  const resizeSidebar = async (width, expected) => {
-    await page.setViewport({ width, height: 800 });
+  const waitSidebar = async (expected) => {
     await page.waitForFunction((selector, state) =>
       document.querySelector(selector).getAttribute("aria-expanded") === String(state),
       {}, toggle, expected);
-    requireState(await page.evaluate(() =>
-      [".browser-toolbox-nav-category", ".browser-toolbox-nav-item"].every((selector) =>
-        parseFloat(getComputedStyle(document.querySelector(selector)).fontSize) >= 15
-      )
-    ), "展开和收起状态的导航字号均应至少为 15px");
+    // 等待侧栏宽度 CSS 过渡（150ms）完成再校验最终像素宽度。
+    await page.waitForFunction((isExpanded) => {
+      const target = isExpanded ? 192 : 68;
+      return Math.abs(document.querySelector(".browser-toolbox-sidebar").getBoundingClientRect().width - target) <= 1;
+    }, { timeout: 2000 }, expected);
+    requireState(await page.evaluate((isExpanded) => {
+      const catSize = parseFloat(getComputedStyle(document.querySelector(".browser-toolbox-nav-category")).fontSize);
+      const itemSize = parseFloat(getComputedStyle(document.querySelector(".browser-toolbox-nav-item")).fontSize);
+      const sidebarWidth = document.querySelector(".browser-toolbox-sidebar").getBoundingClientRect().width;
+      if (isExpanded) {
+        return Math.abs(sidebarWidth - 192) <= 1 &&
+          Math.abs(catSize - 11) <= 0.25 &&
+          Math.abs(itemSize - 12.5) <= 0.25;
+      }
+      return Math.abs(sidebarWidth - 68) <= 1;
+    }, expected), "侧栏展开与收起宽度及字号必须符合 V6 规范");
+  };
+  const resizeSidebar = async (width, expected) => {
+    await page.setViewport({ width, height: 800 });
+    await waitSidebar(expected);
+  };
+  const toggleSidebar = async (target) => {
+    // 页面就绪时侧栏可能仍在展开，先等按钮到达最终位置，再单击并核对实际偏好。
+    await waitSidebar(!target);
+    await page.click(toggle);
+    requireState(await expanded() === target && await preference() === String(target),
+      "桌面侧栏单击后应切换显示状态并写入相同偏好");
+    await waitSidebar(target);
   };
   requireState(await expanded() && await preference() === null, "首次桌面打开应自动展开");
   await resizeSidebar(1099, false);
   await resizeSidebar(1100, true);
-  await page.click(toggle);
+  await toggleSidebar(false);
   await resizeSidebar(885, false);
   await resizeSidebar(1280, false);
   requireState(await preference() === "false", "自动切换不得覆盖手动收起偏好");
-  await page.click(toggle);
+  await toggleSidebar(true);
   await resizeSidebar(885, false);
   await resizeSidebar(1280, true);
   requireState(await preference() === "true", "返回桌面应恢复展开偏好");
@@ -350,16 +372,19 @@ try {
     await reload();
   }
   for (const target of [false, true]) {
-    if (await expanded() !== target) await page.click(toggle);
+    if (await expanded() !== target) await toggleSidebar(target);
     const saved = await preference();
+    requireState(saved === String(target), "开始搜索前应已写入目标桌面偏好");
     await page.focus(search);
     await foreground();
     await page.keyboard.type("siteRules");
     requireState(await expanded() && await preference() === saved, "搜索展开不得写入偏好");
     await press("Escape");
-    requireState(await expanded() === target && await clean(), "退出搜索应恢复原偏好且不创建草稿");
+    requireState(await value(search) === "" && await expanded() === target &&
+      await preference() === saved && await clean(), "退出搜索应恢复原偏好且不创建草稿");
+    await waitSidebar(target);
   }
-  await page.click(toggle);
+  await toggleSidebar(false);
   await capture();
   const initialTheme = await value("#general-theme");
   const previewTheme = initialTheme === "cobalt" ? "slate" : "cobalt";
@@ -728,6 +753,282 @@ try {
     requireState(await unchanged() && await value("#key-mappings") === "map q scrollUp" &&
       !await clean(), "取消、关闭、兼容回退或错误不得写入、丢失草稿或改变同步开关");
   }
+  const assertToolsTab = async (name, focused = false) => {
+    const selector = {
+      layout: "#popup-layout-builder .bt-builder-root",
+      tools: "#browser-tool-directory-search",
+      templates: "#markdown-template-manage",
+    }[name];
+    await page.waitForSelector(selector, { visible: true });
+    requireState(await page.evaluate((name, focused) => {
+      const tabs = [...document.querySelectorAll("[data-tools-tab]")];
+      return !location.search && location.hash === "#toolsOverview" &&
+        document.querySelector('[data-section="toolsOverview"]')?.getAttribute("aria-current") === "page" &&
+        document.querySelector("#popup-builder-mode-switch").hidden === (name !== "layout") &&
+        tabs.length === 3 && tabs.every((tab) => {
+          const selected = tab.dataset.toolsTab === name;
+          const panel = document.getElementById(tab.getAttribute("aria-controls"));
+          return panel.dataset.toolsTabpanel === tab.dataset.toolsTab && panel.hidden === !selected &&
+            tab.getAttribute("aria-selected") === String(selected) && tab.tabIndex === (selected ? 0 : -1) &&
+            (!selected || !focused || document.activeElement === tab);
+        });
+    }, name, focused), `工具子页 ${name} 的路由、选中、焦点或显示状态错误`);
+  };
+
+  // 使用前一项测试留下的真实键盘草稿。页面重载也会丢失 capture 建立的同文档快照。
+  await section("mouse");
+  const documentStart = await page.evaluate(() => performance.timeOrigin);
+  await page.click('a[data-tools-target="tools"]');
+  await assertToolsTab("tools", true);
+  for (const [key, tab] of [["ArrowRight", "templates"], ["ArrowRight", "layout"],
+    ["ArrowLeft", "templates"], ["Home", "layout"], ["End", "templates"]]) {
+    await press(key);
+    await assertToolsTab(tab, true);
+  }
+  requireState(await page.evaluate(() => performance.timeOrigin) === documentStart &&
+    await value("#key-mappings") === "map q scrollUp" && !await clean() && await unchanged(),
+    "同页管理工具及键盘切换不得重载、丢弃或提交键盘草稿");
+
+  await page.setViewport({ width: 1440, height: 900 });
+  await page.click('[data-tools-tab="layout"]');
+  await assertToolsTab("layout");
+  await page.waitForSelector('#popup-layout-builder[data-layout-tier="wide"]');
+  await page.click('[data-builder-mode="table"]');
+  const label = 'input[data-label-block-id="tool:json.format"]';
+  const undo = '[data-builder-action="undo"]';
+  const aligned = async (main, drawer) => {
+    await page.waitForSelector(".bt-builder-table-row", { visible: true });
+    requireState(await page.evaluate((main, drawer) => {
+      const tables = [...document.querySelectorAll(".bt-builder-table")];
+      return tables.length === 2 && document.querySelectorAll("[data-library-id]").length === 40 - main - drawer &&
+        tables.every((table, i) => {
+          const head = [...table.querySelectorAll(".bt-builder-table-head > span")]
+            .map((el) => el.getBoundingClientRect());
+          const rows = [...table.querySelectorAll(".bt-builder-table-row")];
+          return rows.length === [main, drawer][i] && head.length === 6 &&
+            rows.every((row) => row.children.length === 6 && head.every((h, col) => {
+              const r = row.children[col].getBoundingClientRect();
+              return h.width > 0 && r.width > 0 &&
+                Math.abs(h.left - r.left) <= 2 && Math.abs(h.right - r.right) <= 2;
+            }));
+        });
+    }, main, drawer), `1440px 的 ${main}+${drawer} 完整表格应逐行对齐六列，且库与已装配数量互补`);
+  };
+  const selected = async (id, text = null) => {
+    requireState(await page.evaluate((id, text) => {
+      const rows = document.querySelectorAll("[data-editor-row].is-selected");
+      const cells = document.querySelectorAll(".bt-popup-cell.is-selected");
+      return rows.length === 1 && rows[0].dataset.editorRow === id &&
+        cells.length === 1 && cells[0].dataset.blockId === id &&
+        cells[0].querySelector("button")?.getAttribute("aria-pressed") === "true" &&
+        (text === null || cells[0].querySelector(".bt-popup-block-text").textContent === text);
+    }, id, text), `${id} 应为编辑区和预览唯一选中项，显示最新名称`);
+  };
+  const replaceLabel = async (text) => {
+    await page.focus(label);
+    await page.evaluate(() => document.activeElement.select());
+    await page.keyboard.sendCharacter(text);
+    requireState(await value(label) === text, "名称输入必须保留原文");
+  };
+  await aligned(7, 9);
+  await page.click('[data-editor-row="tool:codec.transform"] .bt-builder-table-name');
+  await selected("tool:codec.transform");
+  await replaceLabel("格式化");
+  await selected("tool:json.format", "格式化");
+  await page.click('button[data-block-id="tool:codec.transform"]');
+  await selected("tool:codec.transform");
+  requireState(await page.evaluate(() => document.activeElement.dataset.labelBlockId === "tool:codec.transform"),
+    "点击预览应把焦点落到对应行的名称框");
+  await page.focus('button[data-block-id="tool:json.format"]');
+  await press("Enter");
+  await selected("tool:json.format", "格式化");
+  requireState(await page.evaluate((selector) => document.activeElement.matches(selector) &&
+    document.activeElement.matches(":focus-visible"), label), "键盘激活预览应定位对应输入框并显示焦点");
+
+  // 单独模拟输入法事件，保存快捷键仍由浏览器发送。未确认的文字不能写入预览或存储。
+  await page.evaluate(() => {
+    const input = document.activeElement;
+    input.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    input.value = "格式化中";
+    input.dispatchEvent(new InputEvent("input", {
+      bubbles: true, data: "中", isComposing: true, inputType: "insertCompositionText",
+    }));
+  });
+  await page.keyboard.down("Control");
+  try {
+    await press("s");
+  } finally {
+    await page.keyboard.up("Control");
+  }
+  requireState(await page.evaluate((selector) => {
+    const input = document.querySelector(selector);
+    if (document.activeElement !== input || input.value !== "格式化中" ||
+      document.querySelector("#settings-error").textContent !== BrowserToolboxI18n.message("popupLabelComposingError") ||
+      document.querySelector(".bt-popup-cell.is-selected .bt-popup-block-text")?.textContent !== "格式化") return false;
+    input.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "中" }));
+    return !input.hasAttribute("aria-invalid") && document.activeElement === input;
+  }, label) && await unchanged(), "组合阶段应阻止提交，保留原输入框并在确认后清除错误");
+  await selected("tool:json.format", "格式化中");
+  await press("Backspace");
+  await selected("tool:json.format", "格式化");
+
+  // 不改变侧栏断点。直接向拼装台提供边界两侧的真实内容盒宽度，等待 ResizeObserver 完成。
+  const host = "#popup-layout-builder";
+  const previousStyle = await page.$eval(host, (node) => node.getAttribute("style"));
+  const setSelection = () => page.evaluate((selector) => {
+    const input = document.querySelector(selector);
+    input.focus();
+    input.setSelectionRange(1, 3, "backward");
+  }, label);
+  await page.click('[data-builder-action="previewDrawer"]');
+  await setSelection();
+  try {
+    for (const [width, tier] of [[1100, "wide"], [1099, "medium"], [960, "medium"],
+      [959, "compact"], [800, "compact"], [799, "narrow"], [800, "compact"], [960, "medium"], [1100, "wide"]]) {
+      await page.evaluate((selector, width) => {
+        const node = document.querySelector(selector);
+        node.style.boxSizing = "content-box";
+        node.style.width = width + "px";
+      }, host, width);
+      await page.waitForFunction((selector, width, tier) => {
+        const node = document.querySelector(selector);
+        const style = getComputedStyle(node);
+        return node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) === width &&
+          node.dataset.layoutTier === tier && node.querySelector(".bt-builder-root").classList.contains("is-tier-" + tier);
+      }, { timeout: 2000 }, host, width, tier);
+      requireState(await page.evaluate((selector, single) => {
+        const workspace = document.querySelector(".bt-builder-workspace");
+        const input = document.querySelector(selector);
+        return getComputedStyle(workspace).gridTemplateColumns.split(" ").length === (single ? 1 : 2) &&
+          workspace.firstElementChild.classList.contains(single ? "bt-builder-preview-pane" : "bt-builder-editor-col") &&
+          document.activeElement === input && input.value === "格式化" &&
+          input.selectionStart === 1 && input.selectionEnd === 3 && input.selectionDirection === "backward" &&
+          !document.querySelector('[data-builder-action="undo"]').disabled;
+      }, label, width < 960), `${width}px 净宽应保留预览顺序、列数、选区、名称与撤销记录`);
+      if (width === 959) {
+        await page.click('[data-builder-action="foldPreview"][aria-expanded="false"]');
+        await page.waitForSelector(".bt-builder-preview-mount", { visible: true });
+        await setSelection();
+      }
+      await selected("tool:json.format", "格式化");
+      requireState(await page.evaluate(() =>
+        document.querySelector("#bt-preview-drawer-toggle")?.getAttribute("aria-expanded") === "true" &&
+        !!document.querySelector("#bt-preview-drawer:not([hidden])")?.getClientRects().length
+      ), `${width}px 切换后预览抽屉应保持展开`);
+    }
+  } finally {
+    await page.evaluate((selector, style) => {
+      const node = document.querySelector(selector);
+      if (style === null) node.removeAttribute("style");
+      else node.setAttribute("style", style);
+    }, host, previousStyle);
+  }
+
+  const rejectLongLabel = async () => {
+    await replaceLabel("字".repeat(25));
+    await page.click('[data-tools-tab="tools"]');
+    await assertToolsTab("tools");
+    await page.click("#save-settings");
+    await assertToolsTab("layout");
+    requireState(await page.evaluate((selector) => {
+      const input = document.querySelector(selector);
+      const hint = document.getElementById(input.getAttribute("aria-describedby"));
+      const expected = BrowserToolboxI18n.message("popupLabelTooLongError").replace("{max}", "24");
+      return input === document.activeElement && input.value === "字".repeat(25) &&
+        input.getAttribute("aria-invalid") === "true" && hint?.getClientRects().length &&
+        hint.textContent === expected && document.querySelector("#settings-error").textContent === expected &&
+        !document.querySelector('[data-builder-action="undo"]').disabled;
+    }, label) && await unchanged() && !await clean(), "25 码点应阻止旧值提交并把焦点带回布局的错误字段");
+  };
+  await rejectLongLabel();
+  await replaceLabel("格式化");
+  requireState(await page.$eval(label, (node) => !node.hasAttribute("aria-invalid") &&
+    !node.hasAttribute("aria-describedby")), "纠正后应清除字段错误");
+  await page.click('[data-preset="geekCompact"]');
+  await aligned(10, 4);
+  await replaceLabel("已保存名称");
+  await save();
+  requireState(await page.$eval(undo, (button) => button.disabled) &&
+    await value("#key-mappings") === "map q scrollUp", "保存应清空撤销栈并保留其他分区的编辑");
+  await selected("tool:json.format", "已保存名称");
+  await reload();
+  await assertToolsTab("layout");
+  await page.waitForSelector('#popup-layout-builder[data-layout-tier="wide"]');
+  await page.click('[data-builder-mode="table"]');
+  requireState(await value(label) === "已保存名称" && await page.$eval(undo, (button) => button.disabled),
+    "保存重开应保留新名称且无旧撤销记录");
+  await capture();
+  await rejectLongLabel();
+  await page.click('[data-editor-row="tool:json.format"] .bt-builder-row-actions .is-danger');
+  requireState(await page.evaluate(() =>
+    !document.querySelector('[data-editor-row="tool:json.format"], [data-block-id="tool:json.format"]') &&
+    !!document.querySelector('[data-library-id="tool:json.format"]')
+  ), "移除非法项后应回到积木库");
+  await save();
+  await reload();
+  await assertToolsTab("layout");
+  requireState(await page.evaluate(async () => {
+    const { tools } = (await BrowserToolboxConfigurationClientInstance.read()).toolboxSource.value;
+    const id = "tool:json.format";
+    return tools.popup.preset === "geekCompact" && tools.popup.main.length === 9 &&
+      !tools.popup.main.includes(id) && !tools.popup.drawer?.includes(id) && !tools.popup.overrides?.[id] &&
+      !tools.pinnedIds.includes("json.format") && !document.querySelector('[data-block-id="tool:json.format"]') &&
+      !!document.querySelector('[data-library-id="tool:json.format"]') &&
+      document.querySelector('[data-builder-action="undo"]').disabled;
+  }), "删除非法名称所属积木后应能保存，重开后布局、固定项、预览及撤销栈均不得残留");
+
+  for (const width of [540, 390]) {
+    await page.setViewport({ width, height: 800 });
+    await page.waitForSelector('#popup-layout-builder[data-layout-tier="narrow"] .bt-builder-root.is-tier-narrow');
+    if (width === 540) await resizeSidebar(540, false);
+    requireState(await page.evaluate(() =>
+      document.documentElement.scrollWidth <= innerWidth &&
+      document.querySelector(".bt-builder-workspace").firstElementChild.classList.contains("bt-builder-preview-pane") &&
+      !!document.querySelector("[data-editor-row].is-selected .bt-builder-inspector.is-inline")?.getClientRects().length
+    ), `${width}px 窄窗应预览在前、属性就近展开且无整页横向滚动`);
+  }
+  // 前面的搜索场景结束时已手动收起侧栏。窄窗往返不能改写桌面偏好，1280px 下净宽仍超过 1100px。
+  requireState(await preference() === "false", "窄窗往返不得改写桌面收起偏好");
+  await resizeSidebar(1280, false);
+  await page.waitForSelector('#popup-layout-builder[data-layout-tier="wide"] .bt-builder-root.is-tier-wide',
+    { visible: true });
+  // 最后一次重绘可能替换整棵树，操作前在同一轮求值内重新定位。
+  await page.evaluate(() => {
+    const button = document.querySelector('[data-builder-action="restoreDefault"]:enabled');
+    if (!button?.getClientRects().length) throw new Error("恢复默认按钮未就绪");
+    button.click();
+  });
+  await save();
+
+  // 真实链接、重复或非法的一次性参数、设置搜索应进入正确子页，且不自动保存或加载模板。
+  for (const [query, tab] of [
+    ["?toolsTab=tools", "tools"], ["?toolsTab=templates", "templates"],
+    ["?toolsTab=templates&toolsTab=tools", "layout"], ["?toolsTab=missing", "layout"],
+  ]) {
+    await open(query + "#toolsOverview");
+    await assertToolsTab(tab);
+    requireState(await clean(), "消费一次性工具子页参数不能制造草稿");
+  }
+  await capture();
+  for (const [key, tab, selector] of [
+    ["toolDirectorySearch", "tools", "#browser-tool-directory-search"],
+    ["markdownTemplateManage", "templates", "#markdown-template-manage"],
+    ["popupModeTable", "layout", '[data-builder-mode="table"]'],
+  ]) {
+    await page.focus(search);
+    const query = await page.evaluate((key) => BrowserToolboxI18n.message(key), key);
+    await page.keyboard.sendCharacter(query);
+    await press("Enter");
+    await assertToolsTab(tab);
+    requireState(await page.evaluate((selector) =>
+      document.activeElement.matches(selector) && !!document.activeElement.getClientRects().length &&
+      !document.querySelector("#markdown-template-settings .markdown-template-view"), selector),
+      `设置搜索 ${key} 应定位到可见控件且不自动打开模板编辑器`);
+    await page.focus(search);
+    await press("Escape");
+    requireState(await value(search) === "", "Esc 应清空设置搜索");
+  }
+  requireState(await clean() && await unchanged(), "搜索与子页切换只应改变视图");
   requireState(errors.length === 0, "设置页出现运行错误");
   console.log("设置交互正文已完成，等待回收确认");
 } finally {

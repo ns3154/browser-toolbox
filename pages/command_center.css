@@ -145,3 +145,19 @@ button:focus-visible {
     grid-column: 1;
   }
 }
+
+#command-center-related {
+  flex: none;
+  padding: 6px 12px;
+  border: 0;
+  border-top: 1px solid var(--bt-border);
+  background: var(--bt-surface);
+  color: var(--bt-accent-strong);
+  font: inherit;
+  cursor: pointer;
+}
+@media (min-width: 480px) {
+  #command-center-results li.bt-sql-tool { grid-template-columns: minmax(0, 1fr) minmax(0, 30%); }
+  #command-center-results .bt-sql-tool .source { grid-area: 1 / 2 / 3 / 3; align-self: center; justify-self: end; color: var(--bt-accent-strong); }
+  #command-center-results .bt-sql-tool :is(.title,.bottom-half) { grid-column: 1; }
+}

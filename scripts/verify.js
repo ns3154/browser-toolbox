@@ -1,4 +1,5 @@
 // 所有阶段均实际执行并记录状态；局部检查中的跳过项目不会写成通过。
+import { groups as studioGroups } from "./studio_tests/shared/plan.js";
 import { changedE2e } from "./ci_scope.js";
 import { requiredChecks, verifyScope } from "./ci_preflight.js";
 import * as path from "@std/path";
@@ -817,6 +818,7 @@ try {
   }
   const businessChecks = [
     ["快捷工具 E2E", "scripts/e2e_quick_tools.js"],
+    ["工作台与跨工具联动 E2E", "scripts/e2e_studio.js"],
     ["本地二维码和 JSON 树 E2E", "scripts/e2e_local_tools.js"],
     ["标签管理与智能链接复制 E2E", "scripts/e2e_tab_management.js"],
     ["标签整理、关闭保护和工作区 E2E", "scripts/e2e_tab_organization.js"],
@@ -860,8 +862,14 @@ try {
         reason: skipE2e ? "用户指定 --skip-e2e" : "浏览器或产物准备失败",
       });
     } else {
-      await stage(name, () =>
-        run(["run", "-A", script], {
+      await stage(name, () => {
+        // 完整与按需验证一旦命中工作台，都执行同一份完整分组清单。
+        const args = ["run", "-A", script];
+        if (script === "scripts/e2e_studio.js") {
+          currentStageMeta.studioGroups = studioGroups;
+          args.push("--groups", studioGroups.join(","));
+        }
+        return run(args, {
           BROWSER_TOOLBOX_E2E_EXTENSION_PATH: defaultExtension,
           BROWSER_TOOLBOX_E2E_HEADLESS: "true",
           // 统一验证不写入手工指定的专项截图目录。
@@ -871,7 +879,8 @@ try {
           BROWSER_TOOLBOX_E2E_EXTENSION_ID: "",
           BROWSER_TOOLBOX_CONFIGURATION_REPORT: reportPathWithSuffix("-configuration"),
           BROWSER_TOOLBOX_COMMAND_RUNTIME_REPORT: reportPathWithSuffix("-command-runtime"),
-        }));
+        });
+      });
     }
   }
   if (selected) {

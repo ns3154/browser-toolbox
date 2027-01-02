@@ -60,6 +60,9 @@ async function applyCatalogBlock(file, block, check) {
   if (!check && result !== source) await Deno.writeTextFile(file, result);
 }
 
+// 这三条共用状态由 pageMessages 随提取面板下发，不进入常驻内容脚本。
+const transferKeys = new Set(["pageActionSending", "pageActionStarted", "pageActionSendFailed"]);
+
 async function assertContentKeysCovered(directoryUrl, fullCatalog) {
   for await (const entry of Deno.readDir(directoryUrl)) {
     const childUrl = new URL(entry.name + (entry.isDirectory ? "/" : ""), directoryUrl);
@@ -74,8 +77,10 @@ async function assertContentKeysCovered(directoryUrl, fullCatalog) {
           "page_images.js": "pageImages",
           "page_highlight.js": "pageHighlight",
         }[entry.name];
-        if (pagePrefix && childUrl.pathname.endsWith("/content_scripts/browser_toolbox/" + entry.name) &&
-          match[1].startsWith(pagePrefix) && Object.hasOwn(fullCatalog, match[1])) continue;
+        const transfer = (pagePrefix === "pageTables" || pagePrefix === "pageImages") &&
+          transferKeys.has(match[1]);
+        if (pagePrefix && childUrl.href === new URL("content_scripts/browser_toolbox/" + entry.name, projectRoot).href &&
+          (match[1].startsWith(pagePrefix) || transfer) && Object.hasOwn(fullCatalog, match[1])) continue;
         if (!isContentKey(match[1])) {
           throw new Error(`内容脚本引用了未收录进 content_i18n.js 的文案键：${match[1]} (${childUrl.pathname})`);
         }

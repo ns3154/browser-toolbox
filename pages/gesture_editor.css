@@ -338,7 +338,8 @@ dialog::backdrop {
   flex-wrap: wrap;
   margin-top: 16px;
 }
-button {
+/* 预览里的原生控件由弹窗和设置页共用的样式表负责。 */
+button:where(:not(.bt-popup-surface *)) {
   min-height: 36px;
   padding: 7px 13px;
   border: 1px solid var(--toolbox-border-strong);
@@ -349,11 +350,11 @@ button {
   cursor: pointer;
   transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
 }
-button:hover:not(:disabled) {
+button:where(:not(.bt-popup-surface *)):hover:not(:disabled) {
   border-color: var(--toolbox-accent);
   color: var(--toolbox-accent-strong);
 }
-button:disabled {
+button:where(:not(.bt-popup-surface *)):disabled {
   cursor: not-allowed;
   opacity: 0.48;
 }
@@ -1258,10 +1259,10 @@ body.browser-toolbox-settings-page {
 }
 
 .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded {
-  grid-template-columns: 216px minmax(0, 1fr);
+  grid-template-columns: 192px minmax(0, 1fr);
 }
 
-/* 左侧可展开导航栏：窄窗使用 68px 图标轨，桌面展开至 216px */
+/* 左侧可展开导航栏：窄窗使用 68px 图标轨，桌面展开至 192px（V6 规范） */
 .browser-toolbox-settings-page .browser-toolbox-sidebar {
   position: sticky;
   top: 0;
@@ -1486,10 +1487,10 @@ body.browser-toolbox-settings-page {
   box-shadow: 0 6px 18px rgb(24 32 50 / 18%);
 }
 
-/* 左侧展开态：显示完整应用名、分组名与导航项文字 */
+/* 左侧展开态：显示完整应用名、分组名与导航项文字（V6：分组 11px 无硬线、菜单 12.5px、单行 27px、图标 14px 描边 1.5px） */
 .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-sidebar {
   align-items: stretch;
-  padding: 14px 12px 16px;
+  padding: 12px 10px 14px;
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -1497,8 +1498,18 @@ body.browser-toolbox-settings-page {
 .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-sidebar-header {
   flex-direction: row;
   justify-content: space-between;
-  gap: 8px;
-  padding: 2px 2px 12px;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 2px 2px 10px;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-nav {
+  gap: 10px;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-nav-group {
+  padding-top: 0;
+  border-top: 0;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-brand {
@@ -1546,14 +1557,15 @@ body.browser-toolbox-settings-page {
 
 .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-nav-category {
   width: 100%;
-  min-height: 30px;
+  min-height: 22px;
   height: auto;
   margin: 0 0 2px;
-  padding: 5px 8px;
+  padding: 2px 8px;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 600;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 560;
+  color: var(--toolbox-muted);
   text-align: left;
 }
 
@@ -1565,19 +1577,30 @@ body.browser-toolbox-settings-page {
 
 .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-nav-items {
   justify-items: stretch;
-  gap: 3px;
+  gap: 1px;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-nav-item {
   width: 100%;
-  min-height: 34px;
+  min-height: 27px;
   height: auto;
-  padding: 6px 10px;
+  padding: 4px 8px;
   border-radius: var(--bt-radius-sm, 6px);
   justify-content: flex-start;
-  gap: 9px;
-  font-size: 15px;
+  gap: 7px;
+  font-size: 12.5px;
+  line-height: 1.35;
   text-align: left;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-nav-item .browser-toolbox-nav-icon {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+}
+
+.browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-nav-item .browser-toolbox-nav-icon path {
+  stroke-width: 1.5;
 }
 
 .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-nav-item > span[data-i18n],
@@ -1716,7 +1739,7 @@ body.browser-toolbox-settings-page {
   position: static;
   z-index: auto;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 10px;
   margin: 0 0 0 auto;
@@ -1736,15 +1759,25 @@ body.browser-toolbox-settings-page {
 
 .browser-toolbox-settings-page .browser-toolbox-save-hint {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 5px;
-  flex: 1 1 18em;
+  flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
   color: var(--bt-muted);
-  font-size: var(--bt-text-sm, 13px);
+  font-size: 12px;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .browser-toolbox-settings-page .browser-toolbox-save-bar,
+  .browser-toolbox-settings-page .browser-toolbox-save-bar:has(#save-settings:not(:disabled)) {
+    flex-wrap: wrap;
+  }
+  .browser-toolbox-settings-page .browser-toolbox-save-hint {
+    white-space: normal;
+  }
 }
 
 @media (max-width: 760px) {
@@ -1786,6 +1819,29 @@ body.browser-toolbox-settings-page {
 
 .browser-toolbox-settings-page .browser-toolbox-save-bar #save-status:empty {
   display: none;
+}
+
+/* 桌面布局编辑时保留按钮的位置，是否可用仍由全局草稿决定。 */
+@media (min-width: 1100px) {
+  .browser-toolbox-main:has(> [data-panel="toolsOverview"]:not([hidden]) > #tools-tabpanel-layout:not([hidden]))
+    .browser-toolbox-save-bar[data-dirty="false"] .browser-toolbox-actions > button:disabled {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 15px;
+    border: 1px solid var(--bt-border);
+    border-radius: 6px;
+    background: var(--bt-surface);
+    color: var(--bt-muted);
+    opacity: 1;
+  }
+
+  .browser-toolbox-main:has(> [data-panel="toolsOverview"]:not([hidden]) > #tools-tabpanel-layout:not([hidden]))
+    .browser-toolbox-save-bar[data-dirty="false"] #save-status {
+    order: -1;
+    margin-inline-end: 6px;
+    color: var(--bt-muted);
+  }
 }
 
 .browser-toolbox-settings-page #settings-error {
@@ -2282,7 +2338,7 @@ body.browser-toolbox-settings-page {
 }
 
 /* 全部分区统一字体层级、瓷白卡片、切换开关、表单输入与功能排版 */
-.browser-toolbox-settings-page .browser-toolbox-panel:not(.browser-toolbox-mouse-panel) {
+.browser-toolbox-settings-page .browser-toolbox-panel:not(.browser-toolbox-mouse-panel, [data-panel="toolsOverview"]) {
   max-width: 1080px;
 }
 
@@ -2311,8 +2367,8 @@ body.browser-toolbox-settings-page {
   color: var(--toolbox-text);
 }
 
-.browser-toolbox-settings-page .browser-toolbox-panel p,
-.browser-toolbox-settings-page .browser-toolbox-panel li {
+.browser-toolbox-settings-page .browser-toolbox-panel p:where(:not(.bt-builder-host *)),
+.browser-toolbox-settings-page .browser-toolbox-panel li:where(:not(.bt-builder-host *)) {
   font-size: 13.5px;
   line-height: 1.6;
 }
@@ -2328,8 +2384,8 @@ body.browser-toolbox-settings-page {
   display: none;
 }
 
-.browser-toolbox-settings-page button,
-.browser-toolbox-settings-page input,
+.browser-toolbox-settings-page button:where(:not(.bt-popup-surface *)),
+.browser-toolbox-settings-page input:where(:not(.bt-popup-surface *)),
 .browser-toolbox-settings-page select {
   font-family: var(--toolbox-font-sans);
   font-size: 13.5px;
@@ -2996,85 +3052,13 @@ body.browser-toolbox-settings-page {
 }
 
 @media (max-width: 760px) {
-  .browser-toolbox-settings-page .browser-toolbox-layout,
-  .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded {
-    display: block;
-  }
-
-  .browser-toolbox-settings-page .browser-toolbox-sidebar,
-  .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-sidebar {
-    position: static;
-    align-items: stretch;
-    width: 100%;
-    height: auto;
-    min-height: 0;
-    padding: 14px 16px;
-    border-right: 0;
-    border-bottom: 1px solid var(--toolbox-border);
-  }
-
-  .browser-toolbox-settings-page .browser-toolbox-sidebar-header,
-  .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-sidebar-header {
-    align-items: flex-start;
-    margin-bottom: 10px;
-    padding-bottom: 0;
-    border-bottom: 0;
-  }
-
-  .browser-toolbox-settings-page .browser-toolbox-sidebar-toggle {
-    display: none;
-  }
-
-  .browser-toolbox-settings-page .browser-toolbox-brand,
-  .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-brand {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
-    margin-bottom: 0;
-  }
-
-  .browser-toolbox-settings-page .browser-toolbox-sidebar h1,
-  .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-sidebar h1 {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    font-size: 16px;
-    font-weight: 700;
-  }
-
-  .browser-toolbox-settings-page .browser-toolbox-nav-category,
-  .browser-toolbox-settings-page .browser-toolbox-nav-item {
-    justify-content: flex-start;
-    width: 100%;
-    height: auto;
-    padding: 7px 10px;
-    gap: 10px;
-  }
-
-  .browser-toolbox-settings-page .browser-toolbox-nav-items {
-    justify-items: stretch;
-  }
-
-  .browser-toolbox-settings-page .browser-toolbox-nav-item > span[data-i18n],
-  .browser-toolbox-settings-page .browser-toolbox-nav-category > span[data-i18n] {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    pointer-events: auto;
-  }
-
   .browser-toolbox-settings-page .browser-toolbox-workspace-bar {
     position: static;
     padding: 12px 16px;
   }
 
   .browser-toolbox-settings-page .browser-toolbox-panel {
-    padding: 16px;
+    padding: 14px 16px;
   }
 
   .browser-toolbox-settings-page .browser-toolbox-param-ribbon,
@@ -3118,6 +3102,96 @@ body.browser-toolbox-settings-page {
   .browser-toolbox-settings-page .browser-toolbox-startup-options {
     width: 100%;
     flex-basis: auto;
+  }
+}
+
+/* <= 460px（如 390px 极窄手机/侧栏窗）改为顶部紧凑导航，避免挤压编辑区和横滚。 */
+@media (max-width: 460px) {
+  .browser-toolbox-settings-page .browser-toolbox-layout,
+  .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded {
+    display: block;
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-sidebar,
+  .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-sidebar {
+    position: static;
+    align-items: stretch;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 12px 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--toolbox-border);
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-sidebar-header,
+  .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-sidebar-header {
+    align-items: flex-start;
+    margin-bottom: 8px;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-sidebar-toggle {
+    display: none;
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-brand,
+  .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-brand {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    margin-bottom: 0;
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-sidebar h1,
+  .browser-toolbox-settings-page .browser-toolbox-layout.is-sidebar-expanded .browser-toolbox-sidebar h1 {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-nav-category,
+  .browser-toolbox-settings-page .browser-toolbox-nav-item {
+    justify-content: flex-start;
+    width: 100%;
+    height: auto;
+    padding: 6px 8px;
+    gap: 8px;
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-nav-items {
+    justify-items: stretch;
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-nav-item > span[data-i18n],
+  .browser-toolbox-settings-page .browser-toolbox-nav-category > span[data-i18n] {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    pointer-events: auto;
+  }
+}
+
+/* 窄窗默认保留图标栏，搜索或手动展开时沿用 192px 的文字栏。 */
+@media (min-width: 461px) and (max-width: 760px) {
+  .browser-toolbox-settings-page .browser-toolbox-layout:not(.is-sidebar-expanded) .browser-toolbox-sidebar {
+    padding: 12px 6px 14px;
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-layout:not(.is-sidebar-expanded) .browser-toolbox-brand {
+    display: none;
+  }
+
+  .browser-toolbox-settings-page .browser-toolbox-layout:not(.is-sidebar-expanded) :is(.browser-toolbox-panel[data-panel="toolsOverview"], .browser-toolbox-workspace-bar) {
+    padding-inline: clamp(16px, 12vw - 35px, 30px);
   }
 }
 

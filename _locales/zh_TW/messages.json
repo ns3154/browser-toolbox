@@ -9120,6 +9120,15 @@
   "pageImagesPickerDownloadPng": {
     "message": "下載單張 PNG"
   },
+  "pageImagesPickerDownloadOriginal": {
+    "message": "下載原圖"
+  },
+  "pageImagesRemoteFetch": {
+    "message": "跨來源原圖（點擊擷取）"
+  },
+  "pageImagesRemoteHighRes": {
+    "message": "可擷取高畫質原圖"
+  },
   "pageImagesPickerPngRequested": {
     "message": "已要求下載單張 PNG。"
   },
@@ -9144,5 +9153,5774 @@
   "onboardingDragMac": {
     "message": "按 ? 查看鍵盤說明。拖曳時按住 Option (⌥)，可暫時保留瀏覽器的原生拖曳。",
     "description": "平台修饰键显示"
+  },
+  "popupShortCodec": {
+    "message": "編解碼"
+  },
+  "popupShortTime": {
+    "message": "時間戳"
+  },
+  "popupShortDiff": {
+    "message": "Diff"
+  },
+  "popupShortConfig": {
+    "message": "YAML"
+  },
+  "popupShortId": {
+    "message": "UUID"
+  },
+  "popupShortQr": {
+    "message": "QR"
+  },
+  "popupShortTabs": {
+    "message": "分頁"
+  },
+  "popupShortFullText": {
+    "message": "全文搜尋"
+  },
+  "popupPresetDeveloper": {
+    "message": "開發者預設"
+  },
+  "popupPresetGeekCompact": {
+    "message": "極客短名三欄"
+  },
+  "popupPresetMinimal": {
+    "message": "極簡鍵盤"
+  },
+  "popupPresetClipper": {
+    "message": "文件剪藏"
+  },
+  "popupPresetRecommended": {
+    "message": "推薦"
+  },
+  "popupBlockHelp": {
+    "message": "快速鍵說明"
+  },
+  "popupBlockHelpDesc": {
+    "message": "顯示鍵盤快速鍵參考面板。"
+  },
+  "popupBlockTabsDesc": {
+    "message": "檢視、搜尋並批次整理目前視窗分頁。"
+  },
+  "popupBlockFullTextDesc": {
+    "message": "跨授權分頁搜尋內文。"
+  },
+  "popupBlockCommandCenterDesc": {
+    "message": "快速檢索並執行擴充功能命令與工具。"
+  },
+  "popupBlockPageTablesDesc": {
+    "message": "擷取目前網頁中的表格資料。"
+  },
+  "popupBlockPageImagesDesc": {
+    "message": "擷取目前網頁中的圖片。"
+  },
+  "popupBlockPageHighlightDesc": {
+    "message": "在目前網頁醒目提示關鍵字。"
+  },
+  "popupBlockModules": {
+    "message": "模組暫時開關"
+  },
+  "popupBlockModulesDesc": {
+    "message": "僅本次工作階段暫時調整四個輸入模組。"
+  },
+  "popupBlockLinkCopy": {
+    "message": "連結複製與預覽"
+  },
+  "popupBlockLinkCopyDesc": {
+    "message": "依指定格式複製或預覽目前頁面連結。"
+  },
+  "popupModulesTitle": {
+    "message": "暫時調整"
+  },
+  "popupModuleKeyboard": {
+    "message": "鍵盤導覽"
+  },
+  "popupLinkResetShort": {
+    "message": "重設偏好"
+  },
+  "popupLinkCopyShort": {
+    "message": "複製"
+  },
+  "popupSiteShortLabel": {
+    "message": "本站"
+  },
+  "popupSiteEnableAria": {
+    "message": "本站啟用"
+  },
+  "popupSiteToggleHint": {
+    "message": "儲存後持續生效，單獨規則優先。"
+  },
+  "popupManageRules": {
+    "message": "管理規則"
+  },
+  "popupManageSiteRules": {
+    "message": "管理網站規則"
+  },
+  "popupCustomizeLayout": {
+    "message": "自訂版面"
+  },
+  "popupRestrictedHostLabel": {
+    "message": "瀏覽器內部頁面"
+  },
+  "popupPageRestricted": {
+    "message": "此頁面不允許存取"
+  },
+  "popupAllSitesPaused": {
+    "message": "所有網站已暫停"
+  },
+  "popupGlobalDisabledBanner": {
+    "message": "全域已停用，請在設定中啟用"
+  },
+  "popupConfirmRestoreRequired": {
+    "message": "請到網站規則確認還原"
+  },
+  "popupSeparateRulesExist": {
+    "message": "存在單獨規則"
+  },
+  "popupViewDetails": {
+    "message": "檢視詳情"
+  },
+  "popupRulesMatchedCurrent": {
+    "message": "本頁命中規則："
+  },
+  "popupRulesOtherSameOrigin": {
+    "message": "同源其他規則："
+  },
+  "popupSiteDisabledBanner": {
+    "message": "本站已停用"
+  },
+  "popupPartialSessionBanner": {
+    "message": "部分模組已暫時調整"
+  },
+  "popupViewAdjustments": {
+    "message": "檢視調整"
+  },
+  "popupRestoreSessionHint": {
+    "message": "還原將清除本次工作階段的全部暫時調整"
+  },
+  "popupMoreCount": {
+    "message": "更多 ({count})"
+  },
+  "popupAddCommonActions": {
+    "message": "新增常用操作"
+  },
+  "popupSettingsShort": {
+    "message": "設定"
+  },
+  "popupToolsDisabledReason": {
+    "message": "工具已關閉"
+  },
+  "popupSyncQuotaFailed": {
+    "message": "同步空間不足，操作未儲存"
+  },
+  "popupSiteConflictReload": {
+    "message": "規則已在其他位置變更，請重試"
+  },
+  "popupSiteSaveFailed": {
+    "message": "儲存失敗，已恢復上次狀態"
+  },
+  "popupLivePreview": {
+    "message": "即時預覽"
+  },
+  "popupSubtabLayout": {
+    "message": "彈窗版面"
+  },
+  "popupSubtabTools": {
+    "message": "工具與右鍵選單"
+  },
+  "popupSubtabTemplates": {
+    "message": "Markdown 範本"
+  },
+  "popupEditorViewMode": {
+    "message": "編輯檢視模式"
+  },
+  "popupModeSimple": {
+    "message": "簡潔清單"
+  },
+  "popupModeTable": {
+    "message": "完整表格"
+  },
+  "popupToolSwitchesTitle": {
+    "message": "工具開關"
+  },
+  "popupSelectedCount": {
+    "message": "已選 {count} 項"
+  },
+  "popupSizeS": {
+    "message": "小"
+  },
+  "popupSizeM": {
+    "message": "中"
+  },
+  "popupSizeL": {
+    "message": "大"
+  },
+  "popupAlignLeft": {
+    "message": "靠左對齊"
+  },
+  "popupAlignCenter": {
+    "message": "置中對齊"
+  },
+  "popupAlignRight": {
+    "message": "靠右對齊"
+  },
+  "popupUndo": {
+    "message": "復原"
+  },
+  "popupUndoDone": {
+    "message": "已復原上一步版面修改"
+  },
+  "popupRestoreSaved": {
+    "message": "還原上次儲存"
+  },
+  "popupRestoredSaved": {
+    "message": "已還原上次儲存的版面"
+  },
+  "popupRestoreDefault": {
+    "message": "還原預設"
+  },
+  "popupRestoredDefault": {
+    "message": "已切換為預設版面草稿，可復原"
+  },
+  "popupZoneMain": {
+    "message": "主畫面"
+  },
+  "popupZoneDrawer": {
+    "message": "抽屜"
+  },
+  "popupZoneLabel": {
+    "message": "位置"
+  },
+  "popupRowCount": {
+    "message": "共 {count} 列"
+  },
+  "popupUnifyAlign": {
+    "message": "統一對齊"
+  },
+  "popupDisplayNameLabel": {
+    "message": "彈窗顯示名"
+  },
+  "popupUseOriginalName": {
+    "message": "使用原名"
+  },
+  "popupPreferredSize": {
+    "message": "首選寬度"
+  },
+  "popupActualColsPreferred": {
+    "message": "實際 {actual}/6 格，依首選寬度顯示"
+  },
+  "popupActualColsExpanded": {
+    "message": "實際 {actual}/6 格，列尾自動補齊"
+  },
+  "popupTextAlign": {
+    "message": "文字對齊"
+  },
+  "popupCompositeFixedHint": {
+    "message": "複合區塊固定整列顯示，僅可調整所在分區與順序。"
+  },
+  "popupFixedStyle": {
+    "message": "固定樣式"
+  },
+  "popupFullRowFixed": {
+    "message": "大 · 整列"
+  },
+  "popupFixed": {
+    "message": "固定"
+  },
+  "popupColName": {
+    "message": "名稱"
+  },
+  "popupColAlign": {
+    "message": "對齊"
+  },
+  "popupColSortRemove": {
+    "message": "排序與移除"
+  },
+  "popupRemoveBlock": {
+    "message": "移除"
+  },
+  "popupLibraryTitle": {
+    "message": "未裝配"
+  },
+  "popupLibraryAddHint": {
+    "message": "點加號放到主畫面，下拉可放到抽屜"
+  },
+  "popupLibraryEmpty": {
+    "message": "全部積木已裝配"
+  },
+  "popupLibraryTools": {
+    "message": "工具"
+  },
+  "popupLibraryOthers": {
+    "message": "工作區與複合區塊"
+  },
+  "popupAddToMain": {
+    "message": "放到主畫面"
+  },
+  "popupAddToDrawer": {
+    "message": "放到抽屜"
+  },
+  "popupMainEmptyHint": {
+    "message": "主畫面為空。請從下方「未裝配」新增常用操作。"
+  },
+  "popupDrawerEmpty": {
+    "message": "暫無抽屜項"
+  },
+  "popupExpandEdit": {
+    "message": "展開編輯"
+  },
+  "popupCollapseDrawer": {
+    "message": "收合抽屜"
+  },
+  "popupExpandDrawer": {
+    "message": "展開抽屜"
+  },
+  "popupBuilderFootnote": {
+    "message": "首選寬度決定排布，列尾不足 6 格時自動補齊。"
+  },
+  "popupPreviewCollapsed": {
+    "message": "已收合"
+  },
+  "popupPreviewClickHint": {
+    "message": "點選積木可定位到左側，不會執行操作"
+  },
+  "popupPreviewLocated": {
+    "message": "焦點已定位至{zone}第 {index} 項"
+  },
+  "popupCustomBadge": {
+    "message": "自訂"
+  },
+  "popupCustomLayoutLabel": {
+    "message": "自訂版面"
+  },
+  "popupChoosePreset": {
+    "message": "選擇預設"
+  },
+  "popupBasedOnModified": {
+    "message": "基於{preset}，已修改 {count} 項"
+  },
+  "popupSaveToTakeEffect": {
+    "message": "儲存設定後，下次開啟彈窗生效"
+  },
+  "popupPendingSaveTitle": {
+    "message": "即將儲存"
+  },
+  "popupOnlyLayoutChanged": {
+    "message": "僅彈窗版面有變動"
+  },
+  "popupSyncUsageLabel": {
+    "message": "同步佔用"
+  },
+  "popupSyncQuotaRemaining": {
+    "message": "同步空間剩餘 {remaining} 位元組"
+  },
+  "popupSyncQuotaOver": {
+    "message": "同步空間超出 {over} 位元組"
+  },
+  "popupSyncQuotaHint": {
+    "message": "目前可儲存。繼續新增長名稱或網站規則可能超出單項限制。"
+  },
+  "popupSyncQuotaExceededTitle": {
+    "message": "同步空間不足"
+  },
+  "popupCheckDisplayNames": {
+    "message": "檢查顯示名"
+  },
+  "popupOpenSyncSettings": {
+    "message": "同步設定"
+  },
+  "popupLabelControlCharsError": {
+    "message": "名稱不能包含控制字元"
+  },
+  "popupLabelComposingError": {
+    "message": "請先完成輸入法選字，再儲存。"
+  },
+  "popupLabelTooLongError": {
+    "message": "名稱最多 {max} 個字元"
+  },
+  "popupMismatchTitle": {
+    "message": "版面與原固定工具不同"
+  },
+  "popupMismatchDesc": {
+    "message": "保留原值。選擇要採用的版面，確認後再儲存。"
+  },
+  "popupAdoptCurrentLayout": {
+    "message": "採用目前版面"
+  },
+  "popupRebuildFromPinned": {
+    "message": "從固定工具重建"
+  },
+  "popupCorruptTitle": {
+    "message": "無法識別此版面"
+  },
+  "popupCorruptDesc": {
+    "message": "已暫停版面編輯。原設定仍在，可檢視問題欄位或進入還原。"
+  },
+  "popupViewErrorFields": {
+    "message": "檢視問題欄位"
+  },
+  "popupOpenRecovery": {
+    "message": "設定還原"
+  },
+  "popupConflictTitle": {
+    "message": "設定已在其他位置變更"
+  },
+  "popupConflictDesc": {
+    "message": "本次未儲存。重新載入前，可先檢視目前草稿的變動。"
+  },
+  "popupViewChanges": {
+    "message": "檢視變動"
+  },
+  "popupReloadSettings": {
+    "message": "重新載入"
+  },
+  "popupReviewMatchedSourceHint": {
+    "message": "已依來源頁在記憶體中重新比對規則（唯讀，未建立草稿）。"
+  },
+  "popupReviewOriginOnlyHint": {
+    "message": "無法確認來源頁面，僅顯示適用於整個網站的規則。"
+  },
+  "popupReviewMatchedBadge": {
+    "message": "來源頁目前命中"
+  },
+  "popupReviewSameOriginBadge": {
+    "message": "同源其他"
+  },
+  "popupDrawerCollapseShort": {
+    "message": "收合"
+  },
+  "toolMarkdownEdit": {
+    "message": "Markdown 編輯器"
+  },
+  "toolMarkdownEditDescription": {
+    "message": "從空白文件起稿，即時預覽並下載 .md 檔"
+  },
+  "toolMarkdownEditKeywords": {
+    "message": "Markdown MD 寫作 筆記 編輯 預覽 文件 清單"
+  },
+  "toolCodeFormat": {
+    "message": "程式碼美化"
+  },
+  "toolCodeFormatDescription": {
+    "message": "美化 JavaScript、CSS、Java、XML 和 SQL"
+  },
+  "toolCodeFormatKeywords": {
+    "message": "格式化 程式碼 美化 縮排 排版 JavaScript JS CSS Java XML MySQL SQL"
+  },
+  "studio01Untitled": {
+    "message": "未命名文件.md"
+  },
+  "studio01Name": {
+    "message": "文件名稱"
+  },
+  "studio01Dirty": {
+    "message": "尚未儲存"
+  },
+  "studio01Source": {
+    "message": "僅原始碼"
+  },
+  "studio01Preview": {
+    "message": "僅預覽"
+  },
+  "studio01Split": {
+    "message": "雙欄"
+  },
+  "studio01Mode": {
+    "message": "顯示模式"
+  },
+  "studio01Sync": {
+    "message": "同步捲動"
+  },
+  "studio01Hint": {
+    "message": "開始撰寫 Markdown、貼上內容或拖入本機 .md 檔案…"
+  },
+  "studio01Live": {
+    "message": "即時預覽區"
+  },
+  "studio01Import": {
+    "message": "匯入 .md"
+  },
+  "studio01ImportLocal": {
+    "message": "匯入本機 .md"
+  },
+  "studio01Paste": {
+    "message": "貼上內容"
+  },
+  "studio01PasteHint": {
+    "message": "請在原始碼區按 Ctrl+V 或 ⌘V 貼上"
+  },
+  "studio01CopySource": {
+    "message": "複製原始碼"
+  },
+  "studio01Copy": {
+    "message": "複製"
+  },
+  "studio01Copied": {
+    "message": "✓ 已複製"
+  },
+  "studio01Download": {
+    "message": "下載 .md"
+  },
+  "studio01Undo": {
+    "message": "復原"
+  },
+  "studio01Redo": {
+    "message": "重做"
+  },
+  "studio01Heading": {
+    "message": "標題"
+  },
+  "studio01Bold": {
+    "message": "粗體"
+  },
+  "studio01Italic": {
+    "message": "斜體"
+  },
+  "studio01Quote": {
+    "message": "引用"
+  },
+  "studio01List": {
+    "message": "無序清單"
+  },
+  "studio01Number": {
+    "message": "編號清單"
+  },
+  "studio01Task": {
+    "message": "工作清單"
+  },
+  "studio01Link": {
+    "message": "連結"
+  },
+  "studio01Image": {
+    "message": "圖片"
+  },
+  "studio01Table": {
+    "message": "表格"
+  },
+  "studio01Rule": {
+    "message": "分隔線"
+  },
+  "studio01Code": {
+    "message": "程式碼區塊"
+  },
+  "studio01Clear": {
+    "message": "清空"
+  },
+  "studio01Position": {
+    "message": "行 {line}，欄 {column}"
+  },
+  "studio01Totals": {
+    "message": "{lines} 行 · {chars} 字元（含空格與換行）"
+  },
+  "studio01Pending": {
+    "message": "預覽待更新"
+  },
+  "studio01Updated": {
+    "message": "預覽已更新"
+  },
+  "studio01Plain": {
+    "message": "程式碼過長，已顯示純文字"
+  },
+  "studio01PreviewLimit": {
+    "message": "預覽超過限制，已切到僅原始碼。可繼續編輯與下載"
+  },
+  "studio01Inserted": {
+    "message": "已插入第 {first}–{last} 行（來自 {origin} · {count} 字元）"
+  },
+  "studio01Moved": {
+    "message": "原第 {old} 行移至第 {next} 行。"
+  },
+  "studio01UndoInsert": {
+    "message": "復原此次插入"
+  },
+  "studio01Limit": {
+    "message": "超過文件或操作限制，請分段處理。已保留原稿"
+  },
+  "studio01Started": {
+    "message": "已開始下載，請核對本機檔案"
+  },
+  "studio01Failed": {
+    "message": "下載失敗，請重試或複製原始碼"
+  },
+  "studio01Invalid": {
+    "message": "請選一個有效的 UTF-8 .md 檔案"
+  },
+  "studio01ReplaceTitle": {
+    "message": "匯入「{incoming}」將取代目前文件"
+  },
+  "studio01ReplaceConfirm": {
+    "message": "確認取代"
+  },
+  "studio01ClearTitle": {
+    "message": "清空這 {lines} 行內容？"
+  },
+  "studio01ClearConfirm": {
+    "message": "確認清空"
+  },
+  "studio01LeaveTitle": {
+    "message": "離開編輯器並返回工具目錄？"
+  },
+  "studio01LeaveConfirm": {
+    "message": "繼續離開"
+  },
+  "studio01Guard": {
+    "message": "目前「{title}」有 {lines} 行 · {chars} 字元。可先下載原稿，確認後再繼續。關閉分頁由瀏覽器提示。"
+  },
+  "studio01Incoming": {
+    "message": "新稿預覽（{lines} 行 · {chars} 字元） {sample}"
+  },
+  "studio01Send": {
+    "message": "在 Markdown 編輯器中開啟"
+  },
+  "studio01Reading": {
+    "message": "網頁轉 Markdown · 閱讀範圍"
+  },
+  "studio02Source": {
+    "message": "原始程式碼"
+  },
+  "studio02Compare": {
+    "message": "保留原文供對照"
+  },
+  "studio02Result": {
+    "message": "美化結果"
+  },
+  "studio02Placeholder": {
+    "message": "在此輸入或貼上程式碼"
+  },
+  "studio02Local": {
+    "message": "僅在本機處理 · 不執行程式碼"
+  },
+  "studio02Language": {
+    "message": "語言"
+  },
+  "studio02Auto": {
+    "message": "自動"
+  },
+  "studio02Indent": {
+    "message": "縮排"
+  },
+  "studio02Spaces": {
+    "message": "{n} 空格"
+  },
+  "studio02Case": {
+    "message": "關鍵字大小寫"
+  },
+  "studio02Upper": {
+    "message": "大寫"
+  },
+  "studio02Lower": {
+    "message": "小寫"
+  },
+  "studio02Keep": {
+    "message": "原樣"
+  },
+  "studio02Terminate": {
+    "message": "附加分號"
+  },
+  "studio02Automatic": {
+    "message": "自動美化"
+  },
+  "studio02Format": {
+    "message": "美化"
+  },
+  "studio02Stop": {
+    "message": "停止"
+  },
+  "studio02Wrap": {
+    "message": "自動換行"
+  },
+  "studio02Copy": {
+    "message": "複製結果"
+  },
+  "studio02CopyCount": {
+    "message": "複製結果（{n} 字元）"
+  },
+  "studio02CopyFailed": {
+    "message": "複製失敗，已選取結果，請手動複製或下載。"
+  },
+  "studio02Download": {
+    "message": "下載"
+  },
+  "studio02DownloadFailed": {
+    "message": "下載未啟動，請重試或手動複製。"
+  },
+  "studio02Replace": {
+    "message": "{name} 將變更左側原稿。可先下載保留副本。"
+  },
+  "studio02Import": {
+    "message": "匯入"
+  },
+  "studio02ReadFailed": {
+    "message": "讀取失敗，請檢查檔案大小和 UTF-8 編碼。"
+  },
+  "studio02Paste": {
+    "message": "貼上"
+  },
+  "studio02ManualPaste": {
+    "message": "請在原始程式碼區手動貼上。"
+  },
+  "studio02Undo": {
+    "message": "復原"
+  },
+  "studio02Redo": {
+    "message": "重做"
+  },
+  "studio02Clear": {
+    "message": "清空"
+  },
+  "studio02More": {
+    "message": "更多"
+  },
+  "studio02Draft": {
+    "message": "下載原稿"
+  },
+  "studio02Counts": {
+    "message": "{lines} 行 / {n} 字元"
+  },
+  "studio02Stale": {
+    "message": "上次結果已過期"
+  },
+  "studio02Again": {
+    "message": "立即重新美化"
+  },
+  "studio02Hint": {
+    "message": "可直接貼上 Java 方法，保留原有註解。"
+  },
+  "studio02OnlyCode": {
+    "message": "複製結果僅含程式碼和註解"
+  },
+  "studio02Large": {
+    "message": "大文字已切換為手動美化"
+  },
+  "studio02Pending": {
+    "message": "待重新美化"
+  },
+  "studio02Locate": {
+    "message": "定位錯誤"
+  },
+  "studio02Python": {
+    "message": "Python 請求範例"
+  },
+  "studio02PythonOnly": {
+    "message": "僅支援由 cURL 轉程式碼產生的未修改 Python 預留位置範例，請回來源重新產生。"
+  },
+  "studio02Method": {
+    "message": "區域方法"
+  },
+  "studio02Detected": {
+    "message": "辨識為 {lang}"
+  },
+  "studio02Comments": {
+    "message": "註解已保留"
+  },
+  "studio02Unsure": {
+    "message": "語言辨識不確定，暫按 {lang} 解析。可手動指定語言。"
+  },
+  "studio02Choose": {
+    "message": "使用 {lang}"
+  },
+  "studio02Done": {
+    "message": "✓ 已美化（{lang}）"
+  },
+  "studio02Confirm": {
+    "message": "原稿超過 5 MiB，繼續處理可能耗時。"
+  },
+  "studio02Busy": {
+    "message": "正在檢查並美化…"
+  },
+  "studio02Timeout": {
+    "message": "美化逾時，請縮短原稿後重試。"
+  },
+  "studio02Failed": {
+    "message": "美化執行緒無法使用，請重試。"
+  },
+  "studio02Stopped": {
+    "message": "已停止，原稿保留。"
+  },
+  "studio02Missing": {
+    "message": "第 {line} 行第 {column} 欄，請在 </{actual}> 前補上 </{expected}>。"
+  },
+  "studio02Unclosed": {
+    "message": "第 {line} 行第 {column} 欄，缺少 </{expected}>。"
+  },
+  "studio02Limit": {
+    "message": "超出大小、深度或處理預算，請縮短輸入。"
+  },
+  "studio02Invalid": {
+    "message": "無法安全排版，請檢查語言、引號或括號。原稿已保留。"
+  },
+  "studio02Selection": {
+    "message": "來自網頁選取範圍"
+  },
+  "studio02Batch": {
+    "message": "來自文字批次處理 · SQL"
+  },
+  "studio02Restore": {
+    "message": "來自 SQL 日誌還原"
+  },
+  "studio02Curl": {
+    "message": "來自 cURL 轉程式碼 · 預留位置範例"
+  },
+  "studio02Split": {
+    "message": "調整原稿與結果寬度"
+  },
+  "studio02Horizontal": {
+    "message": "長文字僅橫捲"
+  },
+  "studio04pattern": {
+    "message": "運算式"
+  },
+  "studio04sample": {
+    "message": "測試文字（可直接貼上）"
+  },
+  "studio04replacement": {
+    "message": "取代為"
+  },
+  "studio04Run": {
+    "message": "重新比對"
+  },
+  "studio04Stop": {
+    "message": "停止比對"
+  },
+  "studio04Undo": {
+    "message": "復原"
+  },
+  "studio04Redo": {
+    "message": "重做"
+  },
+  "studio04Clear": {
+    "message": "清空"
+  },
+  "studio04ClearMessage": {
+    "message": "清空運算式、測試文字與取代內容？"
+  },
+  "studio04Import": {
+    "message": "匯入文字"
+  },
+  "studio04ImportMessage": {
+    "message": "以 {name} 取代測試文字？"
+  },
+  "studio04Download": {
+    "message": "下載原稿"
+  },
+  "studio04Limit": {
+    "message": "超過 2 MiB 或運算式超過 2048 個 UTF-16 單元，請縮短輸入"
+  },
+  "studio04ReadError": {
+    "message": "讀取失敗，請選用 UTF-8 文字"
+  },
+  "studio04Edit": {
+    "message": "編輯"
+  },
+  "studio04Local": {
+    "message": "僅在本機處理 · 可隨時停止"
+  },
+  "studio04Fix": {
+    "message": "補上 )"
+  },
+  "studio04Flagg": {
+    "message": "全域比對"
+  },
+  "studio04Flagi": {
+    "message": "忽略大小寫"
+  },
+  "studio04Flagm": {
+    "message": "多行模式"
+  },
+  "studio04Flags": {
+    "message": "點號比對換行"
+  },
+  "studio04CopyFull": {
+    "message": "複製完整比對"
+  },
+  "studio04Select": {
+    "message": "選擇擷取群組"
+  },
+  "studio04CopyGroup": {
+    "message": "複製 {n} 筆"
+  },
+  "studio04CopyResult": {
+    "message": "複製取代結果"
+  },
+  "studio04Send": {
+    "message": "送往文字批次處理 →"
+  },
+  "studio04Intervals": {
+    "message": "UTF-16 區間 [起點, 終點) 從 0 起算，不含終點"
+  },
+  "studio04Extract": {
+    "message": "批次擷取"
+  },
+  "studio04Preview": {
+    "message": "取代預覽"
+  },
+  "studio04Line": {
+    "message": "運算式請用跳脫換行"
+  },
+  "studio04Literal": {
+    "message": "分隔符號或旗標不明，請檢查保留的原文"
+  },
+  "studio04Details": {
+    "message": "比對明細（{n}）"
+  },
+  "studio04Full": {
+    "message": "完整比對"
+  },
+  "studio04Group": {
+    "message": "擷取群組 ${n}"
+  },
+  "studio04Range": {
+    "message": "位置區間"
+  },
+  "studio04More": {
+    "message": "下一頁"
+  },
+  "studio04Empty": {
+    "message": "空字串"
+  },
+  "studio04Missing": {
+    "message": "未參與"
+  },
+  "studio04Locate": {
+    "message": "定位原文"
+  },
+  "studio04Pending": {
+    "message": "等待比對"
+  },
+  "studio04Idle": {
+    "message": "輸入運算式開始比對"
+  },
+  "studio04Manual": {
+    "message": "長文字，請手動執行"
+  },
+  "studio04Stopped": {
+    "message": "已手動停止，保留運算式與原文"
+  },
+  "studio04Legend": {
+    "message": "紫底為擷取群組 ${n}"
+  },
+  "studio04Heavy": {
+    "message": "大量內容已關閉行內醒目提示，點選明細定位"
+  },
+  "studio04Excerpt": {
+    "message": "僅預覽開頭，複製可取全文"
+  },
+  "studio04Stats": {
+    "message": "{n} 個完整比對 · {groups} 個擷取群組"
+  },
+  "studio04Partial": {
+    "message": "達到結果上限，僅顯示部分明細，請縮小範圍"
+  },
+  "studio04Zero": {
+    "message": "有效 · 0 筆"
+  },
+  "studio04Hits": {
+    "message": "符合 {n} 處 · {ms} ms"
+  },
+  "studio04Done": {
+    "message": "✓ 比對完成（{n} 處符合）"
+  },
+  "studio04Running": {
+    "message": "比對中 · {ms} ms"
+  },
+  "studio04Risk": {
+    "message": "運算式可能回溯過多，可隨時停止"
+  },
+  "studio04Syntax": {
+    "message": "運算式語法錯誤，請檢查群組、字元類別與量詞"
+  },
+  "studio04Parenthesis": {
+    "message": "群組缺少右圓括號 )，請在末尾補上"
+  },
+  "studio04Timeout": {
+    "message": "逾時停止，已達 2,000 ms，保留原文與運算式"
+  },
+  "studio04Failure": {
+    "message": "比對執行緒不可用，請重試"
+  },
+  "studio04Previous": {
+    "message": "上一頁"
+  },
+  "studio04ManualCopy": {
+    "message": "複製失敗，請手動複製選取文字"
+  },
+  "studio04SingleLine": {
+    "message": "取代內容僅支援單行輸入"
+  },
+  "studioHandoffSourceChanged": {
+    "message": "來源已變更，請重新選擇。"
+  },
+  "studioHandoffSelectionLost": {
+    "message": "選取範圍已變更，請重新選擇。"
+  },
+  "studioHandoffStaleResult": {
+    "message": "結果已過期，請重新計算。"
+  },
+  "studioHandoffTargetDirty": {
+    "message": "目標已有內容，請先確認寫入方式。"
+  },
+  "studioHandoffTargetChanged": {
+    "message": "目標內容或位置已變更，請重新確認。"
+  },
+  "studioHandoffExpired": {
+    "message": "傳送已過期，請重新選擇。"
+  },
+  "studioHandoffLimit": {
+    "message": "內容超出大小限制，請縮小範圍或分段匯入。"
+  },
+  "studioHandoffUnsupported": {
+    "message": "不支援此輸入，請檢查格式和目標。"
+  },
+  "studioHandoffReview": {
+    "message": "請先檢查敏感資訊並替換為預留位置。"
+  },
+  "studioHandoffCancelled": {
+    "message": "已取消傳送。"
+  },
+  "studioHandoffTimeout": {
+    "message": "操作逾時，請重新選擇。"
+  },
+  "studioHandoffDenied": {
+    "message": "無法確認權限，請檢查來源和設定。"
+  },
+  "studioHandoffDisconnected": {
+    "message": "連線中斷，請重新選擇目標。"
+  },
+  "studioHandoffUnknown": {
+    "message": "未收到寫入回覆，請先檢查目標文件，避免重複插入。"
+  },
+  "studioHandoffDisabled": {
+    "message": "工具或右鍵選單已關閉，請檢查工具、網站和工作階段設定。"
+  },
+  "studioHandoffNewInstance": {
+    "message": "已選擇建立新文件。"
+  },
+  "studioHandoffBlank": {
+    "message": "開啟空白工具"
+  },
+  "studioHandoffManual": {
+    "message": "此工具未啟用選取內容匯入，請手動貼上或匯入。"
+  },
+  "studioHandoffStorage": {
+    "message": "無法暫存選取內容，請手動貼上或匯入。"
+  },
+  "studioDTarget": {
+    "message": "傳送目標"
+  },
+  "studioDDiffA": {
+    "message": "JSON 比對 A"
+  },
+  "studioDDiffB": {
+    "message": "JSON 比對 B"
+  },
+  "studioDExtract": {
+    "message": "JSON 欄位擷取"
+  },
+  "studioDEntity": {
+    "message": "加入實體範例"
+  },
+  "studioDSend": {
+    "message": "傳送選取範圍或全文"
+  },
+  "studioDDuplicate": {
+    "message": "有重複鍵，請修正後再傳送。"
+  },
+  "studioDPreview": {
+    "message": "將轉換為以下嚴格 JSON。確認傳送？"
+  },
+  "studioDInvalid": {
+    "message": "請選取完整的 JSON 值，或取消選取並修正全文。"
+  },
+  "studioDRootInvalid": {
+    "message": "整份 JSON 無效，請先修正。"
+  },
+  "studioDConversion": {
+    "message": "無法無損轉換為嚴格 JSON。"
+  },
+  "studioDConfirm": {
+    "message": "確認傳送"
+  },
+  "studioDChanged": {
+    "message": "原稿或選取範圍已變更，請重新傳送。"
+  },
+  "studioDSendFailed": {
+    "message": "傳送失敗，請重試。"
+  },
+  "studioPageSourcePick": {
+    "message": "選擇來源網頁"
+  },
+  "studioPageSourceCancel": {
+    "message": "取消"
+  },
+  "studioPageSourceConfirm": {
+    "message": "允許這次操作"
+  },
+  "studioPageSourceStop": {
+    "message": "停止擷取"
+  },
+  "studioPageSourceChanged": {
+    "message": "來源已變更，請重新選擇網頁。"
+  },
+  "studioPageSourceLost": {
+    "message": "原選取範圍已失效，請回到網頁重新選取。"
+  },
+  "studioPageSourceDenied": {
+    "message": "此頁面不支援這項操作，請選擇可存取的一般網頁。"
+  },
+  "studioPageSourceDisabled": {
+    "message": "此網站或工作階段已停用工具。"
+  },
+  "studioPageSourceLimit": {
+    "message": "已達處理上限，請縮小範圍。"
+  },
+  "studioPageSourceExpired": {
+    "message": "授權已過期，請重新選擇來源。"
+  },
+  "studioPageSourceEmpty": {
+    "message": "請先在同一視窗開啟網頁擷取面板。"
+  },
+  "studioPageSourceImage": {
+    "message": "無法讀取已載入圖片。"
+  },
+  "studioPageSourceInvalid": {
+    "message": "無法使用此範圍。"
+  },
+  "studioPageSourceOpen": {
+    "message": "開啟網頁工具"
+  },
+  "studioPageSourceTables": {
+    "message": "擷取網頁表格"
+  },
+  "studioPageSourceImages": {
+    "message": "擷取網頁圖片"
+  },
+  "studioPageSourceHighlight": {
+    "message": "網頁醒目標示"
+  },
+  "studioPageSourceLinks": {
+    "message": "擷取連結"
+  },
+  "studioPageSourceUrl": {
+    "message": "頁面網址"
+  },
+  "studioPageSourceReader": {
+    "message": "閱讀文字和已載入圖片"
+  },
+  "studioPageSourceOutline": {
+    "message": "開啟目錄並閱讀所選章節"
+  },
+  "studioPageSourceCapture": {
+    "message": "網頁擷取"
+  },
+  "studioPageSourceColor": {
+    "message": "擷取畫面取色"
+  },
+  "studioPageSourcePullTable": {
+    "message": "將選取表格傳送至剛才的核對頁"
+  },
+  "studioPageSourcePullImage": {
+    "message": "將選取圖片傳送至剛才的壓縮頁"
+  },
+  "studioPageSourcePage": {
+    "message": "整頁"
+  },
+  "studioPageSourceSelection": {
+    "message": "僅選取範圍"
+  },
+  "studioPageSourceFull": {
+    "message": "捲動擷取完整長頁"
+  },
+  "studioPageSourceVisible": {
+    "message": "僅可見部分"
+  },
+  "studioPageSourceRegion": {
+    "message": "指定區域"
+  },
+  "studioPageSourceDrag": {
+    "message": "拖曳選取，方向鍵移動，按住 Shift 調整大小"
+  },
+  "studioPageSourceAddress": {
+    "message": "僅讀取網址"
+  },
+  "studioPageSourceSection": {
+    "message": "僅選取章節"
+  },
+  "catalogWriting": {
+    "message": "寫作、程式碼與開發"
+  },
+  "catalogReading": {
+    "message": "網頁內容與閱讀"
+  },
+  "catalogData": {
+    "message": "JSON 與表格資料"
+  },
+  "catalogImage": {
+    "message": "截圖、取色與圖片"
+  },
+  "catalogLogs": {
+    "message": "介面與記錄檔排查"
+  },
+  "catalogCodec": {
+    "message": "編碼、設定與產生"
+  },
+  "catalogHint": {
+    "message": "搜尋工具名稱、別名或用途（如 sql、ocr、去重）"
+  },
+  "catalogAll": {
+    "message": "全部"
+  },
+  "catalogNew": {
+    "message": "新工具"
+  },
+  "catalogActions": {
+    "message": "頁面動作"
+  },
+  "catalogPage": {
+    "message": "頁面動作"
+  },
+  "catalogBadge": {
+    "message": "新"
+  },
+  "catalogInMain": {
+    "message": "在主畫面"
+  },
+  "catalogInDrawer": {
+    "message": "在抽屜"
+  },
+  "catalogAdd": {
+    "message": "加入彈出視窗"
+  },
+  "catalogConfigure": {
+    "message": "調整彈出視窗"
+  },
+  "catalogPending": {
+    "message": "未儲存"
+  },
+  "catalogPageHint": {
+    "message": "擷取表格、擷取圖片與關鍵字醒目提示需選擇可存取的網頁。"
+  },
+  "catalogRelated": {
+    "message": "相關工具"
+  },
+  "catalogManual": {
+    "message": "開啟空白工具，手動貼上"
+  },
+  "catalogSelectionWarning": {
+    "message": "使用此右鍵入口會在本次瀏覽工作階段暫存選取文字，可能含憑證或個資。是否啟用？取消後可手動貼上。"
+  },
+  "catalogRows": {
+    "message": "主畫面有 {rows} 列，新增後會排在第 {next} 列。"
+  },
+  "catalogLocate": {
+    "message": "定位目前積木"
+  },
+  "catalogAfterPassword": {
+    "message": "放入抽屜，與密碼產生並排"
+  },
+  "catalogAfter": {
+    "message": "附加至現有 {count} 項之後"
+  },
+  "catalogAdjust": {
+    "message": "調整目前位置"
+  },
+  "catalogDraft": {
+    "message": "僅套用到草稿"
+  },
+  "catalogSave": {
+    "message": "儲存配置"
+  },
+  "catalogSyncWarning": {
+    "message": "舊版裝置可能遺失新工具設定。請先升級同步裝置，或取消並關閉同步後儲存至本機。繼續同步？"
+  },
+  "catalogDraftLabel": {
+    "message": "目前草稿"
+  },
+  "catalogStoredLabel": {
+    "message": "已儲存配置"
+  },
+  "catalogToolCount": {
+    "message": "符合 {count} 個工具"
+  },
+  "toolTextBatch": {
+    "message": "文字批次與集合運算"
+  },
+  "toolTextBatchKeywords": {
+    "message": "文本批量与集合运算 文字批次與集合運算 Batch text and sets テキスト一括処理と集合演算 Texto por lotes y conjuntos"
+  },
+  "toolTextBatchDescription": {
+    "message": "名單去重、集合運算與 SQL IN 條件產生"
+  },
+  "toolRegexTest": {
+    "message": "正規表示式測試"
+  },
+  "toolRegexTestKeywords": {
+    "message": "正则表达式测试 正規表示式測試 Regex tester 正規表現テスト Prueba de expresiones regulares"
+  },
+  "toolRegexTestDescription": {
+    "message": "比對測試文字並擷取群組"
+  },
+  "toolCronExpression": {
+    "message": "Cron 表達式"
+  },
+  "toolCronExpressionKeywords": {
+    "message": "Cron 表达式 Cron 表達式 Cron expressions Cron 式 Expresiones Cron"
+  },
+  "toolCronExpressionDescription": {
+    "message": "產生表達式並預覽執行時間"
+  },
+  "toolJsonDiff": {
+    "message": "JSON 結構比較"
+  },
+  "toolJsonDiffKeywords": {
+    "message": "JSON 结构对比 JSON 結構比較 JSON comparison JSON 構造比較 Comparación de JSON"
+  },
+  "toolJsonDiffDescription": {
+    "message": "依路徑比較新舊值"
+  },
+  "toolJsonExtract": {
+    "message": "JSON 欄位擷取"
+  },
+  "toolJsonExtractKeywords": {
+    "message": "JSON 字段提取 JSON 欄位擷取 JSON field extraction JSON フィールド抽出 Extracción de campos JSON"
+  },
+  "toolJsonExtractDescription": {
+    "message": "選擇欄位並擷取成表格欄"
+  },
+  "toolJsonEntity": {
+    "message": "JSON 轉實體類別"
+  },
+  "toolJsonEntityKeywords": {
+    "message": "JSON 转实体类 JSON 轉實體類別 JSON to classes JSON からクラスへ JSON a clases"
+  },
+  "toolJsonEntityDescription": {
+    "message": "依範例推斷型別並產生程式碼"
+  },
+  "toolTableCompare": {
+    "message": "資料表格核對"
+  },
+  "toolTableCompareKeywords": {
+    "message": "数据表格核对 資料表格核對 Table comparison 表データの照合 Comparación de tablas"
+  },
+  "toolTableCompareDescription": {
+    "message": "依主鍵核對兩份表格的差異"
+  },
+  "toolUrlParse": {
+    "message": "URL 解析"
+  },
+  "toolUrlParseKeywords": {
+    "message": "URL 解析 URL 解析 URL parser URL 解析 Análisis de URL"
+  },
+  "toolUrlParseDescription": {
+    "message": "拆解網址、查詢參數與片段"
+  },
+  "toolCurlConvert": {
+    "message": "cURL 轉程式碼"
+  },
+  "toolCurlConvertKeywords": {
+    "message": "cURL 转代码 cURL 轉程式碼 cURL to code cURL をコードに変換 cURL a código"
+  },
+  "toolCurlConvertDescription": {
+    "message": "將指令轉換為請求程式碼，不傳送請求"
+  },
+  "toolLogView": {
+    "message": "記錄檔檢視器"
+  },
+  "toolLogViewKeywords": {
+    "message": "日志查看器 記錄檔檢視器 Log viewer ログビューア Visor de registros"
+  },
+  "toolLogViewDescription": {
+    "message": "篩選記錄並檢查上下文"
+  },
+  "toolSqlRestore": {
+    "message": "SQL 記錄檔還原"
+  },
+  "toolSqlRestoreKeywords": {
+    "message": "SQL 日志还原 SQL 記錄檔還原 SQL log reconstruction SQL ログ復元 Restauración de SQL"
+  },
+  "toolSqlRestoreDescription": {
+    "message": "解析 MyBatis Preparing / Parameters 範本與參數"
+  },
+  "toolDataMask": {
+    "message": "資料遮罩"
+  },
+  "toolDataMaskKeywords": {
+    "message": "数据脱敏 資料遮罩 Data masking データのマスキング Enmascarado de datos"
+  },
+  "toolDataMaskDescription": {
+    "message": "檢查並遮蔽敏感欄位"
+  },
+  "toolLinkExtract": {
+    "message": "網頁連結擷取"
+  },
+  "toolLinkExtractKeywords": {
+    "message": "网页链接提取 網頁連結擷取 Page link extraction ページリンク抽出 Extracción de enlaces"
+  },
+  "toolLinkExtractDescription": {
+    "message": "篩選並匯出網頁連結"
+  },
+  "toolPageRead": {
+    "message": "閱讀模式"
+  },
+  "toolPageReadKeywords": {
+    "message": "阅读模式 閱讀模式 Reader mode リーダーモード Modo lectura"
+  },
+  "toolPageReadDescription": {
+    "message": "閱讀正文或指定章節"
+  },
+  "toolPageOutline": {
+    "message": "網頁目錄"
+  },
+  "toolPageOutlineKeywords": {
+    "message": "网页目录 網頁目錄 Page outline ページ目次 Índice de página"
+  },
+  "toolPageOutlineDescription": {
+    "message": "依標題定位網頁章節"
+  },
+  "toolPageCapture": {
+    "message": "網頁截圖"
+  },
+  "toolPageCaptureKeywords": {
+    "message": "网页截图 網頁截圖 Page screenshot ページ撮影 Captura de página"
+  },
+  "toolPageCaptureDescription": {
+    "message": "擷取網頁區域並遮蔽隱私資訊"
+  },
+  "toolColorPick": {
+    "message": "取色器"
+  },
+  "toolColorPickKeywords": {
+    "message": "取色器 取色器 Color picker スポイト Selector de color"
+  },
+  "toolColorPickDescription": {
+    "message": "從網頁或圖片取色"
+  },
+  "toolImageCompress": {
+    "message": "圖片壓縮與轉換"
+  },
+  "toolImageCompressKeywords": {
+    "message": "图片压缩与转换 圖片壓縮與轉換 Image compression and conversion 画像圧縮と変換 Compresión y conversión de imágenes"
+  },
+  "toolImageCompressDescription": {
+    "message": "調整圖片尺寸、品質與格式"
+  },
+  "toolImageOcr": {
+    "message": "圖片文字辨識 OCR"
+  },
+  "toolImageOcrKeywords": {
+    "message": "图片文字识别 OCR 圖片文字辨識 OCR Image OCR 画像文字認識 OCR OCR de imágenes"
+  },
+  "toolImageOcrDescription": {
+    "message": "在本機辨識並校正圖片文字"
+  },
+  "catalogPosition": {
+    "message": "{zone}第 {index} 項"
+  },
+  "catalogRemoveDrawer": {
+    "message": "從抽屜移除"
+  },
+  "catalogRemoveMain": {
+    "message": "從主畫面移除"
+  },
+  "catalogRemoveHint": {
+    "message": "僅移除此入口，其他項目順序不變。儲存後仍可從工具目錄開啟或重新加入。"
+  },
+  "catalogResize": {
+    "message": "密碼產生將從 L 改為 M，可復原"
+  },
+  "catalogInsert": {
+    "message": "放在密碼產生之後，保留原尺寸"
+  },
+  "catalogOtherDraft": {
+    "message": "已有未儲存的修改。這次只更新配置草稿，請核對所有修改後再儲存設定。"
+  },
+  "catalogDiscard": {
+    "message": "放棄此次未儲存的修改"
+  },
+  "catalogQuota": {
+    "message": "請縮短自訂標題、移除較少使用的入口，或關閉同步後儲存至本機。草稿已保留。"
+  },
+  "catalogDraftPending": {
+    "message": "待儲存"
+  },
+  "studioSharedCompress": {
+    "message": "圖片壓縮"
+  },
+  "studioSharedDownloadFirst": {
+    "message": "先下載原稿"
+  },
+  "studioSharedDownloadFailed": {
+    "message": "無法開始下載，已保留原稿"
+  },
+  "studioSharedDownloadStarted": {
+    "message": "已開始下載，請確認檔案後再決定是否繼續"
+  },
+  "studioSharedSample": {
+    "message": "測試文字或範例"
+  },
+  "studioSharedRange": {
+    "message": "原始行 {range}"
+  },
+  "studioSharedOffsets": {
+    "message": "範圍 {range}"
+  },
+  "studioSharedItems": {
+    "message": "{count} 項"
+  },
+  "studioSharedLines": {
+    "message": "{count} 行"
+  },
+  "studioSharedBlocks": {
+    "message": "{count} 區塊"
+  },
+  "studioSharedImages": {
+    "message": "{count} 張圖片"
+  },
+  "studioSharedChars": {
+    "message": "{count} 字元"
+  },
+  "studioSharedBelow": {
+    "message": "在目前行下方插入"
+  },
+  "studioSharedBelowRange": {
+    "message": "插入第 {line} 行下方（第 {first}–{last} 行）"
+  },
+  "studioSharedAfterLine": {
+    "message": "接在第 {line} 行下方"
+  },
+  "studioSharedCursor": {
+    "message": "插入游標所在位置"
+  },
+  "studioSharedAtColumn": {
+    "message": "第 {line} 行，第 {column} 欄"
+  },
+  "studioSharedAtCursor": {
+    "message": "在第 {line} 行游標處插入"
+  },
+  "studioSharedAppend": {
+    "message": "附加到末尾"
+  },
+  "studioSharedAfterLast": {
+    "message": "接在最後一行（第 {lines} 行）之後"
+  },
+  "studioSharedAtEnd": {
+    "message": "保留原有內容，在最後附加"
+  },
+  "studioSharedNew": {
+    "message": "建立新文件開啟"
+  },
+  "studioSharedKeepOriginal": {
+    "message": "保留目前文件與未儲存的修改"
+  },
+  "studioSharedReplace": {
+    "message": "取代目前內容"
+  },
+  "studioSharedReplaceHint": {
+    "message": "「{title}」中尚未匯出的修改可能遺失"
+  },
+  "studioSharedUnsaved": {
+    "message": "「{title}」有未儲存的修改"
+  },
+  "studioSharedOccupied": {
+    "message": "「{title}」已有內容"
+  },
+  "studioSharedReturn": {
+    "message": "返回{name}"
+  },
+  "studioSharedCancelReturn": {
+    "message": "取消並返回{name}"
+  },
+  "studioSharedLine": {
+    "message": "目標目前第 {line} 行為「{preview}」，不會直接覆蓋原稿"
+  },
+  "studioSharedCreate": {
+    "message": "確認建立"
+  },
+  "studioSharedConfirmReplace": {
+    "message": "確認取代"
+  },
+  "studioSharedInsert": {
+    "message": "確認插入"
+  },
+  "studioSharedDraft": {
+    "message": "目前原稿 · {lines} 行 · {chars} 字元"
+  },
+  "studioSharedSessions": {
+    "message": "已開啟的工具"
+  },
+  "studioSharedDirty": {
+    "message": "未儲存"
+  },
+  "studioSharedClose": {
+    "message": "關閉此工具"
+  },
+  "studioSharedKeep": {
+    "message": "保留並返回"
+  },
+  "studioSharedCapacity": {
+    "message": "已保留四個來源。請先選擇要關閉的工具，或取消後另開分頁。"
+  },
+  "studioSharedSent": {
+    "message": "已送入{name}"
+  },
+  "studioSharedDestination": {
+    "message": "選擇接收位置"
+  },
+  "studioSharedThisTab": {
+    "message": "本頁"
+  },
+  "studioSharedOtherTab": {
+    "message": "其他分頁"
+  },
+  "studioSharedChangeSide": {
+    "message": "改送到 {side} 側"
+  },
+  "studioSharedUnavailable": {
+    "message": "無法開啟此工具，請檢查工具設定後重試。"
+  },
+  "studioSharedAppendPosition": {
+    "message": "從第 {line} 行附加，補 {count} 個換行字元"
+  },
+  "studio18Scope": {
+    "message": "範圍"
+  },
+  "studio18Region": {
+    "message": "區域"
+  },
+  "studio18Visible": {
+    "message": "可見部分"
+  },
+  "studio18Full": {
+    "message": "完整長頁"
+  },
+  "studio18Mark": {
+    "message": "標註"
+  },
+  "studio18Crop": {
+    "message": "裁切"
+  },
+  "studio18Arrow": {
+    "message": "箭頭"
+  },
+  "studio18Box": {
+    "message": "矩形框"
+  },
+  "studio18Text": {
+    "message": "文字"
+  },
+  "studio18TextHint": {
+    "message": "先輸入文字，再框選位置"
+  },
+  "studio18Mask": {
+    "message": "■ 不透明遮蓋"
+  },
+  "studio18Blur": {
+    "message": "視覺模糊"
+  },
+  "studio18BlurHint": {
+    "message": "模糊無法保護隱私，請用不透明遮蓋"
+  },
+  "studio18Undo": {
+    "message": "復原"
+  },
+  "studio18Redo": {
+    "message": "重做"
+  },
+  "studio18Copy": {
+    "message": "複製圖片"
+  },
+  "studio18Save": {
+    "message": "儲存 PNG"
+  },
+  "studio18More": {
+    "message": "繼續交給 ▾"
+  },
+  "studio18Capture": {
+    "message": "開始截圖"
+  },
+  "studio18Retake": {
+    "message": "取消並重截"
+  },
+  "studio18Start": {
+    "message": "選擇網頁"
+  },
+  "studio18Instructions": {
+    "message": "選擇範圍，在原網頁確認後擷取。也可匯入本機圖片。"
+  },
+  "studio18Import": {
+    "message": "匯入本機圖片"
+  },
+  "studio18Select": {
+    "message": "輸入選區"
+  },
+  "studio18Keyboard": {
+    "message": "拖曳標註。Enter 選取或套用，方向鍵移動，Shift 調右下，Alt 調左上，Esc 取消。"
+  },
+  "studio18X": {
+    "message": "左"
+  },
+  "studio18Y": {
+    "message": "上"
+  },
+  "studio18Width": {
+    "message": "寬"
+  },
+  "studio18Height": {
+    "message": "高"
+  },
+  "studio18Apply": {
+    "message": "套用"
+  },
+  "studio18Cancel": {
+    "message": "取消"
+  },
+  "studio18Stop": {
+    "message": "停止"
+  },
+  "studio18Zoom": {
+    "message": "原尺寸 / 適應"
+  },
+  "studio18Review": {
+    "message": "檢查合併圖"
+  },
+  "studio18Back": {
+    "message": "返回修改"
+  },
+  "studio18Preview": {
+    "message": "預覽按比例縮放，成圖尺寸仍為 {size} · 本次仍可復原/重做遮蓋"
+  },
+  "studio18Result": {
+    "message": "✓ 成圖 {size} · {count} 處不透明遮蓋 · 複製、儲存及後續工具均使用合併副本"
+  },
+  "studio18Reminder": {
+    "message": "請在分享前檢查遮蓋範圍"
+  },
+  "studio18Merged": {
+    "message": "合併後的圖片副本（{size}）"
+  },
+  "studio18Ocr": {
+    "message": "圖片文字辨識（OCR）"
+  },
+  "studio18OcrHint": {
+    "message": "不含原圖或可移除遮蓋層"
+  },
+  "studio18Compress": {
+    "message": "圖片壓縮與格式轉換"
+  },
+  "studio18CompressHint": {
+    "message": "轉為 WebP / JPEG · 保留 {count} 處遮蓋"
+  },
+  "studio18Color": {
+    "message": "從截圖取色"
+  },
+  "studio18ColorHint": {
+    "message": "只從合併圖讀取像素"
+  },
+  "studio18Count": {
+    "message": "已合併 {count} 處不透明遮蓋"
+  },
+  "studio18Safety": {
+    "message": "後續工具只能看到合併後的圖片。請核對敏感資訊是否已完全遮蓋。"
+  },
+  "studio18History": {
+    "message": "返回截圖工具可復原與重做。編輯歷史僅留在此頁。"
+  },
+  "studio18Replace": {
+    "message": "取代目前圖片？"
+  },
+  "studio18Protect": {
+    "message": "新圖載入成功後會清除目前圖片和編輯歷史。請先下載以保留副本。"
+  },
+  "studio18ReplaceConfirm": {
+    "message": "成功後取代"
+  },
+  "studio18Progress": {
+    "message": "目標總高 {total} px，已截至第 {end} 行（約 {percent}%）"
+  },
+  "studio18Range": {
+    "message": "本段第 {start}–{end} 像素行，剩餘 {next}–{total}，共 {remaining} 行。"
+  },
+  "studio18Last": {
+    "message": "本段第 {start}–{end} 像素行，剩餘 {remaining} 行。"
+  },
+  "studio18SavePart": {
+    "message": "儲存目前部分"
+  },
+  "studio18Resume": {
+    "message": "繼續分段擷取剩餘部分"
+  },
+  "studio18Switch": {
+    "message": "改用區域截圖"
+  },
+  "studio18PartLimit": {
+    "message": "已達單次截圖上限。續截前請儲存目前部分。"
+  },
+  "studio18Restricted": {
+    "message": "目前工具無法在此頁面完成所選截圖。請切換到一般網頁或匯入本機圖片。"
+  },
+  "studio18Access": {
+    "message": "可見部分與長頁的存取條件不同，不會申請新權限。"
+  },
+  "studio18Working": {
+    "message": "正在處理…"
+  },
+  "studio18Copied": {
+    "message": "已複製合併圖"
+  },
+  "studio18Cancelled": {
+    "message": "已取消"
+  },
+  "studio18Invalid": {
+    "message": "圖片損壞或選區無效"
+  },
+  "studio18Unsupported": {
+    "message": "請選擇靜態 PNG、JPEG 或 WebP"
+  },
+  "studio18Animated": {
+    "message": "不支援動圖，請匯入靜態圖片"
+  },
+  "studio18Lock": {
+    "message": "無法取得圖片工作鎖，請稍後重試"
+  },
+  "studio18Image": {
+    "message": "目前環境無法處理此圖片操作"
+  },
+  "studio18Alpha": {
+    "message": "圖片含透明像素"
+  },
+  "studio18Stale": {
+    "message": "圖片已變更，請重新檢查"
+  },
+  "studio18Limit": {
+    "message": "超出圖片或記憶體上限，請縮小範圍或關閉其他圖片"
+  },
+  "studio18CopyError": {
+    "message": "複製失敗，請儲存 PNG"
+  },
+  "studio18SaveError": {
+    "message": "無法開始下載，請重試"
+  },
+  "studio18Failed": {
+    "message": "操作失敗，請重試"
+  },
+  "studio01Local": {
+    "message": "本機編輯"
+  },
+  "studio01Counts": {
+    "message": "{lines} 行 · {chars} 個字元"
+  },
+  "studio01ReplaceWarning": {
+    "message": "目前的文稿尚未儲存。匯入會取代這些修改，可先下載原稿。"
+  },
+  "studio01ClearWarning": {
+    "message": "目前的文稿尚未儲存。清空會移除所有內容，已下載的檔案不受影響。"
+  },
+  "studio01ClearSaved": {
+    "message": "將清空編輯器中的所有內容，本機檔案不受影響。"
+  },
+  "studio01LeaveWarning": {
+    "message": "目前的文稿尚未儲存。離開前可先下載原稿，以免遺失修改。"
+  },
+  "studio01BrowserNote": {
+    "message": "直接關閉或重新整理分頁時，由瀏覽器決定是否提示。"
+  },
+  "studio01DownloadDraft": {
+    "message": "先下載原稿 (.md)"
+  },
+  "studio01ContinueReplace": {
+    "message": "繼續匯入"
+  },
+  "studio01ContinueClear": {
+    "message": "繼續清空"
+  },
+  "studio02Alternatives": {
+    "message": "語言辨識不確定。片段 {snippet} 可能是 {first} 或 {second}，暫以 {first} 解析。"
+  },
+  "studio02SwitchTo": {
+    "message": "改選為 {lang}"
+  },
+  "studio02KeepLanguage": {
+    "message": "保留 {lang}"
+  },
+  "studio02OtherLanguage": {
+    "message": "選擇其他語言"
+  },
+  "studio02ManualChoice": {
+    "message": "手動指定後會保留本次選擇，繼續輸入時不會自動切換語言。"
+  },
+  "studio02Edited": {
+    "message": "原文已修改"
+  },
+  "studio02AddedParameter": {
+    "message": "新增參數 {name}"
+  },
+  "studio02Updated": {
+    "message": "已更新"
+  },
+  "studio02LargeDetail": {
+    "message": "{lines} 行 · {indent} 縮排"
+  },
+  "studio02Scroll": {
+    "message": "水平捲動"
+  },
+  "studio02CopyAll": {
+    "message": "複製全部程式碼"
+  },
+  "studio02Cleared": {
+    "message": "舊結果已清空"
+  },
+  "studio03ListA": {
+    "message": "名單 A"
+  },
+  "studio03ListB": {
+    "message": "名單 B"
+  },
+  "studio03Both": {
+    "message": "名單 A 與 B"
+  },
+  "studio03Scope": {
+    "message": "套用至"
+  },
+  "studio03Result": {
+    "message": "目前集合結果"
+  },
+  "studio03Intersection": {
+    "message": "交集"
+  },
+  "studio03Union": {
+    "message": "聯集"
+  },
+  "studio03OnlyA": {
+    "message": "僅 A 有"
+  },
+  "studio03OnlyB": {
+    "message": "僅 B 有"
+  },
+  "studio03Difference": {
+    "message": "雙方差異"
+  },
+  "studio03Split": {
+    "message": "分割"
+  },
+  "studio03Mixed": {
+    "message": "逗號 / 換行"
+  },
+  "studio03Comma": {
+    "message": "逗號"
+  },
+  "studio03CommaSpace": {
+    "message": "逗號＋空格"
+  },
+  "studio03Tab": {
+    "message": "定位字元"
+  },
+  "studio03Lines": {
+    "message": "換行"
+  },
+  "studio03Custom": {
+    "message": "自訂"
+  },
+  "studio03DelimiterLabel": {
+    "message": "分隔符號"
+  },
+  "studio03Delimiter": {
+    "message": "請輸入非空分隔符號"
+  },
+  "studio03Trim": {
+    "message": "去頭尾空白"
+  },
+  "studio03Drop": {
+    "message": "去空項"
+  },
+  "studio03Unique": {
+    "message": "保序去重"
+  },
+  "studio03Ignore": {
+    "message": "比較時忽略大小寫"
+  },
+  "studio03More": {
+    "message": "取代 / 前後綴 / 引號"
+  },
+  "studio03Find": {
+    "message": "尋找文字"
+  },
+  "studio03Replace": {
+    "message": "取代為"
+  },
+  "studio03Prefix": {
+    "message": "前綴"
+  },
+  "studio03Suffix": {
+    "message": "後綴"
+  },
+  "studio03Quote": {
+    "message": "引號"
+  },
+  "studio03None": {
+    "message": "無"
+  },
+  "studio03Single": {
+    "message": "單引號"
+  },
+  "studio03Double": {
+    "message": "雙引號"
+  },
+  "studio03Decorate": {
+    "message": "前後綴與引號"
+  },
+  "studio03Case": {
+    "message": "大小寫"
+  },
+  "studio03Keep": {
+    "message": "大小寫不變"
+  },
+  "studio03Upper": {
+    "message": "轉大寫"
+  },
+  "studio03Lower": {
+    "message": "轉小寫"
+  },
+  "studio03Sort": {
+    "message": "排序"
+  },
+  "studio03Original": {
+    "message": "首次出現順序"
+  },
+  "studio03Asc": {
+    "message": "遞增"
+  },
+  "studio03Desc": {
+    "message": "遞減"
+  },
+  "studio03Join": {
+    "message": "輸出連接符"
+  },
+  "studio03Filter": {
+    "message": "篩選"
+  },
+  "studio03Preview": {
+    "message": "預覽篩選"
+  },
+  "studio03Unapplied": {
+    "message": "尚未套用"
+  },
+  "studio03Contains": {
+    "message": "包含"
+  },
+  "studio03Apply": {
+    "message": "套用篩選"
+  },
+  "studio03Cancel": {
+    "message": "取消"
+  },
+  "studio03PreviewHint": {
+    "message": "套用後更新清單與 SQL，原文不變。"
+  },
+  "studio03Steps": {
+    "message": "處理步驟"
+  },
+  "studio03Current": {
+    "message": "目前輸出"
+  },
+  "studio03CopyList": {
+    "message": "複製編號清單"
+  },
+  "studio03CopyJoined": {
+    "message": "複製串接文字"
+  },
+  "studio03Export": {
+    "message": "匯出目前集合"
+  },
+  "studio03SQL": {
+    "message": "SQL IN 片段"
+  },
+  "studio03Number": {
+    "message": "數字"
+  },
+  "studio03String": {
+    "message": "字串"
+  },
+  "studio03Escape": {
+    "message": "MySQL 跳脫方式"
+  },
+  "studio03Ask": {
+    "message": "選擇跳脫方式"
+  },
+  "studio03Literal": {
+    "message": "反斜線原樣（NO_BACKSLASH_ESCAPES）"
+  },
+  "studio03MySQL": {
+    "message": "MySQL 反斜線跳脫"
+  },
+  "studio03CopySQL": {
+    "message": "複製 SQL 片段"
+  },
+  "studio03Full": {
+    "message": "手動補全查詢"
+  },
+  "studio03Fragment": {
+    "message": "僅片段"
+  },
+  "studio03Manual": {
+    "message": "請手動輸入完整查詢，名單變更不會改寫此處。"
+  },
+  "studio03Send": {
+    "message": "傳送 SQL 片段至程式碼美化 →"
+  },
+  "studio03SendFull": {
+    "message": "傳送完整查詢至程式碼美化 →"
+  },
+  "studio03Empty": {
+    "message": "沒有可用項目"
+  },
+  "studio03InvalidNumber": {
+    "message": "含非十進位項目，請改用字串。位置"
+  },
+  "studio03NonValue": {
+    "message": "含缺漏值或 null，請先篩選"
+  },
+  "studio03Control": {
+    "message": "有無法安全表示的控制字元"
+  },
+  "studio03Ambiguous": {
+    "message": "含反斜線或控制字元，請確認 MySQL 跳脫設定"
+  },
+  "studio03Leading": {
+    "message": "數字會失去前導零，建議使用字串"
+  },
+  "studio03Preserved": {
+    "message": "已保留前導零"
+  },
+  "studio03Escaped": {
+    "message": "單引號已成對跳脫"
+  },
+  "studio03Undo": {
+    "message": "復原"
+  },
+  "studio03Redo": {
+    "message": "重做"
+  },
+  "studio03Run": {
+    "message": "執行"
+  },
+  "studio03Stop": {
+    "message": "停止"
+  },
+  "studio03Clear": {
+    "message": "清空"
+  },
+  "studio03Import": {
+    "message": "匯入"
+  },
+  "studio03Save": {
+    "message": "下載原稿"
+  },
+  "studio03Flatten": {
+    "message": "轉為可編輯文字"
+  },
+  "studio03Protect": {
+    "message": "此操作將取代名單 {slot}，欄位類型與行號會遺失。{name}"
+  },
+  "studio03Hint": {
+    "message": "貼上名單或匯入本機文字"
+  },
+  "studio03Fallback": {
+    "message": "請手動複製"
+  },
+  "studio03Records": {
+    "message": "已依原欄保留 {n} 項，預覽前 100 項的列、欄、類型與值"
+  },
+  "studio03Removed": {
+    "message": "移除 {n} 重複"
+  },
+  "studio03Count": {
+    "message": "{n} 項"
+  },
+  "studio03Special": {
+    "message": "缺漏 {m} · null {n} · 空字串 {e}"
+  },
+  "studio03Pending": {
+    "message": "待處理"
+  },
+  "studio03Stopped": {
+    "message": "已停止，可重新執行"
+  },
+  "studio03Failed": {
+    "message": "處理失敗，原稿仍在，請重試"
+  },
+  "studio03Timeout": {
+    "message": "處理逾時，請分段重試"
+  },
+  "studio03Limit": {
+    "message": "超過 10 MiB 或 10 萬項，請分段處理"
+  },
+  "studio16Body": {
+    "message": "閱讀模式"
+  },
+  "studio16Page": {
+    "message": "讀取網頁正文"
+  },
+  "studio16Selection": {
+    "message": "只讀選取範圍"
+  },
+  "studio16Stop": {
+    "message": "停止"
+  },
+  "studio16Undo": {
+    "message": "復原取代"
+  },
+  "studio16Redo": {
+    "message": "重做取代"
+  },
+  "studio16Restore": {
+    "message": "恢復進入前位置"
+  },
+  "studio16Locate": {
+    "message": "返回原網頁閱讀位置"
+  },
+  "studio16Headings": {
+    "message": "跳至章節"
+  },
+  "studio16Settings": {
+    "message": "章節、行距與網頁來源"
+  },
+  "studio16Choose": {
+    "message": "選擇來源網頁，在原網頁確認讀取範圍"
+  },
+  "studio16Smaller": {
+    "message": "縮小字級"
+  },
+  "studio16Larger": {
+    "message": "放大字級"
+  },
+  "studio16Theme": {
+    "message": "閱讀主題"
+  },
+  "studio16Light": {
+    "message": "淺色"
+  },
+  "studio16Paper": {
+    "message": "護眼紙"
+  },
+  "studio16Dark": {
+    "message": "深色"
+  },
+  "studio16Narrow": {
+    "message": "窄版"
+  },
+  "studio16Medium": {
+    "message": "適中寬度"
+  },
+  "studio16Wide": {
+    "message": "寬版"
+  },
+  "studio16Spacing": {
+    "message": "行距 {n}"
+  },
+  "studio16Find": {
+    "message": "文內尋找"
+  },
+  "studio16Prev": {
+    "message": "上一處"
+  },
+  "studio16Next": {
+    "message": "下一處"
+  },
+  "studio16Close": {
+    "message": "關閉"
+  },
+  "studio16NoMatch": {
+    "message": "沒有符合項目"
+  },
+  "studio16Copy": {
+    "message": "複製選段 · {n} 字元"
+  },
+  "studio16Send": {
+    "message": "交給網頁轉 Markdown"
+  },
+  "studio16Chapter": {
+    "message": "僅「{title}」一節"
+  },
+  "studio16Keep": {
+    "message": "保留本節表格、程式碼與原文連結"
+  },
+  "studio16NoChapter": {
+    "message": "沒有可用章節"
+  },
+  "studio16Full": {
+    "message": "全文（全部章節）"
+  },
+  "studio16Include": {
+    "message": "含作者、日期與正文圖片"
+  },
+  "studio16Authorize": {
+    "message": "請先單獨授權讀取完整正文"
+  },
+  "studio16Selected": {
+    "message": "目前選取文字"
+  },
+  "studio16Chars": {
+    "message": "{n} 字元（可先複製選段）"
+  },
+  "studio16Progress": {
+    "message": "閱讀進度 {n}%"
+  },
+  "studio16Source": {
+    "message": "來源："
+  },
+  "studio16Section": {
+    "message": "僅所選章節"
+  },
+  "studio16Failed": {
+    "message": "操作未完成，原文已保留"
+  },
+  "studio16Incomplete": {
+    "message": "正文可能不完整。可返回原網頁、只讀選取範圍或重新選擇。"
+  },
+  "studio16Loading": {
+    "message": "正在等候確認或讀取網頁…"
+  },
+  "studio16Filtered": {
+    "message": "已過濾導覽與推薦 · 保留圖片、引用、表格、程式碼與原文連結"
+  },
+  "studio16Fallback": {
+    "message": "無法定位目前段落，已恢復進入前位置"
+  },
+  "studio16NoImage": {
+    "message": "沒有可讀的圖片副本"
+  },
+  "studio16Figure": {
+    "message": "圖 {n}"
+  },
+  "studio21Original": {
+    "message": "原圖對照（唯讀）"
+  },
+  "studio21Result": {
+    "message": "辨識結果（可編輯校正）"
+  },
+  "studio21Manual": {
+    "message": "手動輸入"
+  },
+  "studio21Drop": {
+    "message": "拖入圖片、貼上截圖，或選擇本機檔案"
+  },
+  "studio21Formats": {
+    "message": "支援靜態 PNG、JPEG、WebP · 僅本機辨識"
+  },
+  "studio21Import": {
+    "message": "匯入本機圖片"
+  },
+  "studio21Paste": {
+    "message": "貼上剪貼簿圖片"
+  },
+  "studio21Scope": {
+    "message": "辨識範圍"
+  },
+  "studio21Full": {
+    "message": "整張圖"
+  },
+  "studio21Region": {
+    "message": "局部選區"
+  },
+  "studio21ClearBox": {
+    "message": "取消選區"
+  },
+  "studio21Clear": {
+    "message": "取消選擇"
+  },
+  "studio21Language": {
+    "message": "辨識語言"
+  },
+  "studio21mixed": {
+    "message": "中英數字混排"
+  },
+  "studio21zh": {
+    "message": "中文"
+  },
+  "studio21en": {
+    "message": "英文"
+  },
+  "studio21digits": {
+    "message": "數字"
+  },
+  "studio21Layout": {
+    "message": "輸出換行"
+  },
+  "studio21Lines": {
+    "message": "保留原始換行"
+  },
+  "studio21Merge": {
+    "message": "合併段落"
+  },
+  "studio21Run": {
+    "message": "開始辨識"
+  },
+  "studio21Again": {
+    "message": "重新辨識"
+  },
+  "studio21Stop": {
+    "message": "停止辨識"
+  },
+  "studio21UndoReplace": {
+    "message": "切換到上一稿"
+  },
+  "studio21Saved": {
+    "message": "切換保留稿"
+  },
+  "studio21Change": {
+    "message": "更換圖片"
+  },
+  "studio21Reselect": {
+    "message": "重新框選"
+  },
+  "studio21Resize": {
+    "message": "調整兩欄寬度"
+  },
+  "studio21Undo": {
+    "message": "復原修正"
+  },
+  "studio21Redo": {
+    "message": "重做"
+  },
+  "studio21Preview": {
+    "message": "合併段落後的全文預覽"
+  },
+  "studio21Continue": {
+    "message": "繼續編輯"
+  },
+  "studio21Save": {
+    "message": "匯出 .txt"
+  },
+  "studio21Copy": {
+    "message": "複製全文（{n} 字元）"
+  },
+  "studio21CopySelection": {
+    "message": "複製所選 {n} 字元"
+  },
+  "studio21All": {
+    "message": "複製全文"
+  },
+  "studio21Markdown": {
+    "message": "插入到 Markdown 編輯器"
+  },
+  "studio21Batch": {
+    "message": "送到文字批次處理"
+  },
+  "studio21Local": {
+    "message": "僅本機辨識 · 不上傳圖片"
+  },
+  "studio21Merged": {
+    "message": "已從網頁截圖帶入合併副本"
+  },
+  "studio21Imported": {
+    "message": "本機圖片"
+  },
+  "studio21Count": {
+    "message": "{lines} 行 · {n} 字元"
+  },
+  "studio21Corrected": {
+    "message": "對照原圖已手動修正"
+  },
+  "studio21Selected": {
+    "message": "已選取 {n} 字元，匯出和傳送僅使用所選文字"
+  },
+  "studio21Raw": {
+    "message": "原始辨識 · 相似度 {n}%"
+  },
+  "studio21Review": {
+    "message": "部分字元把握較低，請核對"
+  },
+  "studio21Previous": {
+    "message": "顯示上次校正稿，尚未按目前範圍或語言重新辨識"
+  },
+  "studio21Tip": {
+    "message": "原稿含 {n} 個換行。插入現有筆記前可選擇位置並預覽。"
+  },
+  "studio21Ready": {
+    "message": "可框選區域或辨識整張圖"
+  },
+  "studio21GuardImage": {
+    "message": "更換圖片前保護手動修訂"
+  },
+  "studio21GuardRun": {
+    "message": "重新辨識前保護手動修訂"
+  },
+  "studio21Protect": {
+    "message": "新結果將取代目前稿。可先複製、下載，或在本頁保留副本另開一稿。"
+  },
+  "studio21Keep": {
+    "message": "保留手改副本並繼續"
+  },
+  "studio21Replace": {
+    "message": "確認取代"
+  },
+  "studio21Limit": {
+    "message": "超出容量限制。請縮小圖片或選區至 400 萬像素內，或減少文字。"
+  },
+  "studio21Timeout": {
+    "message": "辨識逾時，請縮小範圍重試"
+  },
+  "studio21Stopped": {
+    "message": "已停止，原圖、選區和已有校正稿已保留"
+  },
+  "studio21Unavailable": {
+    "message": "離線模型無法使用，可手動輸入"
+  },
+  "studio21Failed": {
+    "message": "操作失敗，原稿已保留，請重試"
+  },
+  "studio21Lock": {
+    "message": "無法取得本機影像處理鎖，請重試"
+  },
+  "studio21Invalid": {
+    "message": "無法解碼圖片，請更換檔案"
+  },
+  "studio21Animated": {
+    "message": "不支援動畫，請匯入靜態圖片"
+  },
+  "studio21Empty": {
+    "message": "未辨識到文字。請重新框選、更換清晰圖片或手動輸入，已有稿件保留。"
+  },
+  "studio21PasteHelp": {
+    "message": "請用系統貼上快速鍵或匯入圖片"
+  },
+  "studio21One": {
+    "message": "一次只可匯入一張圖片"
+  },
+  "studio21loading": {
+    "message": "正在載入離線模型"
+  },
+  "studio21preparing": {
+    "message": "正在準備圖片"
+  },
+  "studio21recognizing": {
+    "message": "正在辨識選區"
+  },
+  "studio21Width": {
+    "message": "寬"
+  },
+  "studio21Height": {
+    "message": "高"
+  },
+  "studio21Keys": {
+    "message": "方向鍵移動，Shift 調右下，Alt 調左上，Esc 取消，按住 Shift 拖動重選"
+  },
+  "studio21Apply": {
+    "message": "套用選區"
+  },
+  "studio21Adjust": {
+    "message": "拖動選框或輸入像素範圍"
+  },
+  "studio21Bounds": {
+    "message": "請輸入圖內整數座標和正整數寬高"
+  },
+  "studio21UseDraft": {
+    "message": "繼續使用上次校正稿"
+  },
+  "studio21Using": {
+    "message": "目前使用上次校正稿，未重新辨識"
+  },
+  "studio21Close": {
+    "message": "關閉目前稿"
+  },
+  "studio21CloseHint": {
+    "message": "關閉後無法復原這份稿件。其他稿件不變。"
+  },
+  "studio21Backup": {
+    "message": "下載原稿"
+  },
+  "studioSharedKeepDraft": {
+    "message": "保留目前的文稿"
+  },
+  "studioSharedNoAutoDiscard": {
+    "message": "開始下載後不會自動取代、清空或離開目前的文稿。"
+  },
+  "studioSharedContinueEditing": {
+    "message": "繼續編輯"
+  },
+  "studioSharedStartingDownload": {
+    "message": "正在準備下載原稿…"
+  },
+  "pageTablesSendCompare": {
+    "message": "送往核對"
+  },
+  "pageImagesSendCompress": {
+    "message": "送往壓縮"
+  },
+  "pageActionSending": {
+    "message": "正在傳送，關閉面板可停止。"
+  },
+  "pageActionStarted": {
+    "message": "已開始傳送，請保留此面板，在目標工具中核對。"
+  },
+  "pageActionSendFailed": {
+    "message": "無法傳送，請重新開啟擷取面板並確認來源。"
+  },
+  "studio07Source": {
+    "message": "JSON 範例"
+  },
+  "studio07Paste": {
+    "message": "貼上嚴格 JSON，點選欄位或輸入路徑"
+  },
+  "studio07Resize": {
+    "message": "調整兩欄寬度"
+  },
+  "studio07Root": {
+    "message": "記錄根路徑（自動）"
+  },
+  "studio07Placeholder": {
+    "message": "缺值佔位符"
+  },
+  "studio07Separator": {
+    "message": "自訂分隔符號"
+  },
+  "studio07Run": {
+    "message": "執行擷取"
+  },
+  "studio07Stop": {
+    "message": "停止"
+  },
+  "studio07Copy": {
+    "message": "複製"
+  },
+  "studio07Csv": {
+    "message": "匯出 CSV"
+  },
+  "studio07Missing": {
+    "message": "缺失值"
+  },
+  "studio07Blank": {
+    "message": "缺失值：留空"
+  },
+  "studio07Custom": {
+    "message": "指定佔位符"
+  },
+  "studio07Skip": {
+    "message": "跳過缺失列"
+  },
+  "studio07Dedup": {
+    "message": "去重依據"
+  },
+  "studio07Keep": {
+    "message": "✓ 保留重複項"
+  },
+  "studio07Row": {
+    "message": "整列完全相同"
+  },
+  "studio07Key": {
+    "message": "只依目前欄位"
+  },
+  "studio07By": {
+    "message": "只依 {key}"
+  },
+  "studio07All": {
+    "message": "不去重（{n} 列）"
+  },
+  "studio07Format": {
+    "message": "複製格式"
+  },
+  "studio07Lines": {
+    "message": "單欄換行"
+  },
+  "studio07Join": {
+    "message": "分隔文字"
+  },
+  "studio07Table": {
+    "message": "多欄對齊表"
+  },
+  "studio07Selected": {
+    "message": "目前複製、去重與傳送欄"
+  },
+  "studio07Target": {
+    "message": "目標清單"
+  },
+  "studio07Settings": {
+    "message": "設定"
+  },
+  "studio07Undo": {
+    "message": "復原"
+  },
+  "studio07Redo": {
+    "message": "重做"
+  },
+  "studio07Edit": {
+    "message": "編輯"
+  },
+  "studio07Preview": {
+    "message": "點選欄位"
+  },
+  "studio07Add": {
+    "message": "新增欄"
+  },
+  "studio07Remove": {
+    "message": "移除目前欄"
+  },
+  "studio07Null": {
+    "message": "文字與表格中 null 留空"
+  },
+  "studio07Raw": {
+    "message": "匯出原值"
+  },
+  "studio07Risk": {
+    "message": "原值可能被試算表當作公式執行。仍要關閉防護嗎？"
+  },
+  "studio07Import": {
+    "message": "匯入"
+  },
+  "studio07Clear": {
+    "message": "清空"
+  },
+  "studio07Download": {
+    "message": "下載原稿"
+  },
+  "studio07Send": {
+    "message": "傳送至批次處理"
+  },
+  "studio07Pending": {
+    "message": "等待擷取，可停止"
+  },
+  "studio07Stopped": {
+    "message": "已停止，原稿保留"
+  },
+  "studio07Manual": {
+    "message": "大稿請手動執行擷取"
+  },
+  "studio07Large": {
+    "message": "超過 5 MiB，是否繼續擷取？"
+  },
+  "studio07Invalid": {
+    "message": "JSON 格式錯誤"
+  },
+  "studio07DuplicateKey": {
+    "message": "同一物件存在重複鍵，請先修正"
+  },
+  "studio07InvalidPath": {
+    "message": "路徑語法錯誤"
+  },
+  "studio07Unsupported": {
+    "message": "暫不支援此路徑運算式"
+  },
+  "studio07Expand": {
+    "message": "多層陣列，請在設定中指定記錄根路徑"
+  },
+  "studio07Unaligned": {
+    "message": "請為每欄選擇同一記錄根下的不同路徑"
+  },
+  "studio07Limit": {
+    "message": "超出處理上限，請縮小範圍"
+  },
+  "studio07Timeout": {
+    "message": "擷取逾時，請縮小範圍"
+  },
+  "studio07Failed": {
+    "message": "操作失敗，原稿仍保留"
+  },
+  "studio07Position": {
+    "message": "第 {line} 列第 {column} 欄"
+  },
+  "studio07Column": {
+    "message": "第 {n} 欄"
+  },
+  "studio07Choose": {
+    "message": "保留哪一筆"
+  },
+  "studio07Apply": {
+    "message": "套用去重"
+  },
+  "studio07Cancel": {
+    "message": "取消"
+  },
+  "studio07Prev": {
+    "message": "上一組"
+  },
+  "studio07Next": {
+    "message": "將 {key} 欄的 {n} 筆交給下一步"
+  },
+  "studio07Forward": {
+    "message": "下一組"
+  },
+  "studio07After": {
+    "message": "保留所選記錄後剩 {n} 列"
+  },
+  "studio07Conflict": {
+    "message": "依 {key} 去重 · 衝突預覽 · 尚未套用"
+  },
+  "studio07Warning": {
+    "message": "只依 {key} 去重時，{value} 有不同記錄。目前仍保留全部 {n} 列。"
+  },
+  "studio07Hits": {
+    "message": "命中 {n} 筆"
+  },
+  "studio07Count": {
+    "message": "{n} 筆"
+  },
+  "studio07Duplicates": {
+    "message": "含 {n} 處重複（{value}）"
+  },
+  "studio07Stats": {
+    "message": "命中 {n} · 對齊 {rows} 列 · 缺失 {missing} · 匯出 {out} 列"
+  },
+  "studio07Zero": {
+    "message": "路徑有效，{n} 筆記錄中命中 0 筆"
+  },
+  "studio07Valid": {
+    "message": "路徑有效 · 命中 {n} 筆"
+  },
+  "studio07Aligned": {
+    "message": "多欄對齊預覽（共 {n} 列）"
+  },
+  "studio07Result": {
+    "message": "擷取結果（與原陣列順序一致）"
+  },
+  "studio07Distinct": {
+    "message": "保留缺值/null/0 區別"
+  },
+  "studio07CsvPreview": {
+    "message": "CSV 匯出預覽"
+  },
+  "studio07Protected": {
+    "message": "公式防護 {n} 處"
+  },
+  "studio07Unprotected": {
+    "message": "未防護 {n} 處"
+  },
+  "studio07Advice": {
+    "message": "在「文字批次處理」中可選擇 A 保序去重並產生 SQL IN 條件。"
+  },
+  "studio07ToBatch": {
+    "message": "傳送 {n} 筆至批次處理 →"
+  },
+  "studio07Example": {
+    "message": "逗號分隔預覽"
+  },
+  "studio07Export": {
+    "message": "匯出 CSV（{n} 列）"
+  },
+  "studio07CopyTable": {
+    "message": "複製對齊表"
+  },
+  "studio07CopyColumn": {
+    "message": "複製單欄（{n} 筆）"
+  },
+  "studio07Replace": {
+    "message": "將取代整份 JSON 輸入，是否繼續？"
+  },
+  "studio07Continue": {
+    "message": "繼續"
+  },
+  "studio07Order": {
+    "message": "原序號"
+  },
+  "studio07Absent": {
+    "message": "缺失欄位"
+  },
+  "studio11Local": {
+    "message": "僅產生範例 · 不執行命令或傳送請求"
+  },
+  "studio11Reveal": {
+    "message": "暫時查看原憑證"
+  },
+  "studio11Hide": {
+    "message": "隱藏原文"
+  },
+  "studio11Undo": {
+    "message": "復原"
+  },
+  "studio11Redo": {
+    "message": "重做"
+  },
+  "studio11Language": {
+    "message": "目標語言"
+  },
+  "studio11Safe": {
+    "message": "憑證預設使用佔位符"
+  },
+  "studio11Wrap": {
+    "message": "結果換行"
+  },
+  "studio11Source": {
+    "message": "cURL 命令（預設遮蓋敏感值）"
+  },
+  "studio11Clear": {
+    "message": "清空"
+  },
+  "studio11Paste": {
+    "message": "貼上一條 cURL 命令，未解析時隱藏原文"
+  },
+  "studio11Parsed": {
+    "message": "解析結果（可手動修訂）"
+  },
+  "studio11Restore": {
+    "message": "還原解析值"
+  },
+  "studio11Generate": {
+    "message": "重新產生"
+  },
+  "studio11Copy": {
+    "message": "複製範例"
+  },
+  "studio11Send": {
+    "message": "將佔位符版本送至程式碼美化"
+  },
+  "studio11Example": {
+    "message": "佔位符範例"
+  },
+  "studio11Title": {
+    "message": "{name} 範例（佔位符版本）"
+  },
+  "studio11CopyName": {
+    "message": "複製 {name} 範例"
+  },
+  "studio11Detected": {
+    "message": "已識別 {method} 請求"
+  },
+  "studio11Pending": {
+    "message": "{count} 處修改 · 待重新產生"
+  },
+  "studio11Applied": {
+    "message": "已保留 {count} 處修改"
+  },
+  "studio11Hint": {
+    "message": "修改後請重新產生程式碼。"
+  },
+  "studio11Queries": {
+    "message": "{count} 個查詢參數"
+  },
+  "studio11Headers": {
+    "message": "請求標頭"
+  },
+  "studio11HeaderCount": {
+    "message": "{count} 個請求標頭"
+  },
+  "studio11Conflict": {
+    "message": "原命令與手動修訂衝突，請逐項選擇"
+  },
+  "studio11Stale": {
+    "message": "待重新產生"
+  },
+  "studio11Shared": {
+    "message": "✓ 複製和美化使用同一份佔位符版本"
+  },
+  "studio11Proceed": {
+    "message": "確認差異並產生"
+  },
+  "studio11Copied": {
+    "message": "已複製佔位符範例"
+  },
+  "studio11Failed": {
+    "message": "操作失敗，請重試"
+  },
+  "studio11Original": {
+    "message": "原值 {value}"
+  },
+  "studio11Part": {
+    "message": "部分"
+  },
+  "studio11Field": {
+    "message": "欄位"
+  },
+  "studio11Value": {
+    "message": "值"
+  },
+  "studio11Load": {
+    "message": "顯示更多欄位"
+  },
+  "studio11Method": {
+    "message": "請求方法（目前語言可能不支援）"
+  },
+  "studio11Url": {
+    "message": "位址"
+  },
+  "studio11Params": {
+    "message": "查詢參數"
+  },
+  "studio11Cookies": {
+    "message": "Cookie"
+  },
+  "studio11Json": {
+    "message": "JSON 請求主體"
+  },
+  "studio11Body": {
+    "message": "本文"
+  },
+  "studio11Data": {
+    "message": "表單"
+  },
+  "studio11Edit": {
+    "message": "編輯"
+  },
+  "studio11Discard": {
+    "message": "清空目前命令與欄位修訂？"
+  },
+  "studio11Cancel": {
+    "message": "取消"
+  },
+  "studio11Use": {
+    "message": "使用新命令的 {value}"
+  },
+  "studio11Deleted": {
+    "message": "已刪除"
+  },
+  "studio11Keep": {
+    "message": "保留手動修改的 {value}"
+  },
+  "studio11Compare": {
+    "message": "第 {index} 項 {key} 原值 {old}，新命令為 {fresh}，手動修改為 {value}。"
+  },
+  "studio11Shell": {
+    "message": "只接受單條靜態命令。檢查引號、變數、檔案或重新導向。"
+  },
+  "studio11Invalid": {
+    "message": "無法識別命令或欄位，請核對後重試。"
+  },
+  "studio11Loss": {
+    "message": "JSON 含重名鍵、無法無損轉換的數字或根 null，已停止產生。"
+  },
+  "studio11JsonError": {
+    "message": "JSON 無效或超限，請修正原文。"
+  },
+  "studio11Ambiguous": {
+    "message": "本文格式混用或不明確，請分開處理。"
+  },
+  "studio11Encoding": {
+    "message": "檢查表單或查詢的名稱、等號與百分號編碼。"
+  },
+  "studio11Confirm": {
+    "message": "請先確認未轉換選項及本文差異。"
+  },
+  "studio11Address": {
+    "message": "位址欄僅填網址，查詢參數另行編輯。"
+  },
+  "studio11Limit": {
+    "message": "超出大小或欄位限制，請縮小輸入。"
+  },
+  "studio11Blocked": {
+    "message": "未通過安全檢查或工具未就緒，已停止輸出。"
+  },
+  "studio11CompressedFetch": {
+    "message": "--compressed 由瀏覽器自動解壓回應，無需設定 Accept-Encoding。"
+  },
+  "studio11CompressedPython": {
+    "message": "--compressed 由 requests 處理支援的壓縮格式。"
+  },
+  "studio11CompressedJava": {
+    "message": "--compressed 未轉換，Java 需另行解壓。"
+  },
+  "studio11Ignored": {
+    "message": "{arg} 未轉換，請核對目標執行庫的預設行為。"
+  },
+  "studio11Unknown": {
+    "message": "第 {arg} 個字元處選項未知，將略過該項及其值，可能改變方法或本文。"
+  },
+  "studio11Removed": {
+    "message": "已移除網址憑證、片段或敏感路徑。"
+  },
+  "studio11JsonType": {
+    "message": "已按 JSON 產生並補上 Content-Type，與預設表單類型不同。"
+  },
+  "studio11Opaque": {
+    "message": "無法可靠識別本文，整段使用佔位符。"
+  },
+  "studio11Multipart": {
+    "message": "僅轉換文字欄位。範例使用網址編碼表單，不保留 multipart 分段和邊界。"
+  },
+  "studio11Dict": {
+    "message": "{arg} 重複。下方保留全部佔位有序對，Python dict 僅保留最後值。"
+  },
+  "studio11Restricted": {
+    "message": "{arg} 由執行環境控制，未寫入範例。"
+  },
+  "studio11NoBody": {
+    "message": "Fetch 不允許 GET 或 HEAD 本文，範例已省略本文。"
+  },
+  "studio11More": {
+    "message": "另有 {count} 項差異，請減少選項。"
+  },
+  "studio12Local": {
+    "message": "僅本機解析 · 不上傳記錄"
+  },
+  "studio12Empty": {
+    "message": "貼上記錄或匯入本機 UTF-8 檔案（最大 100 MiB）"
+  },
+  "studio12Content": {
+    "message": "記錄內容"
+  },
+  "studio12Line": {
+    "message": "原行號"
+  },
+  "studio12Entry": {
+    "message": "項目#"
+  },
+  "studio12Time": {
+    "message": "時間"
+  },
+  "studio12Level": {
+    "message": "層級"
+  },
+  "studio12Thread": {
+    "message": "執行緒"
+  },
+  "studio12Request": {
+    "message": "請求 ID"
+  },
+  "studio12Pick": {
+    "message": "切換原行 {n} 的選取"
+  },
+  "studio12Around": {
+    "message": "[上下文]"
+  },
+  "studio12Picked": {
+    "message": "[已選]"
+  },
+  "studio12Stack": {
+    "message": "關聯 {n} 行堆疊（原行 {range}）"
+  },
+  "studio12Include": {
+    "message": "包含堆疊"
+  },
+  "studio12Undo": {
+    "message": "復原"
+  },
+  "studio12Redo": {
+    "message": "重做"
+  },
+  "studio12Clear": {
+    "message": "清空"
+  },
+  "studio12Stop": {
+    "message": "停止"
+  },
+  "studio12Retry": {
+    "message": "重新篩選"
+  },
+  "studio12Paste": {
+    "message": "貼上記錄"
+  },
+  "studio12Import": {
+    "message": "匯入檔案"
+  },
+  "studio12All": {
+    "message": "全部"
+  },
+  "studio12From": {
+    "message": "開始時間"
+  },
+  "studio12To": {
+    "message": "結束時間"
+  },
+  "studio12Prev": {
+    "message": "上一個相符項"
+  },
+  "studio12Next": {
+    "message": "下一個相符項"
+  },
+  "studio12ContextSize": {
+    "message": "前後各幾行"
+  },
+  "studio12Search": {
+    "message": "關鍵字 / 正規表示式"
+  },
+  "studio12Regex": {
+    "message": "正規表示式"
+  },
+  "studio12Only": {
+    "message": "只看相符"
+  },
+  "studio12Plain": {
+    "message": "純文字"
+  },
+  "studio12Wrap": {
+    "message": "換行"
+  },
+  "studio12Context": {
+    "message": "展開上下文"
+  },
+  "studio12Collapse": {
+    "message": "收合上下文"
+  },
+  "studio12Reset": {
+    "message": "清除選取"
+  },
+  "studio12Export": {
+    "message": "匯出選取片段"
+  },
+  "studio12None": {
+    "message": "沒有符合條件的記錄，請調整篩選"
+  },
+  "studio12Waiting": {
+    "message": "等待輸入完成"
+  },
+  "studio12Syntax": {
+    "message": "正規表示式有誤，請修改後重試"
+  },
+  "studio12Timeout": {
+    "message": "正規表示式逾時，請縮小篩選範圍"
+  },
+  "studio12Stopped": {
+    "message": "已停止，請重新篩選"
+  },
+  "studio12Limit": {
+    "message": "超過處理上限，請縮小範圍或分割檔案"
+  },
+  "studio12BadTime": {
+    "message": "請按 HH:mm:ss 輸入有效的起訖時間"
+  },
+  "studio12Blank": {
+    "message": "內容為空，請選取有內文的原行"
+  },
+  "studio12Multiline": {
+    "message": "僅支援行內比對，請修改正規表示式"
+  },
+  "studio12ReadError": {
+    "message": "讀取失敗，請檢查檔案或 UTF-8 編碼"
+  },
+  "studio12Failed": {
+    "message": "操作失敗，原稿已保留"
+  },
+  "studio12Working": {
+    "message": "正在建立索引或篩選記錄…"
+  },
+  "studio12Window": {
+    "message": "正在尋找候選原行 {a}–{b}"
+  },
+  "studio12Range": {
+    "message": "目前選取：原行 {range}（{n} 行）"
+  },
+  "studio12Hint": {
+    "message": "點選原行號，搜尋與展開不會擴大選取"
+  },
+  "studio12Hidden": {
+    "message": "已選的 {n} 行已隱藏"
+  },
+  "studio12Copy": {
+    "message": "複製選取的 {n} 行"
+  },
+  "studio12Sql": {
+    "message": "送入 SQL 記錄還原（{n} 行） →"
+  },
+  "studio12Mask": {
+    "message": "送入資料去識別化（{n} 行） →"
+  },
+  "studio12Omitted": {
+    "message": "篩選排除原行 {lines}"
+  },
+  "studio12Stats": {
+    "message": "篩選後 {entries} 筆記錄（共 {lines} 原行，含 {stack} 行堆疊）"
+  },
+  "studio12Unknown": {
+    "message": "未辨識時間與層級，顯示原文"
+  },
+  "studio12Hits": {
+    "message": "候選中相符 {n} 處 · 目前原行 {line}"
+  },
+  "studio12Return": {
+    "message": "返回時還原篩選與選取"
+  },
+  "studio12Progress": {
+    "message": "正在建立索引 {n}%"
+  },
+  "studio12Replace": {
+    "message": "取代記錄"
+  },
+  "studio12Guard": {
+    "message": "將移除目前記錄 {name} 的全部 {n} 行及選取。"
+  },
+  "studio12Load": {
+    "message": "檢視記錄"
+  },
+  "studio12Continue": {
+    "message": "包含隱藏行繼續"
+  },
+  "studio12CopyError": {
+    "message": "複製失敗，請匯出選取片段"
+  },
+  "studio12Part": {
+    "message": "長行分段 {a}–{b} / {n}"
+  },
+  "studio21Preserved": {
+    "message": "編輯內容已保留"
+  },
+  "studio21Finished": {
+    "message": "辨識與校正完成"
+  },
+  "studio21Recognized": {
+    "message": "辨識完成，請核對"
+  },
+  "studio21RegionLines": {
+    "message": "局部選取 · {n} 行"
+  },
+  "studio21Editable": {
+    "message": "可編輯的辨識結果"
+  },
+  "studio21LayoutTitle": {
+    "message": "辨識結果（{layout} · 可編輯校正）"
+  },
+  "studio21SelectionCount": {
+    "message": "已選取 {n} 字元"
+  },
+  "studio21SelectionScope": {
+    "message": "匯出與傳送僅使用所選文字"
+  },
+  "studio21Sync": {
+    "message": "複製與插入預覽隨編輯同步更新"
+  },
+  "studio21LimitedDiff": {
+    "message": "變更過多或文稿過長，部分差異未標示。請核對原始辨識與目前文稿。"
+  },
+  "studio21Letter": {
+    "message": "字母 {c}"
+  },
+  "studio21Digit": {
+    "message": "數字 {c}"
+  },
+  "studio21StoppedImage": {
+    "message": "原圖與選區已保留"
+  },
+  "studio21SourceTitle": {
+    "message": "圖片文字辨識（OCR）"
+  },
+  "studio21CompactTitle": {
+    "message": "圖片文字辨識"
+  },
+  "studio13Source": {
+    "message": "日誌片段"
+  },
+  "studio13Hint": {
+    "message": "貼上一組或多組 MyBatis Preparing 和 Parameters 日誌。無法唯一配對的記錄會單獨列出。"
+  },
+  "studio13Undo": {
+    "message": "復原"
+  },
+  "studio13Redo": {
+    "message": "重做"
+  },
+  "studio13Clear": {
+    "message": "清空"
+  },
+  "studio13Download": {
+    "message": "下載原稿"
+  },
+  "studio13Paste": {
+    "message": "貼上混合日誌"
+  },
+  "studio13PasteHint": {
+    "message": "請在日誌區按 Ctrl+V 或 ⌘V 貼上"
+  },
+  "studio13Import": {
+    "message": "匯入 .log 檔案"
+  },
+  "studio13Stop": {
+    "message": "停止"
+  },
+  "studio13Retry": {
+    "message": "重新還原"
+  },
+  "studio13Other": {
+    "message": "從其他日誌開始"
+  },
+  "studio13CopyAll": {
+    "message": "複製已還原 {n} 筆"
+  },
+  "studio13Export": {
+    "message": "匯出已還原 {n} 筆"
+  },
+  "studio13ExportBoth": {
+    "message": "含待核對匯出 {n} 筆"
+  },
+  "studio13Local": {
+    "message": "僅供核對 · 不連接資料庫"
+  },
+  "studio13Scope": {
+    "message": "匯出範圍含待核對 {pending} 筆（單獨標註），已還原 {n} 筆一律包含"
+  },
+  "studio13Review": {
+    "message": "待核對"
+  },
+  "studio13Copied": {
+    "message": "已複製"
+  },
+  "studio13CopyError": {
+    "message": "複製失敗，請手動複製選取文字"
+  },
+  "studio13Working": {
+    "message": "正在識別日誌…"
+  },
+  "studio13Empty": {
+    "message": "請貼上或匯入日誌"
+  },
+  "studio13Stopped": {
+    "message": "已停止，保留原稿"
+  },
+  "studio13Timeout": {
+    "message": "解析逾時，請分段處理"
+  },
+  "studio13Limit": {
+    "message": "超出處理上限，請分段處理"
+  },
+  "studio13Status": {
+    "message": "{n} 組完整還原 · {pending} 組待核對"
+  },
+  "studio13Origin": {
+    "message": "來自日誌檢視器 · 原行 {range}（共 {n} 行）"
+  },
+  "studio13Replace": {
+    "message": "「{name}」操作將取代日誌區全部 {n} 行，可先下載原稿。"
+  },
+  "studio13Read": {
+    "message": "請檢查 .log 檔案是否為非空 UTF-8 文字"
+  },
+  "studio13Failed": {
+    "message": "操作未完成，請重試"
+  },
+  "studio13Line": {
+    "message": "原行 {n}"
+  },
+  "studio13Filter": {
+    "message": "僅同執行緒"
+  },
+  "studio13Need": {
+    "message": "需要 {n} 個參數"
+  },
+  "studio13Confirm": {
+    "message": "確認手動配對"
+  },
+  "studio13Cancel": {
+    "message": "取消配對（保持未確認）"
+  },
+  "studio13None": {
+    "message": "沒有符合的記錄"
+  },
+  "studio13More": {
+    "message": "顯示更多"
+  },
+  "studio13Conflict": {
+    "message": "請求、執行緒或語句不一致"
+  },
+  "studio13Recommended": {
+    "message": "同執行緒候選"
+  },
+  "studio13Candidate": {
+    "message": "候選"
+  },
+  "studio13Count": {
+    "message": "{n} 個參數"
+  },
+  "studio13Caution": {
+    "message": "請核對原行、請求與執行緒，證據不足時取消配對。"
+  },
+  "studio13Manual": {
+    "message": "已手動配對"
+  },
+  "studio13Success": {
+    "message": "配對成功"
+  },
+  "studio13Ratio": {
+    "message": "{n} / {total} 參數已取代"
+  },
+  "studio13CopyReview": {
+    "message": "單獨複製待核對"
+  },
+  "studio13CopyOne": {
+    "message": "複製這筆 SQL"
+  },
+  "studio13Send": {
+    "message": "送入程式碼美化 →"
+  },
+  "studio13Locate": {
+    "message": "定位原行"
+  },
+  "studio13Unlink": {
+    "message": "取消已確認配對"
+  },
+  "studio13Unused": {
+    "message": "未使用參數"
+  },
+  "studio13Position": {
+    "message": "第 {n} 個 ? → "
+  },
+  "studio13Offset": {
+    "message": "範本第 {n} 欄（UTF-16）"
+  },
+  "studio13Syntax": {
+    "message": "SQL 為空或引號、註解未閉合"
+  },
+  "studio13Unpaired": {
+    "message": "範本待配對"
+  },
+  "studio13Unsafe": {
+    "message": "類型、跳脫或分隔符不明確"
+  },
+  "studio13Ambiguous": {
+    "message": "參數邊界不明，請校正"
+  },
+  "studio13Missing": {
+    "message": "缺少 {n} 個參數"
+  },
+  "studio13Extra": {
+    "message": "多出 {n} 個參數，請核對分隔"
+  },
+  "studio13Orphan": {
+    "message": "參數待配對"
+  },
+  "studio13Corrected": {
+    "message": "檢視已校正參數"
+  },
+  "studio13Correct": {
+    "message": "校正參數"
+  },
+  "studio13Explain": {
+    "message": "每行一個值，保留類型尾標或裸 null。行內逗號視為值的一部分，原稿不變。"
+  },
+  "studio13Apply": {
+    "message": "確認校正"
+  },
+  "studio13Discard": {
+    "message": "取消校正"
+  },
+  "studio13Revert": {
+    "message": "還原原始參數"
+  },
+  "studio14Show": {
+    "message": "暫時顯示原文"
+  },
+  "studio14Hide": {
+    "message": "隱藏敏感原文"
+  },
+  "studio14Local": {
+    "message": "僅在本機處理 · 匯出與複製共用複核狀態"
+  },
+  "studio14Source": {
+    "message": "原始文字"
+  },
+  "studio14Result": {
+    "message": "遮罩結果"
+  },
+  "studio14Hits": {
+    "message": "符合項目"
+  },
+  "studio14Panels": {
+    "message": "檢視區域"
+  },
+  "studio14Rules": {
+    "message": "規則"
+  },
+  "studio14Format": {
+    "message": "內容格式"
+  },
+  "studio14Text": {
+    "message": "純文字"
+  },
+  "studio14Log": {
+    "message": "日誌"
+  },
+  "studio14Json": {
+    "message": "JSON"
+  },
+  "studio14Csv": {
+    "message": "CSV"
+  },
+  "studio14Tsv": {
+    "message": "TSV"
+  },
+  "studio14Request": {
+    "message": "請求標頭與本文"
+  },
+  "studio14Email": {
+    "message": "電子郵件"
+  },
+  "studio14Phone": {
+    "message": "手機號碼"
+  },
+  "studio14Cookie": {
+    "message": "Cookie"
+  },
+  "studio14Token": {
+    "message": "存取權杖"
+  },
+  "studio14Card": {
+    "message": "證件 / 銀行卡"
+  },
+  "studio14Custom": {
+    "message": "欄位名稱 / 自訂"
+  },
+  "studio14Field": {
+    "message": "欄位"
+  },
+  "studio14Fields": {
+    "message": "欄位名稱或 JSON 路徑（逗號分隔）"
+  },
+  "studio14Pattern": {
+    "message": "自訂正規表示式"
+  },
+  "studio14Substitute": {
+    "message": "欄位與正規表示式替代值"
+  },
+  "studio14Strategy": {
+    "message": "策略"
+  },
+  "studio14Partial": {
+    "message": "遮住部分字元"
+  },
+  "studio14Alias": {
+    "message": "一致代號"
+  },
+  "studio14Whole": {
+    "message": "整值取代"
+  },
+  "studio14AliasHint": {
+    "message": "郵件和證件用一致代號，手機部分遮罩，憑證整值取代。"
+  },
+  "studio14Protect": {
+    "message": "防試算表公式"
+  },
+  "studio14Protected": {
+    "message": "已保護 {n} 個公式風險儲存格"
+  },
+  "studio14Unsafe": {
+    "message": "未保護 {n} 處公式風險，試算表可能執行公式"
+  },
+  "studio14Edit": {
+    "message": "暫時編輯原文"
+  },
+  "studio14Undo": {
+    "message": "復原"
+  },
+  "studio14Redo": {
+    "message": "重做"
+  },
+  "studio14Clear": {
+    "message": "清空"
+  },
+  "studio14ClearHint": {
+    "message": "將清空目前原文和例外。只能下載已複核的結果。"
+  },
+  "studio14Paste": {
+    "message": "在此貼上，或選擇暫時編輯原文"
+  },
+  "studio14Run": {
+    "message": "重新處理"
+  },
+  "studio14Stop": {
+    "message": "停止"
+  },
+  "studio14View": {
+    "message": "檢視遮罩結果"
+  },
+  "studio14Review": {
+    "message": "我已核對 {lines} 行、{hits} 處符合和 {count} 項例外"
+  },
+  "studio14Download": {
+    "message": "下載遮罩版本 (.{ext})"
+  },
+  "studio14Copy": {
+    "message": "複製遮罩結果（{lines} 行）"
+  },
+  "studio14Risk": {
+    "message": "第 {rows} 行有 {count} 處保留原值，輸出將包含明文，請重新核對。"
+  },
+  "studio14Warning": {
+    "message": "分享前請複核遺漏。修改規則或例外後需重新確認。"
+  },
+  "studio14None": {
+    "message": "未符合，仍可能有敏感資訊，請人工核對。"
+  },
+  "studio14Conflict": {
+    "message": "重疊規則已合併，請核對範圍"
+  },
+  "studio14Type": {
+    "message": "部分 JSON 值將改為字串"
+  },
+  "studio14Locked": {
+    "message": "請先完成複核，再複製或下載。"
+  },
+  "studio14Saved": {
+    "message": "已開始下載 {lines} 行，保留 {count} 處原值。"
+  },
+  "studio14Copied": {
+    "message": "已複製 {lines} 行，包含 {count} 處原值例外。"
+  },
+  "studio14Failed": {
+    "message": "操作失敗，請重試。"
+  },
+  "studio14Visible": {
+    "message": "暫時可見"
+  },
+  "studio14Hidden": {
+    "message": "敏感原文已隱藏"
+  },
+  "studio14Kept": {
+    "message": "保留原值"
+  },
+  "studio14Counts": {
+    "message": "{hits} 處 · {count} 項例外"
+  },
+  "studio14Line": {
+    "message": "原行 {n}"
+  },
+  "studio14Cancel": {
+    "message": "取消例外"
+  },
+  "studio14Keep": {
+    "message": "僅保留第 {n} 行此處"
+  },
+  "studio14All": {
+    "message": "保留全部 {n} 處"
+  },
+  "studio14Reset": {
+    "message": "清除例外"
+  },
+  "studio14Trace": {
+    "message": "保留請求關聯 {id}"
+  },
+  "studio14More": {
+    "message": "顯示更多行"
+  },
+  "studio14Limit": {
+    "message": "超過處理限制，請縮小範圍。"
+  },
+  "studio14RegexError": {
+    "message": "檢查正規表示式、空符合或替代值"
+  },
+  "studio14Timeout": {
+    "message": "處理逾時，請縮小範圍。"
+  },
+  "studio14Stopped": {
+    "message": "已停止，可重新處理。"
+  },
+  "studio14Invalid": {
+    "message": "格式錯誤，請檢查原文與所選格式。"
+  },
+  "studio14Summary": {
+    "message": "{lines} 行 · {count} 項例外"
+  },
+  "studio14Origin": {
+    "message": "已從日誌檢視器帶入原行 {range}（共 {lines} 行）"
+  },
+  "studio14Working": {
+    "message": "正在本機處理…"
+  },
+  "studio14Position": {
+    "message": "原行"
+  },
+  "studio14Original": {
+    "message": "原值"
+  },
+  "studio14Expected": {
+    "message": "預計輸出"
+  },
+  "studio14Action": {
+    "message": "操作"
+  },
+  "studio14ValidJson": {
+    "message": "JSON 結構驗證通過"
+  },
+  "studio17Title": {
+    "message": "網頁目錄"
+  },
+  "studio17Open": {
+    "message": "選擇來源網頁"
+  },
+  "studio17Intro": {
+    "message": "在原網頁確認後開啟目錄。搜尋與跳轉不會變更網頁內容，只有點選閱讀才會擷取對應章節。"
+  },
+  "studio17Waiting": {
+    "message": "請在原網頁操作"
+  },
+  "studio17Unavailable": {
+    "message": "閱讀模式暫時無法使用"
+  },
+  "studio17Cancel": {
+    "message": "取消"
+  },
+  "studio17Refresh": {
+    "message": "重新辨識"
+  },
+  "studio17Back": {
+    "message": "返回上次"
+  },
+  "studio17Close": {
+    "message": "關閉"
+  },
+  "studio17Hide": {
+    "message": "收合目錄"
+  },
+  "studio17Search": {
+    "message": "搜尋章節"
+  },
+  "studio17Clear": {
+    "message": "清除搜尋"
+  },
+  "studio17Hint": {
+    "message": "關閉目錄後恢復原網頁寬度與閱讀位置"
+  },
+  "studio17Matches": {
+    "message": "符合"
+  },
+  "studio17Hit": {
+    "message": "搜尋符合"
+  },
+  "studio17Current": {
+    "message": "閱讀中"
+  },
+  "studio17Selected": {
+    "message": "已選取"
+  },
+  "studio17CopyLink": {
+    "message": "複製連結"
+  },
+  "studio17NoAnchor": {
+    "message": "無錨點"
+  },
+  "studio17Local": {
+    "message": "「{name}」可在本頁正常跳轉，但沒有可複製的直達連結。"
+  },
+  "studio17Read": {
+    "message": "閱讀「{name}」（所選章節）"
+  },
+  "studio17Continue": {
+    "message": "從目前閱讀位置開始"
+  },
+  "studio17Copy": {
+    "message": "複製目錄文字"
+  },
+  "studio17Copied": {
+    "message": "已複製"
+  },
+  "studio17Failed": {
+    "message": "複製失敗，請檢查剪貼簿權限"
+  },
+  "studio17Empty": {
+    "message": "沒有辨識到可用標題"
+  },
+  "studio17Changed": {
+    "message": "網頁已更新，請重新辨識"
+  },
+  "studio17Limit": {
+    "message": "掃描達到上限，僅列出前 {name} 個可用標題"
+  },
+  "studio17Fallback": {
+    "message": "原位置已變更，已嘗試返回最近可用位置"
+  },
+  "studio17Toggle": {
+    "message": "展開或收合「{name}」"
+  },
+  "studio20Import": {
+    "message": "匯入 / 貼上圖片"
+  },
+  "studio20Privacy": {
+    "message": "僅在本機處理 · 不上傳圖片"
+  },
+  "studio20Drop": {
+    "message": "拖入圖片或貼上 PNG、JPEG、WebP"
+  },
+  "studio20Queue": {
+    "message": "處理佇列"
+  },
+  "studio20Original": {
+    "message": "原圖"
+  },
+  "studio20Preview": {
+    "message": "預覽"
+  },
+  "studio20Compare": {
+    "message": "拖曳分隔線比較 · Shift + 方向鍵平移"
+  },
+  "studio20Reset": {
+    "message": "重設"
+  },
+  "studio20Page": {
+    "message": "網頁圖片擷取"
+  },
+  "studio20Capture": {
+    "message": "網頁截圖"
+  },
+  "studio20Local": {
+    "message": "本機圖片"
+  },
+  "studio20Undo": {
+    "message": "復原"
+  },
+  "studio20Redo": {
+    "message": "重做"
+  },
+  "studio20Include": {
+    "message": "加入批次下載"
+  },
+  "studio20Clear": {
+    "message": "清空"
+  },
+  "studio20Remove": {
+    "message": "移除"
+  },
+  "studio20Discard": {
+    "message": "清空所有圖片和處理結果？"
+  },
+  "studio20Params": {
+    "message": "第 {n} 張參數"
+  },
+  "studio20Only": {
+    "message": "僅目前圖片"
+  },
+  "studio20Batch": {
+    "message": "套用整批"
+  },
+  "studio20Format": {
+    "message": "輸出格式"
+  },
+  "studio20Quality": {
+    "message": "壓縮品質"
+  },
+  "studio20Locked": {
+    "message": "已鎖定比例"
+  },
+  "studio20Unlocked": {
+    "message": "未鎖定比例"
+  },
+  "studio20width": {
+    "message": "寬度"
+  },
+  "studio20height": {
+    "message": "高度"
+  },
+  "studio20Size": {
+    "message": "尺寸調整"
+  },
+  "studio20Expand": {
+    "message": "展開參數"
+  },
+  "studio20Collapse": {
+    "message": "收合參數"
+  },
+  "studio20Fill": {
+    "message": "透明區域填色"
+  },
+  "studio20white": {
+    "message": "白色背景"
+  },
+  "studio20black": {
+    "message": "黑色背景"
+  },
+  "studio20Custom": {
+    "message": "自訂顏色"
+  },
+  "studio20AlphaNote": {
+    "message": "JPEG 不支援透明通道。確認後僅此圖填入 {color}。"
+  },
+  "studio20Transparent": {
+    "message": "改用 WebP 保留透明"
+  },
+  "studio20Cancel": {
+    "message": "取消"
+  },
+  "studio20Confirm": {
+    "message": "確認填色 {color}"
+  },
+  "studio20Increase": {
+    "message": "檔案增加"
+  },
+  "studio20Keep": {
+    "message": "保留原圖"
+  },
+  "studio20Stop": {
+    "message": "停止"
+  },
+  "studio20Retry": {
+    "message": "重試"
+  },
+  "studio20Pending": {
+    "message": "第 {n} 張待確認"
+  },
+  "studio20Download": {
+    "message": "下載目前圖片"
+  },
+  "studio20All": {
+    "message": "下載全部 {n} 張"
+  },
+  "studio20ReadyCount": {
+    "message": "下載已就緒的 {n} 張"
+  },
+  "studio20Receiving": {
+    "message": "等待網頁授權"
+  },
+  "studio20Append": {
+    "message": "加入目前佇列"
+  },
+  "studio20Saved": {
+    "message": "目前節省"
+  },
+  "studio20Check": {
+    "message": "分享前請檢查遮蓋效果"
+  },
+  "studio20Limit": {
+    "message": "超過尺寸或批次限制，請縮小圖片或分批處理"
+  },
+  "studio20Invalid": {
+    "message": "圖片損壞或無法處理，請重試或移除"
+  },
+  "studio20Waiting": {
+    "message": "等待"
+  },
+  "studio20Decoding": {
+    "message": "解碼中"
+  },
+  "studio20Encoding": {
+    "message": "編碼中"
+  },
+  "studio20Alpha": {
+    "message": "待確認底色"
+  },
+  "studio20Failed": {
+    "message": "處理失敗"
+  },
+  "studio20Stopped": {
+    "message": "已停止"
+  },
+  "studio20Unsupported": {
+    "message": "不支援此格式，請改用靜態 PNG、JPEG 或 WebP"
+  },
+  "studio20Animated": {
+    "message": "不支援動畫圖片"
+  },
+  "studio20Unavailable": {
+    "message": "目前無法處理圖片，請重試"
+  },
+  "studio20larger": {
+    "message": "檔案變大"
+  },
+  "studio20ready": {
+    "message": "就緒"
+  },
+  "studio20List": {
+    "message": "核對 ZIP 檔案清單"
+  },
+  "studio20Zip": {
+    "message": "下載 ZIP"
+  },
+  "studio20Expired": {
+    "message": "網頁圖片未領取或已失效，請從原頁重新傳送或手動匯入"
+  },
+  "studio03Clean": {
+    "message": "去空白/空項"
+  },
+  "studio03Affix": {
+    "message": "前後綴 / 引號"
+  },
+  "studio03Substitute": {
+    "message": "取代"
+  },
+  "studio03Options": {
+    "message": "更多選項"
+  },
+  "studio03AfterUnique": {
+    "message": "去重後 {n} 項"
+  },
+  "studio03UniqueA": {
+    "message": "A 去重"
+  },
+  "studio03CopyCount": {
+    "message": "複製編號清單（{n} 筆）"
+  },
+  "studio03CopyItems": {
+    "message": "複製編號清單（{n} 項）"
+  },
+  "studio03CopyIN": {
+    "message": "複製 SQL IN 片段"
+  },
+  "studio03Based": {
+    "message": "SQL IN 片段（依「{op}」{n} 項）"
+  },
+  "studio03Output": {
+    "message": "目前輸出：{op}（{n} 筆）"
+  },
+  "studio03CurrentResult": {
+    "message": "目前結果：{op} {n} 筆"
+  },
+  "studio03CustomTitle": {
+    "message": "文字批次處理 · 自訂分隔符號、篩選與 SQL 字串跳脫"
+  },
+  "studio03OriginalA": {
+    "message": "原始輸入（清單 A）"
+  },
+  "studio03SplitBy": {
+    "message": "以 {sep} 拆分"
+  },
+  "studio03EmptyCount": {
+    "message": "含 {n} 個空項"
+  },
+  "studio03DropCount": {
+    "message": "移除空項 {n} 項"
+  },
+  "studio03RepeatExample": {
+    "message": "移除重複的 {value}（保留第 {i} 個）"
+  },
+  "studio03Step": {
+    "message": "步驟"
+  },
+  "studio03Total": {
+    "message": "結果項數"
+  },
+  "studio03Change": {
+    "message": "變化說明"
+  },
+  "studio03Remaining": {
+    "message": "剩 {n} 項"
+  },
+  "studio03PreviewSQL": {
+    "message": "SQL IN 條件預覽"
+  },
+  "studio03Numeric": {
+    "message": "數字（會失去前導零）"
+  },
+  "studio03Strings": {
+    "message": "字串（保留前導零與跳脫）"
+  },
+  "studio03ZeroExample": {
+    "message": "{value} 保留前導零 {zeros}。"
+  },
+  "studio03QuoteExample": {
+    "message": "{value} 內的單引號依 SQL 標準跳脫為 ''（{escaped}）。"
+  },
+  "studio03Identifiers": {
+    "message": "目前編號清單"
+  },
+  "studio03CopyHint": {
+    "message": "區分「複製編號清單」與「複製 SQL IN 片段」"
+  },
+  "studio03Blank": {
+    "message": "留空（不篩選）"
+  },
+  "studio03Wrap": {
+    "message": "自動換行"
+  },
+  "studio11NoteSummary": {
+    "message": "{count} 項參數說明（適用於 {name}）："
+  },
+  "studio11EditMethod": {
+    "message": "編輯請求方法"
+  },
+  "studio18Recapture": {
+    "message": "重新截圖"
+  },
+  "studio18Return": {
+    "message": "返回上一頁"
+  },
+  "studio18ReviewCopy": {
+    "message": "將傳遞一張圖片副本"
+  },
+  "studio18SaveRows": {
+    "message": "儲存第 {start}–{end} 列"
+  },
+  "studio18SavedRows": {
+    "message": "已開始下載，第 {start}–{end} 列"
+  },
+  "studio18Finished": {
+    "message": "已截到頁尾，共 {total} 像素列。目前圖片僅含最後一段。"
+  },
+  "studio18Limited": {
+    "message": "頁面限制了連續截圖，已停止拼接。"
+  },
+  "studio18Changed": {
+    "message": "無法確認來源或畫面連續，已停止拼接。"
+  },
+  "studio18Interrupted": {
+    "message": "長頁截圖已中斷。"
+  },
+  "studio18SegmentLimit": {
+    "message": "已達單次截圖上限。"
+  },
+  "studio18Local": {
+    "message": "本機圖片"
+  },
+  "studio18SendOcr": {
+    "message": "交給文字辨識"
+  },
+  "studio18SendCompress": {
+    "message": "交給圖片壓縮"
+  },
+  "studio18Segment": {
+    "message": "長頁第 {start}–{end} 列"
+  },
+  "studio12ClearField": {
+    "message": "清除{field}篩選"
+  },
+  "studio12Excluded": {
+    "message": "{filters}不符，已排除 {id} 共 {n} 行"
+  },
+  "studio12FixedRange": {
+    "message": "展開前後文不會擴大選取範圍"
+  },
+  "studio12PairOnly": {
+    "message": "僅 SQL 範本與參數，不含信箱和堆疊"
+  },
+  "studio12SqlPreview": {
+    "message": "將傳送至「SQL 記錄還原」"
+  },
+  "studio12MaskPreview": {
+    "message": "資料遮罩 · 傳送原始行"
+  },
+  "studio12Emails": {
+    "message": "{n} 處疑似信箱"
+  },
+  "studio12PairTarget": {
+    "message": "目標僅接收這一組 SQL 範本和參數"
+  },
+  "studio12RawTarget": {
+    "message": "保留原始行中的時間、層級、執行緒、請求 ID 和類別名稱"
+  },
+  "studio12LineCount": {
+    "message": "共 {n} 行"
+  },
+  "studio06Import": {
+    "message": "匯入到 {s}"
+  },
+  "studio06Copy": {
+    "message": "複製差異報告（{n} 處）"
+  },
+  "studio06Export": {
+    "message": "匯出報告"
+  },
+  "studio06Match": {
+    "message": "陣列比對"
+  },
+  "studio06Position": {
+    "message": "依位置"
+  },
+  "studio06Field": {
+    "message": "依欄位"
+  },
+  "studio06Key": {
+    "message": "比對欄位"
+  },
+  "studio06Order": {
+    "message": "忽略鍵序與排版"
+  },
+  "studio06Only": {
+    "message": "只看差異"
+  },
+  "studio06Ignore": {
+    "message": "忽略路徑"
+  },
+  "studio06Paths": {
+    "message": "每行一條 JSONPath"
+  },
+  "studio06Run": {
+    "message": "比對"
+  },
+  "studio06Stop": {
+    "message": "停止"
+  },
+  "studio06A": {
+    "message": "舊版回應（A）"
+  },
+  "studio06B": {
+    "message": "新版回應（B）"
+  },
+  "studio06Clear": {
+    "message": "清空"
+  },
+  "studio06Save": {
+    "message": "下載原稿"
+  },
+  "studio06Undo": {
+    "message": "復原"
+  },
+  "studio06Redo": {
+    "message": "重做"
+  },
+  "studio06Title": {
+    "message": "結構差異結果"
+  },
+  "studio06Distinguish": {
+    "message": "欄位缺少 ≠ null ≠ \"\"（類型與值分開統計）"
+  },
+  "studio06Kind": {
+    "message": "變更類型"
+  },
+  "studio06Path": {
+    "message": "業務路徑"
+  },
+  "studio06Old": {
+    "message": "舊值 A"
+  },
+  "studio06New": {
+    "message": "新值 B"
+  },
+  "studio06Value": {
+    "message": "值變化"
+  },
+  "studio06Type": {
+    "message": "類型變化"
+  },
+  "studio06Added": {
+    "message": "新增"
+  },
+  "studio06Removed": {
+    "message": "刪除"
+  },
+  "studio06Same": {
+    "message": "相同"
+  },
+  "studio06Empty": {
+    "message": "字串（空字串）"
+  },
+  "studio06Absent": {
+    "message": "欄位缺少"
+  },
+  "studio06Fold": {
+    "message": "已摺疊 {n} 筆未變更紀錄"
+  },
+  "studio06Expand": {
+    "message": "展開所有欄位"
+  },
+  "studio06Moved": {
+    "message": "順序變動"
+  },
+  "studio06Review": {
+    "message": "待核對 · {g} 組，{n} 筆原紀錄"
+  },
+  "studio06Duplicate": {
+    "message": "比對鍵重複"
+  },
+  "studio06Missing": {
+    "message": "缺少比對鍵"
+  },
+  "studio06Invalid": {
+    "message": "比對鍵不是純量"
+  },
+  "studio06Reference": {
+    "message": "僅供參照"
+  },
+  "studio06Ready": {
+    "message": "比對完成"
+  },
+  "studio06Waiting": {
+    "message": "請在兩側輸入 JSON"
+  },
+  "studio06Running": {
+    "message": "比對中…"
+  },
+  "studio06Manual": {
+    "message": "請手動開始比對"
+  },
+  "studio06Large": {
+    "message": "兩側合計超過 5 MiB，繼續比對？"
+  },
+  "studio06Stopped": {
+    "message": "已停止，可重新比對"
+  },
+  "studio06Timeout": {
+    "message": "比對逾時，請縮小範圍"
+  },
+  "studio06Limit": {
+    "message": "超過大小或複雜度限制，請分段處理"
+  },
+  "studio06BadPath": {
+    "message": "請檢查忽略路徑"
+  },
+  "studio06BadKey": {
+    "message": "請填寫比對欄位且勿忽略該欄位"
+  },
+  "studio06Stale": {
+    "message": "舊報告已失效"
+  },
+  "studio06Error": {
+    "message": "第 {line} 行第 {column} 欄，JSON 無效"
+  },
+  "studio06Comma": {
+    "message": "遇到下一個物件，請在第 {n} 行末尾的 } 後補上逗號"
+  },
+  "studio06Locate": {
+    "message": "定位到第 {n} 行"
+  },
+  "studio06Repeated": {
+    "message": "物件鍵重複"
+  },
+  "studio06Replace": {
+    "message": "取代 {s} 的全部內容？{file}"
+  },
+  "studio06Failed": {
+    "message": "操作失敗，原稿已保留"
+  },
+  "studio06Changed": {
+    "message": "內容已變動，請重試"
+  },
+  "studio06Copied": {
+    "message": "已複製"
+  },
+  "studio06CopyFailed": {
+    "message": "複製失敗，請匯出報告"
+  },
+  "studio06More": {
+    "message": "顯示更多"
+  },
+  "studio06Csv": {
+    "message": "已確認差異 CSV"
+  },
+  "studio06Protected": {
+    "message": "CSV 已防護 {n} 個儲存格"
+  },
+  "studio06String": {
+    "message": "字串"
+  },
+  "studio06Number": {
+    "message": "數字"
+  },
+  "studio06Boolean": {
+    "message": "布林值"
+  },
+  "studio06Object": {
+    "message": "物件"
+  },
+  "studio06Array": {
+    "message": "陣列"
+  },
+  "studio05Linux": {
+    "message": "Linux 五段式"
+  },
+  "studio05Quartz": {
+    "message": "Quartz 六/七段式"
+  },
+  "studio05Dialect": {
+    "message": "Cron 方言"
+  },
+  "studio05Note": {
+    "message": "僅推算執行時間，不建立排程"
+  },
+  "studio05Expression": {
+    "message": "Cron 運算式"
+  },
+  "studio05Copy": {
+    "message": "複製運算式"
+  },
+  "studio05Clear": {
+    "message": "清空"
+  },
+  "studio05Confirm": {
+    "message": "清空目前運算式？保留模擬條件。"
+  },
+  "studio05Undo": {
+    "message": "復原"
+  },
+  "studio05Redo": {
+    "message": "重做"
+  },
+  "studio05Second": {
+    "message": "秒"
+  },
+  "studio05Minute": {
+    "message": "分鐘"
+  },
+  "studio05Hour": {
+    "message": "小時"
+  },
+  "studio05Day": {
+    "message": "日期"
+  },
+  "studio05Month": {
+    "message": "月份"
+  },
+  "studio05Week": {
+    "message": "星期"
+  },
+  "studio05Year": {
+    "message": "年份"
+  },
+  "studio05Every": {
+    "message": "每{field}"
+  },
+  "studio05Daily": {
+    "message": "每天"
+  },
+  "studio05Monthly": {
+    "message": "每月"
+  },
+  "studio05Ignore": {
+    "message": "未指定"
+  },
+  "studio05Workdays": {
+    "message": "週一至週五"
+  },
+  "studio05Run": {
+    "message": "{days}，每天 {time} 執行（{zone}）"
+  },
+  "studio05Value": {
+    "message": "{field}為 {value}"
+  },
+  "studio05Or": {
+    "message": "或"
+  },
+  "studio05AtMinute": {
+    "message": "整點第 {value} 分"
+  },
+  "studio05AtHour": {
+    "message": "{value} 時"
+  },
+  "studio05Last": {
+    "message": "月底往前 {n} 天"
+  },
+  "studio05End": {
+    "message": "月底最後一天"
+  },
+  "studio05LastWork": {
+    "message": "月底往前 {n} 天的最近工作日"
+  },
+  "studio05Near": {
+    "message": "距 {n} 日最近的工作日"
+  },
+  "studio05Final": {
+    "message": "每月最後一個{day}"
+  },
+  "studio05Nth": {
+    "message": "每月第 {n} 個{day}"
+  },
+  "studio05Settings": {
+    "message": "條件產生與模擬設定"
+  },
+  "studio05Days": {
+    "message": "執行星期"
+  },
+  "studio05Time": {
+    "message": "執行時間"
+  },
+  "studio05Zone": {
+    "message": "時區"
+  },
+  "studio05Start": {
+    "message": "模擬起算時間"
+  },
+  "studio05Offset": {
+    "message": "選擇起點偏移"
+  },
+  "studio05Count": {
+    "message": "預測次數"
+  },
+  "studio05Next": {
+    "message": "接下來 {count} 次執行時間"
+  },
+  "studio05After": {
+    "message": "約 {n} 天後"
+  },
+  "studio05First": {
+    "message": "下一次"
+  },
+  "studio05Past": {
+    "message": "已過{day} {time}，因此自動順延至{next}（{date}）。"
+  },
+  "studio05Policy": {
+    "message": "僅列起點之後的時間。略過缺失時刻，回撥時按偏移分列。請以排程器為準。"
+  },
+  "studio05Valid": {
+    "message": "✓ 運算式有效（{dialect}）"
+  },
+  "studio05Empty": {
+    "message": "輸入運算式或設定條件"
+  },
+  "studio05Invalid": {
+    "message": "{field}無效，請核對語法和範圍 {range}。"
+  },
+  "studio05NeedLinux": {
+    "message": "偵測到 {count} 段，Linux 需要 5 段。Quartz 首段為秒，第七段才是年份。"
+  },
+  "studio05NeedQuartz": {
+    "message": "偵測到 {count} 段，Quartz 需要 6 或 7 段，首段為秒，年份可選。"
+  },
+  "studio05Question": {
+    "message": "日期和星期必須且只能有一項填 ?"
+  },
+  "studio05Loss": {
+    "message": "秒、年份、特殊規則或日期與星期的或關係無法無損轉換。已保留原文。"
+  },
+  "studio05Keep": {
+    "message": "保留原文繼續編輯"
+  },
+  "studio05Switch": {
+    "message": "切換為 {dialect}"
+  },
+  "studio05Special": {
+    "message": "已保留複雜條件，請在上方對應欄位編輯。"
+  },
+  "studio05Gap": {
+    "message": "此時區沒有這個起算時刻，請另選時間。"
+  },
+  "studio05Fold": {
+    "message": "起算時刻重複，請選擇偏移。"
+  },
+  "studio05Impossible": {
+    "message": "日曆中沒有符合條件的日期，請檢查月份與日期。"
+  },
+  "studio05February": {
+    "message": "2 月沒有 {day} 日。"
+  },
+  "studio05Expired": {
+    "message": "指定年份內的執行時間已過。"
+  },
+  "studio05Exhausted": {
+    "message": "指定年份內僅有以上結果。"
+  },
+  "studio05Budget": {
+    "message": "已達搜尋範圍或預算，未找到更多結果。"
+  },
+  "studio05CountError": {
+    "message": "請輸入 1 至 100 的整數。"
+  },
+  "studio05StartError": {
+    "message": "請填寫有效起點，如 YYYY-MM-DD HH:mm，秒可選。"
+  },
+  "studio05ZoneError": {
+    "message": "請選擇有效時區。"
+  },
+  "studio05Limit": {
+    "message": "運算式最多 4 KiB，請縮短輸入。原文已保留。"
+  },
+  "studio05Stop": {
+    "message": "停止"
+  },
+  "studio05Stopped": {
+    "message": "已停止推算，原文保留。"
+  },
+  "studio05Waiting": {
+    "message": "正在推算…"
+  },
+  "studio05Missing": {
+    "message": "指定年份內其餘排程時刻在該時區均不存在，已略過。"
+  },
+  "studio05Example": {
+    "message": "載入工作日範例"
+  },
+  "studio05Converted": {
+    "message": "已調整秒、日期與星期欄位，未新增年份。"
+  },
+  "studio08Paste": {
+    "message": "貼上 JSON，可分行貼上多筆樣例"
+  },
+  "studio08Samples": {
+    "message": "JSON 樣例"
+  },
+  "studio08Preview": {
+    "message": "結果預覽"
+  },
+  "studio08Run": {
+    "message": "重新產生"
+  },
+  "studio08Stop": {
+    "message": "停止"
+  },
+  "studio08Stopped": {
+    "message": "已停止，已保留樣例"
+  },
+  "studio08Undo": {
+    "message": "復原"
+  },
+  "studio08Redo": {
+    "message": "重做"
+  },
+  "studio08Clear": {
+    "message": "清空"
+  },
+  "studio08Replace": {
+    "message": "清空目前的樣例？可先下載原稿。"
+  },
+  "studio08Source": {
+    "message": "下載原稿"
+  },
+  "studio08Review": {
+    "message": "調整型別"
+  },
+  "studio08Back": {
+    "message": "返回樣例"
+  },
+  "studio08Download": {
+    "message": "下載 {file}"
+  },
+  "studio08Zip": {
+    "message": "下載 ZIP（{n} 個 .{ext}）"
+  },
+  "studio08Copy": {
+    "message": "複製 {file}"
+  },
+  "studio08All": {
+    "message": "複製全部 {n} 個檔案"
+  },
+  "studio08Language": {
+    "message": "目標語言"
+  },
+  "studio08Java": {
+    "message": "Java 實體類別"
+  },
+  "studio08Ts": {
+    "message": "TypeScript 介面"
+  },
+  "studio08Kt": {
+    "message": "Kotlin 資料類別"
+  },
+  "studio08Root": {
+    "message": "根類別名稱"
+  },
+  "studio08Path": {
+    "message": "樣例路徑"
+  },
+  "studio08Layout": {
+    "message": "組織方式"
+  },
+  "studio08Multi": {
+    "message": "獨立頂層檔案"
+  },
+  "studio08Single": {
+    "message": "單一檔案"
+  },
+  "studio08Naming": {
+    "message": "屬性命名"
+  },
+  "studio08Camel": {
+    "message": "駝峰命名"
+  },
+  "studio08Raw": {
+    "message": "保留原名"
+  },
+  "studio08Annotation": {
+    "message": "註解"
+  },
+  "studio08NoAnnotation": {
+    "message": "無註解"
+  },
+  "studio08Methods": {
+    "message": "產生存取方法"
+  },
+  "studio08Fields": {
+    "message": "僅欄位"
+  },
+  "studio08Duplicate": {
+    "message": "鍵名重複，請修正後重試"
+  },
+  "studio08BadPath": {
+    "message": "檢查樣例路徑，例如 $.orders"
+  },
+  "studio08Object": {
+    "message": "請選擇物件或非空物件陣列"
+  },
+  "studio08Limit": {
+    "message": "超過處理上限，請分段重試"
+  },
+  "studio08Decimal": {
+    "message": "數字位數或指數過大"
+  },
+  "studio08Name": {
+    "message": "名稱衝突、保留字或無效識別字，請改名"
+  },
+  "studio08Timeout": {
+    "message": "推斷逾時，請減少樣例"
+  },
+  "studio08Worker": {
+    "message": "無法推斷，請重新產生"
+  },
+  "studio08Invalid": {
+    "message": "JSON 無效，請修正後重新產生"
+  },
+  "studio08Position": {
+    "message": "第 {line} 行，第 {col} 欄"
+  },
+  "studio08Locate": {
+    "message": "定位"
+  },
+  "studio08Manual": {
+    "message": "大型樣例，請手動產生"
+  },
+  "studio08Stale": {
+    "message": "樣例已變更，結果待更新"
+  },
+  "studio08Large": {
+    "message": "樣例超過 5 MiB，繼續推斷？"
+  },
+  "studio08Busy": {
+    "message": "正在推斷型別…"
+  },
+  "studio08Pending": {
+    "message": "暫時推斷，待確認"
+  },
+  "studio08Files": {
+    "message": "原始檔"
+  },
+  "studio08Manifest": {
+    "message": "重新產生預覽與 ZIP 檔案清單（{n}）"
+  },
+  "studio08One": {
+    "message": "單獨下載"
+  },
+  "studio08Count": {
+    "message": "{n} 項推斷待確認"
+  },
+  "studio08Unsafe": {
+    "message": "number 可能損失精度，請在剖析前保留原始數字"
+  },
+  "studio08Mapping": {
+    "message": "改名不會自動轉換執行時資料"
+  },
+  "studio08ReviewTitle": {
+    "message": "型別與可空性確認表（共 {n} 筆樣例）"
+  },
+  "studio08Original": {
+    "message": "原待確認 {n} → {left}"
+  },
+  "studio08Issues": {
+    "message": "僅待核對項"
+  },
+  "studio08Every": {
+    "message": "全部欄位"
+  },
+  "studio08References": {
+    "message": "Java 參照型別不額外產生可空註解。可空欄位"
+  },
+  "studio08Structure": {
+    "message": "欄位對應與型別宣告"
+  },
+  "studio08Ready": {
+    "message": "已確認並重新產生，可匯出"
+  },
+  "studio08Viewing": {
+    "message": "目前檢視 {file} · 共 {n} 個檔案"
+  },
+  "studio08Jackson": {
+    "message": "欄位對應需引入 jackson-annotations"
+  },
+  "studio08Shared": {
+    "message": "切換語言時沿用人工調整"
+  },
+  "studio08Hint": {
+    "message": "可切換為單一檔案，Java 使用巢狀靜態類別"
+  },
+  "studio08Temporary": {
+    "message": "含暫時推斷，確認後將帶標記複製或下載。"
+  },
+  "studio08Proceed": {
+    "message": "確認匯出暫時結果"
+  },
+  "studio08Failed": {
+    "message": "操作失敗，請重試"
+  },
+  "studio08Field": {
+    "message": "欄位名"
+  },
+  "studio08Observed": {
+    "message": "多筆樣例觀察結果"
+  },
+  "studio08Type": {
+    "message": "調整後型別"
+  },
+  "studio08Nullability": {
+    "message": "可空"
+  },
+  "studio08More": {
+    "message": "顯示更多"
+  },
+  "studio08Missing": {
+    "message": "缺少"
+  },
+  "studio08Null": {
+    "message": "只有 null"
+  },
+  "studio08Empty": {
+    "message": "空陣列"
+  },
+  "studio08Conflict": {
+    "message": "型別衝突"
+  },
+  "studio08Rename": {
+    "message": "命名衝突，請確認新名稱"
+  },
+  "studio08Counts": {
+    "message": "出現 {n}/{total} · 缺少 {missing} · 空值 {nulls}"
+  },
+  "studio08Precision": {
+    "message": "精度 {p} · 小數位 {s}"
+  },
+  "studio08Required": {
+    "message": "非空"
+  },
+  "studio08Nullable": {
+    "message": "允許為空"
+  },
+  "studio08Element": {
+    "message": "陣列元素"
+  },
+  "studio08Property": {
+    "message": "屬性名"
+  },
+  "studio08Class": {
+    "message": "類別名稱"
+  },
+  "studio08ConfirmName": {
+    "message": "確認改名"
+  },
+  "studio20QueueActions": {
+    "message": "佇列操作"
+  },
+  "studio20ChooseFill": {
+    "message": "選擇填滿方式"
+  },
+  "studio20AlphaSource": {
+    "message": "原圖 · 透明 {format}"
+  },
+  "studio20AlphaPreview": {
+    "message": "預覽 · {color} JPEG"
+  },
+  "studio20Unchanged": {
+    "message": "另 {n} 張圖片保留原設定。"
+  },
+  "studio20OriginalSize": {
+    "message": "保留原始尺寸"
+  },
+  "studio20AlphaHint": {
+    "message": "第 {n} 張「{name}」需確認透明背景。選取該圖片設定填滿色彩。"
+  },
+  "studio20PendingTotal": {
+    "message": "{n} 張待確認（批次下載僅含已選的 {count} 張）"
+  },
+  "studio20FillAction": {
+    "message": "點選確認透明背景色"
+  },
+  "studio20PendingPage": {
+    "message": "確認將網頁圖片加入佇列？"
+  },
+  "studio20LargerSkip": {
+    "message": "已預設取消勾選體積變大的結果。"
+  },
+  "studio20StillReady": {
+    "message": "其餘已選的 {n} 張仍可下載。"
+  },
+  "studio09Table": {
+    "message": "表 {s}"
+  },
+  "studio09Pull": {
+    "message": "從網頁表格擷取帶入"
+  },
+  "studio09Export": {
+    "message": "匯出已確認差異 {format}（{n} 列）"
+  },
+  "studio09ExportReview": {
+    "message": "單獨匯出待核對 {format}（{n} 列）"
+  },
+  "studio09Run": {
+    "message": "核對"
+  },
+  "studio09Stop": {
+    "message": "停止"
+  },
+  "studio09Cancelled": {
+    "message": "已取消"
+  },
+  "studio09Undo": {
+    "message": "復原"
+  },
+  "studio09Redo": {
+    "message": "重做"
+  },
+  "studio09Map": {
+    "message": "設定欄位對應"
+  },
+  "studio09Trim": {
+    "message": "忽略頭尾空白"
+  },
+  "studio09Fold": {
+    "message": "忽略大小寫"
+  },
+  "studio09Limit": {
+    "message": "超出列數、儲存格或位元組限制，請縮小範圍"
+  },
+  "studio09BadTolerance": {
+    "message": "金額容差必須是非負十進位數"
+  },
+  "studio09BadMap": {
+    "message": "請設定比對鍵，檢查重複或失效欄位"
+  },
+  "studio09BadCsv": {
+    "message": "表 {s} 空白或引號格式錯誤"
+  },
+  "studio09Width": {
+    "message": "表 {s} 第 {n} 列有 {a} 欄，應有 {b} 欄"
+  },
+  "studio09BadFile": {
+    "message": "無法讀取，請選擇 UTF-8 檔案"
+  },
+  "studio09Expired": {
+    "message": "網頁表格交接已失效，請重新擷取"
+  },
+  "studio09Failure": {
+    "message": "操作失敗，請檢查輸入後重試"
+  },
+  "studio09Cancel": {
+    "message": "取消"
+  },
+  "studio09Web": {
+    "message": "網頁表格擷取"
+  },
+  "studio09Pending": {
+    "message": "輸入或規則已變更，請重新核對"
+  },
+  "studio09Working": {
+    "message": "正在處理…"
+  },
+  "studio09Replace": {
+    "message": "確認取代"
+  },
+  "studio09Clear": {
+    "message": "清空"
+  },
+  "studio09Guard": {
+    "message": "將變更表 {s}（{name}），另一側保持原樣。{file}"
+  },
+  "studio09Edit": {
+    "message": "更換 / 貼上"
+  },
+  "studio09Import": {
+    "message": "匯入檔案"
+  },
+  "studio09Delimiter": {
+    "message": "分隔符號"
+  },
+  "studio09Header": {
+    "message": "首列為標題"
+  },
+  "studio09Save": {
+    "message": "下載原稿"
+  },
+  "studio09Paste": {
+    "message": "貼上表格、匯入 CSV / TSV 或帶入已擷取的網頁表格"
+  },
+  "studio09Key": {
+    "message": "比對鍵"
+  },
+  "studio09Fields": {
+    "message": "比較欄位"
+  },
+  "studio09Tolerance": {
+    "message": "允許誤差"
+  },
+  "studio09Money": {
+    "message": "金額"
+  },
+  "studio09Text": {
+    "message": "文字"
+  },
+  "studio09Remove": {
+    "message": "移除此對應"
+  },
+  "studio09Add": {
+    "message": "新增對應"
+  },
+  "studio09Both": {
+    "message": "請填寫 A、B 兩表"
+  },
+  "studio09Rows": {
+    "message": "{n} 列"
+  },
+  "studio09Dimensions": {
+    "message": "{r} 列 · {c} 欄"
+  },
+  "studio09Target": {
+    "message": "匯入至"
+  },
+  "studio09Continue": {
+    "message": "繼續"
+  },
+  "studio09Unsaved": {
+    "message": "表 {s} 有未儲存內容"
+  },
+  "studio09Only": {
+    "message": "僅取代表 {s}（{name}），表 {other} 保持原樣。"
+  },
+  "studio09Before": {
+    "message": "先下載舊表"
+  },
+  "studio09Applied": {
+    "message": "已匯入表 {s}，可復原"
+  },
+  "studio09State": {
+    "message": "核對狀態"
+  },
+  "studio09Same": {
+    "message": "相同"
+  },
+  "studio09Changed": {
+    "message": "值不同"
+  },
+  "studio09OnlyA": {
+    "message": "僅 A 有"
+  },
+  "studio09OnlyB": {
+    "message": "僅 B 有"
+  },
+  "studio09Review": {
+    "message": "待核對"
+  },
+  "studio09All": {
+    "message": "全部"
+  },
+  "studio09Diff": {
+    "message": "已確認差異"
+  },
+  "studio09SameNote": {
+    "message": "依目前規則一致"
+  },
+  "studio09ChangedNote": {
+    "message": "兩表數值不同（未預設哪方為準）"
+  },
+  "studio09OnlyANote": {
+    "message": "B 表未找到相符記錄"
+  },
+  "studio09OnlyBNote": {
+    "message": "A 表未找到相符記錄"
+  },
+  "studio09Duplicate": {
+    "message": "主鍵重複（{i}/{n}）"
+  },
+  "studio09Candidate": {
+    "message": "另一側主鍵重複，保留候選"
+  },
+  "studio09Missing": {
+    "message": "主鍵缺失"
+  },
+  "studio09Invalid": {
+    "message": "金額無效，無法配對核算"
+  },
+  "studio09Reason": {
+    "message": "異常原因或說明"
+  },
+  "studio09Line": {
+    "message": "表 {s} 原列"
+  },
+  "studio09Absent": {
+    "message": "表 {s} 缺少欄號"
+  },
+  "studio09Delta": {
+    "message": "差額（B − A）"
+  },
+  "studio09Format": {
+    "message": "匯出格式"
+  },
+  "studio09Safe": {
+    "message": "CSV 防護"
+  },
+  "studio09Raw": {
+    "message": "原值 CSV"
+  },
+  "studio09Wrap": {
+    "message": "自動換行"
+  },
+  "studio09AbsentValue": {
+    "message": "（缺少）"
+  },
+  "studio09SourceLine": {
+    "message": "{s} 表第 {n} 列"
+  },
+  "studio09Detail": {
+    "message": "檢視原值與差額"
+  },
+  "studio09Copy": {
+    "message": "複製差異 {n} 列"
+  },
+  "studio09CopyReview": {
+    "message": "複製待核對 {n} 列"
+  },
+  "studio09Selected": {
+    "message": "複製選取列"
+  },
+  "studio09Protected": {
+    "message": "已防護 {n} 格"
+  },
+  "studio09RiskCount": {
+    "message": "風險儲存格 {n} 個"
+  },
+  "studio09Risk": {
+    "message": "原值有 {n} 個風險儲存格。試算表可能執行公式，請僅在可信環境開啟。"
+  },
+  "studio09Source": {
+    "message": "來源與原列號"
+  },
+  "studio09Note": {
+    "message": "說明"
+  },
+  "studio09Unique": {
+    "message": "已確認的多欄差異 · 唯一比對"
+  },
+  "studio09Scope": {
+    "message": "差異匯出包含僅 A 有和僅 B 有的記錄"
+  },
+  "studio09Done": {
+    "message": "核對完成"
+  },
+  "studio10Local": {
+    "message": "僅在本機解析 · 不存取目標網址"
+  },
+  "studio10Paste": {
+    "message": "貼上完整網址，或主動帶入網頁網址"
+  },
+  "studio10EditUrl": {
+    "message": "編輯重組後的網址"
+  },
+  "studio10Undo": {
+    "message": "↶ 復原上次修改"
+  },
+  "studio10Redo": {
+    "message": "↷ 重做"
+  },
+  "studio10Take": {
+    "message": "帶入目前網頁網址"
+  },
+  "studio10Clear": {
+    "message": "清空"
+  },
+  "studio10Show": {
+    "message": "顯示網址詳情"
+  },
+  "studio10CopyUrl": {
+    "message": "複製重組後完整網址"
+  },
+  "studio10Draft": {
+    "message": "草稿"
+  },
+  "studio10Manual": {
+    "message": "複製失敗，請手動複製"
+  },
+  "studio10Limit": {
+    "message": "網址超過 256 KiB 或編輯記錄過大，請分段處理。已保留原稿。"
+  },
+  "studio10Protect": {
+    "message": "此操作會變更目前網址及其參數。可先下載目前內容。"
+  },
+  "studio10New": {
+    "message": "另開草稿"
+  },
+  "studio10Replace": {
+    "message": "確認取代"
+  },
+  "studio10Stop": {
+    "message": "停止帶入"
+  },
+  "studio10Invalid": {
+    "message": "請輸入有效的完整網址或非空參數，檢查通訊協定、連接埠及換行。"
+  },
+  "studio10Edit": {
+    "message": "編輯"
+  },
+  "studio10Add": {
+    "message": "＋ 新增參數"
+  },
+  "studio10Signed": {
+    "message": "⚠ 可能含簽章，變更網址可能使簽章失效。"
+  },
+  "studio10Form": {
+    "message": "表單 · + 為空格，%2B 為 +"
+  },
+  "studio10Literal": {
+    "message": "網址 · + 和 %2B 均為 +"
+  },
+  "studio10Name": {
+    "message": "參數名"
+  },
+  "studio10Value": {
+    "message": "解碼後值"
+  },
+  "studio10Equals": {
+    "message": "保留等號 ="
+  },
+  "studio10Save": {
+    "message": "套用修改"
+  },
+  "studio10NeedEquals": {
+    "message": "有值時必須保留等號"
+  },
+  "studio10Clean": {
+    "message": "清理追蹤參數 ▾"
+  },
+  "studio10Check": {
+    "message": "僅移除以下 {count} 項，其他參數順序不變。"
+  },
+  "studio10Remove": {
+    "message": "確認移除"
+  },
+  "studio10Empty": {
+    "message": "（空值）"
+  },
+  "studio10Bare": {
+    "message": "無值鍵"
+  },
+  "studio10Keep": {
+    "message": "（保留 =）"
+  },
+  "studio10Segment": {
+    "message": "空段"
+  },
+  "studio10BadName": {
+    "message": "名稱編碼錯誤"
+  },
+  "studio10BadValue": {
+    "message": "值編碼錯誤"
+  },
+  "studio10Duplicate": {
+    "message": "同名 #{n}"
+  },
+  "studio10Removed": {
+    "message": "已移除"
+  },
+  "studio10Deleted": {
+    "message": "已刪除"
+  },
+  "studio10UndoClean": {
+    "message": "復原移除"
+  },
+  "studio10Undelete": {
+    "message": "復原刪除"
+  },
+  "studio10Added": {
+    "message": "已新增"
+  },
+  "studio10Renamed": {
+    "message": "已改名（原 {old}）"
+  },
+  "studio10Changed": {
+    "message": "已改值（原 {old}）"
+  },
+  "studio10Kept": {
+    "message": "空參數保留"
+  },
+  "studio10Decoded": {
+    "message": "已解碼"
+  },
+  "studio10Same": {
+    "message": "未修改"
+  },
+  "studio10Reset": {
+    "message": "還原此項"
+  },
+  "studio10CopyRaw": {
+    "message": "複製原始值"
+  },
+  "studio10CopyValue": {
+    "message": "複製解碼值"
+  },
+  "studio10Delete": {
+    "message": "刪除"
+  },
+  "studio10Count": {
+    "message": "查詢參數（原 {total} 項，保留 {kept} 項）"
+  },
+  "studio10Number": {
+    "message": "#"
+  },
+  "studio10Raw": {
+    "message": "原始編碼值"
+  },
+  "studio10State": {
+    "message": "狀態"
+  },
+  "studio10Actions": {
+    "message": "列操作"
+  },
+  "studio10Prev": {
+    "message": "上一頁"
+  },
+  "studio10Next": {
+    "message": "下一頁"
+  },
+  "studio10Pending": {
+    "message": "等待解析…"
+  },
+  "studio10Cleaned": {
+    "message": "✓ 已移除 {n} 個追蹤參數"
+  },
+  "studio10Malformed": {
+    "message": "⚠ 百分號解碼失敗，錯誤欄位保留原串。"
+  },
+  "studio10Scheme": {
+    "message": "通訊協定"
+  },
+  "studio10Host": {
+    "message": "主機名稱"
+  },
+  "studio10Port": {
+    "message": "連接埠"
+  },
+  "studio10Path": {
+    "message": "路徑"
+  },
+  "studio10Hash": {
+    "message": "片段（Hash）"
+  },
+  "studio10Live": {
+    "message": "即時重組結果（依編輯後參數重建）"
+  },
+  "studio10Built": {
+    "message": "重組後的完整網址"
+  },
+  "studio10Download": {
+    "message": "下載網址"
+  },
+  "studio10CopyJson": {
+    "message": "複製有序鍵值對 JSON"
+  },
+  "studio10Ordered": {
+    "message": "有序鍵值對 JSON"
+  },
+  "studio10Summary": {
+    "message": "✓ 已修改 {changed} 項、刪除 {deleted} 項，可逐項還原或復原"
+  },
+  "studio10Order": {
+    "message": "保留同名參數及原始順序"
+  },
+  "studio07Fields": {
+    "message": "已選欄位"
+  },
+  "studio07Retain": {
+    "message": "保留重複項"
+  },
+  "studio07Review": {
+    "message": "依 {key} 去重 · 衝突預覽"
+  },
+  "studio07NotApplied": {
+    "message": "尚未套用"
+  },
+  "studio07Original": {
+    "message": "原第 {n} 筆"
+  },
+  "studio07Variants": {
+    "message": "依 {key} 去重有 {groups} 組衝突，{value} 對應 {variants} 筆不同記錄。目前保留 {n} 列。"
+  },
+  "studio07WholeHint": {
+    "message": "整列去重只合併完全相同的列，這些不同記錄都會保留。"
+  },
+  "studio07NullLiteral": {
+    "message": "null 輸出字面值 null"
+  },
+  "studio07NullEmpty": {
+    "message": "null 留空"
+  },
+  "studio07RowsMissing": {
+    "message": "缺少 {n} 筆 · 匯出 {out} 列"
+  },
+  "studio07BatchCount": {
+    "message": "在「文字批次處理」中依原順序去重後可得 {n} 筆。"
+  },
+  "studio07SqlHint": {
+    "message": "可產生 SQL IN 條件。"
+  },
+  "studio15Local": {
+    "message": "僅解析目前網頁 DOM · 不自動造訪目標網址"
+  },
+  "studio15Choose": {
+    "message": "選擇來源網頁"
+  },
+  "studio15Again": {
+    "message": "重新擷取"
+  },
+  "studio15Stop": {
+    "message": "停止"
+  },
+  "studio15Stopped": {
+    "message": "已停止，保留先前的結果"
+  },
+  "studio15Working": {
+    "message": "等待確認來源…"
+  },
+  "studio15Undo": {
+    "message": "復原重新擷取"
+  },
+  "studio15Redo": {
+    "message": "重做擷取"
+  },
+  "studio15From": {
+    "message": "來源："
+  },
+  "studio15Scope": {
+    "message": "擷取範圍"
+  },
+  "studio15Page": {
+    "message": "整頁"
+  },
+  "studio15PageCount": {
+    "message": "整頁（{count} 處 → 不重複 {unique}）"
+  },
+  "studio15Selection": {
+    "message": "僅目前選取範圍"
+  },
+  "studio15SelectFirst": {
+    "message": "如只需要選取範圍，請先在原網頁選取，再回來選擇來源並確認。"
+  },
+  "studio15Boundary": {
+    "message": "僅主機名稱完全相同才算站內，子網域另列"
+  },
+  "studio15All": {
+    "message": "全部"
+  },
+  "studio15Internal": {
+    "message": "站內"
+  },
+  "studio15External": {
+    "message": "站外"
+  },
+  "studio15Dedupe": {
+    "message": "依完整網址去重"
+  },
+  "studio15Anchors": {
+    "message": "排除頁內錨點"
+  },
+  "studio15Domains": {
+    "message": "網域：全部"
+  },
+  "studio15Types": {
+    "message": "檔案類型：全部"
+  },
+  "studio15Search": {
+    "message": "依標題或網址篩選…"
+  },
+  "studio15Include": {
+    "message": "包含其他篩選中已選項"
+  },
+  "studio15AllVisible": {
+    "message": "全選篩選結果（含其他分頁）"
+  },
+  "studio15Prev": {
+    "message": "上一頁"
+  },
+  "studio15Next": {
+    "message": "下一頁"
+  },
+  "studio15Title": {
+    "message": "連結文字"
+  },
+  "studio15Href": {
+    "message": "DOM 原始 href"
+  },
+  "studio15Resolved": {
+    "message": "補全後完整網址"
+  },
+  "studio15Class": {
+    "message": "分類"
+  },
+  "studio15Url": {
+    "message": "完整目標網址"
+  },
+  "studio15Domain": {
+    "message": "網域"
+  },
+  "studio15Times": {
+    "message": "出現次數"
+  },
+  "studio15Count": {
+    "message": "{count} 次"
+  },
+  "studio15Location": {
+    "message": "來源位置 {position}"
+  },
+  "studio15Empty": {
+    "message": "目前範圍沒有符合條件的連結"
+  },
+  "studio15Untitled": {
+    "message": "無標題"
+  },
+  "studio15Summary": {
+    "message": "篩選後可見 {visible} 筆（{site}），已勾選 {selected} 筆，其他篩選中已選 {hidden} 筆"
+  },
+  "studio15Total": {
+    "message": "原出現 {count} 處 · 合併後 {unique} 個"
+  },
+  "studio15Range": {
+    "message": "範圍：目前篩選後已勾選 {count} 筆（{site}）"
+  },
+  "studio15Included": {
+    "message": "範圍：{site}已選 {count} 筆（含隱藏項目）"
+  },
+  "studio15Preview": {
+    "message": "匯出預覽（Markdown 連結 · 已選 {count} 筆 · {site}）"
+  },
+  "studio15First": {
+    "message": "僅預覽前 {count} 筆，輸出包含整個已選範圍"
+  },
+  "studio15Compare": {
+    "message": "相對網址補全對照"
+  },
+  "studio15Base": {
+    "message": "基於頁面網址 {url}"
+  },
+  "studio15Protection": {
+    "message": "僅目前選取範圍 · 失效保護"
+  },
+  "studio15Lost": {
+    "message": "選取範圍已失效"
+  },
+  "studio15Retained": {
+    "message": "原選取範圍已失效。保留上次擷取的 {count} 筆連結，不會自動擴大到整頁。"
+  },
+  "studio15NoSelection": {
+    "message": "未取得有效選取範圍，不會自動讀取整頁。"
+  },
+  "studio15Reselect": {
+    "message": "返回原網頁重新選取"
+  },
+  "studio15PickAgain": {
+    "message": "重新選擇來源並選取"
+  },
+  "studio15Whole": {
+    "message": "改為重新擷取整頁"
+  },
+  "studio15Keep": {
+    "message": "保留上次 {count} 筆結果"
+  },
+  "studio15Dismiss": {
+    "message": "返回工具"
+  },
+  "studio15Waiting": {
+    "message": "等待重新選取、擷取整頁或保留上次結果"
+  },
+  "studio15Hint": {
+    "message": "變更篩選條件後，底部操作會顯示目前勾選筆數與範圍。"
+  },
+  "studio15Partial": {
+    "message": "部分結果，僅掃描前 {count} 處連結。"
+  },
+  "studio15Excluded": {
+    "message": "已排除 {count} 處空白、無效、含憑證或非 HTTP(S) 的網址"
+  },
+  "studio15Open": {
+    "message": "開啟已選 ({count})"
+  },
+  "studio15Urls": {
+    "message": "僅複製網址 ({count})"
+  },
+  "studio15Csv": {
+    "message": "匯出 CSV ({count})"
+  },
+  "studio15Send": {
+    "message": "插入到 Markdown 編輯器"
+  },
+  "studio15Md": {
+    "message": "複製為 Markdown ({count})"
+  },
+  "studio15Confirm": {
+    "message": "將在新分頁開啟以下 {count} 個網址並造訪這些網站。請核對網域。"
+  },
+  "studio15Opened": {
+    "message": "已要求開啟 {opened} / {count} 個網址"
+  },
+  "studio15Risk": {
+    "message": "已保護 {count} 個可能當作公式執行的儲存格。"
+  },
+  "studio15Raw": {
+    "message": "匯出 CSV 原值"
+  },
+  "studio15Unsafe": {
+    "message": "{count} 個儲存格可能在試算表中執行公式，仍要匯出原值嗎？"
+  },
+  "studio15Error": {
+    "message": "操作失敗，請檢查選取範圍後再試。"
+  },
+  "studio15CopyFailed": {
+    "message": "複製失敗，請手動複製預覽中已選取的內容。"
+  },
+  "studio19Page": {
+    "message": "目前網頁"
+  },
+  "studio19Shot": {
+    "message": "已有截圖"
+  },
+  "studio19Local": {
+    "message": "本機圖片"
+  },
+  "studio19System": {
+    "message": "系統取色"
+  },
+  "studio19Next": {
+    "message": "繼續取色"
+  },
+  "studio19Stop": {
+    "message": "停止"
+  },
+  "studio19Undo": {
+    "message": "復原換圖"
+  },
+  "studio19Hint": {
+    "message": "選擇網頁、截圖或本機圖片，按一下像素鎖定顏色。"
+  },
+  "studio19Base": {
+    "message": "合成底色"
+  },
+  "studio19Copy": {
+    "message": "複製"
+  },
+  "studio19Clear": {
+    "message": "清空"
+  },
+  "studio19CheckClear": {
+    "message": "清空本次取色記錄？再次取色前可復原。"
+  },
+  "studio19Restore": {
+    "message": "復原清空"
+  },
+  "studio19History": {
+    "message": "本次取色記錄（可重選及單獨複製）"
+  },
+  "studio19Copied": {
+    "message": "已複製"
+  },
+  "studio19CopyError": {
+    "message": "複製失敗，請手動複製色值。"
+  },
+  "studio19Contrast": {
+    "message": "白字對比度 {ratio}（{grade}）"
+  },
+  "studio19Raw": {
+    "message": "未取整原值約 {ratio} : 1（按原值判定一般文字等級：{grade}）"
+  },
+  "studio19AA": {
+    "message": "AA"
+  },
+  "studio19AAA": {
+    "message": "AAA"
+  },
+  "studio19Fail": {
+    "message": "未達 AA"
+  },
+  "studio19SelectCopy": {
+    "message": "選取並複製"
+  },
+  "studio19Selected": {
+    "message": "目前選取"
+  },
+  "studio19Keep": {
+    "message": "按 Esc 取消取色後，仍保留 {count} 筆取色記錄。"
+  },
+  "studio19Fallback": {
+    "message": "即時取色無法使用，已切換為圖片取色。保留 {count} 筆記錄。"
+  },
+  "studio19Keys": {
+    "message": "方向鍵微調，Enter 鎖定，Esc 結束"
+  },
+  "studio19Locked": {
+    "message": "按一下或繼續取色"
+  },
+  "studio19Bad": {
+    "message": "無法讀取圖片，請選擇有效的靜態 PNG、JPEG 或 WebP。"
+  },
+  "studio19Loading": {
+    "message": "正在取色…"
+  },
+  "studio19Cancelled": {
+    "message": "已取消取色，保留既有結果。"
+  },
+  "studio19Replace": {
+    "message": "取代圖片"
+  },
+  "studio19CheckReplace": {
+    "message": "取代目前圖片？取色記錄保留，可復原上一次換圖。"
+  },
+  "studio19Limit": {
+    "message": "圖片或記憶體超限，請選擇較小圖片。"
+  },
+  "studio19Lock": {
+    "message": "無法獨佔處理圖片，請重試。"
+  },
+  "studio19Animated": {
+    "message": "不支援動畫，請先儲存為靜態圖片。"
+  },
+  "studioPageSourceConfirmRegion": {
+    "message": "確認擷取"
   }
 }

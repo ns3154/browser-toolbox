@@ -393,4 +393,23 @@ context("BrowserToolbox local tool implementations", () => {
       assert.isTrue(Boolean(BrowserToolboxToolLoader.load(id)));
     }
   });
+
+  should("静态加载器完整保留旧入口，专用视图只能调度同名工厂", () => {
+    const original = [
+      "json.format", "config.convert", "text.diff", "codec.transform", "time.convert",
+      "id.generate", "password.generate", "table.convert", "page.markdown", "qr.code",
+    ];
+    for (const id of original) assert.isTrue(Boolean(BrowserToolboxToolLoader.load(id)));
+    assert.equal([...BrowserToolboxToolRegistry.TOOL_IDS].sort(), Object.keys(BrowserToolboxToolLoader.LOADERS).sort());
+    for (const id of BrowserToolboxToolRegistry.TOOL_IDS.filter((value) => !original.includes(value))) {
+      const view = BrowserToolboxToolLoader.load(id);
+      assert.isTrue(view.studio);
+      assert.equal(id, view.mount({id}, { [id]: (ctx) => ctx.id }));
+    }
+    for (const id of ["constructor", "__proto__", "../01/index.js", "unknown.tool"]) {
+      let rejected = false;
+      try { BrowserToolboxToolLoader.load(id); } catch (_) { rejected = true; }
+      assert.isTrue(rejected);
+    }
+  });
 });

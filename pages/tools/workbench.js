@@ -20,7 +20,7 @@ const views = {
 };
 
 export async function mountWorkbench(descriptor, implementation, params, consumeInput, acknowledgeInput = () => {},
-  { root = document, initialInput, signal, isCurrent = () => true } = {}) {
+  { root = document, initialInput, signal, isCurrent = () => true, studio, onMounted } = {}) {
   const template = root.querySelector("#tool-workbench-template");
   const page = template.content.firstElementChild.cloneNode(true);
   root.querySelector("main[data-tool-page]").replaceWith(page);
@@ -46,6 +46,9 @@ export async function mountWorkbench(descriptor, implementation, params, consume
     toastTimer = setTimeout(() => notification.textContent = "", 2100);
   }
   const ctx = {
+    ...studio,
+    root: page,
+    isCurrent,
     descriptor,
     implementation,
     params,
@@ -74,6 +77,7 @@ export async function mountWorkbench(descriptor, implementation, params, consume
   }
   const view = await views[descriptor.id](ctx);
   ensureCurrent();
+  onMounted?.(view, ctx);
   toolbar.hidden = !toolbar.childElementCount;
   let invalidToken = false;
   let refreshed = false;
@@ -89,7 +93,7 @@ export async function mountWorkbench(descriptor, implementation, params, consume
       consumed = await consumeInput();
     } catch (error) {
       ensureCurrent();
-      if (currentRevision() !== revision || view.input.pendingFile) return;
+      if (currentRevision() !== revision || view.input.pendingFile) return view;
       throw error;
     }
     ensureCurrent();
@@ -114,7 +118,7 @@ export async function mountWorkbench(descriptor, implementation, params, consume
         await acknowledgeInput();
         ensureCurrent();
       }
-      return;
+      return view;
     }
     if (!invalidToken) {
       view.input.set(consumed.input ?? "");
@@ -124,15 +128,18 @@ export async function mountWorkbench(descriptor, implementation, params, consume
       if (refreshed) await Promise.all([view.refresh(), acknowledgeInput()]);
       else await acknowledgeInput();
       ensureCurrent();
-      if (currentRevision() !== appliedRevision) return;
+      if (currentRevision() !== appliedRevision) return view;
     }
   }
   if (!refreshed) await view.refresh();
   ensureCurrent();
   const notice = descriptor.id === "page.markdown" ? null : params.get("notice");
   if (invalidToken) ctx.status(t("toolTokenInvalid"), { error: true });
-  else if (notice === "empty-selection") ctx.status(t("toolEmptySelection"));
-  else if (notice === "selection-too-large") {
-    ctx.status(t("toolSelectionTooLarge"), { error: true });
+  else if (notice) {
+    const { selectionNoticeKey } = await import("./studio/shared/handoff/index.js");
+    ensureCurrent();
+    const key = selectionNoticeKey(notice);
+    if (key) ctx.status(t(key), { error: notice === "selection-too-large" || notice === "selection-unavailable" });
   }
+  return view;
 }

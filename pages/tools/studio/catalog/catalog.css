@@ -1,0 +1,142 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+.bt-catalog {
+  container-type: inline-size;
+  color: var(--bt-text);
+  font-size: 13px;
+  min-width: 0;
+}
+.bt-catalog-bar,
+.bt-catalog-row,
+.bt-catalog-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bt-catalog-bar {
+  flex-wrap: wrap;
+  justify-content: end;
+  min-width: 0;
+  padding: 8px;
+  background: var(--bt-bg);
+}
+.bt-catalog .bt-catalog-search {
+  margin-inline-end: auto;
+  min-width: 0;
+  max-width: 100%;
+  width: 320px;
+}
+.bt-catalog :is(button,a,input) {
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.bt-catalog :is(button,a,summary) {
+  cursor: pointer;
+  text-decoration: none;
+}
+.bt-catalog :is(button,a,summary,input):focus-visible {
+  outline: 2px solid var(--bt-accent);
+  outline-offset: 1px;
+}
+.bt-catalog :is(input,.bt-catalog-filter[aria-pressed=true]) {
+  background: var(--bt-surface-card);
+  border-color: var(--bt-border);
+}
+.bt-catalog .bt-catalog-filter[aria-pressed=true],
+.bt-catalog-config[data-zone] {
+  font-weight: 650;
+  color: var(--bt-accent-strong);
+}
+.bt-catalog-grid {
+  display: grid;
+  /* 默认单列显式限定为 minmax(0, 1fr)，防止子项最小内容宽度撑破容器 */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 16px;
+  padding: 12px;
+  background: var(--bt-surface-card);
+}
+@container (min-width: 580px) {
+  .bt-catalog-grid:not(.is-searching) {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@container (min-width: 900px) {
+  .bt-catalog-grid:not(.is-searching) {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
+  }
+}
+.bt-catalog-group {
+  min-width: 0;
+}
+.bt-catalog-heading {
+  margin: 0 0 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--bt-border);
+  justify-content: space-between;
+  min-width: 0;
+  font: inherit;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.bt-catalog-heading > span {
+  flex: none;
+}
+.bt-catalog-row {
+  justify-content: space-between;
+  min-width: 0;
+  margin-block: 3px;
+  border-radius: 5px;
+}
+.bt-catalog-row:has(.bt-catalog-tag) {
+  background: var(--bt-surface);
+}
+.bt-catalog-row:hover,
+.bt-catalog :is(button,a):hover,
+.bt-catalog-tag {
+  background: var(--bt-accent-soft);
+}
+.bt-catalog .bt-catalog-open {
+  flex: 1;
+  text-align: start;
+  min-width: 0;
+}
+.bt-catalog-tag {
+  display: inline-block;
+  max-width: 100%;
+  margin-inline-start: 5px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: var(--bt-accent-strong);
+  font-size: 12px;
+}
+.bt-catalog .bt-catalog-config {
+  color: var(--bt-muted);
+  max-width: 45%;
+}
+/* 极窄容器（如 390px 视口下约 324px 目录宽）允许目录行换行，配置按钮右对齐不挤压标题 */
+@container (max-width: 420px) {
+  .bt-catalog-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .bt-catalog .bt-catalog-open {
+    flex: 1 1 140px;
+  }
+  .bt-catalog .bt-catalog-config {
+    max-width: 100%;
+    margin-inline-start: auto;
+  }
+}
+.bt-catalog-summary {
+  color: var(--bt-muted);
+  margin: 6px;
+}

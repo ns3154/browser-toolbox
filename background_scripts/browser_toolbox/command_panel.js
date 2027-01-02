@@ -101,6 +101,10 @@ export async function handleCommandPanel(
     return { ok: false, code: "INVALID_OPTIONS" };
   }
   const { commandName, toolId, managementView } = request;
+  if (commandName === "BrowserToolbox.openTool" &&
+    !globalThis.BrowserToolboxToolRegistry.list({ source: "command" }).some((tool) => tool.id === toolId)) {
+    return { ok: false, code: "INVALID_OPTIONS" };
+  }
   // 视图只能细分现有命令，不能携带页面地址、选区或批处理操作。
   if (managementView !== undefined && !(request.action === "execute" && (
     commandName === "BrowserToolbox.showTabList" && ["workspace", "duplicates"].includes(managementView) ||

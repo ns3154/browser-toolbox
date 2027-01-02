@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { choose } from "./studio/shared/dialogs.js";
+import { isValueRange } from "./studio/shared/data/selection.js";
 import { createJsonTree, nodeCountLabel } from "./json_tree_view.js";
 import {
   action,
@@ -38,6 +40,109 @@ function highlightJson(target, source) {
   }
   fragment.append(source.slice(end));
   target.append(fragment);
+}
+
+// 每次点击都重新读取原稿。选段解析失败时禁止回退到整稿，避免带出无关内容。
+function addJsonHandoff(ctx, input) {
+  if (!ctx.handoff) return;
+  const routes = [
+    ["json.diff", "A", "studioDDiffA"],
+    ["json.diff", "B", "studioDDiffB"],
+    ["json.extract", "input", "studioDExtract"],
+    ["json.entity", "sample", "studioDEntity"],
+  ].filter(([id]) => ctx.canHandoff?.(id) !== false);
+  if (!routes.length) return;
+  const target = selectControl(
+    t("studioDTarget"),
+    routes.map(([, , key], index) => [String(index), t(key)]),
+    "0",
+    "json-send-target",
+  );
+  const editor = input.input;
+  let selection = [editor.selectionStart, editor.selectionEnd];
+  function trackSelection() {
+    const { selectionStart, selectionEnd } = editor;
+    if (selection[0] === selectionStart && selection[1] === selectionEnd) return;
+    selection = [selectionStart, selectionEnd];
+    ctx.changed?.("selection");
+  }
+  editor.addEventListener("selectionchange", trackSelection);
+  editor.addEventListener("select", trackSelection);
+  const send = action("studioDSend", {
+    id: "json-send",
+    run: async () => {
+      if (ctx.signal?.aborted || input.pendingFile || send.disabled) return;
+      trackSelection();
+      const [start, end] = selection;
+      const selected = start !== end;
+      const original = editor.value;
+      const source = selected ? original.slice(start, end) : original;
+      const [id, slot] = routes[Number(target.value)];
+      const revision = input.interactionRevision;
+      send.disabled = true;
+      let failure = "studioDRootInvalid";
+      try {
+        // 不套用展开字符串、排序或折叠等显示选项。先检查原稿，再检查实际选择。
+        const read = (value) =>
+          ctx.implementation.run({
+            input: value,
+            options: { operation: "compact", indent: "2", sortOrder: "original" },
+          });
+        const documentResult = read(original);
+        if (documentResult.metadata.duplicateKeys) {
+          ctx.status(t("studioDDuplicate"), { error: true });
+          return;
+        }
+        failure = "studioDInvalid";
+        if (selected && !isValueRange(original, start, end)) {
+          ctx.status(t(failure), { error: true });
+          return;
+        }
+        const result = selected ? read(source) : documentResult;
+        let text = source;
+        if (result.metadata.normalizedInput) {
+          // 保留所选值外层的空白，内部注释和宽松语法由原工具规范化。
+          let left = 0, right = source.length;
+          while (left < right && " \t\r\n".includes(source[left])) left++;
+          while (right > left && " \t\r\n".includes(source[right - 1])) right--;
+          text = source.slice(0, left) + result.output + source.slice(right);
+        }
+        if (documentResult.metadata.normalizedInput) {
+          failure = "studioDConversion";
+          formatter.parseJsonDocument(text);
+          const confirmed = await choose({
+            title: t("studioDPreview"),
+            signal: ctx.signal,
+            content(detail) {
+              const preview = node("pre", "studio-preview", text);
+              preview.tabIndex = 0;
+              detail.append(preview);
+            },
+            options: [{ value: "send", text: t("studioDConfirm"), primary: true }],
+          });
+          if (!confirmed || ctx.signal?.aborted) return;
+          if (
+            input.pendingFile || revision !== input.interactionRevision ||
+            editor.selectionStart !== start || editor.selectionEnd !== end ||
+            editor.value !== original
+          ) {
+            ctx.status(t("studioDChanged"), { error: true });
+            return;
+          }
+        }
+        const slice = { kind: "json", text };
+        if (selected) slice.range = [start, end];
+        failure = "studioDSendFailed";
+        await ctx.handoff(id, slice, { slot });
+      } catch (error) {
+        const limited = error.exceededBudget || error.name === "FormatterBudgetError";
+        ctx.status(t(limited ? "toolJsonBudget" : failure), { error: true });
+      } finally {
+        send.disabled = false;
+      }
+    },
+  });
+  ctx.toolbar.append(divider(), target, send);
 }
 
 export function mountJson(ctx) {
@@ -121,6 +226,7 @@ export function mountJson(ctx) {
     accept: ".json,.txt,text/plain,application/json",
   });
 
+  addJsonHandoff(ctx, input);
   const outputActions = resultActions(ctx, {
     download: () => ({
       name: `browser-toolbox-${Date.now()}.json`,

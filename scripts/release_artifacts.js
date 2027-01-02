@@ -39,6 +39,11 @@ function isLogOrCache(file) {
     /(?:^|\/)(?:deno-cache|npm\/registry\.npmjs\.org|remote\/https?)(?:\/|$)/i.test(file);
 }
 
+// 工作台目前只交付模块和样式，用户导入的文档、截图及调试输出不得进入两种归档。
+function isStudioData(file) {
+  return file.startsWith("pages/tools/studio/") && !/\.(?:js|css)$/.test(file);
+}
+
 function isUnsafeInput(file, parts) {
   return /[\r\n\0\\]/.test(file) ||
     parts.some((part, index) =>
@@ -48,6 +53,7 @@ function isUnsafeInput(file, parts) {
 }
 
 export function isRuntimeFile(file) {
+  if (isStudioData(file)) return false;
   const parts = file.split("/");
   if (isExcludedPath(parts) || isUnsafeInput(file, parts) || isLogOrCache(file)) return false;
   if (["reload.html", "reload.js"].includes(parts.at(-1))) return false;
@@ -62,7 +68,7 @@ export function isSourceFile(file) {
   if (isUnsafeInput(file, parts)) {
     throw new Error("发布输入包含不安全路径、隐藏配置、疑似凭据或浏览器数据");
   }
-  return !isLogOrCache(file);
+  return !isLogOrCache(file) && !isStudioData(file);
 }
 
 export async function commandOutput(command, args, options = {}) {

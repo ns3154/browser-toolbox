@@ -11,8 +11,11 @@ import "../../../lib/browser_toolbox/settings_schema.js";
 import "../../../lib/browser_toolbox/regex_safety.js";
 import "../../../lib/browser_toolbox/module_registry.js";
 import "../../../lib/browser_toolbox/settings_validator.js";
+import "../../../lib/browser_toolbox/popup_blocks.js";
+import "../../../pages/popup_layout_builder.js";
 import "../../../background_scripts/browser_toolbox/settings_migrations.js";
 import "../../../content_scripts/mouse/cursor_controller.js";
+import "../../../background_scripts/browser_toolbox/settings_storage.js";
 import "../../../background_scripts/browser_toolbox/configuration_writer.js";
 import "../../../pages/tools/markdown/templates.js";
 import {
@@ -127,7 +130,7 @@ context("配置持久提交、配额与冲突", () => {
     const validateToolbox = (input) => {
       if (input.schemaVersion !== version) throw new Error("旧版 schema 不匹配");
       const upgraded = clone(input);
-      upgraded.schemaVersion = 11;
+      upgraded.schemaVersion = 12;
       const value = BrowserToolboxSettingsValidator.assertValid(upgraded);
       value.schemaVersion = version;
       if (version === 9 && !Object.hasOwn(input.tools || {}, "smartSelection")) delete value.tools.smartSelection;
@@ -159,9 +162,9 @@ context("配置持久提交、配额与冲突", () => {
       assert.isFalse(Object.hasOwn(h.storage.local.values, config.KEYS.legacyBackup));
       h.writes.length = 0;
       const upgraded = await h.create().read();
-      assert.equal(11, upgraded.toolboxSource.value.schemaVersion);
+      assert.equal(12, upgraded.toolboxSource.value.schemaVersion);
       assert.equal([], upgraded.toolboxSource.value.superDrag.bindings);
-      assert.equal(11, h.storage[area].values.browserToolboxSettings.schemaVersion);
+      assert.equal(12, h.storage[area].values.browserToolboxSettings.schemaVersion);
       assert.equal(prior, h.storage.local.values[config.KEYS.legacyBackup]);
       if (local) assert.isFalse(Object.hasOwn(h.storage.sync.values, config.KEYS.toolbox));
       const count = h.writes.length;
@@ -194,7 +197,7 @@ context("配置持久提交、配额与冲突", () => {
       if (local) delete h.storage.sync.values.browserToolboxSettings;
       const previous = await versionedToolboxWriter(h, 10).read();
       const upgraded = await h.create().read();
-      assert.equal(11, upgraded.toolboxSource.value.schemaVersion);
+      assert.equal(12, upgraded.toolboxSource.value.schemaVersion);
       assert.equal(previous.toolboxSource.value.tools.smartSelection, upgraded.toolboxSource.value.tools.smartSelection);
       assert.equal({ marker: "keep" }, upgraded.toolboxSource.value.tools.futureSection);
       assert.equal({ enabled: true }, upgraded.toolboxSource.value.tools.tabFullTextSearch);
@@ -227,10 +230,10 @@ context("配置持久提交、配额与冲突", () => {
       const physical = clone(h.storage.sync.values.browserToolboxSettings);
       const reader = h.create();
       const view = await reader.read();
-      assert.equal(11, view.toolboxSource.value.schemaVersion);
+      assert.equal(12, view.toolboxSource.value.schemaVersion);
       assert.equal(value.tools.smartSelection, view.toolboxSource.value.tools.smartSelection);
       if (mode === "interrupted") {
-        assert.equal(11, h.storage.sync.values.browserToolboxSettings.schemaVersion);
+        assert.equal(12, h.storage.sync.values.browserToolboxSettings.schemaVersion);
         assert.equal(10, h.storage.local.values[config.KEYS.legacyBackup].schemaVersion);
       } else {
         assert.equal(physical, h.storage.sync.values.browserToolboxSettings);
@@ -285,7 +288,7 @@ context("配置持久提交、配额与冲突", () => {
       }
       const reader = h.create();
       const view = await reader.read();
-      assert.equal(11, view.toolboxSource.value.schemaVersion);
+      assert.equal(12, view.toolboxSource.value.schemaVersion);
       assert.equal(input.tools.smartSelection, view.toolboxSource.value.tools.smartSelection);
       assert.equal(input.tools.futureSection, view.toolboxSource.value.tools.futureSection);
       assert.equal({ enabled: true }, view.toolboxSource.value.tools.tabFullTextSearch);
@@ -295,7 +298,7 @@ context("配置持久提交、配额与冲突", () => {
         assert.isTrue(Boolean(h.storage.local.values[config.KEYS.schema9Projection]));
         await reader.commit({ legacyPatch: { scrollStepSize: 83 } });
       }
-      assert.equal(11, h.storage.sync.values.browserToolboxSettings.schemaVersion);
+      assert.equal(12, h.storage.sync.values.browserToolboxSettings.schemaVersion);
       assert.equal(undefined, h.storage.local.values[config.KEYS.schema9Projection]);
       assert.equal(backup, h.storage.local.values[prepared.key]);
       if (phase === "old-edited") assert.isFalse(view.toolboxSource.value.mouse.showTrail);
@@ -334,8 +337,8 @@ context("配置持久提交、配额与冲突", () => {
     const writer = h.create();
     const next = await writer.read();
     assert.equal(Settings.defaultOptions.searchEngines, next.keyboard.searchEngines);
-    assert.equal(11, next.toolboxSource.value.schemaVersion);
-    assert.equal(11, h.storage.sync.values.browserToolboxSettings.schemaVersion);
+    assert.equal(12, next.toolboxSource.value.schemaVersion);
+    assert.equal(12, h.storage.sync.values.browserToolboxSettings.schemaVersion);
     assert.equal(9, h.storage.local.values[config.KEYS.legacyBackup].schemaVersion);
     assert.isFalse(Object.hasOwn(h.storage.sync.values, "searchEngines"));
     assert.equal(null, (await writer.preview()).code);
@@ -359,7 +362,7 @@ context("配置持久提交、配额与冲突", () => {
       const before = clone(h.storage.sync.values.browserToolboxSettings);
       const writer = h.create();
       const view = await writer.read();
-      assert.equal(11, view.toolboxSource.value.schemaVersion);
+      assert.equal(12, view.toolboxSource.value.schemaVersion);
       assert.equal(before, h.storage.sync.values.browserToolboxSettings);
       assert.isTrue(Boolean((await writer.preview()).code));
       await rejects(writer.commit({ legacyPatch: { smoothScroll: false } }));
@@ -677,7 +680,7 @@ context("配置持久提交、配额与冲突", () => {
     await rejects(old.read());
     assert.equal("APPLYING", h.storage.local.values[config.KEYS.state].phase);
     const result = await h.create().read();
-    assert.equal(11, result.toolboxSource.value.schemaVersion);
+    assert.equal(12, result.toolboxSource.value.schemaVersion);
     assert.equal([], result.toolboxSource.value.superDrag.bindings);
     assert.equal("COMMITTED", h.storage.local.values[config.KEYS.state].phase);
     assert.equal(9, h.storage.local.values[config.KEYS.legacyBackup].schemaVersion);
@@ -693,7 +696,7 @@ context("配置持久提交、配额与冲突", () => {
     h.writes.length = 0;
     const writer = h.create();
     const view = await writer.read();
-    assert.equal(11, view.toolboxSource.value.schemaVersion);
+    assert.equal(12, view.toolboxSource.value.schemaVersion);
     assert.equal(before, h.storage.sync.values.browserToolboxSettings);
     assert.equal([], h.writes);
     assert.isTrue(Boolean((await writer.preview()).code));
@@ -744,7 +747,7 @@ context("配置持久提交、配额与冲突", () => {
     assert.equal("valid", (await writer.listImportBackups()).find((item) => item.key === importedKey).status);
     const restored = await writer.restoreImportBackup(importedKey, { expectedBackupDigest: originalImport.backupDigest });
     assert.equal(before.keyboard, restored.snapshot.keyboard);
-    assert.equal(11, restored.snapshot.toolboxSource.value.schemaVersion);
+    assert.equal(12, restored.snapshot.toolboxSource.value.schemaVersion);
     assert.equal({ marker: "keep" }, restored.snapshot.toolboxSource.value.tools.futureSection);
     assert.equal(originalRollback, h.storage.local.values[rollback.key]);
     assert.equal(originalImport, h.storage.local.values[importedKey]);
@@ -758,10 +761,12 @@ context("配置持久提交、配额与冲突", () => {
     await old.importConfiguration({ legacyPatch: { scrollStepSize: 85 } });
     const importedKey = Object.keys(h.storage.local.values).find((key) => key.startsWith(config.IMPORT_BACKUP_PREFIX));
     const writer = h.create();
-    for (const [key, inspect] of [
-      [rollback.key, (value) => writer.inspectLegacyRollbackBackup(value)],
-      [importedKey, (value) => writer.inspectImportBackup(value)],
-    ]) {
+    for (
+      const [key, inspect] of [
+        [rollback.key, (value) => writer.inspectLegacyRollbackBackup(value)],
+        [importedKey, (value) => writer.inspectImportBackup(value)],
+      ]
+    ) {
       const saved = clone(h.storage.local.values[key]);
       const corrupt = clone(saved);
       corrupt.snapshot.toolbox.tools.enabled = false;
@@ -801,14 +806,16 @@ context("配置持久提交、配额与冲突", () => {
     assert.equal(originalRollback.snapshot.toolbox, (await writer.inspectLegacyRollbackBackup(originalRollback)).snapshot.toolbox);
     assert.equal(originalImport, await writer.readImportBackup(importedKey));
     const restored = await writer.restoreImportBackup(importedKey, { expectedBackupDigest: originalImport.backupDigest });
-    assert.equal(11, restored.snapshot.toolboxSource.value.schemaVersion);
+    assert.equal(12, restored.snapshot.toolboxSource.value.schemaVersion);
     assert.equal(value.tools.smartSelection, restored.snapshot.toolboxSource.value.tools.smartSelection);
     assert.equal(value.tools.futureSection, restored.snapshot.toolboxSource.value.tools.futureSection);
     assert.equal({ enabled: true }, restored.snapshot.toolboxSource.value.tools.tabFullTextSearch);
-    for (const [saved, inspect] of [
-      [originalRollback, (item) => writer.inspectLegacyRollbackBackup(item)],
-      [originalImport, (item) => writer.inspectImportBackup(item)],
-    ]) {
+    for (
+      const [saved, inspect] of [
+        [originalRollback, (item) => writer.inspectLegacyRollbackBackup(item)],
+        [originalImport, (item) => writer.inspectImportBackup(item)],
+      ]
+    ) {
       const corrupt = clone(saved);
       corrupt.snapshot.toolbox.tools.smartSelection.enabled = true;
       await rejects(inspect(corrupt), "CONFIGURATION_DIGEST_MISMATCH");
@@ -822,11 +829,766 @@ context("配置持久提交、配额与冲突", () => {
     assert.equal(originalImport, h.storage.local.values[importedKey]);
   });
 
+  function archived11(ids = []) {
+    const box = clone(BrowserToolboxSettingsSchema.DEFAULT_SETTINGS);
+    box.schemaVersion = 11;
+    // 写入器将键位保存在独立代次，历史工具箱本身没有默认键位注释。
+    box.keyboard.keyMappings = "";
+    box.tools.pinnedIds = [...ids];
+    box.tools.contextMenu.toolIds.reverse();
+    box.tools.futureSection = { keep: true };
+    box.tools.smartSelection.enabled = false;
+    box.tools.tabFullTextSearch.enabled = false;
+    return box;
+  }
+
+  for (
+    const phase of [
+      "频率后备份",
+      "删除后终检",
+      "恢复后终检",
+      "终检读后通知",
+      "删除中",
+      "写入中",
+      "写入后",
+    ]
+  ) {
+    should(`物理归属：${phase}的另一份 13 保留并拒绝提交`, async () => {
+      const { toolbox, state, frequency, backup } = config.KEYS;
+      const original = archived11();
+      const future = { ...clone(original), schemaVersion: 13 };
+      const h = harness({ sync: { [toolbox]: original } });
+      const { sync, local } = h.storage;
+      const writer = h.create();
+      const base = (await writer.read()).toolboxSource.value;
+      const draft = clone(base);
+      draft.general.browserSyncEnabled = phase.startsWith("写入");
+      draft.general.enabled = false;
+      let hit = false, removed = false, stopped = false;
+      const put = sync.set.bind(sync);
+      const inject = async () => {
+        hit = true;
+        await put({ [toolbox]: future });
+      };
+      const read = sync.get.bind(sync);
+      sync.get = async (keys) => {
+        const values = await read(keys);
+        if (
+          removed && phase === "终检读后通知" && !hit &&
+          [keys].flat().includes(config.KEYS.legacyToolbox)
+        ) {
+          await inject();
+        }
+        return values;
+      };
+      const remove = sync.remove.bind(sync);
+      sync.remove = async (keys) => {
+        const relevant = [keys].flat().includes(toolbox);
+        if (relevant && phase === "删除中" && !hit) await inject();
+        await remove(keys);
+        if (relevant) removed = true;
+      };
+      sync.set = async (items) => {
+        if (items[toolbox] && phase === "写入中" && !hit) await inject();
+        await put(items);
+        if (items[toolbox] && phase === "写入后" && !hit) await inject();
+      };
+      const save = local.set.bind(local);
+      local.set = async (items) => {
+        await save(items);
+        const tx = items[state];
+        if (phase === "频率后备份" && items[frequency] && !hit) {
+          hit = true;
+          await save({ [backup]: future });
+        }
+        if (!removed || !tx || hit) return;
+        if (phase === "删除后终检") await inject();
+        if (phase === "恢复后终检") {
+          if (!stopped) {
+            stopped = true;
+            throw Object.assign(new Error("合成中断"), { simulatedTermination: true });
+          }
+          if (tx.phase === "RECOVERING" && tx.completedSteps === tx.steps.length) await inject();
+        }
+      };
+      const result = await Promise.allSettled([
+        writer.commit({ toolbox: draft, baseline: { toolbox: base } }),
+      ]);
+      if (stopped) await Promise.allSettled([h.create().read()]);
+      assert.isTrue(hit);
+      assert.equal(
+        13,
+        (phase === "频率后备份" ? local.values[backup] : sync.values[toolbox])?.schemaVersion,
+      );
+      assert.equal("rejected", result[0].status);
+      assert.isFalse(local.values[state]?.phase === "COMMITTED");
+      assert.isFalse(draft.general.enabled);
+    });
+  }
+
+  for (const phase of ["备份内部", "补偿写入失败", "补偿遇第三值"]) {
+    should(`通知时序：${phase}不能把被覆盖的外部更新当成成功提交`, async () => {
+      const { toolbox, state, backup } = config.KEYS;
+      const original = archived11();
+      const future = { ...clone(original), schemaVersion: 13 };
+      const h = harness({ sync: { [toolbox]: original } });
+      const writer = h.create();
+      const base = (await writer.read()).toolboxSource.value;
+      const draft = clone(base);
+      draft.general.enabled = false;
+      const isBackup = phase === "备份内部";
+      const area = isBackup ? h.storage.local : h.storage.sync;
+      const key = isBackup ? backup : toolbox;
+      const put = area.set.bind(area);
+      let hit = false, compensation = false;
+      area.set = async (items) => {
+        if (items[key] && !hit) {
+          hit = true;
+          await put({ [key]: future });
+        } else if (items[key]?.schemaVersion === 13) {
+          compensation = true;
+          if (phase === "补偿写入失败") throw new Error("合成补偿失败");
+          if (phase === "补偿遇第三值") await put({ [key]: { ...future, schemaVersion: 14 } });
+        }
+        await put(items);
+      };
+      const [result] = await Promise.allSettled([
+        writer.commit({ toolbox: draft, baseline: { toolbox: base } }),
+      ]);
+      assert.isTrue(hit);
+      assert.equal("rejected", result.status);
+      assert.isFalse(h.storage.local.values[state]?.phase === "COMMITTED");
+      if (phase === "补偿写入失败") {
+        assert.isTrue(compensation);
+        assert.equal("CONFIGURATION_COMPENSATION_PENDING", result.reason.code);
+      } else {
+        assert.equal(isBackup ? 13 : 14, area.values[key]?.schemaVersion);
+      }
+    });
+  }
+
+  for (const phase of ["提交", "恢复", "后备", "第三值", "正常", "分次", "反向", "断链"]) {
+    should(`切区读回后晚到的连续通知：${phase}`, async () => {
+      const { toolbox, state } = config.KEYS;
+      const original = archived11();
+      const future = { ...clone(original), schemaVersion: 13 };
+      const h = harness({ sync: { [toolbox]: original } });
+      const { sync, local, onChanged } = h.storage;
+      const listeners = new Set();
+      onChanged.addListener = (fn) => listeners.add(fn);
+      onChanged.removeListener = (fn) => listeners.delete(fn);
+      const writer = h.create();
+      const base = (await writer.read()).toolboxSource.value;
+      const draft = clone(base);
+      draft.general.browserSyncEnabled = false;
+      let removed = false, delivered = false, reads = 0;
+      const notify = (change) => {
+        for (const fn of listeners) fn({ [toolbox]: change }, "sync");
+      };
+      const deliver = () => {
+        delivered = true;
+        if (phase === "反向") {
+          notify({ newValue: future });
+          notify({ oldValue: future, newValue: original });
+          return;
+        }
+        if (!["正常", "分次"].includes(phase)) notify({ oldValue: original, newValue: future });
+        notify({ oldValue: ["正常", "断链"].includes(phase) ? original : future });
+        if (phase === "第三值") sync.values[toolbox] = { ...future, schemaVersion: 14 };
+      };
+      sync.remove = (keys) =>
+        new Promise((resolve) => {
+          assert.isTrue([keys].flat().includes(toolbox));
+          if (phase === "分次") notify({ oldValue: original, newValue: future });
+          if (!["正常", "反向", "断链"].includes(phase)) sync.values[toolbox] = clone(future);
+          delete sync.values[toolbox];
+          removed = true;
+          resolve();
+        });
+      const get = sync.get.bind(sync);
+      sync.get = async (keys) => {
+        const result = await get(keys);
+        if (removed && !delivered && phase === "后备" && ++reads === 2) deliver();
+        return result;
+      };
+      const set = local.set.bind(local);
+      let retried = false, failures = 0, reversing = false;
+      if (phase === "反向") {
+        const put = sync.set.bind(sync);
+        sync.set = (items) =>
+          new Promise((resolve) => {
+            if (items[toolbox]?.schemaVersion !== 11) return resolve(put(items));
+            reversing = true;
+            sync.values[toolbox] = clone(future);
+            sync.values[toolbox] = clone(items[toolbox]);
+            resolve();
+          });
+        const remove = local.remove.bind(local);
+        local.remove = async (keys) => {
+          await remove(keys);
+          if (reversing && !delivered) deliver();
+        };
+      }
+      local.set = async (items) => {
+        const tx = items[state];
+        if (phase === "恢复" && !retried && tx?.phase === "APPLYING") {
+          retried = true;
+          throw new Error("合成重放");
+        }
+        if (phase === "反向") {
+          if (removed && tx?.completedSteps >= 2 && failures++ < 2) throw new Error("合成回滚");
+        }
+        await set(items);
+        if (phase !== "反向" && removed && tx && !delivered) deliver();
+      };
+      const count = listeners.size;
+      const [result] = await Promise.allSettled([
+        phase === "后备"
+          ? new BrowserToolboxSettingsStorageAdapter(h.storage).writeSettings(draft)
+          : writer.commit({ toolbox: draft, baseline: { toolbox: base } }),
+      ]);
+      assert.isTrue(delivered);
+      assert.equal(count, listeners.size);
+      assert.equal(phase === "正常" ? "fulfilled" : "rejected", result.status);
+      if (phase === "正常") return;
+      const expected = phase === "断链"
+        ? original
+        : phase === "第三值"
+        ? { ...future, schemaVersion: 14 }
+        : future;
+      assert.equal(expected, sync.values[toolbox]);
+      assert.isFalse(local.values[state]?.phase === "COMMITTED");
+    });
+  }
+
+  async function refreshBackupDigests(backup) {
+    const { keyboard, toolbox, area } = backup.snapshot;
+    backup.sourceDigest = await config.digest({ keyboard, toolbox, area });
+    const { backupDigest: _ignored, ...body } = backup;
+    backup.backupDigest = await config.digest(body);
+  }
+
+  const newEntries = [
+    { popup: { preset: "minimal", main: ["tool:code.format"] } },
+    { popup: { preset: "minimal", drawer: ["tool:markdown.edit"] } },
+    { popup: { preset: "minimal", overrides: { "tool:code.format": { label: "仅覆盖" } } } },
+    { pinnedIds: ["code.format"] },
+    { contextMenu: { enabled: false, toolIds: ["markdown.edit"] } },
+  ];
+
+  should("11 物理值、文件和已提交代次不能夹带 12 的新入口，即使摘要正确也不得覆盖", async () => {
+    const key = config.KEYS.toolbox;
+    for (const patch of newEntries) {
+      const box = archived11();
+      Object.assign(box.tools, patch);
+      const h = harness({ sync: { [key]: box } });
+      const writer = h.create();
+      await rejects(writer.read());
+      await rejects(writer.commit({ legacyPatch: { scrollStepSize: 73 } }));
+      assert.equal(box, h.storage.sync.values[key]);
+      assert.equal([], h.writes);
+
+      const valid = harness({ sync: { [key]: archived11() } });
+      const before = await versionedToolboxWriter(valid, 11).read();
+      valid.writes.length = 0;
+      await rejects(valid.create().importConfiguration({ toolbox: box }));
+      const state = valid.storage.local.values[config.KEYS.state];
+      const fields = { ...state.afterSnapshot.keyboard, toolbox: box };
+      const generation = await config.createGeneration(fields, "test-11", before.revision);
+      generation.index.sourceDigest = await config.digest({
+        keyboard: state.afterSnapshot.keyboard,
+        toolbox: box,
+        area: "sync",
+      });
+      Object.assign(valid.storage.local.values, generation.chunks, {
+        [config.KEYS.index]: generation.index,
+      });
+      state.committedIndex = clone(generation.index);
+      state.afterIndex = clone(generation.index);
+      state.afterSnapshot.toolbox = clone(box);
+      valid.storage.sync.values[key] = clone(box);
+      const saved = clone(valid.storage.local.values);
+      await rejects(valid.create().read());
+      await rejects(valid.create().exportConfiguration());
+      assert.equal(saved, valid.storage.local.values);
+      assert.equal(box, valid.storage.sync.values[key]);
+      assert.equal([], valid.writes);
+    }
+  });
+
+  should("11 的回退和导入前备份逐项按历史资格核验，新入口不可借正确摘要越过恢复", async () => {
+    const h = harness({ sync: { [config.KEYS.toolbox]: archived11() } });
+    const old = versionedToolboxWriter(h, 11);
+    await old.read();
+    const rollback = await old.createLegacyRollbackBackup();
+    await old.importConfiguration({ legacyPatch: { scrollStepSize: 90 } });
+    const local = h.storage.local.values;
+    const key = Object.keys(local).find((name) => name.startsWith(config.IMPORT_BACKUP_PREFIX));
+    const validImport = clone(local[key]);
+    const validRollback = clone(local[rollback.key]);
+    const writer = h.create();
+    const first = await writer.read();
+    assert.equal(validImport, await writer.readImportBackup(key));
+    assert.equal(
+      validRollback.snapshot,
+      (await writer.inspectLegacyRollbackBackup(validRollback)).snapshot,
+    );
+    h.writes.length = 0;
+    for (const patch of newEntries) {
+      for (const [name, original] of [[key, validImport], [rollback.key, validRollback]]) {
+        const copy = clone(original);
+        Object.assign(copy.snapshot.toolbox.tools, patch);
+        await refreshBackupDigests(copy);
+        local[name] = clone(copy);
+        if (name === key) {
+          await rejects(writer.readImportBackup(key), "UNSUPPORTED_CONFIGURATION_FIELDS");
+          await rejects(
+            writer.restoreImportBackup(key, { expectedBackupDigest: copy.backupDigest }),
+          );
+        } else {
+          await rejects(
+            writer.inspectLegacyRollbackBackup(local[name]),
+            "UNSUPPORTED_CONFIGURATION_FIELDS",
+          );
+        }
+        assert.equal(copy, local[name]);
+        assert.equal([], h.writes);
+        assert.equal(first, await h.create().read());
+      }
+    }
+    local[key] = validImport;
+    const restored = await writer.restoreImportBackup(key, {
+      expectedBackupDigest: validImport.backupDigest,
+    });
+    assert.equal(
+      { ...validImport.snapshot.toolbox, schemaVersion: 12 },
+      restored.snapshot.toolboxSource.value,
+    );
+    assert.equal(restored.snapshot, await h.create().read());
+    assert.equal(validImport, local[key]);
+  });
+
+  should("恢复投影时同时校验抽屉、仅覆盖、固定和右键，重算摘要也不清理原标记", async () => {
+    for (const patch of newEntries) {
+      const h = harness();
+      const writer = h.create();
+      const before = await writer.read();
+      await writer.rollback();
+      const local = h.storage.local.values;
+      const marker = local[config.KEYS.schema9Projection];
+      const backup = local[marker.backupKey];
+      Object.assign(backup.snapshot.toolbox.tools, patch);
+      await refreshBackupDigests(backup);
+      marker.backupDigest = backup.backupDigest;
+      marker.projectionDigest = await config.digest({
+        ...backup.snapshot.toolbox,
+        schemaVersion: 9,
+      });
+      const { integrityDigest: _old, ...body } = marker;
+      marker.integrityDigest = await config.digest(body);
+      const saved = clone(local);
+      const physical = clone(h.storage.sync.values);
+      h.writes.length = 0;
+      const restarted = h.create();
+      assert.isFalse(
+        restarted.schema9PreservesNewFields(backup.snapshot.toolbox, backup.snapshot.toolbox),
+      );
+      await rejects(restarted.inspectSchema9Projection(marker));
+      const safe = await restarted.read();
+      assert.equal(before.toolboxSource, safe.toolboxSource);
+      assert.equal("CONFIGURATION_EXTERNAL_CONFLICT", restarted.lastReadCode);
+      await rejects(
+        restarted.commit({ legacyPatch: { scrollStepSize: 91 } }),
+        "CONFIGURATION_EXTERNAL_CONFLICT",
+      );
+      assert.equal(saved, local);
+      assert.equal(physical, h.storage.sync.values);
+      assert.equal([], h.writes);
+    }
+  });
+
+  should("11 无布局和固定项时首次读、添加后撤销、带完整工具箱的纯键位保存均不升级", async () => {
+    for (const committed of [true, false]) {
+      const old = archived11();
+      delete old.tools.pinnedIds;
+      const key = config.KEYS.toolbox;
+      const h = harness({ sync: { [key]: old } });
+      if (committed) await versionedToolboxWriter(h, 11).read();
+      h.writes.length = 0;
+      const writer = h.create();
+      const first = await writer.read();
+      const base = first.toolboxSource.value;
+      assert.equal({ ...old, schemaVersion: 12 }, base);
+      assert.equal([], h.writes);
+      const draft = clone(base);
+      const builder = new BrowserToolboxPopupLayoutBuilder.PopupLayoutBuilder({
+        container: null,
+        getSettings: () => draft,
+        message: (key) => key,
+      });
+      builder.loadFromSettings(draft);
+      assert.equal("developer", builder.draftState.preset);
+      builder.addItem("tool:code.format", "drawer");
+      assert.isTrue(builder.hasUnsavedChanges());
+      builder.undo();
+      assert.isFalse(builder.hasUnsavedChanges());
+      assert.equal(base, draft);
+      assert.isFalse(
+        h.writes.some((op) => op.keys.includes(key) || op.keys.includes(config.KEYS.legacyBackup)),
+      );
+      h.writes.length = 0;
+      const baseline = { keyboard: first.keyboard, toolbox: base };
+      assert.equal(first, await writer.commit({ baseline, toolbox: draft }));
+      assert.equal([], h.writes);
+      draft.keyboard.keyMappings = "map x scrollDown";
+      const saved = await writer.commit({
+        baseline,
+        toolbox: draft,
+        legacyPatch: { keyMappings: draft.keyboard.keyMappings },
+      });
+      assert.equal(draft.keyboard.keyMappings, saved.keyboard.keyMappings);
+      assert.equal(old, h.storage.sync.values[key]);
+      assert.equal(old, h.storage.local.values[config.KEYS.state].afterSnapshot.toolbox);
+      assert.equal(saved, await h.create().read());
+      assert.isFalse(
+        h.writes.some((op) => op.keys.includes(key) || op.keys.includes(config.KEYS.legacyBackup)),
+      );
+    }
+  });
+
+  should("仅同步 11 的首次保存预检期间原值或备份发生变化，禁止落盘并保留草稿", async () => {
+    for (const concurrent of ["settings", "backup"]) {
+      const old = archived11();
+      const key = config.KEYS.toolbox;
+      const h = harness({ sync: { [key]: old } });
+      const writer = h.create();
+      const first = await writer.read();
+      const draft = clone(first.toolboxSource.value);
+      draft.tools.pinnedIds.push("log.view");
+      const remote = clone(old);
+      remote.general.showHud = !old.general.showHud;
+      h.controls.fail = (area, method, keys) => {
+        if (area === "sync" && method === "get" && keys === null) {
+          if (concurrent === "settings") h.storage.sync.values[key] = clone(remote);
+          else h.storage.local.values[config.KEYS.legacyBackup] = clone(remote);
+        }
+      };
+      await rejects(
+        writer.commit({ toolbox: draft, baseline: { toolbox: first.toolboxSource.value } }),
+        "CONFIGURATION_EXTERNAL_CONFLICT",
+      );
+      assert.equal([], h.writes);
+      assert.equal(["log.view"], draft.tools.pinnedIds);
+      assert.equal(concurrent === "settings" ? remote : old, h.storage.sync.values[key]);
+      assert.equal(
+        concurrent === "backup" ? remote : undefined,
+        h.storage.local.values[config.KEYS.legacyBackup],
+      );
+    }
+  });
+
+  should("已有布局但缺少固定项的 11 只读与导出不补六项，修改主题仍保留字段缺失", async () => {
+    const old = archived11();
+    old.tools.popup = { preset: "geekCompact" };
+    delete old.tools.pinnedIds;
+    const h = harness({ sync: { [config.KEYS.toolbox]: old } });
+    const writer = h.create();
+    const first = await writer.read();
+    assert.equal({ ...old, schemaVersion: 12 }, first.toolboxSource.value);
+    assert.equal(first, (await writer.exportConfiguration()).snapshot);
+    assert.equal([], h.writes);
+    const draft = clone(first.toolboxSource.value);
+    draft.general.theme = "slate";
+    const saved = await writer.commit({
+      toolbox: draft,
+      baseline: { toolbox: first.toolboxSource.value },
+    });
+    assert.equal(old, h.storage.local.values[config.KEYS.backup].baseline.toolbox);
+    assert.equal(old, h.storage.local.values[config.KEYS.legacyBackup]);
+    assert.equal(old, h.storage.local.values[config.KEYS.state].beforeSnapshot.toolbox);
+    assert.equal(draft, saved.toolboxSource.value);
+    assert.equal(saved, await h.create().read());
+  });
+
+  should("真实草稿按开发者与极客预设插入、撤销、保存、重启和移走，不改变主屏或站点", async () => {
+    const blocks = BrowserToolboxPopupBlocks;
+    for (const preset of ["developer", "geekCompact"]) {
+      const initial = blocks.resolvePopupLayout({ popup: { preset } });
+      const old = archived11(blocks.derivePinnedIds(initial.main));
+      old.tools.popup = { preset };
+      const key = config.KEYS.toolbox;
+      const h = harness({ sync: { [key]: old } });
+      const writer = h.create();
+      const first = await writer.read();
+      const draft = clone(first.toolboxSource.value);
+      const builder = new BrowserToolboxPopupLayoutBuilder.PopupLayoutBuilder({
+        container: null,
+        getSettings: () => draft,
+        message: (key) => key,
+      });
+      builder.loadFromSettings(draft);
+      const id = "tool:code.format";
+      builder.addItem(id, "main");
+      assert.equal(6, blocks.layoutRows(builder.draftState.main).length);
+      builder.restoreLastSaved();
+      assert.equal(first.toolboxSource.value, draft);
+      builder.addItem(id, "drawer");
+      const order = initial.drawer.map((item) => item.id);
+      if (preset === "developer") {
+        const position = order.indexOf("tool:password.generate") + 1;
+        builder.moveItem("drawer", order.length, position - order.length);
+        order.splice(position, 0, id);
+      } else {
+        assert.equal(["block:modules", "page:tables", "page:images", "page:highlight"], order);
+        order.push(id);
+      }
+      assert.equal({ preset, drawer: order }, draft.tools.popup);
+      assert.equal([], h.writes);
+      const saved = await writer.commit({
+        toolbox: draft,
+        baseline: { toolbox: first.toolboxSource.value },
+      });
+      assert.equal(old, h.storage.local.values[config.KEYS.legacyBackup]);
+      assert.equal(saved, await h.create().read());
+      assert.equal(initial.main, blocks.resolvePopupLayout(saved.toolboxSource.value.tools).main);
+      assert.equal(old.siteRules, saved.toolboxSource.value.siteRules);
+      builder.loadFromSettings(draft);
+      builder.removeItem(id);
+      builder.undo();
+      assert.equal(saved.toolboxSource.value, draft);
+      builder.removeItem(id);
+      const restored = await writer.commit({
+        toolbox: draft,
+        baseline: { toolbox: saved.toolboxSource.value },
+      });
+      assert.equal(first.toolboxSource.value, restored.toolboxSource.value);
+      assert.equal(restored, await h.create().read());
+    }
+  });
+
+  should("缺固定项 11 与明确空数组并发变更，整组拒绝并保留双方原文", async () => {
+    const old = archived11();
+    delete old.tools.pinnedIds;
+    const h = harness({ sync: { [config.KEYS.toolbox]: old } });
+    const writer = h.create();
+    const before = await writer.read();
+    const baseline = { toolbox: before.toolboxSource.value };
+    const other = clone(baseline.toolbox);
+    other.tools.pinnedIds = [];
+    const saved = await h.create().commit({ baseline, toolbox: other });
+    const draft = clone(baseline.toolbox);
+    draft.tools.popup = { preset: "custom", main: ["tool:image.ocr"], drawer: [] };
+    draft.tools.pinnedIds = ["image.ocr"];
+    const original = clone(draft);
+    h.writes.length = 0;
+    const failure = await rejects(
+      writer.commit({ baseline, toolbox: draft }),
+      "browser-toolbox-settings-conflict",
+    );
+    assert.equal(["toolbox.tools.popup", "toolbox.tools.pinnedIds"], failure.conflicts[0].paths);
+    assert.equal([], h.writes);
+    assert.equal(original, draft);
+    assert.equal(saved, await h.create().read());
+  });
+
+  should("仅同步 11 的维护导出和伪旧导入零写入，合法导入前像与原代次逐值相同并能恢复", async () => {
+    const old = archived11(["json.format"]);
+    const h = harness({ sync: { [config.KEYS.toolbox]: old } });
+    const writer = h.create();
+    const first = await writer.read();
+    assert.equal(0, first.revision);
+    assert.equal(first, (await writer.exportConfiguration()).snapshot);
+    const incoming = clone(old);
+    incoming.tools.contextMenu.toolIds.push("data.mask");
+    await rejects(
+      writer.importConfiguration({ toolbox: incoming }),
+      "UNSUPPORTED_CONFIGURATION_FIELDS",
+    );
+    assert.equal([], h.writes);
+    incoming.schemaVersion = 12;
+    const saved = await writer.importConfiguration({ toolbox: incoming });
+    assert.equal(incoming, saved.toolboxSource.value);
+    const name = Object.keys(h.storage.local.values).find((key) =>
+      key.startsWith(config.IMPORT_BACKUP_PREFIX)
+    );
+    const backup = await writer.readImportBackup(name);
+    assert.equal(old, backup.snapshot.toolbox);
+    assert.equal(old, h.storage.local.values[config.KEYS.legacyBackup]);
+    const restored = await writer.restoreImportBackup(name, {
+      expectedBackupDigest: backup.backupDigest,
+    });
+    assert.equal(first.toolboxSource, restored.snapshot.toolboxSource);
+    assert.equal(restored.snapshot, await h.create().read());
+  });
+
+  should("11 仅版本差异仍能核验物理摘要、预演、备份、回退和再次恢复", async () => {
+    const old = archived11(["json.format"]);
+    old.tools.popup = { preset: "custom", main: ["tool:json.format"], drawer: ["page:tables"] };
+    const h = harness({ sync: { [config.KEYS.toolbox]: old } });
+    await versionedToolboxWriter(h, 11).read();
+    const writer = h.create();
+    const first = await writer.read();
+    h.writes.length = 0;
+    const prepared = await writer.prepareLegacyRollbackBackup();
+    assert.equal(old, prepared.backup.snapshot.toolbox);
+    assert.equal({ ...old, schemaVersion: 12 }, first.toolboxSource.value);
+    assert.equal(
+      h.storage.local.values[config.KEYS.index].sourceDigest,
+      prepared.backup.sourceDigest,
+    );
+    assert.equal([], h.writes);
+    const rolled = await writer.rollback();
+    assert.equal(9, h.storage.sync.values[config.KEYS.toolbox].schemaVersion);
+    assert.equal(first.toolboxSource, rolled.toolboxSource);
+    assert.equal(rolled, await h.create().read());
+    const saved = await h.create().commit({ legacyPatch: { scrollStepSize: 74 } });
+    assert.equal(first.toolboxSource, saved.toolboxSource);
+    assert.equal(saved, await h.create().read());
+    assert.equal(12, h.storage.sync.values[config.KEYS.toolbox].schemaVersion);
+    assert.equal(undefined, h.storage.local.values[config.KEYS.schema9Projection]);
+  });
+
+  should("v11 升级只在明确保存工具箱时写入，重启和仅改键位保留物理版本", async () => {
+    for (const area of ["sync", "local"]) {
+      for (const committed of [false, true]) {
+        const old = clone(BrowserToolboxSettingsSchema.DEFAULT_SETTINGS);
+        old.schemaVersion = 11;
+        old.general.browserSyncEnabled = area === "sync";
+        old.tools.pinnedIds = [];
+        old.tools.contextMenu.toolIds.reverse();
+        old.general.theme = "slate";
+        old.tools.otherPolicy = { keep: true };
+        const key = config.KEYS.toolbox;
+        const h = harness({ [area]: { [key]: old } });
+        if (area === "local") delete h.storage.sync.values[key];
+        if (committed) await versionedToolboxWriter(h, 11).read();
+        const original = clone(h.storage[area].values[key]);
+        h.writes.length = 0;
+        const first = await h.create().read();
+        const writer = h.create();
+        assert.equal(first, await writer.read());
+        assert.equal(12, first.toolboxSource.value.schemaVersion);
+        assert.equal([], first.toolboxSource.value.tools.pinnedIds);
+        assert.isFalse(Object.hasOwn(first.toolboxSource.value.tools, "popup"));
+        assert.equal([], h.writes);
+        const next = await writer.commit({ legacyPatch: { scrollStepSize: 91 } });
+        assert.equal(original, h.storage[area].values[key]);
+        assert.equal(next, await h.create().read());
+        assert.isFalse(h.writes.some((op) => op.keys.includes(key)));
+        const edit = clone(next.toolboxSource.value);
+        edit.tools.popup = { preset: "custom", main: [], drawer: ["tool:code.format"] };
+        edit.tools.contextMenu.toolIds.push("markdown.edit");
+        const saved = await writer.commit({
+          toolbox: edit,
+          baseline: { keyboard: next.keyboard, toolbox: next.toolboxSource.value },
+        });
+        assert.equal(edit, saved.toolboxSource.value);
+        assert.equal(12, h.storage[area].values[key].schemaVersion);
+        assert.equal(original, h.storage.local.values[config.KEYS.legacyBackup]);
+        const count = h.writes.length;
+        assert.equal(saved, await h.create().read());
+        assert.equal(count, h.writes.length);
+      }
+    }
+  });
+
+  should("损坏或未知的现代入口不能被清洗为有效设置", async () => {
+    for (
+      const patch of [
+        { popup: { preset: "minimal", futureFlag: true } },
+        { popup: { preset: "minimal", drawer: ["tool:unknown.tool"] } },
+        { pinnedIds: ["unknown.tool"] },
+        { pinnedIds: false },
+        { contextMenu: { enabled: true, toolIds: ["code.format", "unknown.tool"] } },
+        { contextMenu: { enabled: true, toolIds: ["code.format", "code.format"] } },
+      ]
+    ) {
+      for (const version of [11, 12, 13]) {
+        const old = clone(BrowserToolboxSettingsSchema.DEFAULT_SETTINGS);
+        old.schemaVersion = version;
+        Object.assign(old.tools, patch);
+        const h = harness({ sync: { browserToolboxSettings: old } });
+        await rejects(h.create().read());
+        assert.equal([], h.writes);
+        assert.equal(old, h.storage.sync.values.browserToolboxSettings);
+      }
+    }
+  });
+
+  should("新工具在主屏、抽屉、覆盖项、固定项、右键任一处出现都阻止 v9 投影", async () => {
+    for (
+      const [field, patch] of [
+        ["popup.main", { popup: { preset: "minimal", main: ["tool:code.format"] } }],
+        ["popup.drawer", { popup: { preset: "minimal", drawer: ["tool:markdown.edit"] } }],
+        ["popup.overrides", {
+          popup: {
+            preset: "minimal",
+            main: ["tool:code.format"],
+            overrides: { "tool:code.format": { label: "说明" } },
+          },
+        }],
+        ["pinnedIds", { pinnedIds: ["markdown.edit"] }],
+        ["contextMenu.toolIds", { contextMenu: { enabled: true, toolIds: ["code.format"] } }],
+      ]
+    ) {
+      const box = clone(BrowserToolboxSettingsSchema.DEFAULT_SETTINGS);
+      Object.assign(box.tools, patch);
+      const h = harness({ sync: { browserToolboxSettings: box } });
+      const writer = h.create();
+      await writer.read();
+      const before = clone(h.storage.sync.values);
+      h.writes.length = 0;
+      const failure = await rejects(writer.rollback(), "CONFIGURATION_ROLLBACK_INCOMPATIBLE");
+      assert.isTrue(failure.conflicts.includes("tools." + field));
+      assert.equal(before, h.storage.sync.values);
+      assert.equal([], h.writes);
+    }
+  });
+
+  should("新工具完整布局走写入器单项与总额预算，失败不改其他字段", async () => {
+    const h = harness();
+    const writer = h.create();
+    let saved = await writer.read();
+    for (const size of [8191, 8192, 8193, 8192]) {
+      const base = saved.toolboxSource.value;
+      const edit = clone(base);
+      const preset = BrowserToolboxSettingsSchema.POPUP_LAYOUT_SPEC.FROZEN_PRESETS.geekCompact;
+      edit.tools.pinnedIds = preset.main.filter((id) => id.startsWith("tool:")).map((id) =>
+        id.slice(5)
+      );
+      edit.tools.popup = { preset: "geekCompact", drawer: [...preset.drawer, "tool:code.format"] };
+      edit.tools.contextMenu.toolIds = ["code.format", "markdown.edit"];
+      edit.siteRules[0].notes = "中文<\u2028";
+      edit.siteRules[0].notes += "x".repeat(size - writer.estimateToolboxSyncBytes(edit).bytes);
+      assert.equal(size, config.itemBytes(config.KEYS.toolbox, writer.cleanToolbox(edit)));
+      const total = config.itemBytes(config.KEYS.toolbox, writer.cleanToolbox(base)) === size;
+      if (total) {
+        edit.tools.contextMenu.toolIds.reverse();
+        h.storage.sync.values.other = "x".repeat(100000);
+      }
+      const before = clone(h.storage.sync.values);
+      const promise = writer.commit({
+        toolbox: edit,
+        baseline: { keyboard: saved.keyboard, toolbox: base },
+      });
+      if (size > 8192 || total) {
+        const failure = await rejects(promise, "browser-toolbox-sync-quota");
+        assert.equal(total ? "total" : "item", failure.quota);
+        assert.equal(before, h.storage.sync.values);
+        assert.equal(saved, await writer.read());
+      } else {
+        saved = await promise;
+        assert.equal(size, await h.storage.sync.getBytesInUse(config.KEYS.toolbox));
+        assert.equal(edit, saved.toolboxSource.value);
+      }
+    }
+  });
+
   should("未来版本的已提交代次不可读取为当前配置或写入", async () => {
     const future = oldToolbox();
-    future.schemaVersion = 12;
+    future.schemaVersion = 13;
     const h = harness({ sync: { browserToolboxSettings: future } });
-    await versionedToolboxWriter(h, 12).read();
+    await versionedToolboxWriter(h, 13).read();
     const before = clone(h.storage.sync.values);
     h.writes.length = 0;
     await rejects(h.create().read());
@@ -1731,7 +2493,7 @@ context("配置持久提交、配额与冲突", () => {
         backup.includes("仅合成令牌"),
     );
     assert.equal("仅合成哨兵", h.storage.sync.values.unknownSecret);
-    assert.equal(11, h.storage.sync.values.browserToolboxSettings.schemaVersion);
+    assert.equal(12, h.storage.sync.values.browserToolboxSettings.schemaVersion);
   });
 
   should("只读预演从最新已提交配置反向投影，保留显式空值与关闭项", async () => {
@@ -3988,7 +4750,7 @@ context("配置持久提交、配额与冲突", () => {
     });
     delete h.storage.sync.values.browserToolboxSettings;
     const view = await h.create().read();
-    assert.equal(11, view.toolboxSource.value.schemaVersion);
+    assert.equal(12, view.toolboxSource.value.schemaVersion);
     assert.equal("goBack", view.toolboxSource.value.mouse.bindings[0].commandName);
     assert.isFalse(Object.hasOwn(view.toolboxSource.value, "gestureBindings"));
     assert.equal("goBack", h.storage.local.values[config.KEYS.legacyBackup].gestureBindings[0].commandName);
@@ -5491,7 +6253,7 @@ context("配置持久提交、配额与冲突", () => {
     );
   });
 
-  should("兼容回退保留新版快照与未知字段，并在下次保存恢复物理 schema 11", async () => {
+  should("兼容回退保留新版快照与未知字段，并在下次保存恢复物理 schema 12", async () => {
     for (const local of [false, true]) {
       const toolbox = oldToolbox({ local });
       toolbox.schemaVersion = 10;
@@ -5509,7 +6271,7 @@ context("配置持久提交、配额与冲突", () => {
       assert.equal(9, physical.schemaVersion);
       assert.equal(toolbox.tools.smartSelection, physical.tools.smartSelection);
       assert.equal(toolbox.tools.futureSection, physical.tools.futureSection);
-      assert.equal(11, rolled.toolboxSource.value.schemaVersion);
+      assert.equal(12, rolled.toolboxSource.value.schemaVersion);
       assert.equal(before.keyboard, rolled.keyboard);
       const state = h.storage.local.values[config.KEYS.state];
       assert.equal(9, state.afterSnapshot.toolbox.schemaVersion);
@@ -5519,10 +6281,10 @@ context("配置持久提交、配额与冲突", () => {
       const backup = await writer.inspectLegacyRollbackBackup(h.storage.local.values[backups[0]]);
       assert.equal(before.toolboxSource.value, backup.snapshot.toolbox);
       const next = await h.create().read();
-      assert.equal(11, next.toolboxSource.value.schemaVersion);
+      assert.equal(12, next.toolboxSource.value.schemaVersion);
       assert.equal(9, h.storage[area].values.browserToolboxSettings.schemaVersion);
       await h.create().commit({ legacyPatch: { scrollStepSize: 83 } });
-      assert.equal(11, h.storage[area].values.browserToolboxSettings.schemaVersion);
+      assert.equal(12, h.storage[area].values.browserToolboxSettings.schemaVersion);
       assert.equal(toolbox.tools.smartSelection, h.storage[area].values.browserToolboxSettings.tools.smartSelection);
       assert.equal(toolbox.tools.futureSection, h.storage[area].values.browserToolboxSettings.tools.futureSection);
       assert.equal("map z scrollDown", h.storage.sync.values.keyMappings);
@@ -5601,7 +6363,7 @@ context("配置持久提交、配额与冲突", () => {
         name === "local" && action === "remove" && keys === config.KEYS.schema9Projection;
       const saved = await writer.commit({ legacyPatch: { scrollStepSize: 83 } });
       assert.equal(83, saved.keyboard.scrollStepSize);
-      assert.equal(11, h.storage[area].values.browserToolboxSettings.schemaVersion);
+      assert.equal(12, h.storage[area].values.browserToolboxSettings.schemaVersion);
       assert.isTrue(Boolean(h.storage.local.values[config.KEYS.schema9Projection]));
       h.controls.fail = null;
       const restarted = h.create();

@@ -115,11 +115,17 @@ export class SmartSelectionCoordinator {
       if (change.url || change.discarded || change.status === "loading") forgetTab(tabId, true);
       for (const item of this.activating) {
         const url = tab?.pendingUrl || change.pendingUrl || change.url;
+        // 接收方在回执后通过 replaceState 删除 inputToken 不应中断激活；有 pendingUrl 时仍按新导航处理。
+        // 部分 Chrome 版本在 replaceState 时会连带派发 status: "loading" 与 change.url === cleanUrl，仅此时放行该加载态。
+        const isCleanReplaceState = Boolean(item.cleanUrl) && !tab?.pendingUrl &&
+          !change.pendingUrl && change.url === item.cleanUrl;
+        const allowedTargetUrl = url === item.url || isCleanReplaceState;
         if (
           tabId === item.sender.tab.id &&
             (url || change.status === "loading" || change.discarded) ||
           tabId === item.target.tabId && (change.discarded || change.pinned || change.frozen ||
-              url && url !== item.url || change.status === "loading" && !item.target.loading)
+              url && !allowedTargetUrl ||
+              change.status === "loading" && !item.target.loading && !isCleanReplaceState)
         ) this.activating.delete(item);
       }
     });
@@ -789,7 +795,12 @@ export class SmartSelectionCoordinator {
   }
 
   async activateTarget(item) {
-    const { sender, identity, source, target, receiver, url } = item;
+    const { sender, identity, source, target, receiver, url, cleanUrl } = item;
+    // 仅在调用方显式传入 cleanUrl 时放宽为原地址或移除 inputToken 后的地址，不放宽搜索激活。
+    const hasCleanUrl = typeof cleanUrl === "string" && cleanUrl.length > 0;
+    const matchesUrl = (value) => value === url || (hasCleanUrl && value === cleanUrl);
+    const matchesReceiverUrl = (value) =>
+      value === receiver.url || (hasCleanUrl && value === cleanUrl);
     this.activating.add(item);
     try {
       await this.verify(sender, identity, source);
@@ -799,7 +810,9 @@ export class SmartSelectionCoordinator {
           receiver && this.authority.active(receiver),
         ]);
         return this.activating.has(item) && this.sameInactiveTarget(tab, target) &&
-          (tab.pendingUrl || tab.url) === url && (!receiver || tab.url === receiver.url);
+          matchesUrl(tab.pendingUrl || tab.url) &&
+          (!receiver ||
+            matchesReceiverUrl(tab.url) && (!tab.pendingUrl || tab.pendingUrl === tab.url));
       };
       if (!url || !await matches()) return;
       await this.verify(sender, identity, source);
@@ -828,7 +841,9 @@ export class SmartSelectionCoordinator {
       url.href.split(/[?#]/)[0] !== this.api.runtime.getURL("pages/tools/index.html") ||
       url.searchParams.get("tool") !== toolId || url.searchParams.get("inputToken") !== token
     ) return;
-    await this.activateTarget({ ...item, url: receiver.url });
+    // 工具页在 acknowledge 完成后会通过 history.replaceState 移除 inputToken，这里预计算对应地址。
+    url.searchParams.delete("inputToken");
+    await this.activateTarget({ ...item, url: receiver.url, cleanUrl: url.href });
   }
 
   async authorizeInput(token, value, sender) {

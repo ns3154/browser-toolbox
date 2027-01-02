@@ -138,9 +138,22 @@ export function mountTemplateView(
   const status = element("p", "", { role: "status", "aria-live": "polite" });
   const actions = element("div", null, { className: "markdown-template-actions" });
   if (mode === "settings") {
+    // 模板有独立的本机保存通道。编辑和选择文件均不触发设置页的全局草稿监听。
+    for (const type of ["input", "change"]) {
+      root.addEventListener(type, (event) => event.stopPropagation());
+    }
+    const header = element("div", null, { className: "markdown-template-header" });
+    header.append(heading, element("span", text("localStorage")));
+    root.setAttribute("aria-labelledby", heading.id);
+    selectLabel.replaceChildren(
+      element("span", text("markdownTemplateSelect"), {
+        className: "browser-toolbox-visually-hidden",
+      }),
+      select,
+    );
     const toolbar = element("div", null, { className: "markdown-template-toolbar" });
     toolbar.append(selectLabel, actions);
-    root.append(heading, toolbar, status);
+    root.append(header, toolbar, status);
   } else {
     root.append(heading, selectLabel, actions, status);
   }
@@ -256,7 +269,7 @@ export function mountTemplateView(
   if (mode !== "settings") {
     button(actions, "close", close);
     const link = element("a", text("markdownTemplateManage"));
-    link.href = chrome.runtime.getURL("pages/mouse_options.html#toolsOverview");
+    link.href = chrome.runtime.getURL("pages/mouse_options.html?toolsTab=templates#toolsOverview");
     link.target = "_blank";
     link.rel = "noopener";
     actions.append(link);
@@ -338,9 +351,6 @@ export function mountTemplateView(
     }
   }
   if (mode === "settings") {
-    const note = element("p", text("markdownTemplateLocalNote"), {
-      className: "markdown-template-local-note",
-    });
     editor = element("div", null, { className: "markdown-template-editor" });
     const grid3 = element("div", null, { className: "markdown-template-grid-3" });
     name = field(grid3, "markdownTemplateName");
@@ -379,8 +389,11 @@ export function mountTemplateView(
     editor.append(yamlSet);
     tags = field(editor, "markdownTemplateTags", "textarea");
     tags.dataset.templateField = "tags";
-    tags.rows = 3;
-    editor.append(element("p", text("markdownTemplateTagsHint")));
+    tags.rows = 1;
+    tags.setAttribute("aria-describedby", "markdown-template-tags-hint");
+    editor.append(
+      element("p", text("markdownTemplateTagsHint"), { id: "markdown-template-tags-hint" }),
+    );
     const grid2 = element("div", null, { className: "markdown-template-grid-2" });
     host = field(grid2, "markdownTemplateHost");
     host.dataset.templateField = "host";
@@ -389,9 +402,12 @@ export function mountTemplateView(
     editor.append(grid2);
     rules = field(editor, "markdownTemplateRules", "textarea");
     rules.dataset.templateField = "rules";
-    rules.rows = 5;
-    editor.append(element("p", text("markdownTemplateRuleHint")));
-    root.append(note, editor);
+    rules.rows = 1;
+    rules.setAttribute("aria-describedby", "markdown-template-rule-hint");
+    editor.append(
+      element("p", text("markdownTemplateRuleHint"), { id: "markdown-template-rule-hint" }),
+    );
+    root.append(editor);
     const editActions = element("div", null, { className: "markdown-template-actions" });
     root.append(editActions);
 
@@ -413,7 +429,7 @@ export function mountTemplateView(
       if (path.value.trim()) template.path = path.value.trim();
       return normalizeTemplate(template);
     }
-    button(editActions, "markdownTemplateSave", async () => {
+    const save = button(editActions, "markdownTemplateSave", async () => {
       try {
         const draft = buildDraft();
         const next = items.filter((item) => item.id !== draft.id);
@@ -460,13 +476,18 @@ export function mountTemplateView(
         );
       }
     });
-    button(editActions, "markdownTemplateExport", () => downloadTemplate(current));
-    const importLabel = element("label", text("markdownTemplateImport"));
+    editActions.append(save);
+    const exportButton = button(actions, "markdownTemplateExport", () => downloadTemplate(current));
+    const downloadIcon = globalThis.BrowserToolboxToolIcons?.createIcon("download");
+    if (downloadIcon) exportButton.prepend(downloadIcon);
+    const importLabel = element("label", text("markdownTemplateImport"), {
+      className: "markdown-template-import",
+    });
     const file = element("input", null, { type: "file", accept: ".json,application/json" });
     file.dataset.templateField = "import";
     importLabel.append(file);
-    root.append(importLabel);
-    const accept = button(editActions, "markdownTemplateConfirmImport", async () => {
+    actions.append(importLabel);
+    const accept = button(actions, "markdownTemplateConfirmImport", async () => {
       if (!pendingImport) return;
       const imported = pendingImport;
       accept.disabled = true;
@@ -495,14 +516,17 @@ export function mountTemplateView(
         if (!disposed) {
           file.disabled = false;
           accept.disabled = !pendingImport;
+          accept.hidden = !pendingImport;
         }
       }
     });
     accept.disabled = true;
+    accept.hidden = true;
     file.addEventListener("change", async () => {
       const selectionRevision = ++importRevision;
       pendingImport = null;
       accept.disabled = true;
+      accept.hidden = true;
       try {
         const chosen = file.files?.[0];
         if (!chosen || chosen.size > 128 * 1024) throw new Error("INVALID_TEMPLATE");
@@ -521,6 +545,7 @@ export function mountTemplateView(
         if (items.length + imported.length > 32) throw new Error("INVALID_TEMPLATE");
         pendingImport = imported;
         accept.disabled = false;
+        accept.hidden = false;
         status.textContent = `${text("markdownTemplateImportPreview")}: ${
           imported.map((item) => item.name).join(", ")
         }`;
